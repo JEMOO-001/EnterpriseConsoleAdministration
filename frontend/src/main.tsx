@@ -6,6 +6,7 @@ import App from './App'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/console.css'
+import './styles/content.css'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     health_cache_seconds: int = Field(default=30, ge=10, le=300)
     slow_threshold_ms: int = Field(default=2000, ge=100, le=30000)
     ca_bundle: str = ""
+    portal_token: SecretStr | None = None
+
+    @field_validator("portal_token", mode="before")
+    @classmethod
+    def empty_token_is_unconfigured(cls, value):
+        return None if value == "" else value
 
     @field_validator("portal_url")
     @classmethod

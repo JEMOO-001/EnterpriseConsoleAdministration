@@ -1,0 +1,379 @@
+import asyncio
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from app.access.service import AccessService
+from app.clients.sharing import SharingClient, SharingError, safe_url
+from app.content.extractor import ReferenceExtractor
+from app.content.service import ContentService
+from app.core.config import Settings
+from app.dependencies.service import DependencyService
+from app.main import create_app
+
+A, B, C = "a" * 32, "b" * 32, "c" * 32
+PORTAL = "https://example.test/portal"
+
+
+def item(item_id=A, sharing="public", item_type="Web Map", owner="owner"):
+    return {
+        "id": item_id,
+        "title": f"Item {item_id[0]}",
+        "type": item_type,
+        "owner": owner,
+        "access": sharing,
+        "modified": 1234,
+        "tags": ["planning"],
+    }
+
+
+def services(http, token=None):
+    client = SharingClient(http, PORTAL, token)
+    content = ContentService(client, ReferenceExtractor(PORTAL))
+    dependencies = DependencyService(content)
+    return client, content, dependencies, AccessService(dependencies)
+
+
+@pytest.mark.parametrize(
+    "body", [{"error": {"code": 499, "message": "private-detail"}}, [], "html", {"error": "private-detail"}]
+)
+def test_reader_rejects_arcgis_errors_and_unexpected_shapes(body):
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json=body))
+        ) as http:
+            reader, *_ = services(http)
+            with pytest.raises(SharingError) as error:
+                await reader.item(A)
+            assert "private-detail" not in error.value.message
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("status", [302, 401, 403, 404, 503])
+def test_reader_rejects_unexpected_http_responses(status):
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda request: httpx.Response(status))
+        ) as http:
+            with pytest.raises(SharingError):
+                await services(http)[0].item(A)
+
+    asyncio.run(run())
+
+
+def test_token_uses_header_and_response_data_is_allowlisted():
+    async def run():
+        def handler(request):
+            assert request.headers["X-Esri-Authorization"] == "Bearer synthetic-token"
+            assert "synthetic-token" not in str(request.url)
+            return httpx.Response(
+                200,
+                json={
+                    **item(),
+                    "password": "not-for-browser",
+                    "description": "<script>not-for-browser</script>",
+                    "url": "https://services.test/FeatureServer?token=not-for-browser",
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            _, content, *_ = services(http, SecretStr("synthetic-token"))
+            detail = await content.detail(A)
+            assert detail.scope == "Configured Portal identity"
+            assert "not-for-browser" not in detail.model_dump_json()
+            assert detail.item.url == "https://services.test/FeatureServer"
+
+    asyncio.run(run())
+
+
+def test_reader_enforces_size_limit(monkeypatch):
+    monkeypatch.setattr(SharingClient, "MAX_RESPONSE_BYTES", 10)
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, text="x" * 50))
+        ) as http:
+            with pytest.raises(SharingError) as error:
+                await services(http)[0].item(A)
+            assert error.value.code == "RESPONSE_LIMIT"
+
+    asyncio.run(run())
+
+
+def test_reader_timeout_and_connection_are_safe():
+    async def run():
+        for exception, code in ((httpx.ReadTimeout, "TIMEOUT"), (httpx.ConnectError, "CONNECTION")):
+
+            def handler(request):
+                raise exception("sensitive-connection-detail", request=request)
+
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+                with pytest.raises(SharingError) as error:
+                    await services(http)[0].item(A)
+                assert error.value.code == code
+                assert "sensitive" not in str(error.value)
+
+    asyncio.run(run())
+
+
+def test_search_preserves_pagination_and_quotes_filters():
+    async def run():
+        def handler(request):
+            assert request.url.params["start"] == "21"
+            assert 'owner:"a\\"b"' in request.url.params["q"]
+            assert 'type:"Web Map"' in request.url.params["q"]
+            return httpx.Response(200, json={"results": [item()], "total": 30, "nextStart": -1})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            result = await services(http)[1].search("water", 21, 20, 'a"b', "Web Map", "public")
+            assert result.start == 21
+            assert result.total == 30
+            assert result.next_start == -1
+            assert result.scope == "Anonymous Portal visibility"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"results": [], "total": True, "nextStart": -1},
+        {"results": [None], "total": 1, "nextStart": -1},
+        {"results": [], "total": -1, "nextStart": -1},
+        {"results": [], "total": 30, "nextStart": 0},
+        {"results": [item()], "total": 30, "nextStart": 1},
+    ],
+)
+def test_malformed_search_is_not_an_empty_success(body):
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json=body))
+        ) as http:
+            with pytest.raises(SharingError):
+                await services(http)[1].search("", 1, 20, "", "", "")
+
+    asyncio.run(run())
+
+
+def test_mixed_app_reference_formats_and_sensitive_fields():
+    references, notes = ReferenceExtractor(PORTAL).extract(
+        {
+            "map": {"itemId": A},
+            "dataSources": {"source": {"itemId": B}},
+            "portalItem": {"id": C},
+            "operationalLayers": [
+                {
+                    "itemId": B,
+                    "url": "https://services.test/arcgis/rest/services/Water/FeatureServer/0?token=sensitive",
+                }
+            ],
+            "credentials": {"itemId": A},
+            "thumbnail": {"url": "https://images.test/a.png"},
+        }
+    )
+    assert {reference.target for reference in references if reference.kind == "item"} == {A, B, C}
+    assert any(reference.path == "$.portalItem.id" for reference in references)
+    assert not any("credentials" in reference.path for reference in references)
+    assert not any(
+        "sensitive" in reference.target or "images.test" in reference.target for reference in references
+    )
+    assert notes == []
+
+
+def test_external_portal_scope_is_inherited_and_not_followed():
+    refs, notes = ReferenceExtractor(PORTAL).extract(
+        {"portalUrl": "https://other.test/portal", "dataSources": {"nested": {"itemId": A}}}
+    )
+    assert len(refs) == 1
+    assert refs[0].kind == "url"
+    assert "other.test" in refs[0].target
+    assert notes
+
+
+@pytest.mark.parametrize(
+    "url", ["javascript:alert(1)", "https://user:pass@example.test/a", "https://[", None]
+)
+def test_unsafe_item_links_are_rejected(url):
+    assert safe_url(url) is None
+
+
+def test_graph_handles_cycles_duplicates_missing_items_and_external_services():
+    async def run():
+        calls = []
+
+        def handler(request):
+            calls.append(str(request.url))
+            assert request.url.host == "example.test"
+            path = request.url.path
+            if path.endswith(f"/{C}"):
+                return httpx.Response(200, json={"error": {"code": 400}})
+            if path.endswith(f"/{A}/data"):
+                return httpx.Response(200, json={"one": {"itemId": B}, "two": {"itemId": B}})
+            if path.endswith(f"/{B}/data"):
+                return httpx.Response(
+                    200,
+                    json={
+                        "webmap": A,
+                        "missing": {"itemId": C},
+                        "operationalLayers": [{"url": "https://external.test/FeatureServer?token=sensitive"}],
+                    },
+                )
+            return httpx.Response(200, json=item(B if path.endswith(B) else A))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            graph = await services(http)[2].inspect(A)
+            assert len(graph.nodes) == 4
+            assert sum(edge.source == A and edge.target == B for edge in graph.edges) == 2
+            assert any(edge.source == B and edge.target == A for edge in graph.edges)
+            assert next(node for node in graph.nodes if node.key == C).state == "unavailable"
+            assert next(node for node in graph.nodes if node.kind == "url").state == "unverified"
+            assert len(calls) == 5
+            assert "sensitive" not in graph.model_dump_json()
+            assert DependencyService.paths(graph)[C] == [A, B, C]
+
+    asyncio.run(run())
+
+
+def test_graph_depth_and_node_limits_are_explicit(monkeypatch):
+    async def run():
+        def handler(request):
+            if request.url.path.endswith("/data"):
+                return httpx.Response(200, json={"layers": [{"itemId": B}, {"itemId": C}]})
+            return httpx.Response(200, json=item(request.url.path.rsplit("/", 1)[-1]))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            dependency = services(http)[2]
+            monkeypatch.setattr(dependency, "MAX_NODES", 2)
+            report = await dependency.inspect(A, 1)
+            assert len(report.nodes) == 2
+            assert report.truncated is True
+            assert report.warnings
+
+    asyncio.run(run())
+
+
+def test_graph_time_budget_preserves_unverified_state(monkeypatch):
+    async def run():
+        async def handler(request):
+            await asyncio.Event().wait()
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            dependency = services(http)[2]
+            monkeypatch.setattr(dependency, "INSPECTION_SECONDS", 0.001)
+            report = await dependency.inspect(A)
+            assert report.truncated is True
+            assert report.nodes[0].state == "unverified"
+            assert report.warnings
+
+    asyncio.run(run())
+
+
+def test_graph_edge_limit_does_not_create_disconnected_nodes(monkeypatch):
+    async def run():
+        def handler(request):
+            if request.url.path.endswith(f"/{A}/data"):
+                return httpx.Response(200, json={"layers": [{"itemId": B}, {"itemId": C}]})
+            if request.url.path.endswith("/data"):
+                return httpx.Response(200, json={})
+            return httpx.Response(200, json=item(request.url.path.rsplit("/", 1)[-1]))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            dependency = services(http)[2]
+            monkeypatch.setattr(dependency, "MAX_EDGES", 1)
+            report = await dependency.inspect(A)
+            assert report.truncated is True
+            assert len(report.edges) == 1
+            reachable = {report.root_id} | {edge.target for edge in report.edges}
+            assert {node.key for node in report.nodes} == reachable
+            assert report.warnings
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "username,verdict,child_finding",
+    [
+        (None, "blocked_by_sharing", "sharing_blocks"),
+        ("visitor", "incomplete", "unknown"),
+        ("owner", "sharing_consistent", "sharing_allows"),
+    ],
+)
+def test_access_distinguishes_public_blockers_from_named_user_prerequisites(username, verdict, child_finding):
+    async def run():
+        def handler(request):
+            path = request.url.path
+            if path.endswith(f"/{A}/data"):
+                return httpx.Response(200, json={"webmap": B})
+            if path.endswith("/data"):
+                return httpx.Response(200, json={})
+            return httpx.Response(200, json=item(B, "private") if path.endswith(B) else item())
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            report = await services(http, SecretStr("synthetic-token"))[3].investigate(A, username)
+            assert report.verdict == verdict
+            assert report.steps[1].finding == child_finding
+            assert report.steps[1].path == ["Item a", "Item b"]
+            assert report.effective_access_tested is False
+
+    asyncio.run(run())
+
+
+def test_api_routes_validate_ids_and_keep_reads_only():
+    async def run():
+        app = create_app(Settings(_env_file=None))
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            if request.url.path.endswith("/search"):
+                return httpx.Response(200, json={"results": [], "total": 0, "nextStart": -1})
+            return httpx.Response(200, json={} if request.url.path.endswith("/data") else item())
+
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=httpx.MockTransport(handler)) as external,
+        ):
+            _, content, dependency, access = services(external)
+            app.state.content_service, app.state.dependency_service, app.state.access_service = (
+                content,
+                dependency,
+                access,
+            )
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1"
+            ) as browser:
+                assert (await browser.get("/api/content")).json()["total"] == 0
+                assert (await browser.get(f"/api/content/{A}")).json()["item"]["id"] == A
+                assert (await browser.get(f"/api/dependencies/{A}")).status_code == 200
+                assert (await browser.get(f"/api/access/{A}?username=visitor")).json()[
+                    "effective_access_tested"
+                ] is False
+                count = len(calls)
+                assert (await browser.get("/api/content/not-an-id")).status_code == 422
+                assert (await browser.get(f"/api/dependencies/{A}?depth=4")).status_code == 422
+                assert (await browser.get("/api/content?num=1000")).status_code == 422
+                assert (await browser.post(f"/api/content/{A}")).status_code == 405
+                assert len(calls) == count
+                response = await browser.get("/api/content", params={"q": "ok"})
+                assert response.headers["cache-control"] == "no-store"
+
+    asyncio.run(run())
+
+
+def test_unavailable_configuration_does_not_claim_sharing_completeness():
+    async def run():
+        def handler(request):
+            return (
+                httpx.Response(200, text="binary")
+                if request.url.path.endswith("/data")
+                else httpx.Response(200, json=item())
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            report = await services(http)[3].investigate(A)
+            assert report.verdict == "incomplete"
+            assert report.steps[0].finding == "sharing_allows"
+
+    asyncio.run(run())

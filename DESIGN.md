@@ -22,6 +22,11 @@ colors:
   unavailable-surface: "#fdecec"
   unknown-ink: "#4f6279"
   unknown-surface: "#eef2f7"
+  control-line: "#c6d2e0"
+  secondary-hover: "#f3f6fa"
+  evidence-surface: "#f0f4f8"
+  scope-ink: "#35506d"
+  scope-surface: "#eaf0f8"
 typography:
   headline:
     fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
@@ -54,6 +59,18 @@ typography:
     fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "13px"
     fontWeight: 600
+  field-label:
+    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+  field-value:
+    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+  reference-path:
+    fontFamily: "Consolas, monospace"
+    fontSize: "11px"
+    fontWeight: 400
   navigation:
     fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "12px"
@@ -159,6 +176,54 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
     padding: "34px"
+  content-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.field-value}"
+    rounded: "{rounded.control}"
+    padding: "10px 12px"
+  inspection-form:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "22px"
+  scope-notice:
+    backgroundColor: "{colors.scope-surface}"
+    textColor: "{colors.scope-ink}"
+    typography: "{typography.body-small}"
+    rounded: "{rounded.notice}"
+    padding: "14px 16px"
+  sharing-label:
+    backgroundColor: "{colors.unknown-surface}"
+    textColor: "{colors.unknown-ink}"
+    rounded: "{rounded.badge}"
+    padding: "5px 8px"
+  inspection-state:
+    backgroundColor: "{colors.unknown-surface}"
+    textColor: "{colors.unknown-ink}"
+    typography: "{typography.status}"
+    rounded: "{rounded.badge}"
+    padding: "5px 8px"
+  inspection-state-observed:
+    backgroundColor: "{colors.healthy-surface}"
+    textColor: "{colors.healthy-ink}"
+  inspection-state-unavailable:
+    backgroundColor: "{colors.degraded-surface}"
+    textColor: "{colors.degraded-ink}"
+  dependency-evidence:
+    backgroundColor: "{colors.evidence-surface}"
+    typography: "{typography.body-small}"
+    rounded: "{rounded.notice}"
+    padding: "18px"
+  access-verdict:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "22px 24px"
+  inspection-limitations:
+    backgroundColor: "{colors.scope-surface}"
+    rounded: "{rounded.surface}"
+    padding: "22px 24px"
 ---
 
 # Design System: Portal Console Administration
@@ -196,6 +261,9 @@ The palette combines a single action blue, cool slate neutrals, and restrained s
 - **Fine Rule** (`line`): table rows, panel outlines, and structural dividers.
 - **Navigation Slate / Navigation Light** (`nav`, `nav-ink`): the persistent task map.
 - **Navigation Hover / Navigation Current** (`nav-hover`, `nav-active`): pointer feedback and current-route emphasis.
+- **Control Rule / Secondary Hover** (`control-line`, `secondary-hover`): borders shared by white controls and secondary actions, and the secondary action's pointer feedback.
+- **Evidence Wash** (`evidence-surface`): the table header and expanded dependency evidence.
+- **Scope Ink / Scope Wash** (`scope-ink`, `scope-surface`): identity scope notices; the wash also separates report limitations from findings.
 
 ### Semantic status
 
@@ -205,6 +273,8 @@ The palette combines a single action blue, cool slate neutrals, and restrained s
 - **Unknown**: slate ink on pale slate; insufficient evidence stays visually distinct from an established failure.
 
 **The Labeled Status Rule.** A status color always travels with a readable label; the dot reinforces the label and never replaces it.
+
+Sharing labels use the neutral Unknown pair. Dependency metadata observed and sharing prerequisite allows use the green pair; inspection unavailable and public sharing restriction use the amber pair. Unverified and not established stay neutral. These labels retain their own meaning; a green prerequisite is not proof of effective user access.
 
 ## Typography
 
@@ -221,6 +291,7 @@ The hierarchy is compact and suited to repeated scanning. Page titles use a heav
 - **Control / Navigation:** action labels and the task map.
 - **Status / Metadata:** concise badges and supporting timestamps, layer labels, and units.
 - **Code:** endpoint identifiers and check references; long strings can wrap.
+- **Field Label / Field Value / Reference Path:** semibold form labels, regular-weight values, and smaller monospace configuration paths; paths wrap anywhere instead of truncating evidence.
 
 **The Comparable Numbers Rule.** Counts and numeric table cells use tabular figures; response time and HTTP values align right.
 
@@ -237,6 +308,9 @@ Spacing uses small repeated steps for labels and controls, medium steps for pane
 - At the drawer breakpoint (`max-width: 800px`), navigation becomes an off-canvas panel (264px), the workspace uses the full width, page actions stack below the title, and settings label/value pairs stack. Content padding becomes (26px 20px).
 - At very narrow sizes (`max-width: 390px`), horizontal content padding reduces (16px); the Portal action retains its icon while its visible text is hidden.
 - The supported document width starts at (320px). On mobile, the endpoint table keeps a readable minimum width (530px) and scrolls inside its bordered region. Its hidden column label remains positioned relative to that region.
+- Content inventory uses the same contained table region with a wider minimum (650px). Item titles wrap within a readable measure (36ch); dates remain on one line.
+- Content filters wrap with a shared gap (16px). At the intermediate breakpoint, ordinary labels take a (40%) basis, search takes (60%), and the submit action takes a full row. At the drawer breakpoint, filters and inspection fields stack; inspection actions fill the row and form padding reduces (18px).
+- At the drawer breakpoint, reference list rows become vertical with a smaller gap (7px); dependency headings and pagination wrap, path text stays breakable, and report panels reduce padding (20px). Access trace markers remain fixed while their evidence column shrinks and wraps.
 
 **The Contained Evidence Rule.** Wide evidence tables scroll inside their own region; they do not widen the application document.
 
@@ -268,7 +342,9 @@ The health summary, loading region, settings container, and planned-section cont
 
 ### Inputs / Fields
 
-The implemented input is a section search within navigation: transparent against slate, light text, a thin lighter outline, and the control radius. Its surrounding icon and label remain compact. The input receives the shared visible keyboard focus treatment. This foundation has no editable settings form to extract.
+The navigation search remains transparent against slate, with light text, a thin lighter outline, and the control radius. Content filters and inspection fields instead use a white fill, dark text, the Control Rule border, and the same radius. Their persistent labels are compact and semibold, separated from controls by a small gap (7px); placeholders use muted text. All fields and native selects receive the shared keyboard focus treatment. No custom hover or invalid field style is implemented.
+
+Content filters expose search, owner, item type, and sharing, followed by a Search items action. The reusable inspection form uses a bordered white panel and an item ID field with native required, pattern, and length validation. Access adds an optional username. Help text is connected with `aria-describedby`; the username explanation states that only visible sharing prerequisites are evaluated. Busy submission disables the primary action; inspection changes its label to “Inspecting…”.
 
 ### Navigation
 
@@ -284,6 +360,28 @@ A pale header, thin horizontal rules, secondary layer labels, right-aligned nume
 
 Planned pages state their readiness directly, explain future capability, and offer a secondary action to the connected Health screen. Loading uses a centered status region. A failed connection or refresh uses a pale red alert; retained results are explicitly identified as the last successful check. These patterns preserve the difference between unavailable Console data, unknown endpoint health, and functionality that has not been implemented.
 
+### Identity scope and request states
+
+A pale blue notice pairs a shield icon with the identity scope and “Read only”; the explanation stays adjacent to the results. Inventory scope explains indexed visibility, while item and inspection scope explains the Console identity and untested user sessions and external services. Notices are informational and have no hover state.
+
+Content and investigation requests use a compact loading line with `role="status"` and the shared rotating refresh icon. Failures use `role="alert"`, describe the unavailable request, and give a retry direction. When prior data remains, the alert explicitly calls it retained evidence. Empty content and unstarted inspections use a bordered white panel with a concrete heading and next action. An empty anonymous result never establishes an empty Portal.
+
+### Configuration reference lists and dependency evidence
+
+Configuration references use ruled rows with a target beside a smaller muted code path. Local item targets link to details; recorded URLs remain text. On narrow screens the path moves below its target. Dependency evidence uses an ordered list of compact nodes: icon, name and depth, readable inspection state, and an Evidence action. The action names its node, connects to the evidence region with `aria-controls`, and exposes `aria-expanded`. Non-observed nodes initially expand.
+
+Expanded evidence uses a pale inset with its message, sharing and configuration context when observed, incoming reference names and paths, and a local item details action where applicable. Repeated links and cycles remain readable as evidence. Recorded URL evidence explicitly says the URL was not fetched. Inspection bounds use an amber notice with `role="status"`; limits remain adjacent to findings.
+
+### Access verdict and path trace
+
+The verdict is a bordered white panel with a heading and audience context. Its text establishes sharing restrictions, consistent observed prerequisites, or missing evidence, followed by the explicit statement that effective user access has not been tested. There is no success-colored verdict panel.
+
+The ordered access trace pairs a circular marker (34px) with a path, item heading, readable finding label, evidence, and a next step. Check, lock, or help icons reinforce the labeled green, amber, and neutral findings. Paths and titles wrap; fixed markers leave the evidence column flexible. The report finishes with a pale blue limitations panel. Trace rows and verdict panels are informational and have no decorative hover state.
+
+### Pagination
+
+Content pages use a named navigation region with the range and total on one side and Previous / Next secondary actions on the other. Actions disable at their bounds and while a request is fetching; the search limit produces a narrowing direction. At the drawer breakpoint the region wraps and action padding tightens (9px 12px). Specimen ranges are illustrative, not live inventory counts.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -293,6 +391,8 @@ Planned pages state their readiness directly, explain future capability, and off
 - **Do** preserve visible keyboard focus and the mobile drawer's focus behavior.
 - **Do** keep wide tables contained and allow long endpoint strings to wrap.
 - **Do** show implemented readiness and the scope of observations next to the relevant information.
+- **Do** retain identity scope, readable findings, configuration paths, and limitations alongside evidence.
+- **Do** connect inspection help and expandable evidence to their controls, and identify retained results after a failed refresh.
 
 ### Don't:
 
@@ -300,5 +400,6 @@ Planned pages state their readiness directly, explain future capability, and off
 - **Don't** use sample metrics as live observations or make planned sections appear operational.
 - **Don't** apply the Overview's exact composition as a mandatory template for every future screen.
 - **Don't** turn descriptive names in this extraction into a claim of user-approved branding.
+- **Don't** label sharing prerequisites as effective access or make a recorded URL look like an external service check.
 
-Source: `frontend/src/styles/tokens.css`, `global.css`, `console.css`, and the implemented shell, status, Health, Settings, and planned-section components. No raster assets are used by this foundation.
+Source platform: web (React + TypeScript). Foundation sources remain `frontend/src/styles/tokens.css`, `global.css`, `console.css`, and the implemented shell, status, Health, Settings, and planned-section components. Content and investigation extraction adds `frontend/src/styles/content.css`, `frontend/src/components/RequestState.tsx`, and `frontend/src/features/content`, `dependencies`, and `access`. The increment preserves the shared shell. Tokens and specimens derive from source; synthetic fixture screenshots validate the shipped screens without establishing live Portal observations. No raster assets are used by this foundation.

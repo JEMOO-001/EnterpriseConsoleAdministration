@@ -27,9 +27,9 @@ const layers = [
   },
   {
     name: 'Content',
-    detail: 'Dependencies, sharing, and broken sources',
+    detail: 'On-demand item references and sharing evidence',
     path: '/dependencies',
-    connected: false,
+    connected: true,
   },
 ]
 export function CoveragePanel() {
@@ -37,7 +37,7 @@ export function CoveragePanel() {
     <section className="coverage-panel" aria-labelledby="coverage-title">
       <div className="section-heading">
         <h2 id="coverage-title">Monitoring coverage</h2>
-        <span className="muted">1 of 5 layers partially connected</span>
+        <span className="muted">2 of 5 layers partially connected</span>
       </div>
       <ul className="coverage-list">
         {layers.map((layer) => (

@@ -1,6 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { sections } from './config/sections'
 import { HealthPage } from './features/health/HealthPage'
+import { ContentPage } from './features/content/ContentPage'
+import { ItemDetailPage } from './features/content/ItemDetailPage'
+import { DependenciesPage } from './features/dependencies/DependenciesPage'
+import { AccessPage } from './features/access/AccessPage'
 import { SectionPage } from './features/sections/SectionPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ConsoleLayout } from './layout/ConsoleLayout'
@@ -12,6 +16,10 @@ export default function App() {
         <Route index element={<HealthPage mode="overview" />} />
         <Route path="health" element={<HealthPage mode="health" />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="content" element={<ContentPage />} />
+        <Route path="content/:itemId" element={<ItemDetailPage />} />
+        <Route path="dependencies" element={<DependenciesPage />} />
+        <Route path="access" element={<AccessPage />} />
         {sections
           .filter((section) => section.status === 'planned')
           .map((section) => (

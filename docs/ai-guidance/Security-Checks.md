@@ -698,13 +698,55 @@ were verified against the running local application.
 Pending before shared/production use: Console sign-in and authorization,
 production HTTPS/headers, authenticated ArcGIS monitoring, durable audit/history,
 database and workers, and deployment-specific checks. No full production
-security approval is claimed. Git-history scanning is unavailable because this
-workspace has no Git repository yet.
+security approval is claimed. At this foundation review the workspace had no Git
+repository. A local checkpoint has since been created; a dedicated Git-history
+secret scanner has not been run.
 
 Environment keys added (all documented in `.env.example`): `CONSOLE_PORTAL_URL`,
 `CONSOLE_EXPECTED_ARCGIS_VERSION`, `CONSOLE_TARGET_OS`,
 `CONSOLE_PROBE_TIMEOUT_SECONDS`, `CONSOLE_HEALTH_CACHE_SECONDS`,
 `CONSOLE_SLOW_THRESHOLD_MS`, and `CONSOLE_CA_BUNDLE`.
+
+### Content, dependencies, and access increment — 2026-10-07
+
+Scope: focused review of the next localhost-only read-only increment. This does
+not complete the production audit or approve shared deployment.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1.2 / 1.3 Environment and source secrets | `[x]` | `.env.example` adds an empty optional Portal token; tests use synthetic tokens only. |
+| 1.7 / 14.5 Secret and subject logging | `[x]` | `SecretStr` configuration; token only in the Esri authorization header; startup disables Uvicorn access logs so username queries are not logged. |
+| 3.1 / 3.2 / 3.8 Input validation | `[x]` | API validates 32-hex item IDs, input lengths, search range, sharing enum, and inspection depth. Invalid requests perform no external calls. |
+| 5.1 / 5.2 Safe responses | `[x]` | Allowlisted DTOs; no raw item data, description HTML, credentials, URL query/fragment, or ArcGIS error messages returned. |
+| 5.5 HTML encoding | `[x]` | React text rendering and safe HTTP(S) link construction; unsafe schemes and embedded userinfo rejected. |
+| 5.7 Visibility scope | `[x]` | Counts and metadata reflect the configured Portal identity. Zero anonymous results do not claim an empty organization. |
+| 14.1 Error interpretation | `[x]` | HTTP-200 ArcGIS error bodies, malformed pagination, response-size limits, timeouts, and connection errors remain failures or partial evidence. |
+
+Verified controls: fixed HTTPS Portal origin, verified TLS, redirects disabled,
+four concurrent content requests, two concurrent graph inspections, 20-second
+graph budget including queue time, depth/node/edge bounds, and 2 MB response
+limit. External references are never contacted and never receive the token.
+All new Console routes are GET-only. Public health requests do not receive the
+optional token. Responses retain no-store headers and safe exception handling.
+
+Files added or changed: content models/extractor/service, Sharing client,
+dependency and access services, API routes, app configuration/lifespan, typed
+frontend data clients, feature pages/components/styles, startup helpers,
+synthetic test fixture, regression tests, environment example, README, PRODUCT,
+implementation status, and design documentation.
+
+Verification: 64 backend tests passed; backend lint and formatting, frontend lint,
+formatter, TypeScript and production build passed. Real anonymous search returned
+zero visible indexed items. Synthetic UI inspection verified desktop/mobile
+evidence and public/named-user distinctions. Dependency versions are unchanged
+from the preceding clean audits.
+
+Pending: Console authentication/authorization before any shared use; token
+acquisition/renewal, actual user sessions and group checks, service authorization,
+durable audit storage, production deployment controls, and a dedicated history
+secret scan. Usernames remain in local browser navigation URLs; do not share an
+investigation URL containing a real subject unnecessarily. No effective user
+access or full production security approval is claimed.
 
 > **Agent: Fill this section out after completing all checks.**
 

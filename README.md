@@ -4,13 +4,13 @@ Custom administration and monitoring workspace for ArcGIS Enterprise 11.4.
 Target environment: `https://map.foe.gov.eg/portal`, Windows.
 
 The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
-Current implementation: a read-only foundation with an API-backed overview,
-Portal health and Sharing API probes, connection settings, and navigation for the
-agreed sections. Other sections are explicitly marked Planned.
+Current implementation: a read-only Console with an API-backed overview and
+health probes, Content & Apps search and item details, Dependencies inspection,
+and Access Investigation. The remaining sections are explicitly marked Planned.
 
 ## Architecture
 
-- FastAPI: API routes → health service → Portal client.
+- FastAPI: API routes → domain services → fixed-origin ArcGIS clients.
 - React + TypeScript + Vite: pages → feature components/hooks → typed API client.
 - Domain services and external clients use constructor-injected OOP.
 - Read [development instructions](docs/ai-guidance/Development-Instructions.md)
@@ -32,6 +32,20 @@ npm ci
 
 The public Portal URL is already the default. Environment overrides are loaded
 from the root `.env`. Never add ArcGIS secrets to a frontend environment file.
+
+### Content visibility
+
+The default identity is anonymous. A successful search with zero results means
+no indexed items were visible to that identity; it does not mean the organization
+has no content. To inspect protected content, set `CONSOLE_PORTAL_TOKEN` locally
+in the root `.env` to an existing token authorized for the target Portal, then
+restart the backend. Leave it empty for anonymous access. Do not paste tokens
+into the Console UI or commit `.env`.
+
+The backend sends this token only in the `X-Esri-Authorization` header to the
+configured Portal; it never returns it to the browser or forwards it to referenced
+services. Token acquisition, renewal, Console sign-in, and per-user authorization
+remain planned. Public health probes continue to run without this token.
 
 ## Run locally
 
@@ -58,6 +72,7 @@ From the project root:
 ```powershell
 python scripts/backend.py check
 python scripts/backend.py probe
+python scripts/backend.py content
 ```
 
 From the frontend directory:
@@ -72,6 +87,30 @@ npm audit --audit-level=high
 The backend tests use mock HTTP transports and never change the real deployment.
 The probe command performs two real read-only GET requests with an eight-second
 timeout, verified TLS, and no redirects.
+The content command performs a real search and prints only the allowlisted item
+summary and visibility scope.
+
+### Isolated UI fixture
+
+For repeatable UI verification without live private content, start the fixture
+backend from the project root:
+
+```powershell
+python scripts/backend.py ui-fixture
+```
+
+In a second terminal at the project root:
+
+```powershell
+$env:CONSOLE_API_TARGET = 'http://127.0.0.1:8001'
+npm --prefix frontend run dev -- --port 5174
+```
+
+Open **http://127.0.0.1:5174**. The fixture backend uses mocked ArcGIS responses
+on port 8001 and identifies itself as synthetic data on every result screen.
+It includes a mixed app/map/service chain, a cycle, a private item, a missing item,
+and an unverified service URL. It does not contact the real Portal. Stop both
+foreground processes with Ctrl+C.
 
 ## Scope and security
 
@@ -80,11 +119,27 @@ timeout, verified TLS, and no redirects.
   Unknown; it is not proof that a Portal machine is down.
 - HTTP 200 ArcGIS error bodies are treated as failed checks. Successful public
   probes do not establish another user's access to protected content.
-- Automatic requests share a 30-second cache per backend process. Manual refresh
+- Automatic health requests share a 30-second cache per backend process. Manual refresh
   runs new probes after a five-second minimum interval and coalesces concurrent retries.
 - Expected version 11.4 is user-supplied configuration, not a detected version.
-- The first increment has no credentials, Portal writes, durable history, database,
-  user authentication, or background scheduler.
+- Content search supports query, owner, type, sharing filters, and 20-item UI
+  pages. It reads the Portal search index, not a complete organization inventory;
+  narrow the filters when the 10,000-start paging limit is reached.
+- Dependencies inspect common item-data references from mixed app types, maps,
+  and service metadata. Inspections are bounded to depth 3, 25 nodes, 80 links,
+  20 seconds including queue time, and 2 MB per response. Cycles, duplicate links,
+  unavailable items, unsupported data, and truncation stay explicit.
+- External service and foreign Portal URLs are recorded as unverified evidence
+  and never fetched. Custom code, resources, relatedItems, and reverse dependencies
+  are outside this increment.
+- Access reports identify public sharing restrictions and named-user sharing
+  prerequisites. Entering a username does not authenticate or impersonate that
+  user. Group membership, account state, service authorization, and an actual user
+  session are not tested; no result claims effective user access.
+- The Console has no Portal writes, durable history, database, Console user
+  authentication, or background scheduler. Optional Portal credentials remain
+  on the backend. Startup helpers disable request access logs to keep investigation
+  usernames out of server logs; usernames remain in local browser URLs.
 - Both servers listen on loopback. Do not expose this development setup to other
   machines. Remote administration requires authentication, HTTPS termination,
   authorization, durable audit storage, and the applicable deployment checks.

@@ -59,7 +59,7 @@ export function ConsoleLayout() {
           <Outlet />
         </main>
         <footer className="workspace-footer">
-          <span>Portal Console · Foundation 0.1</span>
+          <span>Portal Console · Read-only workspace 0.2</span>
           <span>Results are observed from the Console host</span>
         </footer>
       </div>
