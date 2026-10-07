@@ -142,6 +142,17 @@ ROLES = [
 ]
 
 
+ORGANIZATION = {"id": "fixture-org", "name": "Synthetic fixture organization"}
+
+
+def member_type(caller: str, group_id: str) -> str | None:
+    """The caller's own membership type in a group, as their synthetic profile reports it."""
+    for row in USERS.get(caller, {}).get("groups", []):
+        if row["id"] == group_id and row["userMembership"]["username"] == caller:
+            return row["userMembership"]["memberType"]
+    return None
+
+
 def denied() -> httpx.Response:
     return httpx.Response(200, json={"error": {"code": 403}})
 
@@ -215,4 +226,6 @@ def directory_response(request: httpx.Request, caller: str) -> httpx.Response | 
         return denied()
     if path == "portals/self/roles":
         return paged(request, "roles", ROLES) if caller == "fixture-owner" else denied()
+    if path == "portals/self":
+        return httpx.Response(200, json=ORGANIZATION)
     return None

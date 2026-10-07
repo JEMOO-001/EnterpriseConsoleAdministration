@@ -112,6 +112,11 @@ class SharingClient:
         self._session.reject()
         raise PortalAuthenticationError()
 
+    def confirm_session(self) -> None:
+        """Raise PortalAuthenticationError if the browser session has ended; other identities pass."""
+        if self._session:
+            self._session.token()
+
     async def read(self, path: str, params: dict | None = None, object_required: bool = True):
         """GET one Sharing API path; callers pre-encode any user-supplied path segment."""
         try:
@@ -152,9 +157,8 @@ class SharingClient:
                 message,
                 404 if code in (400, 401, 403) else 502,
             )
-        if self._session:
-            # A response that arrives after sign-out or expiry is not returned to the browser.
-            self._session.token()
+        # A response that arrives after sign-out or expiry is not returned to the browser.
+        self.confirm_session()
         if object_required and not isinstance(body, dict):
             raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected object structure.")
         if not object_required and body is not None and not isinstance(body, (dict, list)):

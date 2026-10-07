@@ -6,8 +6,8 @@ Target environment: `https://map.foe.gov.eg/portal`, Windows.
 The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
 Current implementation: a read-only Console with an API-backed overview and
 health probes, built-in Portal sign-in and local sessions, Content & Apps search
-and item details, Dependencies inspection, Access Investigation, and Users & Groups
-with a permitted custom-role catalog. The remaining
+and item details, Dependencies inspection, membership-aware Access Investigation,
+and Users & Groups with a permitted custom-role catalog. The remaining
 sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
@@ -72,6 +72,21 @@ still have an unavailable member list. **Roles** shows the permitted custom-role
 catalog, including any pre-built custom roles Portal reports; it does not invent
 built-in role privileges. These views require a Console sign-in and have no edit
 actions. See [directory boundaries](docs/directory-increment.md).
+
+### Investigate a user's sharing prerequisites
+
+Open **Access Investigation**, enter an item ID and an optional exact username,
+and run the report. When signed in, the Console compares the selected user's
+reported organization and memberships with the item's visible sharing. Matching
+groups link to group inspection; the subject summary links to the observed profile.
+All requests use your own Portal account. Entering another username does not
+sign in as that user or test their session.
+
+A positive match satisfies a sharing prerequisite. Missing profiles, hidden
+groups, conflicting facts, and absent matches remain unknown. A reported disabled
+account has a separate warning. Public sharing and ownership facts remain visible
+when profile evidence is unavailable. No result establishes effective service
+access. See [membership evidence boundaries](docs/access-membership-contract.md).
 
 ## Run locally
 
@@ -142,8 +157,8 @@ It includes a mixed app/map/service chain, a cycle, a private item, a missing it
 and an unverified service URL. It does not contact the real Portal. Stop both
 foreground processes with Ctrl+C.
 
-Synthetic sign-in only: `fixture-owner` / `fixture-password` sees four items;
-`fixture-reader` / `fixture-password` and anonymous browsing see three. These are
+Synthetic sign-in only: `fixture-owner` / `fixture-password` sees eight items;
+`fixture-reader` / `fixture-password` sees six, and anonymous browsing sees four. These are
 fixture credentials, never real Portal accounts. Invalid credentials exercise
 the safe error state. Backend tests use a controlled clock to verify expiry,
 rate limits, session isolation, stale-cookie replay, and late responses after logout.
@@ -155,6 +170,12 @@ Inspect `fixture-analyst` for attributed and unconfirmed membership details, or
 public group's metadata but cannot read its member list or the custom-role catalog.
 Search `fixture-unavailable` to exercise a safe request failure. All names are
 synthetic; fixture matching is only a UI test aid, not a replica of Portal indexing.
+
+Investigate **Fixture review application** (`ffffffffffffffffffffffffffffffff`)
+as `fixture-analyst` to compare group and organization sharing alongside unknown
+restricted references. `fixture-private` exercises the disabled-account warning,
+and `fixture-missing` exercises unavailable profile evidence. Anonymous reports
+do not read profile or group membership evidence.
 
 ## Scope and security
 
@@ -178,12 +199,16 @@ synthetic; fixture matching is only a UI test aid, not a replica of Portal index
   are outside this increment.
 - Access reports identify public sharing restrictions and named-user sharing
   prerequisites. Entering a username does not authenticate or impersonate that
-  user. Group membership, account state, service authorization, and an actual user
-  session are not tested; no result claims effective user access.
-- Directory observations are separate from Access Investigation in this increment.
+  user. Signed-in reports compare observed profile memberships and account state,
+  this Portal's organization ID, and visible item groups. Privileges, service
+  authorization, and an actual user session are not tested; no result claims
+  effective user access. Evidence adds at most 15 seconds to the graph's 20-second
+  budget, including queue time, and retains partial results with explicit limits.
+- Directory observations join Access Investigation only as reported evidence.
   Users/groups search and members/roles use 20-row pages, with a 10,000-start limit.
   Profiles retain at most 100 returned groups and 256 privileges with explicit
-  truncation. Missing facts remain unknown. Membership-aware access joins come next.
+  truncation; each item's visible shares retain at most 100 unique groups. Missing
+  facts remain unknown. Group bucket names describe the operator, not the subject.
 - The Console has no Portal writes, durable history, database, separate Console
   role controls, or background scheduler. Browser sign-in uses the Portal account's
   read permissions. Startup helpers disable request access logs to keep investigation

@@ -6,9 +6,10 @@ import { RequestState } from '../../components/RequestState'
 import { ScopeNotice } from '../content/ScopeNotice'
 import { InspectionForm } from '../dependencies/InspectionForm'
 import { AccessTrace } from './AccessTrace'
+import { AccessSubjectEvidence } from './AccessSubjectEvidence'
 import { useConsoleSession } from '../auth/session-context'
 const verdicts = {
-  blocked_by_sharing: 'Public access is restricted by sharing',
+  blocked_by_sharing: 'Observed sharing restricts the audience',
   incomplete: 'Access prerequisites are not fully established',
   sharing_consistent: 'Observed sharing prerequisites are consistent',
 }
@@ -49,7 +50,7 @@ export function AccessPage() {
           <h2>Trace the intended audience</h2>
           <p>
             Start with a Portal item. Leave the username blank to inspect public sharing, or provide
-            a username to review visible ownership and sharing prerequisites.
+            a username to compare sharing with the memberships visible to your signed-in account.
           </p>
         </div>
       ) : !valid ? (
@@ -68,6 +69,7 @@ export function AccessPage() {
               Effective user access has not been tested.
             </p>
           </section>
+          {query.data.subject ? <AccessSubjectEvidence subject={query.data.subject} /> : null}
           <AccessTrace report={query.data} />
           <section className="inspection-limitations">
             <h2>What this report cannot establish</h2>

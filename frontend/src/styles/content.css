@@ -260,6 +260,57 @@
   font-size: 12px;
   margin-top: 8px;
 }
+.access-subject {
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 30px;
+}
+.access-subject-name,
+.access-subject-message {
+  font-size: 13px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.access-subject-name {
+  font-weight: 600;
+}
+.access-subject-facts {
+  margin: 18px 0 0;
+}
+.access-subject-facts > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.access-subject-facts dt {
+  color: var(--muted);
+}
+.access-subject-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.access-account-warning {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: #fff2d9;
+  color: #805008;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.access-matched-groups {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.access-matched-groups ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  line-height: 1.8;
+}
 .access-trace > li {
   display: flex;
   gap: 16px;
@@ -377,7 +428,12 @@
     padding: 24px;
   }
   .access-verdict,
+  .access-subject,
   .inspection-limitations {
     padding: 20px;
+  }
+  .access-subject-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 }

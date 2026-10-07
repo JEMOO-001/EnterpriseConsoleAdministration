@@ -1,8 +1,9 @@
 import { Check, CircleHelp, LockKeyhole } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { AccessReport } from '../../api/content-types'
 const labels = {
   sharing_allows: 'Sharing prerequisite allows',
-  sharing_blocks: 'Public sharing restriction',
+  sharing_blocks: 'Sharing restriction',
   unknown: 'Not established',
 }
 export function AccessTrace({ report }: { report: AccessReport }) {
@@ -31,6 +32,21 @@ export function AccessTrace({ report }: { report: AccessReport }) {
                 {labels[step.finding]}
               </span>
               <p>{step.evidence}</p>
+              {step.matched_groups.length ? (
+                <div className="access-matched-groups">
+                  <strong>Matching reported groups</strong>
+                  <ul>
+                    {step.matched_groups.map((group) => (
+                      <li key={group.id}>
+                        <Link to={`/groups/${group.id}`}>{group.title}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {step.groups_truncated ? (
+                <p className="muted">Only the first 100 visible item groups were inspected.</p>
+              ) : null}
               <p className="next-step">
                 <strong>Next step:</strong> {step.next_step}
               </p>

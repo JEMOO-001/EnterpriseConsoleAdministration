@@ -60,8 +60,8 @@ export function InspectionForm({
       </p>
       {includeUser ? (
         <p id="username-help">
-          A username evaluates visible sharing prerequisites. It does not sign in or test the user's
-          session.
+          Sign in to compare reported memberships for this username. This inspection does not sign
+          in as the selected user or test their session.
         </p>
       ) : null}
     </form>

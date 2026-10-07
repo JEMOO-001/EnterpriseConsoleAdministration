@@ -57,6 +57,7 @@ export interface AccessReport {
   audience: 'public' | 'named_user'
   username: string | null
   verdict: 'blocked_by_sharing' | 'incomplete' | 'sharing_consistent'
+  subject: AccessSubject | null
   steps: {
     node_key: string
     title: string
@@ -64,9 +65,23 @@ export interface AccessReport {
     finding: 'sharing_allows' | 'sharing_blocks' | 'unknown'
     evidence: string
     next_step: string
+    matched_groups: { id: string; title: string }[]
+    group_evidence: 'not_checked' | 'observed' | 'unavailable'
+    groups_truncated: boolean
   }[]
   limitations: string[]
   effective_access_tested: boolean
   checked_at: string
   scope: string
+}
+
+export interface AccessSubject {
+  username: string
+  status: 'observed' | 'unavailable' | 'not_checked'
+  disabled: boolean | null
+  org_id: string | null
+  group_count: number | null
+  groups_truncated: boolean
+  checked_at: string | null
+  notes: string[]
 }

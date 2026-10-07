@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.directory.models import GroupId
+
 ItemId = Annotated[str, StringConstraints(pattern=r"^[a-fA-F0-9]{32}$")]
 Sharing = Literal["public", "org", "shared", "private", "unknown"]
 
@@ -72,6 +74,26 @@ class DependencyReport(BaseModel):
     max_nodes: int = 25
 
 
+class AccessGroup(BaseModel):
+    """A group in both the item's visible sharing and the subject's reported memberships."""
+
+    id: GroupId
+    title: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class AccessSubject(BaseModel):
+    """Allowlisted facts about the investigated user; never a full profile or privilege list."""
+
+    username: str
+    status: Literal["observed", "unavailable", "not_checked"]
+    disabled: bool | None = None
+    org_id: str | None = None
+    group_count: int | None = None
+    groups_truncated: bool = False
+    checked_at: datetime | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
 class AccessStep(BaseModel):
     node_key: str
     title: str
@@ -79,6 +101,9 @@ class AccessStep(BaseModel):
     finding: Literal["sharing_allows", "sharing_blocks", "unknown"]
     evidence: str
     next_step: str
+    matched_groups: list[AccessGroup] = Field(default_factory=list)
+    group_evidence: Literal["not_checked", "observed", "unavailable"] = "not_checked"
+    groups_truncated: bool = False
 
 
 class AccessReport(BaseModel):
@@ -91,3 +116,4 @@ class AccessReport(BaseModel):
     effective_access_tested: bool = False
     checked_at: datetime
     scope: str
+    subject: AccessSubject | None = None
