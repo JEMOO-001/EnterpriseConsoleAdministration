@@ -10,6 +10,13 @@ import { SettingsPage } from './features/settings/SettingsPage'
 import { ConsoleLayout } from './layout/ConsoleLayout'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
+import { DirectoryLayout } from './features/directory/DirectoryLayout'
+import { DirectorySessionBoundary } from './features/directory/DirectorySessionBoundary'
+import { UsersPage } from './features/directory/UsersPage'
+import { UserDetailPage } from './features/directory/UserDetailPage'
+import { GroupsPage } from './features/directory/GroupsPage'
+import { GroupDetailPage } from './features/directory/GroupDetailPage'
+import { RolesPage } from './features/directory/RolesPage'
 
 export default function App() {
   return (
@@ -24,6 +31,15 @@ export default function App() {
           <Route path="content/:itemId" element={<ItemDetailPage />} />
           <Route path="dependencies" element={<DependenciesPage />} />
           <Route path="access" element={<AccessPage />} />
+          <Route element={<DirectoryLayout />}>
+            <Route element={<DirectorySessionBoundary />}>
+              <Route path="users" element={<UsersPage />} />
+              <Route path="users/detail" element={<UserDetailPage />} />
+              <Route path="groups" element={<GroupsPage />} />
+              <Route path="groups/:groupId" element={<GroupDetailPage />} />
+              <Route path="roles" element={<RolesPage />} />
+            </Route>
+          </Route>
         </Route>
         {sections
           .filter((section) => section.status === 'planned')

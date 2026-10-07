@@ -25,8 +25,9 @@ content dependencies across the entire Enterprise environment.
 
 Portal: https://map.foe.gov.eg/portal. Target OS: Windows.
 The current increments run on localhost and provide read-only health probes,
-content search, dependency evidence, sharing prerequisites, and built-in Portal
-sign-in. Browser reads use anonymous visibility or the verified account's own
+content search, dependency evidence, sharing prerequisites, built-in Portal
+sign-in, and authenticated users/groups/custom-role inspection. Browser reads use
+anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,
 Console role controls, and the later deployment/administration increments.
 
@@ -39,6 +40,11 @@ the Console's network vantage point, not an individual user's access.
 Content search is indexed and identity-scoped. Dependency extraction covers common
 item-data references with explicit bounds; external URLs are recorded but never
 contacted. Access reports do not establish effective access for a named user.
+Directory searches follow Community visibility and indexing, not a guaranteed
+complete organization roster. Profile memberships and privilege codes are only
+the facts Portal returns to the operator. Group metadata and member-list visibility
+are separate. Custom-role catalogs may be unavailable to non-administrators.
+Directory evidence is not yet joined into Access Investigation.
 
 ## Evidence on Hand
 
@@ -47,7 +53,9 @@ performance measurements were provided. Do not invent live operational data.
 Live anonymous search returned zero visible indexed items. UI inspection of mixed
 app paths uses an isolated fixture explicitly labeled as synthetic data.
 The user confirmed Portal username/password sign-in. Successful live sign-in is
-unverified without credentials; isolated tests cover the implemented flow.
+unverified without credentials; isolated tests cover the implemented flow and
+directory reads. Synthetic owner/reader accounts verify visibility changes,
+membership attribution, permission denial, pagination, logout, and expiry.
 
 ## Product Principles
 

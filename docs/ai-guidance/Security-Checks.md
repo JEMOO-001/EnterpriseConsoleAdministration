@@ -781,6 +781,38 @@ user/group evidence, and a dedicated Git-history secret scan remain pending.
 Environment change: CONSOLE_ORIGIN added to .env.example; CONSOLE_PORTAL_TOKEN
 restricted to CLI reads. Public health never uses account credentials.
 
+### Users, groups, and roles increment — 2026-10-07
+
+Scope: focused review of authenticated read-only directory evidence on the trusted
+localhost Console. No blanket production approval or successful live login is claimed.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3 Input validation | `[x]` | Literal search length, start/num bounds, validated encoded usernames and hex group IDs; safe 422 without value echo or upstream requests. |
+| 5 Safe responses and visibility | `[x]` | Allowlisted user/group/member/role DTOs; omitted facts remain unknown; malformed required fields/counts fail closed; search follows operator visibility. |
+| 14 Subject and secret logging | `[x]` | Outbound HTTP informational URLs suppressed; access logging disabled; regression checks exclude query subjects and synthetic tokens. |
+| 15 Authenticated read isolation | `[x]` | All six routes require a verified session; no CLI-token fallback, shared request gate, separate-session tests, and late logout responses withheld. |
+| 15 Browser cache lifecycle | `[x]` | All ten Portal query families cancel/remove on expiry or identity changes; anonymous state clears six directory families even with an unchanged context. |
+
+Controls retained: fixed HTTPS destination, verified TLS, no redirects/retries,
+header-only backend token, 2 MiB response ceiling, no-store responses, and origin
+checks. Directory routes cannot mutate Portal. Unknown membership attribution,
+role privilege omissions, and member-list denials never become access grants.
+
+Verification: backend lint/format and 228 tests passed; frontend lint/format,
+TypeScript/build and three cache regressions passed. Synthetic browser checks
+covered owner/reader isolation, privacy/permission limits, exact lookup, pages,
+unknown/empty/failure evidence, logout, and expired directory recovery. Live
+authenticated reads remain unverified. No dependencies or environment keys added.
+New production code is in the directory domain/client/API and frontend directory
+features, with small shared transport/session seams; fixtures and focused tests
+exercise the boundaries. See docs/directory-increment.md for detailed bounds.
+
+Pending: membership-aware investigation joins, service authorization, durable
+audit/history, Console administration permissions, production deployment checks,
+and a dedicated Git-history secret scan. Usernames/search terms remain in local
+browser URLs. This focused report does not mark unrelated audit rows passed.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

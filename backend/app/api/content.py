@@ -3,27 +3,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.access.service import AccessService
-from app.api.auth import get_auth
-from app.auth.connections import ReadServices
+from app.api.dependencies import SessionServices
 from app.content.models import AccessReport, ContentPage, DependencyReport, ItemDetail, ItemId
 from app.content.service import ContentService
 from app.dependencies.service import DependencyService
 
 router = APIRouter(prefix="/api", tags=["content"])
-
-
-def session_services(request: Request) -> ReadServices | None:
-    """None means anonymous: no cookie, or a pre-auth context. Ended sessions raise 401."""
-    browser = request.app.state.browser
-    browser.check_read(request)
-    session_id = browser.session_id(request)
-    if session_id is None:
-        return None
-    lease = get_auth(request).resolve_read(session_id)
-    return request.app.state.connections.for_session(lease) if lease else None
-
-
-SessionServices = Annotated[ReadServices | None, Depends(session_services)]
 
 
 def get_content(request: Request, session: SessionServices) -> ContentService:

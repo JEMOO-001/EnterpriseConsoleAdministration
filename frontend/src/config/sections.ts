@@ -108,9 +108,9 @@ export const sections: ConsoleSection[] = [
     path: '/users',
     title: 'Users & groups',
     group: 'Administration',
-    description: 'Manage accounts, groups, roles, and licenses.',
+    description: 'Inspect visible accounts, groups, and reported Portal roles.',
     icon: Users,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
       'User and group inventory',
       'Membership, privileges, and licenses',

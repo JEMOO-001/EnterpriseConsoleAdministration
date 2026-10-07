@@ -2,9 +2,20 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
 import type { AuthStatus } from '../src/api/auth-types.ts'
-import { purgeContentQueries } from '../src/features/auth/session-cache.ts'
+import { purgeSessionQueries } from '../src/features/auth/session-cache.ts'
 
-const features = ['content', 'item', 'dependencies', 'access']
+const features = [
+  'content',
+  'item',
+  'dependencies',
+  'access',
+  'users',
+  'user',
+  'groups',
+  'group',
+  'group-members',
+  'roles',
+]
 
 function status(state: AuthStatus['state'], context_id = 'current-context'): AuthStatus {
   return {
@@ -29,8 +40,8 @@ test('polled expiry with the same context removes all private result families an
       privateTitle: 'Synthetic private item',
     })
   client.setQueryData(['health-overview'], { public: true })
-  await purgeContentQueries(client, signedIn)
-  assert.equal(client.getQueryCache().findAll().length, 5)
+  await purgeSessionQueries(client, signedIn)
+  assert.equal(client.getQueryCache().findAll().length, features.length + 1)
 
   let aborted = false
   const pending = client
@@ -49,7 +60,7 @@ test('polled expiry with the same context removes all private result families an
         }),
     })
     .catch(() => undefined)
-  await purgeContentQueries(client, {
+  await purgeSessionQueries(client, {
     ...signedIn,
     state: 'expired',
     identity: null,
@@ -74,12 +85,12 @@ test('switching contexts keeps new results while an unverifiable connection clea
     client.setQueryData([feature, 'current-context'], 'current result')
   }
   client.setQueryData(['auth-session'], status('anonymous'))
-  await purgeContentQueries(client, status('anonymous'))
+  await purgeSessionQueries(client, status('authenticated'))
   for (const feature of features) {
     assert.equal(client.getQueryData([feature, 'old-context']), undefined)
     assert.equal(client.getQueryData([feature, 'current-context']), 'current result')
   }
-  await purgeContentQueries(client)
+  await purgeSessionQueries(client)
   assert.deepEqual(
     client
       .getQueryCache()
@@ -87,5 +98,19 @@ test('switching contexts keeps new results while an unverifiable connection clea
       .map((query) => query.queryKey),
     [['auth-session']],
   )
+  client.clear()
+})
+
+test('anonymous verification clears directory evidence even if the context is unchanged', async () => {
+  const client = new QueryClient()
+  for (const feature of features)
+    client.setQueryData([feature, 'current-context'], 'observed result')
+  client.setQueryData(['health-overview'], 'public health')
+  await purgeSessionQueries(client, status('anonymous'))
+  for (const feature of ['users', 'user', 'groups', 'group', 'group-members', 'roles'])
+    assert.equal(client.getQueryData([feature, 'current-context']), undefined)
+  for (const feature of ['content', 'item', 'dependencies', 'access'])
+    assert.equal(client.getQueryData([feature, 'current-context']), 'observed result')
+  assert.equal(client.getQueryData(['health-overview']), 'public health')
   client.clear()
 })
