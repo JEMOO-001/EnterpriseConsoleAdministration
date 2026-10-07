@@ -1,0 +1,109 @@
+.directory-navigation {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.directory-navigation a {
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.directory-navigation a.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.directory-search label {
+  flex: 1 1 240px;
+}
+.directory-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.directory-table {
+  min-width: 650px;
+}
+.directory-table td {
+  overflow-wrap: anywhere;
+  max-width: 36ch;
+}
+.directory-detail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 25px;
+  max-width: 880px;
+}
+.directory-facts {
+  margin: 16px 0 0;
+}
+.directory-facts > div {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.directory-facts dt {
+  color: var(--muted);
+}
+.directory-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.directory-section {
+  margin-top: 32px;
+}
+.directory-section > .muted {
+  margin: 8px 0 18px;
+}
+.directory-message {
+  margin: 16px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.directory-privileges {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.directory-privileges summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.directory-privileges ul {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+.directory-role-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.directory-role-list > li {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.directory-role-list h3 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 8px;
+}
+@media (max-width: 800px) {
+  .directory-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .directory-detail {
+    padding: 20px;
+  }
+  .directory-heading .button {
+    width: 100%;
+  }
+}

@@ -10,6 +10,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.api.auth import register_auth_errors
 from app.api.auth import router as auth_router
 from app.api.content import router as content_router
+from app.api.directory import register_directory_errors
+from app.api.directory import router as directory_router
 from app.api.health import router as health_router
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
@@ -26,6 +28,8 @@ from app.health.service import HealthService
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     configuration = settings or Settings()
+    # httpx logs each outbound URL at INFO; Portal paths and queries carry usernames and search text.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -60,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Portal Console",
-        version="0.3.0",
+        version="0.4.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -94,9 +98,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=exc.status, content={"detail": exc.message, "code": exc.code})
 
     register_auth_errors(app)
+    register_directory_errors(app)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(content_router)
+    app.include_router(directory_router)
     return app
 
 

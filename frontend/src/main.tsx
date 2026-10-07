@@ -9,6 +9,7 @@ import './styles/global.css'
 import './styles/console.css'
 import './styles/content.css'
 import './styles/auth.css'
+import './styles/directory.css'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 

@@ -1,0 +1,49 @@
+from urllib.parse import quote
+
+from app.clients.sharing import SharingClient
+
+
+class DirectoryClient:
+    """Documented read-only Community and Portal directory operations (ArcGIS Enterprise 11.4).
+
+    Every request goes through the shared Sharing boundary: its identity, TLS, size limit,
+    request gate, error parsing, and session-token handling.
+    """
+
+    def __init__(self, sharing: SharingClient):
+        self._sharing = sharing
+
+    @property
+    def scope(self) -> str:
+        return self._sharing.scope
+
+    async def search_users(self, query: str, start: int, num: int) -> dict:
+        return await self._sharing.read(
+            "community/users",
+            {"q": query, "start": start, "num": num, "sortField": "username", "sortOrder": "asc"},
+        )
+
+    async def user(self, username: str) -> dict:
+        # The whole username is one path segment: "/", "\\", "@", and Unicode are percent-encoded.
+        return await self._sharing.read(f"community/users/{quote(username, safe='')}")
+
+    async def search_groups(self, query: str, start: int, num: int) -> dict:
+        return await self._sharing.read(
+            "community/groups",
+            {"q": query, "start": start, "num": num, "sortField": "title", "sortOrder": "asc"},
+        )
+
+    async def group(self, group_id: str) -> dict:
+        return await self._sharing.read(f"community/groups/{group_id}")
+
+    async def group_members(self, group_id: str, start: int, num: int) -> dict:
+        # userList, not the /users operation deprecated at 10.7.1.
+        return await self._sharing.read(
+            f"community/groups/{group_id}/userList",
+            {"start": start, "num": num, "sortField": "username", "sortOrder": "asc"},
+        )
+
+    async def roles(self, start: int, num: int) -> dict:
+        return await self._sharing.read(
+            "portals/self/roles", {"start": start, "num": num, "returnPrivileges": "true"}
+        )

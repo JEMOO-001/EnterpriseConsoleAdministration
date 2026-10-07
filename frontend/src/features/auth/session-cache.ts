@@ -1,14 +1,17 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AuthStatus } from '../../api/auth-types'
 
-const contentFeatures = new Set(['content', 'item', 'dependencies', 'access'])
+const signedInFeatures = new Set(['users', 'user', 'groups', 'group', 'group-members', 'roles'])
+const sessionFeatures = new Set(['content', 'item', 'dependencies', 'access', ...signedInFeatures])
 
-export async function purgeContentQueries(client: QueryClient, session?: AuthStatus) {
+export async function purgeSessionQueries(client: QueryClient, session?: AuthStatus) {
   const keepContext = session && session.state !== 'expired' ? session.context_id : undefined
   const filter = {
     predicate: (entry: { queryKey: readonly unknown[] }) =>
-      contentFeatures.has(String(entry.queryKey[0])) &&
-      (keepContext === undefined || entry.queryKey[1] !== keepContext),
+      sessionFeatures.has(String(entry.queryKey[0])) &&
+      (keepContext === undefined ||
+        entry.queryKey[1] !== keepContext ||
+        (session?.state !== 'authenticated' && signedInFeatures.has(String(entry.queryKey[0])))),
   }
   await client.cancelQueries(filter)
   client.removeQueries(filter)

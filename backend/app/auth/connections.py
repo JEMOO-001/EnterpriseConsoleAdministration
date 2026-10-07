@@ -5,10 +5,12 @@ import httpx
 
 from app.access.service import AccessService
 from app.auth.store import SessionLease
+from app.clients.directory import DirectoryClient
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
 from app.dependencies.service import DependencyService
+from app.directory.service import DirectoryService
 
 
 @dataclass(frozen=True)
@@ -16,6 +18,7 @@ class ReadServices:
     content: ContentService
     dependencies: DependencyService
     access: AccessService
+    directory: DirectoryService
 
 
 class ConnectionFactory:
@@ -48,4 +51,6 @@ class ConnectionFactory:
     def _build(self, client: SharingClient) -> ReadServices:
         content = ContentService(client, self._extractor)
         dependencies = DependencyService(content, gate=self._traversal_gate)
-        return ReadServices(content, dependencies, AccessService(dependencies))
+        return ReadServices(
+            content, dependencies, AccessService(dependencies), DirectoryService(DirectoryClient(client))
+        )

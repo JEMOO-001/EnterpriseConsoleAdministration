@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authApi } from '../../api/auth'
 import { SessionContext } from './session-context'
-import { purgeContentQueries } from './session-cache'
+import { purgeSessionQueries } from './session-cache'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient()
@@ -17,7 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 0,
   })
   const clearContent = useCallback(async () => {
-    await purgeContentQueries(client)
+    await purgeSessionQueries(client)
   }, [client])
 
   const change = useCallback(
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [query.data?.state, query.data?.expires_at, expire])
   useEffect(() => {
-    void purgeContentQueries(client, query.isError ? undefined : query.data)
+    void purgeSessionQueries(client, query.isError ? undefined : query.data)
   }, [query.data, query.isError, client])
 
   return (

@@ -17,6 +17,7 @@ from app.content.extractor import ReferenceExtractor
 from app.core.config import Settings
 from app.health.service import HealthService
 from app.main import create_app
+from tests.directory_fixture import directory_response
 
 A, B, C, D, E = (value * 32 for value in "abcde")
 PORTAL = "https://fixture.test/portal"
@@ -63,6 +64,9 @@ def handler(request: httpx.Request) -> httpx.Response:
                 "disabled": False,
             },
         )
+    directory = directory_response(request, username)
+    if directory is not None:
+        return directory
     if path.endswith("healthCheck"):
         return httpx.Response(200, json={"status": "success"})
     if path.endswith("/info"):

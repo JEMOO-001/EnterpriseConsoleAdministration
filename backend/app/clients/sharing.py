@@ -89,15 +89,15 @@ class SharingClient:
         return "Configured Portal identity" if self._token else "Anonymous Portal visibility"
 
     async def search(self, query: str, start: int, num: int) -> dict:
-        return await self._read(
+        return await self.read(
             "search", {"q": query, "start": start, "num": num, "sortField": "modified", "sortOrder": "desc"}
         )
 
     async def item(self, item_id: str) -> dict:
-        return await self._read(f"content/items/{item_id}")
+        return await self.read(f"content/items/{item_id}")
 
     async def data(self, item_id: str) -> dict | list | None:
-        return await self._read(f"content/items/{item_id}/data", object_required=False)
+        return await self.read(f"content/items/{item_id}/data", object_required=False)
 
     def _headers(self) -> dict[str, str]:
         headers = {"Accept": "application/json"}
@@ -112,7 +112,8 @@ class SharingClient:
         self._session.reject()
         raise PortalAuthenticationError()
 
-    async def _read(self, path: str, params: dict | None = None, object_required: bool = True):
+    async def read(self, path: str, params: dict | None = None, object_required: bool = True):
+        """GET one Sharing API path; callers pre-encode any user-supplied path segment."""
         try:
             async with self._gate:
                 async with self._http.stream(
@@ -126,7 +127,7 @@ class SharingClient:
                     if response.status_code in (401, 403, 404):
                         raise SharingError(
                             "NOT_VISIBLE",
-                            "The item or operation is not visible to the Console identity.",
+                            "The requested Portal resource or operation is not visible to the Console identity.",
                             404,
                         )
                     if response.status_code != 200:
@@ -145,7 +146,7 @@ class SharingClient:
             code = error.get("code") if isinstance(error, dict) else None
             if self._session and code in (498, 499):
                 self._reject_session()
-            message = "ArcGIS rejected the request; check the configured identity and item visibility."
+            message = "ArcGIS rejected the request; check the Console identity and resource visibility."
             raise SharingError(
                 "NOT_VISIBLE" if code in (400, 401, 403, 498, 499) else "ARCGIS_ERROR",
                 message,

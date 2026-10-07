@@ -132,7 +132,8 @@ trusted-computer development setup. HTTP localhost omits Secure; cookies are
 host-scoped across ports despite separate origin-derived names. HTTPS origins set
 Secure. Shared deployment, Console permissions, durable audit/storage, SSO/MFA,
 automatic renewal, and Portal-wide token revocation are outside this increment.
-Next: real Users & Groups search, then membership-aware access evidence.
+The next checkpoint adds real Users & Groups search; membership-aware access
+evidence follows it.
 
 The independent full review found one same-context polling/cache defect. Its
 verdict pass scored that fix resolved and returned Ship for the reviewed local
@@ -140,6 +141,57 @@ slice. The fix clears expired/unverifiable content caches without refetch loops;
 the expiry recovery capture contains no private rows. This is not full production
 or successful live-authentication approval. The design extension is documented
 in DESIGN.md and its sidecar.
+
+## Users, groups, and roles increment
+
+Acceptance: authenticated visible-user search and exact username inspection;
+safe account facts, reported role/privileges/memberships; groups search/details
+and separate paged members; permitted custom-role catalog; explicit unknown,
+empty, permission, expiry, and truncation states; session isolation; browser and
+regression verification; documentation and a local checkpoint.
+
+Implemented six GET routes: `/api/users`, `/api/users/detail`, `/api/groups`,
+`/api/groups/{group_id}`, `/api/groups/{group_id}/members`, and `/api/roles`.
+These use documented Community search/profile/group/userList reads and the
+organization's custom-role catalog. Community visibility/indexing applies; this
+is not a complete organization roster. Profile membership types are accepted
+only when attributed to the inspected user. Missing groups/privileges stay
+unknown; explicit empty lists and bounded truncation remain distinct.
+
+All directory reads require the verified browser session, share the existing
+four-request transport gate, and retain fixed-origin TLS/size/token/late-response
+controls. Usernames are encoded as a single validated path segment. Invalid
+directory input receives a safe 422 with no raw input echo. Page counts must be
+exact browser-safe integers. HTTP informational request logging is suppressed
+to prevent outbound URLs logging searched subjects.
+
+The frontend adds small Users, Groups, and Roles components with literal search,
+exact lookup, typed account/group facts, membership tables, collapsible privilege
+lists, separate member errors, and bounded pagination. All ten content/directory
+query families are scoped to the current session. Anonymous transitions clear
+private directory evidence even when the context ID is unchanged.
+
+Verification on 2026-10-07: independently rerun backend lint/format and **228 tests
+passed**; three frontend session-cache tests, lint/format, TypeScript, and build
+passed. Synthetic browser checks verified 26 owner-visible/25 reader-visible
+accounts, user/member pagination, lookup and evidence omissions/attribution,
+role catalog, unavailable/empty results, permission denial, account switching,
+logout, and directory expiry recovery after a backend restart. Public content
+still showed only three fixture rows after anonymous recovery. Layouts were
+inspected at 1440, 390, and 643px. Dependencies and environment keys are unchanged.
+
+The independent full finish review returned **Ship** for this bounded localhost
+read-only increment, with no material fixes. It opened all eleven supplied
+captures and reviewed the new directory/session seams. The launcher/detector
+remains unavailable under the shell allowlist; no detector pass is claimed.
+The design comparison preserves the incumbent system and records the ordinary
+extension separately.
+
+The live configured directory gate was checked without credentials. Successful
+live authentication/directory reads remain pending. This increment neither joins
+directory evidence into Access Investigation nor tests effective service access;
+the next goal is membership-aware sharing evidence. See [directory boundaries](directory-increment.md)
+and [the finish review](directory-review.md) for the bounded verdict.
 
 ## Ownership
 
@@ -151,11 +203,13 @@ in DESIGN.md and its sidecar.
 | Dependency domain | backend/app/dependencies | Bounded graph traversal and paths |
 | Access domain | backend/app/access | Sharing findings and explicit access limits |
 | Authentication | backend/app/auth, clients/portal_auth | Session lifecycle, cookie/origin/CSRF boundary, fixed Portal sign-in, identity-scoped read construction |
+| Directory domain | backend/app/directory, clients/directory | Safe profile/group/member/role contracts, bounded mapping, identity-scoped reads |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
 | Health lifecycle | frontend/src/features/health | Query hook and health components |
 | Connection UI | frontend/src/features/auth | Sign-in, verified identity, expiry/recovery, scoped cache lifecycle |
+| Directory UI | frontend/src/features/directory | Visible user/group search, exact profile lookup, memberships, members, custom roles |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

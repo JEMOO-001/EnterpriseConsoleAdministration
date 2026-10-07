@@ -6,7 +6,8 @@ Target environment: `https://portal.example.com/portal`, Windows.
 The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
 Current implementation: a read-only Console with an API-backed overview and
 health probes, built-in Portal sign-in and local sessions, Content & Apps search
-and item details, Dependencies inspection, and Access Investigation. The remaining
+and item details, Dependencies inspection, Access Investigation, and Users & Groups
+with a permitted custom-role catalog. The remaining
 sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
@@ -44,18 +45,33 @@ Portal, verifies the actual identity, and scopes content reads to that session.
 Signing in to a separate Portal tab does not sign in to the Console.
 
 Portal tokens stay on the backend. Passwords are not retained or renewed. Sessions
-end after 15 minutes without a content request, after at most one hour, or earlier
+end after 15 minutes without a content or directory read, after at most one hour, or earlier
 when Portal rejects/expires the token. Settings & security shows the verified
 account and current expiry. Switching accounts, signing out, or expiry clears
-the previous content cache. **Continue with public content** explicitly returns
+the previous content and directory caches. **Continue with public content** explicitly returns
 to anonymous reads. Console sign-out does not sign out a separate Portal tab.
 
 `CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
 `python scripts/backend.py content`; it is never a shared browser identity or a
 fallback for an ended session. Never paste passwords/tokens into chat or commit
-`.env`. Public health probes do not use account credentials. User-directory search
-and membership-aware access checks are the next increments; an investigation
+`.env`. Public health probes do not use account credentials. An investigation
 username is still a subject, not an impersonated login.
+
+### Users, groups, and roles
+
+Open **Users & groups** after signing in to the Console. Search a username or full
+name, or select **Inspect exact username** to read a known profile without relying
+on the search index. Blank searches list accounts visible to the signed-in identity.
+Profile privacy, account permissions, and indexing determine the returned results;
+this is not a guaranteed complete organization roster.
+
+Account inspection displays safe profile facts and the memberships and privilege
+codes Portal actually returns. **Not reported** is distinct from an explicit empty
+list. Groups have separate metadata and paged member reads, so a visible group can
+still have an unavailable member list. **Roles** shows the permitted custom-role
+catalog, including any pre-built custom roles Portal reports; it does not invent
+built-in role privileges. These views require a Console sign-in and have no edit
+actions. See [directory boundaries](docs/directory-increment.md).
 
 ## Run locally
 
@@ -132,6 +148,14 @@ fixture credentials, never real Portal accounts. Invalid credentials exercise
 the safe error state. Backend tests use a controlled clock to verify expiry,
 rate limits, session isolation, stale-cookie replay, and late responses after logout.
 
+The directory fixture has 26 owner-visible users and 25 reader-visible users,
+three owner-visible groups, 24 planning-group members, and three custom roles.
+Inspect `fixture-analyst` for attributed and unconfirmed membership details, or
+`fixture-user-01` for omitted memberships and privileges. The reader can see the
+public group's metadata but cannot read its member list or the custom-role catalog.
+Search `fixture-unavailable` to exercise a safe request failure. All names are
+synthetic; fixture matching is only a UI test aid, not a replica of Portal indexing.
+
 ## Scope and security
 
 - Health results describe endpoint responses from the Console host. A timeout,
@@ -156,10 +180,15 @@ rate limits, session isolation, stale-cookie replay, and late responses after lo
   prerequisites. Entering a username does not authenticate or impersonate that
   user. Group membership, account state, service authorization, and an actual user
   session are not tested; no result claims effective user access.
+- Directory observations are separate from Access Investigation in this increment.
+  Users/groups search and members/roles use 20-row pages, with a 10,000-start limit.
+  Profiles retain at most 100 returned groups and 256 privileges with explicit
+  truncation. Missing facts remain unknown. Membership-aware access joins come next.
 - The Console has no Portal writes, durable history, database, separate Console
   role controls, or background scheduler. Browser sign-in uses the Portal account's
   read permissions. Startup helpers disable request access logs to keep investigation
-  usernames out of server logs; usernames remain in local browser URLs.
+  usernames out of server logs; outbound HTTP informational request logging is also
+  suppressed. Usernames and search terms remain in local browser URLs.
 - Both servers listen on loopback. Do not expose this development setup to other
   machines. Remote administration requires authentication, HTTPS termination,
   authorization, durable audit storage, and the applicable deployment checks.
