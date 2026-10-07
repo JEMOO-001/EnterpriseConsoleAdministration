@@ -9,7 +9,8 @@ web
 ## Stack
 
 User-approved: FastAPI backend and React + TypeScript + Vite frontend.
-Database and durable worker implementations remain open decisions.
+The full specification selects PostgreSQL for production storage. Durable storage
+and worker implementations are not yet present.
 
 ## Users
 
@@ -26,7 +27,8 @@ content dependencies across the entire Enterprise environment.
 Portal: https://portal.example.com/portal. Target OS: Windows.
 The current increments run on localhost and provide read-only health probes,
 content search, dependency evidence, sharing prerequisites, built-in Portal
-sign-in, and authenticated users/groups/custom-role inspection. Browser reads use
+sign-in, authenticated users/groups/custom-role inspection, and membership-aware
+sharing investigation. Browser reads use
 anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,
 Console role controls, and the later deployment/administration increments.
@@ -44,7 +46,10 @@ Directory searches follow Community visibility and indexing, not a guaranteed
 complete organization roster. Profile memberships and privilege codes are only
 the facts Portal returns to the operator. Group metadata and member-list visibility
 are separate. Custom-role catalogs may be unavailable to non-administrators.
-Directory evidence is not yet joined into Access Investigation.
+Access Investigation compares the selected subject's reported memberships and
+organization with visible item sharing, using the operator's verified session.
+Positive matches are sharing prerequisites; absent or conflicting evidence stays
+unknown. Disabled-account observations are separate from sharing restrictions.
 
 ## Evidence on Hand
 

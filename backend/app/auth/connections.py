@@ -3,8 +3,10 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.access.evidence import MembershipEvidenceService
 from app.access.service import AccessService
 from app.auth.store import SessionLease
+from app.clients.access import AccessEvidenceClient
 from app.clients.directory import DirectoryClient
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
@@ -45,12 +47,14 @@ class ConnectionFactory:
                 referer=self._referer,
                 scope_name=f"Signed-in Portal user {lease.username}",
                 gate=self._request_gate,
-            )
+            ),
+            signed_in=True,
         )
 
-    def _build(self, client: SharingClient) -> ReadServices:
+    def _build(self, client: SharingClient, signed_in: bool = False) -> ReadServices:
         content = ContentService(client, self._extractor)
         dependencies = DependencyService(content, gate=self._traversal_gate)
-        return ReadServices(
-            content, dependencies, AccessService(dependencies), DirectoryService(DirectoryClient(client))
-        )
+        directory = DirectoryService(DirectoryClient(client))
+        # Membership evidence needs a verified identity; anonymous investigations are never enriched.
+        evidence = MembershipEvidenceService(directory, AccessEvidenceClient(client)) if signed_in else None
+        return ReadServices(content, dependencies, AccessService(dependencies, evidence), directory)

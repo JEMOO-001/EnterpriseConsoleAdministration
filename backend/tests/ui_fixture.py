@@ -17,9 +17,11 @@ from app.content.extractor import ReferenceExtractor
 from app.core.config import Settings
 from app.health.service import HealthService
 from app.main import create_app
-from tests.directory_fixture import directory_response
+from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
 
-A, B, C, D, E = (value * 32 for value in "abcde")
+A, B, C, D, E, F = (value * 32 for value in "abcdef")
+# Membership-aware investigation path: group-shared, org-shared, and restricted-group items.
+REVIEW, OPERATIONS, RESTRICTED_REVIEW = (value * 32 for value in "456")
 PORTAL = "https://fixture.test/portal"
 ITEMS = {
     A: {"title": "Fixture application", "type": "Web Experience", "access": "public"},
@@ -31,12 +33,48 @@ ITEMS = {
         "access": "public",
         "url": "https://services.fixture.test/arcgis/rest/services/Parcels/FeatureServer",
     },
+    F: {"title": "Fixture review application", "type": "Web Experience", "access": "public"},
+    REVIEW: {"title": "Fixture planning review map", "type": "Web Map", "access": "shared"},
+    OPERATIONS: {"title": "Fixture organization operations map", "type": "Web Map", "access": "org"},
+    RESTRICTED_REVIEW: {"title": "Fixture restricted review map", "type": "Web Map", "access": "shared"},
 }
 DATA = {
     A: {"dataSources": {"map": {"itemId": B}, "restricted": {"itemId": D}}},
     B: {"operationalLayers": [{"itemId": E}, {"itemId": C}], "webmap": A},
     D: {},
+    F: {
+        "dataSources": {
+            "review": {"itemId": REVIEW},
+            "operations": {"itemId": OPERATIONS},
+            "restricted": {"itemId": RESTRICTED_REVIEW},
+            "archive": {"itemId": D},
+        }
+    },
 }
+SHARED_WITH = {REVIEW: [PLANNING, PUBLIC], RESTRICTED_REVIEW: [PRIVATE]}
+
+
+def visible(item_id: str, caller: str) -> bool:
+    access = ITEMS[item_id]["access"]
+    if access == "public" or caller == "fixture-owner":
+        return True
+    if access == "org":
+        return caller != "anonymous"
+    return access == "shared" and any(member_type(caller, group) for group in SHARED_WITH.get(item_id, []))
+
+
+def item_groups(item_id: str, caller: str) -> dict:
+    """Groups visible to the caller, bucketed by the caller's own membership as Portal documents."""
+    buckets = {"admin": [], "member": [], "other": []}
+    for group_id in SHARED_WITH.get(item_id, []):
+        if group_id == PRIVATE and caller != "fixture-owner":
+            continue
+        kind = member_type(caller, group_id)
+        bucket = "admin" if kind in ("owner", "admin") else "member" if kind == "member" else "other"
+        buckets[bucket].append(
+            {**GROUPS[group_id], "userMembership": {"username": caller, "memberType": kind or "none"}}
+        )
+    return buckets
 
 
 def handler(request: httpx.Request) -> httpx.Response:
@@ -76,7 +114,7 @@ def handler(request: httpx.Request) -> httpx.Response:
         rows = [
             {"id": key, "owner": "fixture-owner", "modified": 1791380000000, "tags": ["synthetic"], **value}
             for key, value in ITEMS.items()
-            if (value["access"] == "public" or username == "fixture-owner")
+            if visible(key, username)
             and (query == "*" or value["title"].lower().find(query.strip("()").lower()) >= 0)
         ]
         start, num = int(request.url.params.get("start", 1)), int(request.url.params.get("num", 20))
@@ -89,13 +127,16 @@ def handler(request: httpx.Request) -> httpx.Response:
                 "nextStart": start + num if start - 1 + num < len(rows) else -1,
             },
         )
-    item_id = path.rsplit("/", 2)[-2] if path.endswith("/data") else path.rsplit("/", 1)[-1]
+    nested = path.endswith(("/data", "/groups"))
+    item_id = path.rsplit("/", 2)[-2] if nested else path.rsplit("/", 1)[-1]
     if item_id not in ITEMS:
         return httpx.Response(200, json={"error": {"code": 400}})
-    if ITEMS[item_id]["access"] == "private" and username != "fixture-owner":
+    if not visible(item_id, username):
         return httpx.Response(200, json={"error": {"code": 403}})
     if path.endswith("/data"):
         return httpx.Response(200, json=DATA.get(item_id, {}))
+    if path.endswith("/groups"):
+        return httpx.Response(200, json=item_groups(item_id, username))
     return httpx.Response(
         200, json={"id": item_id, "owner": "fixture-owner", "tags": ["synthetic"], **ITEMS[item_id]}
     )
@@ -120,7 +161,8 @@ class FixtureConnections(ConnectionFactory):
                 referer=self._referer,
                 scope_name=f"Signed-in Portal user {lease.username}",
                 gate=self._request_gate,
-            )
+            ),
+            signed_in=True,
         )
 
 

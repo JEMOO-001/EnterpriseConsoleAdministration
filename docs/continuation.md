@@ -8,13 +8,18 @@ test. Continue across scheduled runs where usage and the local host permit it.
 ## Current checkpoint
 
 - `47b3f99`: read-only Users, Groups, and Roles complete.
+- Step 3: membership-aware sharing investigation is complete in this checkpoint.
 - Earlier health/content/dependency/sharing/authentication behavior preserved.
-- Latest verified baseline: 228 backend tests, three frontend cache tests,
-  frontend lint/format/TypeScript/build, synthetic browser checks, independent
-  finish review and design comparison. Successful real Portal login remains pending.
-- Next: roadmap step 3, membership-aware access evidence. Existing seams are
-  `backend/app/access/service.py`, content access contracts, DirectoryService,
-  session-scoped ConnectionFactory, and frontend access components.
+- Latest verification (2026-10-08): 324 backend tests and lint/format, three frontend
+  cache tests, frontend lint/format/TypeScript/build. Six valid synthetic captures
+  cover desktop/mobile/643px, disabled, unavailable, and anonymous states.
+- The first fresh finish review was interrupted by account quota; one fresh retry
+  returned Ship with no material fixes. Design comparison preserved the incumbent
+  system and recorded historical sidecar drift without repairing it.
+- Next implementation: step 4. Read `docs/operations-acceptance.md` and the full
+  specification for durable records, PostgreSQL storage, schedules, worker leases,
+  progress, redaction, isolation, and the first actual health collector.
+- Successful real Portal login and private membership evidence remain unverified.
 
 ## Remaining order
 

@@ -813,6 +813,37 @@ audit/history, Console administration permissions, production deployment checks,
 and a dedicated Git-history secret scan. Usernames/search terms remain in local
 browser URLs. This focused report does not mark unrelated audit rows passed.
 
+### Membership-aware access increment — 2026-10-08
+
+Scope: authenticated read-only sharing prerequisites on the trusted localhost
+Console. No effective-access test, live Portal validation, or production approval.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3 Validated subjects and targets | `[x]` | Username normalization precedes graph reads; invalid input gets a safe 422 without upstream requests. Item-group paths use validated hex IDs. |
+| 5 Safe facts and attribution | `[x]` | Allowlisted subject/group summaries exclude tokens, emails, full profiles, and privileges. Item-group buckets classify the operator; subject membership comes from the validated profile. Conflicts and absent matches stay unknown. |
+| 14 Safe failures and logging | `[x]` | Ordinary Portal failures preserve partial graph facts without raw external errors. Existing request-log suppression retained; redaction sentinel tests cover the response. |
+| 15 Session isolation and cancellation | `[x]` | Only verified-session composition adds evidence. Token rejection outranks sibling failures; sign-out/expiry withholds late and timed-out responses. Cancellation leaves no orphan reads. |
+| Resource bounds | `[x]` | Existing four-request gate and 2 MiB responses retained; first 100 profile memberships, 100 unique item groups, 25 graph nodes; evidence budget 15 seconds including queue time. |
+
+Verification: root reran backend lint/format and 324 tests (228 existing unchanged,
+96 new access cases); frontend lint/format, TypeScript/build, and three cache tests
+passed. Six synthetic browser captures cover positive group/org facts, disabled
+accounts, unavailable profiles, anonymous recovery, and desktop/mobile/643px layout.
+No dependencies, environment keys, or Portal write routes added. Changed production
+files are access service/evidence/client, allowlisted content contracts, shared
+session composition/late-check seam, and small access UI components; fixtures and
+tests verify the actual production join.
+
+Independent fresh finish review returned Ship for the bounded source and synthetic
+captures, with no material fixes. Design comparison and local checkpoint are recorded
+in the increment documentation.
+
+Pending: real private
+Portal examples, service/session authorization, durable audit/history, Console
+administration permissions, shared deployment, and a dedicated history secret scan.
+Usernames remain in browser URLs. Unrelated production audit rows remain unchecked.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

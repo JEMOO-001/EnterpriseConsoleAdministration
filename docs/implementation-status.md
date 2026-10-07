@@ -193,6 +193,59 @@ directory evidence into Access Investigation nor tests effective service access;
 the next goal is membership-aware sharing evidence. See [directory boundaries](directory-increment.md)
 and [the finish review](directory-review.md) for the bounded verdict.
 
+## Membership-aware access increment
+
+Acceptance: join the selected subject's observed organization/memberships with
+visible item sharing through the operator's own verified session; preserve unknown
+effective access, visibility limits, anonymous behavior, and session isolation;
+show subject facts and matched groups with profile/group links; bounded reads,
+meaningful regressions, synthetic browser evidence, review, and a local checkpoint.
+
+The existing `/api/access/{item_id}` route adds allowlisted `subject` facts and
+per-reference matched groups, availability, and truncation. A profile's group list
+reports membership for its subject; nested role attribution may remain unknown.
+The item-group `admin/member/other` buckets describe the operator and are combined
+only as visible shares. Exact Portal Self organization equality supports org
+sharing. Explicit conflicting nonmembership excludes a positive match; absent,
+empty, unavailable, or truncated evidence never becomes a definite named-user denial.
+Public-sharing and ownership prerequisites retain their independent evidence.
+
+Enabled/disabled observations are separate from sharing. A reported disabled
+account or evidence timeout makes the overall report incomplete. Unavailable
+profile facts remain explicitly unavailable even when every observed reference
+already has public/ownership prerequisites. No account is impersonated, privileges
+are not evaluated, and `effective_access_tested=false` remains on every report.
+
+The evidence phase reads one profile, at most one Portal Self, and bounded item
+groups only where useful. It retains the shared four-request gate, TLS/no-redirect
+boundary and 2 MiB response ceiling, adds a 15-second queue-inclusive budget to the
+20-second dependency phase, and retains at most 100 unique item groups per reference.
+Profile memberships keep the existing first-100 bound. Finished partial facts are
+preserved, pending tasks cancelled, and session rejection/sign-out/expiry withholds
+the response rather than masquerading as unavailable evidence.
+
+Verification on 2026-10-08: root reran backend lint/format and **324 tests passed**,
+including the unchanged 228 regressions and 96 new access cases. Three frontend
+cache regressions, lint/format, TypeScript, and build passed. Synthetic browser
+checks showed group/org matches, restricted references staying unknown, disabled
+and unavailable subjects, a consistent sharing-only result, and anonymous recovery
+without private profile/group facts. Six valid captures cover 1440px, 390px, and
+643px layouts. The expanded content fixture has eight owner-visible, six reader-
+visible, and four public items; older increment counts describe their earlier fixture.
+
+The fresh independent finish review returned **Ship** for this ordinary local
+extension, with no material fixes. Its source and six-capture review did not
+independently rerun root checks or establish live Portal/keyboard behavior. The
+first review was interrupted by quota and replaced with one fresh review. The
+launcher/detector remains unavailable under the shell allowlist; no detector pass
+is claimed. Design comparison records the incumbent system separately.
+
+No dependencies, environment keys, or Portal write routes added. Successful live
+authentication and real private membership/sharing examples remain pending. Full
+service authorization, durable records, workers, and administration remain roadmap
+work. See [membership boundaries](access-membership-contract.md) and
+[the bounded review](access-review.md). Next implementation is step 4.
+
 ## Ownership
 
 | Boundary | Location | Responsibility |
