@@ -8,6 +8,8 @@ import { AccessPage } from './features/access/AccessPage'
 import { SectionPage } from './features/sections/SectionPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ConsoleLayout } from './layout/ConsoleLayout'
+import { SignInPage } from './features/auth/SignInPage'
+import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 
 export default function App() {
   return (
@@ -16,10 +18,13 @@ export default function App() {
         <Route index element={<HealthPage mode="overview" />} />
         <Route path="health" element={<HealthPage mode="health" />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="content" element={<ContentPage />} />
-        <Route path="content/:itemId" element={<ItemDetailPage />} />
-        <Route path="dependencies" element={<DependenciesPage />} />
-        <Route path="access" element={<AccessPage />} />
+        <Route path="signin" element={<SignInPage />} />
+        <Route element={<ReadSessionBoundary />}>
+          <Route path="content" element={<ContentPage />} />
+          <Route path="content/:itemId" element={<ItemDetailPage />} />
+          <Route path="dependencies" element={<DependenciesPage />} />
+          <Route path="access" element={<AccessPage />} />
+        </Route>
         {sections
           .filter((section) => section.status === 'planned')
           .map((section) => (

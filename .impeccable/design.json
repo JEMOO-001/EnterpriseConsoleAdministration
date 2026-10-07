@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-07T15:22:36Z",
+  "generatedAt": "2026-10-07T17:29:21Z",
   "title": "Design System: Portal Console Administration",
   "extensions": {
     "extraction": {
       "platform": "web",
-      "method": "Source-only merge of the shipped Content & Apps, item detail, Dependencies, and Access patterns into the incumbent design system.",
+      "method": "Source-only incremental merge of shipped content, investigation, and Portal authentication patterns into the incumbent Operate design system; existing tokens and 18 specimens are preserved.",
       "sourceReferences": [
         {
           "name": "Shared foundation",
@@ -80,6 +80,37 @@
             "frontend/src/styles/content.css",
             "frontend/src/styles/console.css"
           ]
+        },
+        {
+          "name": "Portal sign-in form",
+          "files": [
+            "frontend/src/features/auth/SignInPage.tsx",
+            "frontend/src/features/auth/SignInForm.tsx",
+            "frontend/src/styles/auth.css"
+          ]
+        },
+        {
+          "name": "Account action and connection details",
+          "files": [
+            "frontend/src/features/auth/AccountAction.tsx",
+            "frontend/src/features/auth/ConnectionDetails.tsx",
+            "frontend/src/layout/ConsoleLayout.tsx",
+            "frontend/src/features/settings/SettingsPage.tsx",
+            "frontend/src/styles/auth.css",
+            "frontend/src/styles/console.css"
+          ]
+        },
+        {
+          "name": "Session-ended recovery and identity-scoped evidence",
+          "files": [
+            "frontend/src/features/auth/ReadSessionBoundary.tsx",
+            "frontend/src/features/auth/AuthProvider.tsx",
+            "frontend/src/features/auth/session-cache.ts",
+            "frontend/src/api/auth-types.ts",
+            "frontend/src/api/auth.ts",
+            "frontend/src/styles/auth.css",
+            "frontend/src/styles/content.css"
+          ]
         }
       ],
       "validationContext": {
@@ -87,15 +118,39 @@
         "screenshots": [
           ".impeccable/review/access-fixture-desktop-final.png",
           ".impeccable/review/access-fixture-mobile-final.png"
-        ]
+        ],
+        "authentication": {
+          "kind": "Inherited local finish-review evidence; source-only documentation merge.",
+          "inspectedViewportWidths": [1440, 390, 643, 1264],
+          "observed": [
+            "Synthetic account switching, reload, Console sign-out, and expired-to-anonymous recovery.",
+            "Configured-target sign-in screen without valid-credential submission.",
+            "The expiration-cache finding was resolved before the final pass and ship disposition."
+          ],
+          "limitations": [
+            "Authentication screenshots are local review evidence outside the repository, not shipped assets.",
+            "No live valid-credential sign-in was observed."
+          ]
+        }
       },
       "limitations": [
         "No live computed-style sampling was performed during this source handoff.",
         "Specimen controls do not perform backend requests; React owns submission, expansion, and paging in the application.",
-        "Literal colors remain source CSS values; generated tonal ramps are display metadata."
+        "Literal colors remain source CSS values; incumbent generated tonal ramps are display metadata. No ramps are synthesized for the two added authentication colors.",
+        "Authentication specimens contain fake account labels, a blank read-only password field, and no functioning credential submission.",
+        "Connection details expose the Portal role captured at sign-in, not Console administration permissions; this increment is local and read only.",
+        "Session cache clearing is a functional boundary: expired or unverified sessions cannot retain prior identity-scoped content, including when the context identifier is unchanged."
       ]
     },
     "colorMeta": {
+      "auth-field-line": {
+        "role": "neutral",
+        "displayName": "Credential Rule"
+      },
+      "auth-error-ink": {
+        "role": "semantic",
+        "displayName": "Sign-in Error"
+      },
       "control-line": {
         "role": "neutral",
         "displayName": "Control Rule",
@@ -448,6 +503,14 @@
       }
     },
     "typographyMeta": {
+      "auth-help": {
+        "displayName": "Authentication Help",
+        "purpose": "Session guidance and connection footnotes with a more open line height."
+      },
+      "auth-error": {
+        "displayName": "Authentication Error",
+        "purpose": "Readable inline sign-in failure alert below the credential fields."
+      },
       "field-label": {
         "displayName": "Field Label",
         "purpose": "Persistent semibold content-filter and inspection labels."
@@ -530,6 +593,10 @@
       {
         "name": "compact-max",
         "value": "390px"
+      },
+      {
+        "name": "authentication-max",
+        "value": "640px"
       }
     ]
   },
@@ -674,6 +741,37 @@
       "description": "Shipped loading, request alert with retained evidence, and empty inventory treatment. These are independent state specimens, not simultaneous live states.",
       "html": "<p class=\"ds-request-loading\" role=\"status\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Reading Portal evidence…</p><div class=\"ds-request-error\" role=\"alert\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg><div><strong>Request unavailable</strong><p>Example request error.</p><p>Check the Portal connection and identity, then retry.</p><p>The results below are retained from the last successful inspection.</p></div></div><div class=\"ds-empty\"><h2>No visible items match</h2><p>Clear the filters or review the Console identity. An empty anonymous result does not mean the Portal has no content.</p></div>",
       "css": ".ds-request-loading{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;gap:10px;margin:24px 0;font-size:13px;line-height:1.6;color:var(--muted,#536477)}.ds-request-loading svg{flex-shrink:0;animation:ds-reading-spin 1.4s linear infinite}@keyframes ds-reading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ds-request-loading svg{animation:none}}.ds-request-error{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;gap:12px;padding:18px;margin-bottom:24px;color:#883334;background:#fff0ef;border:1px solid #ebc5c2;border-radius:8px}.ds-request-error>svg{flex-shrink:0}.ds-request-error strong{font-size:13px}.ds-request-error p{font-size:12px;line-height:1.6;max-width:72ch;margin:5px 0 0}.ds-empty{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;padding:32px;background:var(--surface,#fff);color:var(--ink,#172838);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px)}.ds-empty h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-empty p{color:var(--muted,#536477);font-size:13px;line-height:1.6;max-width:72ch;margin:10px 0 0}@media(max-width:800px){.ds-empty{padding:24px}}"
+    },
+    {
+      "name": "Portal sign-in form",
+      "kind": "input",
+      "refersTo": "sign-in-panel",
+      "description": "Source-derived credential panel with independent failure and busy examples. Values are fake, the password is blank and read only, and the specimen has no form submission.",
+      "html": "<section class=\"ds-auth-panel\" aria-label=\"Portal connection example\"><h2>Portal username and password</h2><p class=\"ds-auth-target\">https://example.invalid/portal</p><div class=\"ds-auth-form\"><label for=\"ds-example-username\">Portal username</label><input id=\"ds-example-username\" value=\"example.operator\" readonly autocomplete=\"off\"><label for=\"ds-example-password\">Password</label><input id=\"ds-example-password\" type=\"password\" readonly autocomplete=\"off\" aria-label=\"Password, blank design example\"><button class=\"ds-auth-primary\" type=\"button\">Sign in to Portal</button></div><p class=\"ds-auth-help\">Sessions end after 15 minutes of inactivity and last at most one hour.</p><button class=\"ds-auth-text\" type=\"button\">Continue with public content</button></section><p class=\"ds-auth-footnote\">This connection supports built-in Portal accounts. Console sign-out ends this Console session; your separate Portal browser session is managed by Portal.</p><div class=\"ds-auth-state-examples\"><p class=\"ds-auth-error\" role=\"alert\">Example sign-in error.</p><button class=\"ds-auth-primary\" type=\"button\" disabled>Connecting…</button></div>",
+      "css": ".ds-auth-panel,.ds-auth-footnote,.ds-auth-state-examples{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink,#172838)}.ds-auth-panel{box-sizing:border-box;max-width:560px;padding:28px;background:var(--surface,#fff);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px)}.ds-auth-panel h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-auth-target{overflow-wrap:anywhere;font-size:13px;color:var(--muted,#536477);line-height:1.6;margin:0}.ds-auth-form{display:flex;flex-direction:column;gap:9px;margin:24px 0}.ds-auth-form label{font-size:13px;font-weight:600}.ds-auth-form input{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;color:var(--ink,#172838);background:var(--surface,#fff);border:1px solid #8494a8;border-radius:5px;font:inherit;caret-color:var(--accent,#165ec7)}.ds-auth-form input+label{margin-top:12px}.ds-auth-form .ds-auth-primary{margin-top:12px;align-self:flex-start;min-height:42px}.ds-auth-primary{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--accent,#165ec7);color:#fff}.ds-auth-primary:hover:not(:disabled){background:#104da6}.ds-auth-primary:disabled,.ds-auth-text:disabled{cursor:wait;opacity:.65}.ds-auth-text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;gap:6px;color:var(--accent,#165ec7);font-size:12px;font-weight:600;background:none;border:0;padding:8px 4px;cursor:pointer}.ds-auth-help,.ds-auth-footnote{color:var(--muted,#536477);font-size:13px;line-height:1.7;margin:0}.ds-auth-footnote{max-width:560px;margin-top:20px}.ds-auth-error{color:#a32828;margin:4px 0;font-size:14px;line-height:1.6;max-width:72ch}.ds-auth-form input:focus-visible,.ds-auth-primary:focus-visible,.ds-auth-text:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:640px){.ds-auth-panel{padding:20px}}"
+    },
+    {
+      "name": "Account action",
+      "kind": "nav",
+      "refersTo": "account-action",
+      "description": "Independent anonymous, verified, expired, and connecting states from the environment bar. The example username is synthetic; a full accessible name survives visual truncation.",
+      "html": "<div class=\"ds-account-examples\"><a class=\"ds-account-action\" href=\"#signin\" aria-label=\"Sign in to Portal\">Sign in</a><a class=\"ds-account-action\" href=\"#connection-settings\" aria-label=\"Connection settings for example.operator\"><span class=\"ds-account-prefix\">Signed in: </span>example.operator</a><a class=\"ds-account-action\" href=\"#signin\" aria-label=\"Sign in to Portal\">Sign in again</a><span class=\"ds-account-action\">Connecting…</span></div>",
+      "css": ".ds-account-examples{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:grid;gap:12px;color:var(--ink,#172838)}.ds-account-action{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.ds-account-examples a{color:var(--accent,#165ec7);text-decoration:none;text-underline-offset:3px}.ds-account-examples a:hover{text-decoration:underline}.ds-account-examples a:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:640px){.ds-account-action{max-width:130px}.ds-account-prefix{display:none}}"
+    },
+    {
+      "name": "Console connection details",
+      "kind": "card",
+      "refersTo": "connection-details",
+      "description": "Verified identity in the incumbent settings list with account actions. All account, role, and expiry values are fake; status text and limits follow source behavior, and no secrets are displayed.",
+      "html": "<section class=\"ds-connection-details\" aria-labelledby=\"ds-connection-title\"><h2 id=\"ds-connection-title\">Console connection</h2><dl class=\"ds-connection-list\"><div><dt>Access</dt><dd>Signed in to Portal</dd></div><div><dt>Verified account</dt><dd>Example Operator<span class=\"ds-connection-secondary\">example.operator</span></dd></div><div><dt>Portal role at sign-in</dt><dd>Example role</dd></div><div><dt>Organization ID</dt><dd>Not reported</dd></div><div><dt>Session expires by</dt><dd>Example local date and time</dd></div><div><dt>Idle timeout</dt><dd>15 minutes. Status checks do not keep the session active.</dd></div></dl><div class=\"ds-connection-actions\"><a class=\"ds-connection-button\" href=\"#signin\">Switch account</a><button class=\"ds-connection-button\" type=\"button\">Sign out of Console</button></div></section>",
+      "css": ".ds-connection-details{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--surface,#fff);color:var(--ink,#172838);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px);padding:25px;max-width:880px}.ds-connection-details h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-connection-list{margin:16px 0 0}.ds-connection-list>div{display:grid;grid-template-columns:210px 1fr;gap:20px;padding:16px 0;border-top:1px solid var(--line,#dce3ec);font-size:13px}.ds-connection-list dt{color:var(--muted,#536477)}.ds-connection-list dd{margin:0;overflow-wrap:anywhere}.ds-connection-secondary{display:block;font-size:10px;color:var(--muted,#536477);margin-top:5px}.ds-connection-actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.ds-connection-button{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #c6d2e0;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--surface,#fff);color:var(--ink,#172838);text-decoration:none}.ds-connection-button:hover{background:#f3f6fa;text-decoration:none}.ds-connection-button:disabled{cursor:wait;opacity:.65}.ds-connection-button:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:800px){.ds-connection-list>div{grid-template-columns:1fr;gap:7px}}"
+    },
+    {
+      "name": "Session-ended recovery",
+      "kind": "custom",
+      "description": "Expired-session replacement for protected read surfaces with explicit sign-in or anonymous recovery. This is synthetic state text; the specimen performs no recovery request.",
+      "html": "<section class=\"ds-session-recovery\" aria-labelledby=\"ds-session-ended\"><h1 id=\"ds-session-ended\">Your Console session ended</h1><p>Sign in again to inspect content available to your Portal account, or continue with public content.</p><div class=\"ds-session-actions\"><a class=\"ds-session-primary\" href=\"#signin\">Sign in again</a><button class=\"ds-session-secondary\" type=\"button\">Continue anonymously</button></div></section>",
+      "css": ".ds-session-recovery{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink,#172838);max-width:680px}.ds-session-recovery h1{font-size:28px;line-height:1.3;font-weight:650;letter-spacing:-.025em;text-wrap:balance;margin:0}.ds-session-recovery p{line-height:1.6;max-width:72ch;margin:0}.ds-session-actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.ds-session-primary,.ds-session-secondary{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;text-decoration:none}.ds-session-primary{background:var(--accent,#165ec7);color:#fff}.ds-session-primary:hover:not(:disabled){background:#104da6;text-decoration:none}.ds-session-secondary{background:var(--surface,#fff);border-color:#c6d2e0;color:var(--ink,#172838)}.ds-session-secondary:hover{background:#f3f6fa;text-decoration:none}.ds-session-secondary:disabled{cursor:wait;opacity:.65}.ds-session-primary:focus-visible,.ds-session-secondary:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:800px){.ds-session-recovery h1{font-size:25px}}"
     }
   ],
   "narrative": {
@@ -706,6 +804,11 @@
         "name": "The Flat Surface Rule",
         "body": "Reuse borders and tonal separation for work surfaces; the current system does not depend on shadow elevation.",
         "section": "elevation"
+      },
+      {
+        "name": "The Verified Context Rule",
+        "body": "Show identity-scoped evidence only after the current Console session is verified; expiration, connection errors, and account changes clear cached content before another identity reads.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -715,14 +818,20 @@
       "Do keep wide tables contained and allow long endpoint strings to wrap.",
       "Do show implemented readiness and the scope of observations next to the relevant information.",
       "Do retain identity scope, readable findings, configuration paths, and limitations alongside evidence.",
-      "Do connect inspection help and expandable evidence to their controls, and identify retained results after a failed refresh."
+      "Do connect inspection help and expandable evidence to their controls, and identify retained results after a failed refresh.",
+      "Do keep the configured sign-in target, session limits, verified identity, and explicit anonymous option visible near the relevant actions.",
+      "Do preserve native credential labels and autocomplete, readable sign-in alerts, password-field recovery focus, and visible keyboard focus.",
+      "Do clear identity-scoped evidence when the session expires or becomes unverified, including when its context identifier has not changed."
     ],
     "donts": [
       "Don't present unknown health as an established healthy or unavailable state.",
       "Don't use sample metrics as live observations or make planned sections appear operational.",
       "Don't apply the Overview's exact composition as a mandatory template for every future screen.",
       "Don't turn descriptive names in this extraction into a claim of user-approved branding.",
-      "Don't label sharing prerequisites as effective access or make a recorded URL look like an external service check."
+      "Don't label sharing prerequisites as effective access or make a recorded URL look like an external service check.",
+      "Don't show passwords, Portal tokens, session cookies, or CSRF values in connection details or design specimens.",
+      "Don't present a Portal role recorded at sign-in as a Console administration permission, or show synthetic account values as live data.",
+      "Don't silently fall back to anonymous content when an authenticated session ends."
     ]
   }
 }

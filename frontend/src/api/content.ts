@@ -3,6 +3,7 @@ import type { AccessReport, ContentPage, DependencyReport, ItemDetail } from './
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal, headers: { Accept: 'application/json' } })
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('console-session-expired'))
     let message =
       'The Console could not complete this request. Confirm the backend is running and retry.'
     try {
@@ -13,7 +14,9 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
     }
     throw new Error(message)
   }
-  return response.json() as Promise<T>
+  const body = (await response.json()) as T
+  window.dispatchEvent(new Event('console-content-read'))
+  return body
 }
 export const contentApi = {
   search: (params: URLSearchParams, signal: AbortSignal) => {

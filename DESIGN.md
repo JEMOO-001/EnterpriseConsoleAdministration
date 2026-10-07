@@ -27,6 +27,8 @@ colors:
   evidence-surface: "#f0f4f8"
   scope-ink: "#35506d"
   scope-surface: "#eaf0f8"
+  auth-field-line: "#8494a8"
+  auth-error-ink: "#a32828"
 typography:
   headline:
     fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
@@ -87,6 +89,16 @@ typography:
   code:
     fontFamily: "Consolas, monospace"
     fontSize: "12px"
+  auth-help:
+    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.7
+  auth-error:
+    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.6
 rounded:
   badge: "5px"
   navigation: "6px"
@@ -224,6 +236,26 @@ components:
     backgroundColor: "{colors.scope-surface}"
     rounded: "{rounded.surface}"
     padding: "22px 24px"
+  sign-in-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "28px"
+  portal-credential-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.badge}"
+    padding: "10px 12px"
+  sign-in-error:
+    textColor: "{colors.auth-error-ink}"
+    typography: "{typography.auth-error}"
+  account-action:
+    textColor: "{colors.accent}"
+  connection-details:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.surface}"
+    padding: "25px"
 ---
 
 # Design System: Portal Console Administration
@@ -264,6 +296,7 @@ The palette combines a single action blue, cool slate neutrals, and restrained s
 - **Control Rule / Secondary Hover** (`control-line`, `secondary-hover`): borders shared by white controls and secondary actions, and the secondary action's pointer feedback.
 - **Evidence Wash** (`evidence-surface`): the table header and expanded dependency evidence.
 - **Scope Ink / Scope Wash** (`scope-ink`, `scope-surface`): identity scope notices; the wash also separates report limitations from findings.
+- **Credential Rule** (`auth-field-line`): the stronger outline around Portal username and password fields.
 
 ### Semantic status
 
@@ -271,6 +304,7 @@ The palette combines a single action blue, cool slate neutrals, and restrained s
 - **Degraded**: amber ink on pale amber.
 - **Unavailable**: red ink on pale red; the API's `down` value is labeled “Unavailable” in the interface.
 - **Unknown**: slate ink on pale slate; insufficient evidence stays visually distinct from an established failure.
+- **Sign-in Error** (`auth-error-ink`): readable inline failure text below the credentials, without recoloring the field or suggesting an endpoint health verdict.
 
 **The Labeled Status Rule.** A status color always travels with a readable label; the dot reinforces the label and never replaces it.
 
@@ -292,6 +326,7 @@ The hierarchy is compact and suited to repeated scanning. Page titles use a heav
 - **Status / Metadata:** concise badges and supporting timestamps, layer labels, and units.
 - **Code:** endpoint identifiers and check references; long strings can wrap.
 - **Field Label / Field Value / Reference Path:** semibold form labels, regular-weight values, and smaller monospace configuration paths; paths wrap anywhere instead of truncating evidence.
+- **Authentication Help / Authentication Error:** session guidance with a more open line height, and a slightly larger inline sign-in alert. Credential labels use the Control size and weight; credential inputs inherit the UI font instead of declaring a new input size.
 
 **The Comparable Numbers Rule.** Counts and numeric table cells use tabular figures; response time and HTTP values align right.
 
@@ -311,6 +346,9 @@ Spacing uses small repeated steps for labels and controls, medium steps for pane
 - Content inventory uses the same contained table region with a wider minimum (650px). Item titles wrap within a readable measure (36ch); dates remain on one line.
 - Content filters wrap with a shared gap (16px). At the intermediate breakpoint, ordinary labels take a (40%) basis, search takes (60%), and the submit action takes a full row. At the drawer breakpoint, filters and inspection fields stack; inspection actions fill the row and form padding reduces (18px).
 - At the drawer breakpoint, reference list rows become vertical with a smaller gap (7px); dependency headings and pagination wrap, path text stays breakable, and report panels reduce padding (20px). Access trace markers remain fixed while their evidence column shrinks and wraps.
+- The sign-in panel and its footnote have a narrow maximum width (560px). The panel uses padding (28px), reducing to (20px) at the authentication breakpoint (`max-width: 640px`); the stacked credential fields keep the panel's available width.
+- The account link in the environment bar truncates long usernames within a maximum width (200px). At the authentication breakpoint it narrows (130px) and hides the visible “Signed in:” prefix, while its accessible name still identifies the account.
+- Connection details reuse the settings container (maximum width 880px) and its existing stacked mobile label/value rows. Session-ended recovery keeps a maximum width (680px); its actions wrap with a gap (12px) instead of widening the workspace.
 
 **The Contained Evidence Rule.** Wide evidence tables scroll inside their own region; they do not widen the application document.
 
@@ -342,7 +380,7 @@ The health summary, loading region, settings container, and planned-section cont
 
 ### Inputs / Fields
 
-The navigation search remains transparent against slate, with light text, a thin lighter outline, and the control radius. Content filters and inspection fields instead use a white fill, dark text, the Control Rule border, and the same radius. Their persistent labels are compact and semibold, separated from controls by a small gap (7px); placeholders use muted text. All fields and native selects receive the shared keyboard focus treatment. No custom hover or invalid field style is implemented.
+The navigation search remains transparent against slate, with light text, a thin lighter outline, and the control radius. Content filters and inspection fields instead use a white fill, dark text, the Control Rule border, and the same radius. Their persistent labels are compact and semibold, separated from controls by a small gap (7px); placeholders use muted text. All fields and native selects receive the shared keyboard focus treatment. These content controls have no custom hover or invalid field style.
 
 Content filters expose search, owner, item type, and sharing, followed by a Search items action. The reusable inspection form uses a bordered white panel and an item ID field with native required, pattern, and length validation. Access adds an optional username. Help text is connected with `aria-describedby`; the username explanation states that only visible sharing prerequisites are evaluated. Busy submission disables the primary action; inspection changes its label to “Inspecting…”.
 
@@ -382,6 +420,28 @@ The ordered access trace pairs a circular marker (34px) with a path, item headin
 
 Content pages use a named navigation region with the range and total on one side and Previous / Next secondary actions on the other. Actions disable at their bounds and while a request is fetching; the search limit produces a narrowing direction. At the drawer breakpoint the region wraps and action padding tightens (9px 12px). Specimen ranges are illustrative, not live inventory counts.
 
+### Portal sign-in
+
+A bordered white panel contains the configured Portal target, persistent Portal username and Password labels, and the inherited primary action. Credential fields use the stronger Credential Rule border, the smaller badge radius, padding (10px 12px), and a minimum height (42px). The vertical form uses a gap (9px), with extra separation (12px) before the second label and primary action. The primary action also keeps a minimum height (42px) and aligns to the start of the form.
+
+The form uses native required validation, `autocomplete="username"` and `autocomplete="current-password"`, and maximum lengths (128 and 512). Keyboard submission follows native form behavior. Initial session checks, connection changes, and unverified connection errors disable both fields and submission; a connection change labels the action “Connecting…”. A failed sign-in shows a readable inline `role="alert"` using Sign-in Error ink and returns focus to the cleared password field. Shared visible focus and disabled opacity apply; there is no custom invalid-field border or decorative hover motion.
+
+The target wraps rather than becoming an editable destination. When an account is already verified, the page title becomes “Switch Portal account” and the current username is shown. Adjacent guidance states the built-in Portal account scope, backend-held Portal token, password clearing after submission, inactivity limit (15 minutes), and maximum session duration (one hour). “Continue with public content” is an explicit text action. The footnote distinguishes Console sign-out from the separate Portal browser session and links to connection settings. Static design specimens use only fake labels and never submit credentials.
+
+### Account action and connection details
+
+The environment bar adds a compact blue account link alongside Read only and Open Portal. Its states are “Connecting…”, “Sign in”, “Sign in again”, and “Signed in: [username]”. The verified account links to Settings with an accessible name identifying the username; signed-out and expired states link to sign-in. A truncated visible username keeps the full account identity in the accessible name. Links inherit underline-on-hover and the common focus outline.
+
+Settings places Console connection details in the existing ruled definition-list container. The rows identify Access, Verified account, Portal role at sign-in, Organization ID, Session expires by, and Idle timeout when their source values are present. Missing organization ID says “Not reported”; status checks explicitly do not keep the session active. Switch account and Sign out of Console reuse secondary actions. Pending connection checks use `role="status"`; failed checks or sign-out use readable alerts with a retry action where applicable. Role text reports the verified sign-in snapshot and does not imply Console administration privileges. This increment remains local and read only.
+
+### Session-ended recovery
+
+Content and investigation routes wait for a verified session before displaying evidence. Pending or changing connection status uses a concise `role="status"` line; an unverified connection error replaces the content with “Connection unavailable”, a readable alert, and Try again. An expired session replaces the content with “Your Console session ended”, a short explanation, Sign in again as the primary action, and Continue anonymously as a secondary action. Failed anonymous recovery adds a readable alert, and the next connection check temporarily replaces the actions with the pending status.
+
+**The Verified Context Rule.** Show identity-scoped evidence only after the current Console session is verified; expiration, connection errors, and account changes clear cached content before another identity reads.
+
+Cache clearing also applies when an expired session retains its previous context identifier. Recovery must be an explicit sign-in or anonymous choice; previously authenticated content does not remain as retained evidence after a session ends. This session boundary differs from an ordinary failed evidence refresh within a verified session.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -393,6 +453,9 @@ Content pages use a named navigation region with the range and total on one side
 - **Do** show implemented readiness and the scope of observations next to the relevant information.
 - **Do** retain identity scope, readable findings, configuration paths, and limitations alongside evidence.
 - **Do** connect inspection help and expandable evidence to their controls, and identify retained results after a failed refresh.
+- **Do** keep the configured sign-in target, session limits, verified identity, and explicit anonymous option visible near the relevant actions.
+- **Do** preserve native credential labels and autocomplete, readable sign-in alerts, password-field recovery focus, and visible keyboard focus.
+- **Do** clear identity-scoped evidence when the session expires or becomes unverified, including when its context identifier has not changed.
 
 ### Don't:
 
@@ -401,5 +464,10 @@ Content pages use a named navigation region with the range and total on one side
 - **Don't** apply the Overview's exact composition as a mandatory template for every future screen.
 - **Don't** turn descriptive names in this extraction into a claim of user-approved branding.
 - **Don't** label sharing prerequisites as effective access or make a recorded URL look like an external service check.
+- **Don't** show passwords, Portal tokens, session cookies, or CSRF values in connection details or design specimens.
+- **Don't** present a Portal role recorded at sign-in as a Console administration permission, or show synthetic account values as live data.
+- **Don't** silently fall back to anonymous content when an authenticated session ends.
 
-Source platform: web (React + TypeScript). Foundation sources remain `frontend/src/styles/tokens.css`, `global.css`, `console.css`, and the implemented shell, status, Health, Settings, and planned-section components. Content and investigation extraction adds `frontend/src/styles/content.css`, `frontend/src/components/RequestState.tsx`, and `frontend/src/features/content`, `dependencies`, and `access`. The increment preserves the shared shell. Tokens and specimens derive from source; synthetic fixture screenshots validate the shipped screens without establishing live Portal observations. No raster assets are used by this foundation.
+Source platform: web (React + TypeScript). Foundation sources remain `frontend/src/styles/tokens.css`, `global.css`, `console.css`, and the implemented shell, status, Health, Settings, and planned-section components. Content and investigation extraction adds `frontend/src/styles/content.css`, `frontend/src/components/RequestState.tsx`, and `frontend/src/features/content`, `dependencies`, and `access`. Authentication extraction adds `frontend/src/styles/auth.css`, `frontend/src/features/auth`, `frontend/src/api/auth-types.ts`, `frontend/src/api/auth.ts`, `frontend/src/layout/ConsoleLayout.tsx`, and `frontend/src/features/settings/SettingsPage.tsx`. The increment preserves the shared shell, incumbent tokens, and existing specimens.
+
+Tokens and specimens derive from source; no live computed-style sampling was performed during this document merge. The authentication finish review inspected desktop (1440px), mobile (390px), the user viewport (643px), and the configured-target sign-in screen (1264px). Synthetic account switching, reload, sign-out, and expired-to-anonymous recovery were observed; the reported expiration-cache finding was resolved before the ship verdict. These local screenshots are verification evidence, not shipped assets or live account observations. Valid-credential sign-in to the configured Portal remains unverified. No raster assets are used by this foundation.

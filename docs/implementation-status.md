@@ -75,9 +75,71 @@ The independent finish verdict is Ship for this bounded localhost-only increment
 (17/20 quality matrix), with no material finding left open. The review corrected
 desktop form help wrapping, mobile evidence headings,
 the unavailable-state label, path wording, and request-log privacy. The current
-three sections are marked Read only; administration, sign-in, membership-aware
+three sections were marked Read only; administration, sign-in, membership-aware
 user checks, performance, server/data-store probes, and durable operations stay
 Planned.
+
+## Portal sign-in and local sessions increment
+
+Acceptance: built-in Portal username/password sign-in, verified identity and
+expiry, session-scoped content reads, explicit anonymous mode and sign-out,
+origin/CSRF/input/attempt protection, cache isolation, security regressions,
+browser verification, updated guidance/design, and a local checkpoint.
+
+Implemented `/api/auth/session`, `/api/auth/login`, `/api/auth/logout`, and
+`/api/auth/anonymous`. Credentials are exchanged only with the fixed configured
+HTTPS Portal's Generate Token endpoint; Community Self verifies the token's actual
+enabled account. The UI displays allowlisted account facts, role at sign-in, and
+the current expiry. Any permitted Portal account can use this read-only slice;
+the reported role does not authorize future administration operations.
+
+The browser receives an opaque HttpOnly, SameSite=Strict cookie scoped to `/api`;
+Portal tokens stay in a bounded backend store keyed by a cookie hash. Identity
+changes rotate cookie, context, and CSRF state. Origin checks and per-session
+CSRF protect mutations; login JSON is limited to 8 KiB and validation never echoes
+submitted credentials. Failed attempts are limited to five per 15 minutes, with
+Retry-After. The local development proxy shares that budget across browsers.
+
+Sessions end after 15 minutes without content activity, at the earlier Portal
+expiry (with a 30-second margin), or after at most one hour. Status polling never
+extends the idle deadline. The expiry timestamp reflects the earlier idle or
+absolute deadline; completed content requests refresh that timestamp. Logout
+destroys the Console token copy, and late responses cannot return protected data
+after the session ends. Backend restart ends all in-memory sessions.
+
+All four content/investigation reads use per-request identity services with shared
+request/traversal gates. They never use `CONSOLE_PORTAL_TOKEN` as a browser fallback;
+that optional variable now applies to the CLI only. React query keys include the
+public session context, and transitions cancel/remove previous private results.
+Expired or unverifiable connections hide content and offer sign-in or explicit
+anonymous recovery. Health remains independent and publicly observable.
+
+Verification on 2026-10-07: independently rerun backend lint/format and **101 tests
+passed**. Two frontend cache-isolation regression tests, lint, formatting, type
+checking, and production build passed. The cache tests cover a polled expiry that
+keeps the same context ID, in-flight cancellation, and account-change isolation.
+Synthetic browser verification exercised invalid sign-in, verified identity,
+reload, owner-to-reader switching (four to three visible items), sign-out, and
+expired-session recovery after a fixture backend restart. Explicit anonymous
+recovery restored only the three public fixture rows.
+The sign-in screen was inspected at desktop, 643px, 390px, and 320px widths with
+keyboard focus. The live configured sign-in screen was checked without submitting
+credentials. Successful authentication against the real Portal remains unverified.
+Dependencies are unchanged from the previous clean audits.
+
+`CONSOLE_ORIGIN` is the exact allowed local browser origin. This is a single-process,
+trusted-computer development setup. HTTP localhost omits Secure; cookies are
+host-scoped across ports despite separate origin-derived names. HTTPS origins set
+Secure. Shared deployment, Console permissions, durable audit/storage, SSO/MFA,
+automatic renewal, and Portal-wide token revocation are outside this increment.
+Next: real Users & Groups search, then membership-aware access evidence.
+
+The independent full review found one same-context polling/cache defect. Its
+verdict pass scored that fix resolved and returned Ship for the reviewed local
+slice. The fix clears expired/unverifiable content caches without refetch loops;
+the expiry recovery capture contains no private rows. This is not full production
+or successful live-authentication approval. The design extension is documented
+in DESIGN.md and its sidecar.
 
 ## Ownership
 
@@ -88,10 +150,12 @@ Planned.
 | Content domain | backend/app/content | Search, safe item details, reference extraction |
 | Dependency domain | backend/app/dependencies | Bounded graph traversal and paths |
 | Access domain | backend/app/access | Sharing findings and explicit access limits |
+| Authentication | backend/app/auth, clients/portal_auth | Session lifecycle, cookie/origin/CSRF boundary, fixed Portal sign-in, identity-scoped read construction |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
 | Health lifecycle | frontend/src/features/health | Query hook and health components |
+| Connection UI | frontend/src/features/auth | Sign-in, verified identity, expiry/recovery, scoped cache lifecycle |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

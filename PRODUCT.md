@@ -25,9 +25,10 @@ content dependencies across the entire Enterprise environment.
 
 Portal: https://map.foe.gov.eg/portal. Target OS: Windows.
 The current increments run on localhost and provide read-only health probes,
-content search, dependency evidence, and sharing prerequisites. Content calls use
-anonymous visibility or an optional backend-only Portal identity. Remote access
-and privileged operations require a later Console authentication increment.
+content search, dependency evidence, sharing prerequisites, and built-in Portal
+sign-in. Browser reads use anonymous visibility or the verified account's own
+in-memory session. Remote access and privileged operations require HTTPS,
+Console role controls, and the later deployment/administration increments.
 
 ## Capabilities and Constraints
 
@@ -45,6 +46,8 @@ The user supplied the Portal address and version; no credentials or real
 performance measurements were provided. Do not invent live operational data.
 Live anonymous search returned zero visible indexed items. UI inspection of mixed
 app paths uses an isolated fixture explicitly labeled as synthetic data.
+The user confirmed Portal username/password sign-in. Successful live sign-in is
+unverified without credentials; isolated tests cover the implemented flow.
 
 ## Product Principles
 

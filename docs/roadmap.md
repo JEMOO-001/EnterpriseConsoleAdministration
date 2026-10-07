@@ -1,0 +1,37 @@
+# Ordered implementation roadmap
+
+Completed checkpoints: foundation health/navigation (`e3385d5`), then read-only
+content, dependencies, and sharing prerequisites (`3f0041d`). These are partial
+capabilities of the full specification, not a finished administration product.
+
+| Order | Increment | Observable result | Status |
+|---|---|---|---|
+| 1 | Portal sign-in and sessions | Verify the operator identity; scope reads to that browser session; enforce expiry and sign-out. | Implemented; live valid-credential check pending |
+| 2 | Users, groups, and roles | Search actual users; inspect account details, roles, privileges, and group memberships. | Planned |
+| 3 | Membership-aware access investigation | Compare item sharing with the selected user's observed memberships; retain unknown service/session access. | Planned |
+| 4 | Operation records and background jobs | Persist request traces/history and run scheduled collectors with durable progress. | Planned |
+| 5 | Enterprise inventory and health | Discover and inspect federated servers, services, data stores, machines, gateways, and certificates. | Planned |
+| 6 | Monitoring and Logs Center | Collect service statistics, Windows/database metrics, and Portal/Server/Console logs. | Planned |
+| 7 | Performance diagnosis | Show latency breakdowns, baselines, evidence-ranked causes, and correlated investigation timelines. | Planned |
+| 8 | Content validation and best practices | Expand references, reverse dependencies, broken-item validation, sharing matrices, and actionable checks. | Planned |
+| 9 | Alerts and incidents | Add rules, deduplication, maintenance windows, notifications, and reports. | Planned |
+| 10 | Administration actions | Apply supported item/user/group/service changes through preview, authorization, audit, snapshots, bulk progress, and supported recovery. | Planned |
+| 11 | Organization settings and security | Manage supported organization settings, licenses, policies, certificates, identity providers, and webhooks. | Planned |
+| 12 | API Explorer and Windows operations | Provide controlled API execution, an allowlisted operations agent, backups, restarts, and configuration drift checks. | Planned |
+| 13 | Deployment readiness | Complete HTTPS, Console permissions, persistent-session/storage choices, backup procedures, and shared-use deployment checks. | Planned |
+
+Monitoring and diagnosis precede administration, following the product
+specification. Request traces and audit storage must exist before Portal writes.
+User/group work precedes membership-aware findings. Federation and service
+discovery precede service-aware investigations. Some read-only health and content
+work already exists and will be expanded in its corresponding increment.
+
+Each increment ends with meaningful verification, honest implementation status,
+updated guidance/design where applicable, and a local Git checkpoint. Unknown
+health, visibility limits, synthetic test data, and inferred findings stay explicit.
+No individual increment is full production approval.
+
+Full scope: [product specification](Data%20About%20Idea/portal-console-full-spec.md).
+Current evidence: [implementation status](implementation-status.md).
+Next implementation goal: **2 — Users, groups, and roles**, starting with real
+user-directory search and read-only membership details.

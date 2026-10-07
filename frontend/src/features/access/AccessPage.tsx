@@ -6,6 +6,7 @@ import { RequestState } from '../../components/RequestState'
 import { ScopeNotice } from '../content/ScopeNotice'
 import { InspectionForm } from '../dependencies/InspectionForm'
 import { AccessTrace } from './AccessTrace'
+import { useConsoleSession } from '../auth/session-context'
 const verdicts = {
   blocked_by_sharing: 'Public access is restricted by sharing',
   incomplete: 'Access prerequisites are not fully established',
@@ -13,14 +14,15 @@ const verdicts = {
 }
 
 export function AccessPage() {
+  const session = useConsoleSession()
   const [params, setParams] = useSearchParams()
   const id = (params.get('item') ?? '').toLowerCase()
   const username = params.get('username') ?? ''
   const valid = validItemId(id)
   const query = useQuery({
-    queryKey: ['access', id, username],
+    queryKey: ['access', session.status?.context_id, id, username],
     queryFn: ({ signal }) => contentApi.access(id, username, signal),
-    enabled: valid,
+    enabled: valid && session.canRead,
     retry: false,
     staleTime: 0,
   })

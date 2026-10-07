@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { useHealthOverview } from '../features/health/useHealthOverview'
 import { Sidebar } from './Sidebar'
 import { useNavigation } from './useNavigation'
+import { AccountAction } from '../features/auth/AccountAction'
 
 export function ConsoleLayout() {
   const { open, isMobile, panel, close, menuButton, toggle } = useNavigation()
@@ -43,6 +44,7 @@ export function ConsoleLayout() {
             </span>
           </div>
           <div className="environment-actions">
+            <AccountAction />
             <span className="read-only-label">
               <Shield size={14} />
               Read only
@@ -59,7 +61,7 @@ export function ConsoleLayout() {
           <Outlet />
         </main>
         <footer className="workspace-footer">
-          <span>Portal Console · Read-only workspace 0.2</span>
+          <span>Portal Console · Read-only workspace 0.3</span>
           <span>Results are observed from the Console host</span>
         </footer>
       </div>

@@ -7,15 +7,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.access.service import AccessService
+from app.api.auth import register_auth_errors
+from app.api.auth import router as auth_router
 from app.api.content import router as content_router
 from app.api.health import router as health_router
+from app.auth.browser import BrowserBoundary
+from app.auth.connections import ConnectionFactory
+from app.auth.limiter import LoginRateLimiter
+from app.auth.service import AuthService
+from app.auth.store import SessionStore
 from app.clients.portal import PortalClient
-from app.clients.sharing import SharingClient, SharingError
+from app.clients.portal_auth import PortalAuthClient
+from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
-from app.content.service import ContentService
 from app.core.config import Settings
-from app.dependencies.service import DependencyService
 from app.health.service import HealthService
 
 
@@ -33,22 +38,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ) as client:
             portal = PortalClient(client, configuration.portal_url, configuration.slow_threshold_ms)
             app.state.health_service = HealthService(portal, configuration)
-            sharing = SharingClient(client, configuration.portal_url, configuration.portal_token)
-            content = ContentService(sharing, ReferenceExtractor(configuration.portal_url))
-            dependencies = DependencyService(content)
-            app.state.content_service = content
-            app.state.dependency_service = dependencies
-            app.state.access_service = AccessService(dependencies)
+            # Browser reads default to anonymous; CONSOLE_PORTAL_TOKEN is reserved for CLI reads.
+            connections = ConnectionFactory(
+                client,
+                configuration.portal_url,
+                configuration.console_origin,
+                ReferenceExtractor(configuration.portal_url),
+            )
+            anonymous = connections.anonymous()
+            app.state.connections = connections
+            app.state.content_service = anonymous.content
+            app.state.dependency_service = anonymous.dependencies
+            app.state.access_service = anonymous.access
+            app.state.auth_service = AuthService(
+                PortalAuthClient(client, configuration.portal_url, configuration.console_origin),
+                SessionStore(),
+                LoginRateLimiter(),
+                configuration.portal_url,
+            )
             yield
 
     app = FastAPI(
         title="Portal Console",
-        version="0.2.0",
+        version="0.3.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
     )
+    app.state.browser = BrowserBoundary(configuration.console_origin)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -75,7 +93,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def sharing_error(request: Request, exc: SharingError):
         return JSONResponse(status_code=exc.status, content={"detail": exc.message, "code": exc.code})
 
+    register_auth_errors(app)
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(content_router)
     return app
 
