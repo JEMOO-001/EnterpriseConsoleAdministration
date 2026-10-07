@@ -1,0 +1,77 @@
+.sign-in-section {
+  max-width: 560px;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.auth-target {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sign-in-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 24px 0;
+}
+.sign-in-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sign-in-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid #8494a8;
+  border-radius: 5px;
+  font: inherit;
+}
+.sign-in-form input + label {
+  margin-top: 12px;
+}
+.sign-in-form .button {
+  margin-top: 12px;
+  align-self: flex-start;
+  min-height: 42px;
+}
+.auth-help,
+.auth-footnote {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.auth-footnote {
+  max-width: 560px;
+  margin-top: 20px;
+}
+.auth-error {
+  color: #a32828;
+  margin: 4px 0;
+  font-size: 14px;
+}
+.connection-message {
+  max-width: 680px;
+}
+.account-action {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .sign-in-section {
+    padding: 20px;
+  }
+  .account-action {
+    max-width: 130px;
+  }
+  .account-prefix {
+    display: none;
+  }
+}

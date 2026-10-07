@@ -6,14 +6,16 @@ import { PageHeading } from '../../components/PageHeading'
 import { RequestState } from '../../components/RequestState'
 import { SharingBadge } from './SharingBadge'
 import { ScopeNotice } from './ScopeNotice'
+import { useConsoleSession } from '../auth/session-context'
 
 export function ItemDetailPage() {
+  const session = useConsoleSession()
   const id = (useParams().itemId ?? '').toLowerCase()
   const valid = validItemId(id)
   const query = useQuery({
-    queryKey: ['item', id],
+    queryKey: ['item', session.status?.context_id, id],
     queryFn: ({ signal }) => contentApi.detail(id, signal),
-    enabled: valid,
+    enabled: valid && session.canRead,
     retry: false,
     staleTime: 30_000,
   })

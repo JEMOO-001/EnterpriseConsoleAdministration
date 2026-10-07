@@ -1,4 +1,6 @@
 import asyncio
+import json
+from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -15,6 +17,22 @@ class SharingError(Exception):
         self.status = status
 
 
+class PortalAuthenticationError(Exception):
+    """A browser session credential ended or was rejected; deliberately not a SharingError,
+    so visibility handlers cannot report it as missing metadata."""
+
+    code = "SESSION_EXPIRED"
+    message = "The Portal session has ended. Sign in again or continue anonymously."
+
+
+class SessionCredential(Protocol):
+    def token(self) -> SecretStr:
+        """Return the live session token or raise PortalAuthenticationError."""
+
+    def reject(self) -> None:
+        """Invalidate the owning session after Portal rejected its token."""
+
+
 def safe_url(value: object) -> str | None:
     if not isinstance(value, str) or len(value) > 4096:
         return None
@@ -29,17 +47,45 @@ def safe_url(value: object) -> str | None:
         return None
 
 
+async def read_json(response: httpx.Response, limit: int) -> object:
+    """Read a bounded JSON body; the body itself never appears in raised errors."""
+    chunks = bytearray()
+    async for chunk in response.aiter_bytes():
+        if len(chunks) + len(chunk) > limit:
+            raise SharingError("RESPONSE_LIMIT", "Portal response exceeded the inspection size limit.")
+        chunks.extend(chunk)
+    try:
+        return json.loads(bytes(chunks))
+    except (ValueError, UnicodeError):
+        raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected JSON response.") from None
+
+
 class SharingClient:
     MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
-    def __init__(self, http: httpx.AsyncClient, portal_url: str, token: SecretStr | None = None):
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        portal_url: str,
+        token: SecretStr | None = None,
+        *,
+        session: SessionCredential | None = None,
+        referer: str | None = None,
+        scope_name: str | None = None,
+        gate: asyncio.Semaphore | None = None,
+    ):
         self._http = http
         self.portal_url = portal_url
         self._token = token
-        self._gate = asyncio.Semaphore(4)
+        self._session = session
+        self._referer = referer
+        self._scope_name = scope_name
+        self._gate = gate or asyncio.Semaphore(4)
 
     @property
     def scope(self) -> str:
+        if self._scope_name:
+            return self._scope_name
         return "Configured Portal identity" if self._token else "Anonymous Portal visibility"
 
     async def search(self, query: str, start: int, num: int) -> dict:
@@ -53,39 +99,39 @@ class SharingClient:
     async def data(self, item_id: str) -> dict | list | None:
         return await self._read(f"content/items/{item_id}/data", object_required=False)
 
-    async def _read(self, path: str, params: dict | None = None, object_required: bool = True):
+    def _headers(self) -> dict[str, str]:
         headers = {"Accept": "application/json"}
-        if self._token:
-            headers["X-Esri-Authorization"] = f"Bearer {self._token.get_secret_value()}"
+        token = self._session.token() if self._session else self._token
+        if token:
+            headers["X-Esri-Authorization"] = f"Bearer {token.get_secret_value()}"
+        if self._referer:
+            headers["Referer"] = self._referer
+        return headers
+
+    def _reject_session(self):
+        self._session.reject()
+        raise PortalAuthenticationError()
+
+    async def _read(self, path: str, params: dict | None = None, object_required: bool = True):
         try:
-            async with (
-                self._gate,
-                self._http.stream(
+            async with self._gate:
+                async with self._http.stream(
                     "GET",
                     f"{self.portal_url}/sharing/rest/{path}",
                     params={"f": "json", **(params or {})},
-                    headers=headers,
-                ) as response,
-            ):
-                if response.status_code in (401, 403, 404):
-                    raise SharingError(
-                        "NOT_VISIBLE", "The item or operation is not visible to the Console identity.", 404
-                    )
-                if response.status_code != 200:
-                    raise SharingError("HTTP_RESPONSE", "Portal did not return the expected response.")
-                chunks = bytearray()
-                async for chunk in response.aiter_bytes():
-                    if len(chunks) + len(chunk) > self.MAX_RESPONSE_BYTES:
+                    headers=self._headers(),
+                ) as response:
+                    if response.status_code in (401, 498, 499) and self._session:
+                        self._reject_session()
+                    if response.status_code in (401, 403, 404):
                         raise SharingError(
-                            "RESPONSE_LIMIT", "Portal response exceeded the 2 MB inspection limit."
+                            "NOT_VISIBLE",
+                            "The item or operation is not visible to the Console identity.",
+                            404,
                         )
-                    chunks.extend(chunk)
-                try:
-                    body = httpx.Response(200, content=bytes(chunks)).json()
-                except (ValueError, UnicodeError):
-                    raise SharingError(
-                        "INVALID_RESPONSE", "Portal returned an unexpected JSON response."
-                    ) from None
+                    if response.status_code != 200:
+                        raise SharingError("HTTP_RESPONSE", "Portal did not return the expected response.")
+                    body = await read_json(response, self.MAX_RESPONSE_BYTES)
         except httpx.TimeoutException:
             raise SharingError(
                 "TIMEOUT", "The Portal request timed out. Check connectivity and retry.", 504
@@ -97,12 +143,17 @@ class SharingClient:
         if isinstance(body, dict) and "error" in body:
             error = body["error"]
             code = error.get("code") if isinstance(error, dict) else None
+            if self._session and code in (498, 499):
+                self._reject_session()
             message = "ArcGIS rejected the request; check the configured identity and item visibility."
             raise SharingError(
                 "NOT_VISIBLE" if code in (400, 401, 403, 498, 499) else "ARCGIS_ERROR",
                 message,
                 404 if code in (400, 401, 403) else 502,
             )
+        if self._session:
+            # A response that arrives after sign-out or expiry is not returned to the browser.
+            self._session.token()
         if object_required and not isinstance(body, dict):
             raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected object structure.")
         if not object_required and body is not None and not isinstance(body, (dict, list)):

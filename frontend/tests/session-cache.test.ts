@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { QueryClient } from '@tanstack/react-query'
+import type { AuthStatus } from '../src/api/auth-types.ts'
+import { purgeContentQueries } from '../src/features/auth/session-cache.ts'
+
+const features = ['content', 'item', 'dependencies', 'access']
+
+function status(state: AuthStatus['state'], context_id = 'current-context'): AuthStatus {
+  return {
+    state,
+    context_id,
+    csrf_token: 'synthetic-csrf',
+    portal_url: 'https://fixture.test/portal',
+    identity:
+      state === 'authenticated'
+        ? { username: 'synthetic-user', full_name: '', role: 'org_user', org_id: null }
+        : null,
+    expires_at: state === 'authenticated' ? '2030-01-01T00:00:00Z' : null,
+    idle_timeout_minutes: 15,
+  }
+}
+
+test('polled expiry with the same context removes all private result families and cancels late reads', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const signedIn = status('authenticated')
+  for (const feature of features)
+    client.setQueryData([feature, signedIn.context_id, 'item'], {
+      privateTitle: 'Synthetic private item',
+    })
+  client.setQueryData(['health-overview'], { public: true })
+  await purgeContentQueries(client, signedIn)
+  assert.equal(client.getQueryCache().findAll().length, 5)
+
+  let aborted = false
+  const pending = client
+    .fetchQuery({
+      queryKey: ['item', signedIn.context_id, 'late-item'],
+      queryFn: ({ signal }) =>
+        new Promise((_, reject) => {
+          signal.addEventListener(
+            'abort',
+            () => {
+              aborted = true
+              reject(new Error('cancelled'))
+            },
+            { once: true },
+          )
+        }),
+    })
+    .catch(() => undefined)
+  await purgeContentQueries(client, {
+    ...signedIn,
+    state: 'expired',
+    identity: null,
+    expires_at: null,
+  })
+  await pending
+  assert.equal(aborted, true)
+  assert.deepEqual(
+    client
+      .getQueryCache()
+      .findAll()
+      .map((query) => query.queryKey),
+    [['health-overview']],
+  )
+  client.clear()
+})
+
+test('switching contexts keeps new results while an unverifiable connection clears content only', async () => {
+  const client = new QueryClient()
+  for (const feature of features) {
+    client.setQueryData([feature, 'old-context'], 'old private result')
+    client.setQueryData([feature, 'current-context'], 'current result')
+  }
+  client.setQueryData(['auth-session'], status('anonymous'))
+  await purgeContentQueries(client, status('anonymous'))
+  for (const feature of features) {
+    assert.equal(client.getQueryData([feature, 'old-context']), undefined)
+    assert.equal(client.getQueryData([feature, 'current-context']), 'current result')
+  }
+  await purgeContentQueries(client)
+  assert.deepEqual(
+    client
+      .getQueryCache()
+      .findAll()
+      .map((query) => query.queryKey),
+    [['auth-session']],
+  )
+  client.clear()
+})

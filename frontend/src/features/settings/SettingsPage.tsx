@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { PageHeading } from '../../components/PageHeading'
 import { useHealthOverview } from '../health/useHealthOverview'
+import { ConnectionDetails } from '../auth/ConnectionDetails'
 export function SettingsPage() {
   const { data, isPending, isError } = useHealthOverview()
   return (
@@ -9,6 +10,7 @@ export function SettingsPage() {
         title="Settings & security"
         description="Connection details and the current operating boundaries of the Console."
       />
+      <ConnectionDetails />
       <section className="settings-section">
         <h2>Configured environment</h2>
         {isPending ? <p role="status">Loading connection details…</p> : null}
@@ -57,14 +59,15 @@ export function SettingsPage() {
       <section className="settings-note">
         <h2>Connection setup</h2>
         <p>
-          The Portal address is configured on the backend. No ArcGIS credentials are sent to the
-          browser.
+          The Portal address is configured on the backend. Sign-in uses that fixed HTTPS
+          destination. Portal tokens stay on the backend; the browser receives an opaque Console
+          session cookie.
         </p>
         <p>
-          Content inspection defaults to anonymous access. An optional Portal token can be
-          configured on the backend for a permitted identity; it is never sent to the browser.
-          Console sign-in, organization settings, and administration controls are planned. This
-          setup listens on localhost.
+          Content inspection defaults to anonymous access. Sign in with a built-in Portal account to
+          inspect the content it can read. Organization settings and administration controls remain
+          planned. This local setup listens on localhost, and restarting the backend ends its
+          Console sessions.
         </p>
       </section>
     </>

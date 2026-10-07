@@ -7,15 +7,17 @@ import { RequestState } from '../../components/RequestState'
 import { ScopeNotice } from '../content/ScopeNotice'
 import { DependencyList } from './DependencyList'
 import { InspectionForm } from './InspectionForm'
+import { useConsoleSession } from '../auth/session-context'
 
 export function DependenciesPage() {
+  const session = useConsoleSession()
   const [params, setParams] = useSearchParams()
   const id = (params.get('item') ?? '').toLowerCase()
   const valid = validItemId(id)
   const query = useQuery({
-    queryKey: ['dependencies', id],
+    queryKey: ['dependencies', session.status?.context_id, id],
     queryFn: ({ signal }) => contentApi.dependencies(id, signal),
-    enabled: valid,
+    enabled: valid && session.canRead,
     retry: false,
     staleTime: 0,
   })

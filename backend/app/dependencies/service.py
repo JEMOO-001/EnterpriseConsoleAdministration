@@ -13,11 +13,21 @@ class DependencyService:
     MAX_EDGES = 80
     INSPECTION_SECONDS = 20
 
-    def __init__(self, content: ContentService):
+    def __init__(self, content: ContentService, gate: asyncio.Semaphore | None = None):
         self._content = content
-        self._gate = asyncio.Semaphore(2)
+        self._gate = gate or asyncio.Semaphore(2)
+
+    async def _load_all(self, nodes: list[DependencyNode]) -> list[ItemDetail | None]:
+        """Load one level; an ended session cancels sibling reads instead of leaving them running."""
+        try:
+            async with asyncio.TaskGroup() as group:
+                tasks = [group.create_task(self._load(node)) for node in nodes]
+        except BaseExceptionGroup as failure:
+            raise failure.exceptions[0] from None
+        return [task.result() for task in tasks]
 
     async def _load(self, node: DependencyNode) -> ItemDetail | None:
+        # PortalAuthenticationError is not a SharingError: it propagates as a 401, never as a missing node.
         try:
             detail = await self._content.detail(node.target)
             node.item = detail.item
@@ -41,7 +51,7 @@ class DependencyService:
         try:
             async with asyncio.timeout(self.INSPECTION_SECONDS), self._gate:
                 while frontier:
-                    details = await asyncio.gather(*(self._load(nodes[key]) for key in frontier))
+                    details = await self._load_all([nodes[key] for key in frontier])
                     following = []
                     for parent, detail in zip(frontier, details, strict=True):
                         if detail is None:

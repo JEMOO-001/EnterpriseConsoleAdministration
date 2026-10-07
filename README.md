@@ -5,8 +5,9 @@ Target environment: `https://portal.example.com/portal`, Windows.
 
 The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
 Current implementation: a read-only Console with an API-backed overview and
-health probes, Content & Apps search and item details, Dependencies inspection,
-and Access Investigation. The remaining sections are explicitly marked Planned.
+health probes, built-in Portal sign-in and local sessions, Content & Apps search
+and item details, Dependencies inspection, and Access Investigation. The remaining
+sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
 
@@ -35,17 +36,26 @@ from the root `.env`. Never add ArcGIS secrets to a frontend environment file.
 
 ### Content visibility
 
-The default identity is anonymous. A successful search with zero results means
-no indexed items were visible to that identity; it does not mean the organization
-has no content. To inspect protected content, set `CONSOLE_PORTAL_TOKEN` locally
-in the root `.env` to an existing token authorized for the target Portal, then
-restart the backend. Leave it empty for anonymous access. Do not paste tokens
-into the Console UI or commit `.env`.
+The browser starts anonymously. A successful search with zero results means no
+indexed items were visible to that identity; it does not mean the organization
+has no content. Select **Sign in** and enter a built-in Portal username and
+password in the local Console. The backend exchanges them with the fixed HTTPS
+Portal, verifies the actual identity, and scopes content reads to that session.
+Signing in to a separate Portal tab does not sign in to the Console.
 
-The backend sends this token only in the `X-Esri-Authorization` header to the
-configured Portal; it never returns it to the browser or forwards it to referenced
-services. Token acquisition, renewal, Console sign-in, and per-user authorization
-remain planned. Public health probes continue to run without this token.
+Portal tokens stay on the backend. Passwords are not retained or renewed. Sessions
+end after 15 minutes without a content request, after at most one hour, or earlier
+when Portal rejects/expires the token. Settings & security shows the verified
+account and current expiry. Switching accounts, signing out, or expiry clears
+the previous content cache. **Continue with public content** explicitly returns
+to anonymous reads. Console sign-out does not sign out a separate Portal tab.
+
+`CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
+`python scripts/backend.py content`; it is never a shared browser identity or a
+fallback for an ended session. Never paste passwords/tokens into chat or commit
+`.env`. Public health probes do not use account credentials. User-directory search
+and membership-aware access checks are the next increments; an investigation
+username is still a subject, not an impersonated login.
 
 ## Run locally
 
@@ -62,6 +72,9 @@ npm run dev
 ```
 
 Open **http://127.0.0.1:5173**. Stop each foreground server with Ctrl+C.
+`CONSOLE_ORIGIN` must match that exact browser origin; use no trailing slash.
+The fixture has its own origin and cookie name. Use one backend process without
+reload or multiple workers; restarting it ends all in-memory Console sessions.
 The Vite server proxies `/api` to the localhost backend on port 8000.
 `npm run preview` only serves the built frontend; it does not provide the API proxy.
 
@@ -79,6 +92,7 @@ From the frontend directory:
 
 ```powershell
 npm run lint
+npm test
 npm run format:check
 npm run build
 npm audit --audit-level=high
@@ -112,6 +126,12 @@ It includes a mixed app/map/service chain, a cycle, a private item, a missing it
 and an unverified service URL. It does not contact the real Portal. Stop both
 foreground processes with Ctrl+C.
 
+Synthetic sign-in only: `fixture-owner` / `fixture-password` sees four items;
+`fixture-reader` / `fixture-password` and anonymous browsing see three. These are
+fixture credentials, never real Portal accounts. Invalid credentials exercise
+the safe error state. Backend tests use a controlled clock to verify expiry,
+rate limits, session isolation, stale-cookie replay, and late responses after logout.
+
 ## Scope and security
 
 - Health results describe endpoint responses from the Console host. A timeout,
@@ -136,13 +156,20 @@ foreground processes with Ctrl+C.
   prerequisites. Entering a username does not authenticate or impersonate that
   user. Group membership, account state, service authorization, and an actual user
   session are not tested; no result claims effective user access.
-- The Console has no Portal writes, durable history, database, Console user
-  authentication, or background scheduler. Optional Portal credentials remain
-  on the backend. Startup helpers disable request access logs to keep investigation
+- The Console has no Portal writes, durable history, database, separate Console
+  role controls, or background scheduler. Browser sign-in uses the Portal account's
+  read permissions. Startup helpers disable request access logs to keep investigation
   usernames out of server logs; usernames remain in local browser URLs.
 - Both servers listen on loopback. Do not expose this development setup to other
   machines. Remote administration requires authentication, HTTPS termination,
   authorization, durable audit storage, and the applicable deployment checks.
+- Cookies are HttpOnly, SameSite=Strict, restricted to `/api`, and rotate on
+  identity changes. Mutations require the configured Origin and a session CSRF
+  token. The HTTP localhost setup omits Secure; local services share host cookies
+  across ports. Use this setup only on a trusted computer. HTTPS origins set Secure.
+- Sessions are bounded to 16 authenticated and 256 other contexts. Failed
+  sign-ins are limited to five per 15 minutes. The development proxy shares one
+  local client address, so this failure budget is shared by local browsers.
 - Keep TLS verification enabled. For an internal certificate authority, configure
   `CONSOLE_CA_BUNDLE` with the trusted CA bundle path on the Console host.
 

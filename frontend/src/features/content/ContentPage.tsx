@@ -7,11 +7,14 @@ import { RequestState } from '../../components/RequestState'
 import { ContentFilters } from './ContentFilters'
 import { ContentTable } from './ContentTable'
 import { ScopeNotice } from './ScopeNotice'
+import { useConsoleSession } from '../auth/session-context'
 
 export function ContentPage() {
+  const session = useConsoleSession()
   const [params, setParams] = useSearchParams()
   const query = useQuery({
-    queryKey: ['content', params.toString()],
+    queryKey: ['content', session.status?.context_id, params.toString()],
+    enabled: session.canRead,
     queryFn: ({ signal }) => contentApi.search(params, signal),
     retry: false,
     staleTime: 30_000,

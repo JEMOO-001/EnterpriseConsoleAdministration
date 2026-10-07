@@ -748,6 +748,39 @@ secret scan. Usernames remain in local browser navigation URLs; do not share an
 investigation URL containing a real subject unnecessarily. No effective user
 access or full production security approval is claimed.
 
+### Portal sign-in and local sessions increment — 2026-10-07
+
+Scope: focused review of built-in Portal sign-in on a trusted localhost Console.
+This does not complete the production audit or approve shared deployment.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1 / 8 / 14 Secrets and logging | `[x]` | Passwords exchanged once and never retained; SecretStr tokens in a backend-only map; safe identity DTOs and generic failures; synthetic log tests exclude credentials, subjects, and cookie values. |
+| 3 Input validation | `[x]` | Stream-bounded 8 KiB JSON, username/password limits, strict fields, no validation-value echo, no automatic credential retry. |
+| 6 Attempt limits | `[x]` | Five failures per 15 minutes per local client; reservations before exchange, Retry-After, concurrent sign-in guard, and controlled-clock regression. |
+| 10 / 16 Origin and CSRF | `[x]` | Exact validated loopback CONSOLE_ORIGIN; custom status-read header, Fetch Metadata checks, per-session CSRF, no wildcard CORS. |
+| 15 Identity and lifecycle | `[x]` | Community Self verifies actual enabled identity; opaque rotated cookie, hashed store key, 15-minute idle/one-hour absolute cap, earlier token expiry and restart invalidation. |
+| 15 Read isolation | `[x]` | Session-scoped clients; invalid/expired cookies cannot fall back to CONSOLE_PORTAL_TOKEN; late responses withheld; session context in query keys and transition cache removal. |
+
+Verification: backend lint/format and 101 tests passed; frontend lint/format,
+type checking and build passed, plus two frontend cache regressions. Synthetic
+browser evidence confirms invalid sign-in, reload, account switching, sign-out,
+and expired-session/anonymous recovery. Same-context polled expiry cancels/removes
+all four private query families; its regression uses the real query client.
+The real configured sign-in
+screen was inspected without submitting credentials. No successful live login
+is claimed. Existing tests and dependency versions are unchanged.
+
+Boundaries: sessions are per-process/in-memory (16 signed-in and 256 other
+contexts). The proxy shares one local attempt budget. HTTP loopback cookies omit
+Secure and host cookies cross ports; HTTPS origins set Secure. Console logout
+destroys its copy but does not promise Portal-wide revocation. Any Portal role
+may use these read-only views; no administration writes or role-based Console
+permissions exist yet. SSO/MFA, shared deployment/HTTPS, durable audit/history,
+user/group evidence, and a dedicated Git-history secret scan remain pending.
+Environment change: CONSOLE_ORIGIN added to .env.example; CONSOLE_PORTAL_TOKEN
+restricted to CLI reads. Public health never uses account credentials.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary
