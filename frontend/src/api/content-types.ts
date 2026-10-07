@@ -1,0 +1,72 @@
+export type Sharing = 'public' | 'org' | 'shared' | 'private' | 'unknown'
+export interface PortalItem {
+  id: string
+  title: string
+  item_type: string
+  owner: string
+  sharing: Sharing
+  modified_ms: number | null
+  tags: string[]
+  url: string | null
+  portal_item_url: string
+}
+export interface Reference {
+  kind: 'item' | 'url'
+  target: string
+  path: string
+}
+export interface ContentPage {
+  items: PortalItem[]
+  total: number
+  next_start: number
+  start: number
+  scope: string
+  checked_at: string
+}
+export interface ItemDetail {
+  item: PortalItem
+  references: Reference[]
+  data_status: 'parsed' | 'not_applicable' | 'unsupported' | 'unavailable'
+  notes: string[]
+  checked_at: string
+  scope: string
+}
+export interface DependencyNode {
+  key: string
+  kind: 'item' | 'url'
+  target: string
+  depth: number
+  state: 'observed' | 'unavailable' | 'unverified'
+  item: PortalItem | null
+  data_status: string
+  message: string
+}
+export interface DependencyReport {
+  root_id: string
+  nodes: DependencyNode[]
+  edges: { source: string; target: string; path: string }[]
+  truncated: boolean
+  warnings: string[]
+  scope: string
+  checked_at: string
+  max_depth: number
+  max_nodes: number
+}
+export interface AccessReport {
+  item_id: string
+  audience: 'public' | 'named_user'
+  username: string | null
+  verdict: 'blocked_by_sharing' | 'incomplete' | 'sharing_consistent'
+  steps: {
+    node_key: string
+    title: string
+    path: string[]
+    finding: 'sharing_allows' | 'sharing_blocks' | 'unknown'
+    evidence: string
+    next_step: string
+  }[]
+  limitations: string[]
+  effective_access_tested: boolean
+  checked_at: string
+  scope: string
+}

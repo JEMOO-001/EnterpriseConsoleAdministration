@@ -15,7 +15,7 @@ def run_module(module: str, *arguments: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["serve", "check", "format", "probe", "audit"])
+    parser.add_argument("command", choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit"])
     parser.add_argument("--background", action="store_true")
     arguments = parser.parse_args()
     if not PYTHON.exists():
@@ -29,16 +29,22 @@ def main() -> None:
         run_module("ruff", "format", "app", "tests")
     elif arguments.command == "probe":
         run_module("app.health")
+    elif arguments.command == "content":
+        run_module("app.content")
     elif arguments.command == "audit":
         run_module("pip_audit")
     else:
-        command = [str(PYTHON), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--no-server-header"]
+        fixture = arguments.command == "ui-fixture"
+        port = 8001 if fixture else 8000
+        module = "tests.ui_fixture:app" if fixture else "app.main:app"
+        log_name = "fixture-backend.log" if fixture else "backend.log"
+        command = [str(PYTHON), "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(port), "--no-server-header", "--no-access-log"]
         if arguments.background:
             runtime = ROOT / ".runtime"
             runtime.mkdir(exist_ok=True)
-            with (runtime / "backend.log").open("a", encoding="utf-8") as log:
+            with (runtime / log_name).open("a", encoding="utf-8") as log:
                 process = subprocess.Popen(command, cwd=BACKEND, stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
-            print(f"Backend started on http://127.0.0.1:8000 (PID {process.pid}).")
+            print(f"Backend process launched for http://127.0.0.1:{port} (PID {process.pid}); startup log: .runtime/{log_name}.")
         else:
             subprocess.run(command, cwd=BACKEND, check=True)
 

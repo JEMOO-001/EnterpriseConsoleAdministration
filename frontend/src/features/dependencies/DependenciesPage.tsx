@@ -1,0 +1,76 @@
+import { useQuery } from '@tanstack/react-query'
+import { ShieldCheck } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { contentApi, validItemId } from '../../api/content'
+import { PageHeading } from '../../components/PageHeading'
+import { RequestState } from '../../components/RequestState'
+import { ScopeNotice } from '../content/ScopeNotice'
+import { DependencyList } from './DependencyList'
+import { InspectionForm } from './InspectionForm'
+
+export function DependenciesPage() {
+  const [params, setParams] = useSearchParams()
+  const id = (params.get('item') ?? '').toLowerCase()
+  const valid = validItemId(id)
+  const query = useQuery({
+    queryKey: ['dependencies', id],
+    queryFn: ({ signal }) => contentApi.dependencies(id, signal),
+    enabled: valid,
+    retry: false,
+    staleTime: 0,
+  })
+  function inspect(item: string) {
+    if (item === id) void query.refetch()
+    else setParams({ item })
+  }
+  return (
+    <>
+      <PageHeading
+        title="Dependencies"
+        description="Follow common app, map, layer, and service references from a Portal item."
+      />
+      <InspectionForm key={id} itemId={id} busy={query.isFetching} onInspect={inspect} />
+      {!id ? (
+        <div className="empty-state">
+          <h2>Start with an application or map</h2>
+          <p>
+            The inspection records local item relationships, sharing, and unresolved references.
+            Cycles and repeated links remain visible.
+          </p>
+        </div>
+      ) : !valid ? (
+        <p role="alert">Enter a valid 32-character item ID.</p>
+      ) : (
+        <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
+      )}
+      {query.data ? (
+        <>
+          <ScopeNotice scope={query.data.scope} />
+          {query.data.truncated || query.data.warnings.length ? (
+            <div className="inspection-warning" role="status">
+              <strong>Inspection has limits</strong>
+              <ul>
+                {query.data.warnings.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <DependencyList report={query.data} />
+          <div className="detail-actions">
+            <Link className="button button-secondary" to={`/access?item=${id}`}>
+              <ShieldCheck size={16} />
+              Investigate sharing access
+            </Link>
+          </div>
+          <p className="check-meta">
+            Inspected {new Date(query.data.checked_at).toLocaleString()} · Maximum depth{' '}
+            {query.data.max_depth}, {query.data.max_nodes} nodes · Common item-data references only.
+            External services, custom code, resources, relatedItems, and reverse dependencies are
+            not inspected.
+          </p>
+        </>
+      ) : null}
+    </>
+  )
+}

@@ -7,9 +7,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api.health import router
+from app.access.service import AccessService
+from app.api.content import router as content_router
+from app.api.health import router as health_router
 from app.clients.portal import PortalClient
+from app.clients.sharing import SharingClient, SharingError
+from app.content.extractor import ReferenceExtractor
+from app.content.service import ContentService
 from app.core.config import Settings
+from app.dependencies.service import DependencyService
 from app.health.service import HealthService
 
 
@@ -23,15 +29,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timeout=configuration.probe_timeout_seconds,
             verify=tls_context,
             follow_redirects=False,
-            limits=httpx.Limits(max_connections=2, max_keepalive_connections=2),
+            limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
         ) as client:
             portal = PortalClient(client, configuration.portal_url, configuration.slow_threshold_ms)
             app.state.health_service = HealthService(portal, configuration)
+            sharing = SharingClient(client, configuration.portal_url, configuration.portal_token)
+            content = ContentService(sharing, ReferenceExtractor(configuration.portal_url))
+            dependencies = DependencyService(content)
+            app.state.content_service = content
+            app.state.dependency_service = dependencies
+            app.state.access_service = AccessService(dependencies)
             yield
 
     app = FastAPI(
         title="Portal Console",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -59,7 +71,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
 
-    app.include_router(router)
+    @app.exception_handler(SharingError)
+    async def sharing_error(request: Request, exc: SharingError):
+        return JSONResponse(status_code=exc.status, content={"detail": exc.message, "code": exc.code})
+
+    app.include_router(health_router)
+    app.include_router(content_router)
     return app
 
 

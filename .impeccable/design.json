@@ -1,9 +1,171 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-07T14:07:34Z",
+  "generatedAt": "2026-10-07T15:22:36Z",
   "title": "Design System: Portal Console Administration",
   "extensions": {
+    "extraction": {
+      "platform": "web",
+      "method": "Source-only merge of the shipped Content & Apps, item detail, Dependencies, and Access patterns into the incumbent design system.",
+      "sourceReferences": [
+        {
+          "name": "Shared foundation",
+          "files": [
+            "frontend/src/styles/tokens.css",
+            "frontend/src/styles/global.css",
+            "frontend/src/styles/console.css"
+          ]
+        },
+        {
+          "name": "Content filters",
+          "files": [
+            "frontend/src/features/content/ContentFilters.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Inspection form",
+          "files": [
+            "frontend/src/features/dependencies/InspectionForm.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Identity scope notice",
+          "files": [
+            "frontend/src/features/content/ScopeNotice.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Configuration reference list",
+          "files": [
+            "frontend/src/features/content/ItemDetailPage.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Dependency evidence and paths",
+          "files": [
+            "frontend/src/features/dependencies/DependencyList.tsx",
+            "frontend/src/features/dependencies/DependenciesPage.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Access verdict",
+          "files": [
+            "frontend/src/features/access/AccessPage.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Sharing access path trace",
+          "files": [
+            "frontend/src/features/access/AccessTrace.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Content pagination",
+          "files": [
+            "frontend/src/features/content/ContentPage.tsx",
+            "frontend/src/styles/content.css"
+          ]
+        },
+        {
+          "name": "Content request and empty states",
+          "files": [
+            "frontend/src/components/RequestState.tsx",
+            "frontend/src/features/content/ContentTable.tsx",
+            "frontend/src/styles/content.css",
+            "frontend/src/styles/console.css"
+          ]
+        }
+      ],
+      "validationContext": {
+        "kind": "Synthetic fixture screenshots; no live Portal observations.",
+        "screenshots": [
+          ".impeccable/review/access-fixture-desktop-final.png",
+          ".impeccable/review/access-fixture-mobile-final.png"
+        ]
+      },
+      "limitations": [
+        "No live computed-style sampling was performed during this source handoff.",
+        "Specimen controls do not perform backend requests; React owns submission, expansion, and paging in the application.",
+        "Literal colors remain source CSS values; generated tonal ramps are display metadata."
+      ]
+    },
     "colorMeta": {
+      "control-line": {
+        "role": "neutral",
+        "displayName": "Control Rule",
+        "tonalRamp": [
+          "oklch(15% 0.0234 252.20)",
+          "oklch(26.4% 0.0234 252.20)",
+          "oklch(37.9% 0.0234 252.20)",
+          "oklch(49.3% 0.0234 252.20)",
+          "oklch(60.7% 0.0234 252.20)",
+          "oklch(72.1% 0.0234 252.20)",
+          "oklch(83.6% 0.0234 252.20)",
+          "oklch(95% 0.0234 252.20)"
+        ]
+      },
+      "secondary-hover": {
+        "role": "neutral",
+        "displayName": "Secondary Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0062 255.47)",
+          "oklch(26.4% 0.0062 255.47)",
+          "oklch(37.9% 0.0062 255.47)",
+          "oklch(49.3% 0.0062 255.47)",
+          "oklch(60.7% 0.0062 255.47)",
+          "oklch(72.1% 0.0062 255.47)",
+          "oklch(83.6% 0.0062 255.47)",
+          "oklch(95% 0.0062 255.47)"
+        ]
+      },
+      "evidence-surface": {
+        "role": "neutral",
+        "displayName": "Evidence Wash",
+        "tonalRamp": [
+          "oklch(15% 0.0069 247.90)",
+          "oklch(26.4% 0.0069 247.90)",
+          "oklch(37.9% 0.0069 247.90)",
+          "oklch(49.3% 0.0069 247.90)",
+          "oklch(60.7% 0.0069 247.90)",
+          "oklch(72.1% 0.0069 247.90)",
+          "oklch(83.6% 0.0069 247.90)",
+          "oklch(95% 0.0069 247.90)"
+        ]
+      },
+      "scope-ink": {
+        "role": "neutral",
+        "displayName": "Scope Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0586 251.04)",
+          "oklch(26.4% 0.0586 251.04)",
+          "oklch(37.9% 0.0586 251.04)",
+          "oklch(49.3% 0.0586 251.04)",
+          "oklch(60.7% 0.0586 251.04)",
+          "oklch(72.1% 0.0586 251.04)",
+          "oklch(83.6% 0.0586 251.04)",
+          "oklch(95% 0.0586 251.04)"
+        ]
+      },
+      "scope-surface": {
+        "role": "neutral",
+        "displayName": "Scope Wash",
+        "tonalRamp": [
+          "oklch(15% 0.0125 255.51)",
+          "oklch(26.4% 0.0125 255.51)",
+          "oklch(37.9% 0.0125 255.51)",
+          "oklch(49.3% 0.0125 255.51)",
+          "oklch(60.7% 0.0125 255.51)",
+          "oklch(72.1% 0.0125 255.51)",
+          "oklch(83.6% 0.0125 255.51)",
+          "oklch(95% 0.0125 255.51)"
+        ]
+      },
       "accent": {
         "role": "primary",
         "displayName": "Action Blue",
@@ -286,6 +448,18 @@
       }
     },
     "typographyMeta": {
+      "field-label": {
+        "displayName": "Field Label",
+        "purpose": "Persistent semibold content-filter and inspection labels."
+      },
+      "field-value": {
+        "displayName": "Field Value",
+        "purpose": "Regular-weight content-filter and inspection input values."
+      },
+      "reference-path": {
+        "displayName": "Reference Path",
+        "purpose": "Smaller monospace configuration paths that wrap anywhere."
+      },
       "headline": {
         "displayName": "Page headline",
         "purpose": "Compact page title at desktop width."
@@ -332,7 +506,7 @@
       {
         "name": "checking-spin",
         "value": "1.4s linear infinite",
-        "purpose": "Rotate the refresh icon while checking. No general control or drawer transitions are implemented."
+        "purpose": "Rotate the refresh icon during health checks and content evidence loading. No general control or drawer transitions are implemented."
       },
       {
         "name": "checking-reduced-motion",
@@ -431,6 +605,75 @@
       "description": "The implemented readiness message and secondary return action, without fabricating operational content.",
       "html": "<section class=\"ds-planned\"><h2>This section is planned</h2><p>The navigation is ready. Live data and administration actions for this section will arrive in a later increment.</p><a class=\"ds-planned-action\" href=\"#health\">Open connected health checks<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a></section>",
       "css": ".ds-planned{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;max-width:720px;padding:34px;border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px);background:var(--surface,#fff);color:var(--ink,#172838)}.ds-planned h2{font-size:20px;font-weight:650;line-height:1.5;margin:0 0 8px}.ds-planned p{font-size:13px;line-height:1.6;max-width:72ch;color:var(--muted,#536477);margin:0}.ds-planned-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;margin-top:28px;background:var(--surface,#fff);border-color:#c6d2e0;color:var(--ink,#172838);text-decoration:none}.ds-planned-action:hover{background:#f3f6fa;text-decoration:none}.ds-planned-action:focus-visible{outline:3px solid #397dea;outline-offset:3px;}@media(max-width:800px){.ds-planned{padding:25px}}"
+    },
+    {
+      "name": "Content filters",
+      "kind": "input",
+      "refersTo": "content-field",
+      "description": "Persistent labeled search and native selects. This compact specimen shows the shipped filter styling; React owns search submission.",
+      "html": "<form class=\"ds-fields ds-filters\"><label class=\"ds-field ds-query\">Search Portal<input name=\"q\" maxlength=\"200\" placeholder=\"Title, tags, or an ArcGIS search query\"></label><label class=\"ds-field\">Owner<input name=\"owner\" maxlength=\"128\" placeholder=\"Any owner\"></label><label class=\"ds-field\">Item type<select name=\"item_type\"><option>All types</option><option>Web Mapping Application</option><option>Web Experience</option><option>Dashboard</option><option>StoryMap</option><option>Web Map</option><option>Web Scene</option><option>Feature Service</option><option>Map Service</option></select></label><label class=\"ds-field\">Sharing<select name=\"sharing\"><option>All visible</option><option>Public</option><option>Organization</option><option>Groups</option><option>Private</option></select></label><button type=\"button\" class=\"ds-action\">Search items</button></form>",
+      "css": ".ds-fields{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:24px;color:var(--ink,#172838)}.ds-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;min-width:130px;flex:1}.ds-field input,.ds-field select{box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;border:1px solid #c6d2e0;border-radius:7px;background:var(--surface,#fff);color:var(--ink,#172838);font:inherit;font-weight:400}.ds-field input::placeholder{color:var(--muted,#536477)}.ds-field input{caret-color:var(--accent,#165ec7)}.ds-field input:focus-visible,.ds-field select:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--accent,#165ec7);color:#fff}.ds-action:hover:not(:disabled){background:#104da6}.ds-action:disabled{cursor:wait;opacity:.65}.ds-action:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-query{flex:2;min-width:230px}@media(max-width:1150px){.ds-filters .ds-field{flex-basis:40%}.ds-filters .ds-query{flex-basis:60%}.ds-filters .ds-action{flex-basis:100%}}@media(max-width:800px){.ds-filters .ds-field,.ds-filters .ds-query{flex-basis:100%;min-width:0}}"
+    },
+    {
+      "name": "Inspection form",
+      "kind": "input",
+      "refersTo": "inspection-form",
+      "description": "Reusable item ID and optional username form with linked help. Native constraints and the busy label come from the shipped form; the specimen does not make requests.",
+      "html": "<form class=\"ds-fields ds-inspection\"><label class=\"ds-field\">Portal item ID<input name=\"item\" required pattern=\"[a-fA-F0-9]{32}\" minlength=\"32\" maxlength=\"32\" placeholder=\"32-character item ID\" aria-describedby=\"ds-item-id-help\"></label><label class=\"ds-field\">Username (optional)<input name=\"username\" maxlength=\"128\" placeholder=\"Leave blank for public audience\" aria-describedby=\"ds-username-help\"></label><button type=\"button\" class=\"ds-action\">Run inspection</button><p id=\"ds-item-id-help\">Choose an item in <a class=\"ds-link\" href=\"#content\">Content &amp; apps</a>, or paste its ID from the Portal.</p><p id=\"ds-username-help\">A username evaluates visible sharing prerequisites. It does not sign in or test the user's session.</p><button type=\"button\" class=\"ds-action\" disabled>Inspecting…</button></form>",
+      "css": ".ds-fields{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:24px;color:var(--ink,#172838)}.ds-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;min-width:130px;flex:1}.ds-field input,.ds-field select{box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;border:1px solid #c6d2e0;border-radius:7px;background:var(--surface,#fff);color:var(--ink,#172838);font:inherit;font-weight:400}.ds-field input::placeholder{color:var(--muted,#536477)}.ds-field input{caret-color:var(--accent,#165ec7)}.ds-field input:focus-visible,.ds-field select:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--accent,#165ec7);color:#fff}.ds-action:hover:not(:disabled){background:#104da6}.ds-action:disabled{cursor:wait;opacity:.65}.ds-action:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-link{color:var(--accent,#165ec7);text-decoration:none;text-underline-offset:3px}.ds-link:hover{text-decoration:underline}.ds-link:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-inspection{padding:22px;background:var(--surface,#fff);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px)}.ds-inspection p{flex-basis:100%;max-width:none;font-size:12px;line-height:1.6;color:var(--muted,#536477);margin:-4px 0 0}@media(max-width:800px){.ds-inspection{padding:18px}.ds-inspection .ds-field{flex-basis:100%;min-width:0}.ds-inspection .ds-action{width:100%}}"
+    },
+    {
+      "name": "Identity scope notice",
+      "kind": "custom",
+      "refersTo": "scope-notice",
+      "description": "Read-only identity scope beside results. The anonymous scope text is illustrative; it does not claim a live observation.",
+      "html": "<div class=\"ds-scope\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z\"/></svg><div><strong>Anonymous visibility · Read only</strong><p>Results include only items visible to this identity. Search is indexed; it is not a complete organization inventory.</p></div></div>",
+      "css": ".ds-scope{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;gap:10px;margin-bottom:28px;color:#35506d;padding:14px 16px;background:#eaf0f8;border-radius:8px}.ds-scope>svg{flex-shrink:0}.ds-scope strong{font-size:12px;font-weight:600}.ds-scope p{font-size:12px;line-height:1.6;max-width:72ch;margin:4px 0 0}"
+    },
+    {
+      "name": "Configuration reference list",
+      "kind": "custom",
+      "description": "Ruled target and configuration path rows from item detail. The example target and path are synthetic; recorded URLs stay plain text.",
+      "html": "<ul class=\"ds-reference-list\"><li><span><a class=\"ds-link\" href=\"#item-details\">00000000000000000000000000000000</a></span><code>$.values.webmap</code></li><li><span>https://example.invalid/arcgis/rest/services/Example/MapServer</span><code>$.operationalLayers[0].url</code></li></ul>",
+      "css": ".ds-reference-list{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;list-style:none;padding:0;margin:18px 0 0;color:var(--ink,#172838)}.ds-reference-list li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line,#dce3ec);font-size:12px;overflow-wrap:anywhere}.ds-reference-list code{font-family:Consolas,monospace;color:var(--muted,#536477);font-size:11px}.ds-link{color:var(--accent,#165ec7);text-decoration:none;text-underline-offset:3px}.ds-link:hover{text-decoration:underline}.ds-link:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:800px){.ds-reference-list li{flex-direction:column;gap:7px}}"
+    },
+    {
+      "name": "Dependency evidence and paths",
+      "kind": "custom",
+      "refersTo": "dependency-evidence",
+      "description": "Expanded node with incoming reference paths and explicit recorded-URL scope. Example text is synthetic; application expansion is owned by React.",
+      "html": "<ol class=\"ds-dependency-list\"><li class=\"ds-node\"><div class=\"ds-node-heading\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/></svg><div class=\"ds-reference-name\"><strong>https://example.invalid/arcgis/rest/services/Example/MapServer</strong><span>Referenced URL · Depth 1</span></div><span class=\"ds-finding\">Unverified</span><button class=\"ds-evidence-button\" aria-label=\"Evidence for referenced URL\" aria-expanded=\"true\" aria-controls=\"ds-node-evidence\">Evidence<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"/></svg></button></div><div class=\"ds-node-evidence\" id=\"ds-node-evidence\"><p>Reference recorded for inspection.</p><ul><li><span>Referenced by example map</span><code>$.operationalLayers[0].url</code></li></ul><p class=\"ds-muted\">This URL was recorded, not fetched.</p></div></li></ol>",
+      "css": ".ds-dependency-list{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;list-style:none;padding:0;margin:18px 0 0;color:var(--ink,#172838)}.ds-node{padding:20px 0;border-bottom:1px solid var(--line,#dce3ec)}.ds-node-heading{display:flex;align-items:center;gap:12px}.ds-node-heading>svg{color:#637f9d;flex-shrink:0}.ds-reference-name{min-width:0;flex:1;overflow-wrap:anywhere}.ds-reference-name strong{font-size:13px;font-weight:600}.ds-reference-name>span{display:block;margin-top:5px;color:var(--muted,#536477);font-size:10px}.ds-finding{display:inline-block;padding:5px 8px;border-radius:5px;font-size:11px;font-weight:600;color:#4f6279;background:#eef2f7}.ds-observed{color:#176542;background:#e8f4ec}.ds-restricted{color:#805008;background:#fff2d9}.ds-evidence-button{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;gap:6px;color:var(--accent,#165ec7);font-size:12px;font-weight:600;background:none;border:0;padding:8px 4px;cursor:pointer}.ds-evidence-button:hover{color:var(--accent,#165ec7)}.ds-evidence-button:focus-visible{outline:3px solid #397dea;outline-offset:3px}.ds-node-evidence{padding:18px;background:#f0f4f8;margin-top:14px;border-radius:8px;font-size:12px}.ds-node-evidence p{font-size:12px;line-height:1.6;max-width:72ch;margin:0 0 8px}.ds-node-evidence ul{padding-left:18px;margin:14px 0}.ds-node-evidence li{margin-bottom:10px;overflow-wrap:anywhere}.ds-node-evidence code{display:block;font-family:Consolas,monospace;font-size:11px;margin-top:4px;color:var(--muted,#536477);overflow-wrap:anywhere}.ds-muted{color:var(--muted,#536477)}@media(max-width:800px){.ds-node-heading{flex-wrap:wrap;gap:10px}.ds-reference-name{flex-basis:calc(100% - 35px)}.ds-node-heading .ds-finding{margin-left:30px}.ds-node-heading .ds-evidence-button{margin-left:auto}}"
+    },
+    {
+      "name": "Access verdict",
+      "kind": "card",
+      "refersTo": "access-verdict",
+      "description": "Neutral summary panel with audience and explicit effective-access limitation. This is illustrative text, not an access decision.",
+      "html": "<section class=\"ds-verdict\" aria-labelledby=\"ds-access-verdict\"><h2 id=\"ds-access-verdict\">Access prerequisites are not fully established</h2><p>Audience: Public / anonymous · Effective user access has not been tested.</p></section>",
+      "css": ".ds-verdict{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink,#172838);padding:22px 24px;background:var(--surface,#fff);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px);margin-bottom:30px}.ds-verdict h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-verdict p{color:var(--muted,#536477);font-size:12px;line-height:1.6;max-width:72ch;margin:8px 0 0}@media(max-width:800px){.ds-verdict{padding:20px}}"
+    },
+    {
+      "name": "Sharing access path trace",
+      "kind": "custom",
+      "refersTo": "inspection-state",
+      "description": "Ordered paths, readable findings, evidence and next steps. All example names and findings are synthetic prerequisites, never effective user access.",
+      "html": "<ol class=\"ds-access-trace\"><li><div class=\"ds-trace-marker ds-observed\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m20 6-11 11-5-5\"/></svg></div><div class=\"ds-trace-evidence\"><p class=\"ds-trace-path\">Example application → Example map</p><h3>Example map</h3><span class=\"ds-finding ds-observed\">Sharing prerequisite allows</span><p>Illustrative sharing evidence.</p><p class=\"ds-trace-next\"><strong>Next step:</strong> Review remaining prerequisites.</p></div></li><li><div class=\"ds-trace-marker\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/></svg></div><div class=\"ds-trace-evidence\"><p class=\"ds-trace-path\">Example application → Referenced service</p><h3>Referenced service</h3><span class=\"ds-finding\">Not established</span><p>This URL was recorded, not fetched.</p><p class=\"ds-trace-next\"><strong>Next step:</strong> Review the service with its native tools.</p></div></li></ol>",
+      "css": ".ds-access-trace{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;list-style:none;padding:0;margin:18px 0 0;color:var(--ink,#172838)}.ds-access-trace>li{display:flex;gap:16px;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--line,#dce3ec)}.ds-trace-marker{display:grid;place-items:center;border-radius:50%;width:34px;height:34px;flex-shrink:0;background:#eef2f7;color:#4f6279}.ds-trace-marker.ds-observed{color:#176542;background:#e8f4ec}.ds-trace-marker.ds-restricted{color:#805008;background:#fff2d9}.ds-trace-evidence{min-width:0;flex:1;overflow-wrap:anywhere}.ds-trace-evidence h3{font-size:14px;font-weight:600;margin:5px 0 10px}.ds-trace-evidence>p{font-size:12px;line-height:1.6;max-width:72ch;margin:12px 0 0}.ds-trace-evidence .ds-trace-path{color:var(--muted,#536477);font-size:11px;margin-top:0}.ds-trace-evidence .ds-finding{margin-bottom:2px}.ds-trace-next{color:var(--muted,#536477)}.ds-finding{display:inline-block;padding:5px 8px;border-radius:5px;font-size:11px;font-weight:600;color:#4f6279;background:#eef2f7}.ds-observed{color:#176542;background:#e8f4ec}.ds-restricted{color:#805008;background:#fff2d9}@media(max-width:800px){.ds-access-trace>li{gap:12px}}"
+    },
+    {
+      "name": "Content pagination",
+      "kind": "nav",
+      "description": "Range, bound-disabled previous action and next action. Example range is synthetic; React owns paging and fetching states.",
+      "html": "<nav class=\"ds-pagination\" aria-label=\"Content pages\"><span>1–20 of 40</span><div><button class=\"ds-page-action\" disabled>Previous</button><button class=\"ds-page-action\">Next</button></div></nav>",
+      "css": ".ds-pagination{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px;color:var(--muted,#536477);font-size:12px}.ds-pagination>div{display:flex;gap:12px;flex-wrap:wrap}.ds-page-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #c6d2e0;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--surface,#fff);color:var(--ink,#172838)}.ds-page-action:hover{background:#f3f6fa}.ds-page-action:disabled{cursor:wait;opacity:.65}.ds-page-action:focus-visible{outline:3px solid #397dea;outline-offset:3px}@media(max-width:800px){.ds-pagination{flex-wrap:wrap}.ds-pagination .ds-page-action{padding:9px 12px}}"
+    },
+    {
+      "name": "Content request and empty states",
+      "kind": "custom",
+      "description": "Shipped loading, request alert with retained evidence, and empty inventory treatment. These are independent state specimens, not simultaneous live states.",
+      "html": "<p class=\"ds-request-loading\" role=\"status\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Reading Portal evidence…</p><div class=\"ds-request-error\" role=\"alert\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg><div><strong>Request unavailable</strong><p>Example request error.</p><p>Check the Portal connection and identity, then retry.</p><p>The results below are retained from the last successful inspection.</p></div></div><div class=\"ds-empty\"><h2>No visible items match</h2><p>Clear the filters or review the Console identity. An empty anonymous result does not mean the Portal has no content.</p></div>",
+      "css": ".ds-request-loading{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;gap:10px;margin:24px 0;font-size:13px;line-height:1.6;color:var(--muted,#536477)}.ds-request-loading svg{flex-shrink:0;animation:ds-reading-spin 1.4s linear infinite}@keyframes ds-reading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ds-request-loading svg{animation:none}}.ds-request-error{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:flex;gap:12px;padding:18px;margin-bottom:24px;color:#883334;background:#fff0ef;border:1px solid #ebc5c2;border-radius:8px}.ds-request-error>svg{flex-shrink:0}.ds-request-error strong{font-size:13px}.ds-request-error p{font-size:12px;line-height:1.6;max-width:72ch;margin:5px 0 0}.ds-empty{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;padding:32px;background:var(--surface,#fff);color:var(--ink,#172838);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px)}.ds-empty h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-empty p{color:var(--muted,#536477);font-size:13px;line-height:1.6;max-width:72ch;margin:10px 0 0}@media(max-width:800px){.ds-empty{padding:24px}}"
     }
   ],
   "narrative": {
@@ -470,13 +713,16 @@
       "Do use thin rules and tonal surfaces to separate operational information.",
       "Do preserve visible keyboard focus and the mobile drawer's focus behavior.",
       "Do keep wide tables contained and allow long endpoint strings to wrap.",
-      "Do show implemented readiness and the scope of observations next to the relevant information."
+      "Do show implemented readiness and the scope of observations next to the relevant information.",
+      "Do retain identity scope, readable findings, configuration paths, and limitations alongside evidence.",
+      "Do connect inspection help and expandable evidence to their controls, and identify retained results after a failed refresh."
     ],
     "donts": [
       "Don't present unknown health as an established healthy or unavailable state.",
       "Don't use sample metrics as live observations or make planned sections appear operational.",
       "Don't apply the Overview's exact composition as a mandatory template for every future screen.",
-      "Don't turn descriptive names in this extraction into a claim of user-approved branding."
+      "Don't turn descriptive names in this extraction into a claim of user-approved branding.",
+      "Don't label sharing prerequisites as effective access or make a recorded URL look like an external service check."
     ]
   }
 }

@@ -22,7 +22,7 @@ export interface ConsoleSection {
   group: 'Workspace' | 'Administration' | 'Operations'
   description: string
   icon: LucideIcon
-  status: 'foundation' | 'planned'
+  status: 'foundation' | 'read-only' | 'planned'
   capabilities: string[]
 }
 
@@ -68,7 +68,7 @@ export const sections: ConsoleSection[] = [
     group: 'Workspace',
     description: 'Find where a specific person loses access to an application or data source.',
     icon: ShieldCheck,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
       'Application and user selection',
       'Sharing, group membership, and dependency checks',
@@ -82,7 +82,7 @@ export const sections: ConsoleSection[] = [
     group: 'Administration',
     description: 'Manage all Portal items and mixed application types.',
     icon: FileStack,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
       'Searchable inventory of apps, maps, layers, and files',
       'Item configuration, ownership, and sharing',
@@ -96,7 +96,7 @@ export const sections: ConsoleSection[] = [
     group: 'Administration',
     description: 'Understand what each item uses and what relies on it.',
     icon: GitBranch,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
       'App, map, layer, and service relationships',
       'Reverse lookup and broken references',

@@ -61,8 +61,10 @@ export function SettingsPage() {
           browser.
         </p>
         <p>
-          Authenticated monitoring, organization settings, and administration controls are planned.
-          The current development setup listens on localhost.
+          Content inspection defaults to anonymous access. An optional Portal token can be
+          configured on the backend for a permitted identity; it is never sent to the browser.
+          Console sign-in, organization settings, and administration controls are planned. This
+          setup listens on localhost.
         </p>
       </section>
     </>
