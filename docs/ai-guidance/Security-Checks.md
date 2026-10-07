@@ -1,0 +1,754 @@
+# Web Application Security Checks
+**Version 2.0 — Agent-Ready Edition**
+
+> **Authoritative References:**
+> [OWASP Top 10 (2021)](https://owasp.org/Top10/) · [OWASP ASVS v4.0](https://owasp.org/www-project-application-security-verification-standard/) · [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) · [NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html) · [Mozilla Web Security Guidelines](https://infosec.mozilla.org/guidelines/web_security) · [CWE/SANS Top 25](https://cwe.mitre.org/top25/) · [OWASP API Security Top 10](https://owasp.org/www-project-api-security/) · [OWASP DevSecOps Guideline](https://owasp.org/www-project-devsecops-guideline/)
+
+---
+
+## How to Use This Document
+
+This file is structured for both **human review** and **automated agent execution**.
+
+### Severity Legend
+
+| Badge | Level | Definition |
+| 🔴 CRITICAL | Immediate exploitation risk | Direct data exposure or full system compromise |
+| 🟠 HIGH | Significant impact | Exploitable with moderate effort; major damage |
+| 🟡 MEDIUM | Conditional risk | Requires specific conditions to exploit |
+| 🟢 LOW | Hardening / Best Practice | Reduces attack surface or information leakage |
+
+### Check Status Symbols
+
+| Symbol | Meaning |
+|--------|---------|
+| `[ ]` | Not checked yet |
+| `[x]` | PASS — requirement met |
+| `[!]` | FAIL — issue found, action required |
+| `[-]` | N/A — not applicable to this project |
+
+### Agent Instructions (read before executing)
+
+1. **Scan before assuming.** Read every relevant source file before marking a check as PASS or FAIL.
+2. **Apply fixes directly** in the codebase — do not just report issues.
+3. **Never break existing functionality.** Test after every change.
+4. **Never hardcode secrets.** Use `.env.example` with placeholder values for any new env vars.
+5. **Document every change** in the `## Execution Report` section at the bottom of this file.
+6. **Run all existing tests** after applying fixes and record results.
+7. **Mark each check** with `[x]` (pass) or `[!]` (fail/fixed) after inspection.
+
+---
+
+## Table of Contents
+
+1. [Secrets & Environment Variables](#1-secrets--environment-variables)
+2. [HTTPS & TLS/SSL](#2-https--tlsssl)
+3. [Input Validation & Sanitization](#3-input-validation--sanitization)
+4. [SQL Injection Prevention](#4-sql-injection-prevention)
+5. [Output Encoding & API Response Safety](#5-output-encoding--api-response-safety)
+6. [Rate Limiting & Brute-Force Protection](#6-rate-limiting--brute-force-protection)
+7. [Password Policy](#7-password-policy)
+8. [Password Storage](#8-password-storage)
+9. [CAPTCHA & Bot Protection](#9-captcha--bot-protection)
+10. [CORS Policy](#10-cors-policy)
+11. [Security Headers](#11-security-headers)
+12. [Directory Listing & File Access Control](#12-directory-listing--file-access-control)
+13. [Dependency Management](#13-dependency-management)
+14. [Error Handling & Logging](#14-error-handling--logging)
+15. [Authentication & Authorization](#15-authentication--authorization)
+16. [CSRF Protection](#16-csrf-protection)
+17. [Cryptography](#17-cryptography)
+18. [File Upload Security](#18-file-upload-security)
+19. [Security Testing in CI/CD](#19-security-testing-in-cicd)
+20. [Infrastructure & Server Hardening](#20-infrastructure--server-hardening)
+21. [Execution Report](#21-execution-report)
+
+---
+
+## 1. Secrets & Environment Variables
+
+**References:** [OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) · CWE-312 · CWE-798 · CWE-215
+**ASVS:** V14.3
+
+> **Objective:** Ensure no credentials, API keys, or sensitive configuration values exist in source code or version control history.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 1.1 | 🔴 CRITICAL | `.env` file is listed in `.gitignore` and has never been committed | `git ls-files .env` returns empty; `.gitignore` contains `.env` entry | `[ ]` |
+| 1.2 | 🟡 MEDIUM | `.env.example` file exists with all required variables using safe placeholder values | File exists; no real secrets; all required keys documented | `[ ]` |
+| 1.3 | 🔴 CRITICAL | No secrets, API keys, tokens, or passwords are hardcoded anywhere in source code | Full codebase grep for patterns: `password=`, `secret=`, `api_key=`, `token=` returns no hardcoded real values | `[ ]` |
+| 1.4 | 🟠 HIGH | Sensitive config files are in `.gitignore` | `.gitignore` contains entries for `*.pem`, `*.key`, `*.p12`, `config/database.yml`, `*.pfx`, `serviceAccount*.json` | `[ ]` |
+| 1.5 | 🔴 CRITICAL | Git history has been scanned for previously committed secrets | `truffleHog` or `gitleaks` scan returns no findings; if found, history has been purged via `git filter-repo` | `[ ]` |
+| 1.6 | 🟠 HIGH | In production, secrets are loaded from environment variables or a secrets manager — not from flat files | Code reads from `process.env`, `os.environ`, Vault, AWS Secrets Manager, or equivalent — not from hardcoded file paths | `[ ]` |
+| 1.7 | 🟠 HIGH | Secrets are never printed to logs or stdout | No `console.log`, `print()`, or `logger.*` calls output secret values; log scrubbing middleware is in place if needed | `[ ]` |
+| 1.8 | 🟡 MEDIUM | Different secrets are used per environment (dev / staging / production) | Environment-specific `.env` files or Vault paths are configured; no shared secrets across environments | `[ ]` |
+
+**Agent Actions:**
+- Run: `git ls-files --error-unmatch .env 2>&1` — should error (file not tracked)
+- Run: `grep -rn "password\s*=\s*['\"][^$]" --include="*.js" --include="*.py" --include="*.php" .` for hardcoded secrets
+- Run: `gitleaks detect --source . --report-format json --report-path gitleaks-report.json`
+- Scan `.gitignore` and add any missing sensitive file patterns
+- Add all required env vars to `.env.example` with values like `your-value-here`
+
+---
+
+## 2. HTTPS & TLS/SSL
+
+**References:** [OWASP TLS Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html) · [Mozilla Server Side TLS](https://wiki.mozilla.org/Security/Server_Side_TLS) · NIST SP 800-52r2 · CWE-319 · CWE-326
+**ASVS:** V9.1, V9.2
+
+> **Objective:** Ensure all data in transit is encrypted using modern, properly configured TLS.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 2.1 | 🔴 CRITICAL | All production traffic uses HTTPS — no plaintext HTTP endpoints | No HTTP-only endpoints; server rejects or redirects HTTP | `[ ]` |
+| 2.2 | 🟠 HIGH | HTTP requests are automatically redirected to HTTPS with HTTP 301 | `curl -I http://yourdomain.com` returns `301 Moved Permanently` with `Location: https://...` | `[ ]` |
+| 2.3 | 🟠 HIGH | TLS version is 1.2 minimum; TLS 1.3 preferred; TLS 1.0 and 1.1 are disabled | `nmap --script ssl-enum-ciphers` or SSL Labs shows only TLS 1.2+ | `[ ]` |
+| 2.4 | 🟠 HIGH | SSL certificate is valid, not expired, and issued by a trusted CA | Certificate CN/SAN matches domain; expiry > 30 days; issuer is trusted | `[ ]` |
+| 2.5 | 🟠 HIGH | Only strong cipher suites are enabled (Mozilla Intermediate or Modern profile) | No RC4, DES, 3DES, EXPORT, NULL ciphers; SSL Labs grade A or A+ | `[ ]` |
+| 2.6 | 🟠 HIGH | No self-signed certificates in production | Certificate chain validates to a public CA root | `[ ]` |
+| 2.7 | 🟠 HIGH | All cookies have the `Secure` attribute set | Every `Set-Cookie` response header includes `; Secure` | `[ ]` |
+| 2.8 | 🟡 MEDIUM | Certificate auto-renewal is configured (e.g. Let's Encrypt + Certbot cron) | Renewal cron/systemd timer exists and has run successfully | `[ ]` |
+| 2.9 | 🟡 MEDIUM | HSTS is enabled (see Section 11 for full header spec) | `Strict-Transport-Security` header present in all HTTPS responses | `[ ]` |
+
+**Agent Actions:**
+- Add server-level HTTP → HTTPS redirect in nginx/Apache/app config
+- Verify TLS config in `nginx.conf` or `apache2.conf`: `ssl_protocols TLSv1.2 TLSv1.3;`
+- Add `Secure` flag to all cookie-setting middleware
+- Check cert expiry: `echo | openssl s_client -connect yourdomain.com:443 2>/dev/null | openssl x509 -noout -dates`
+- External validation: [https://www.ssllabs.com/ssltest/](https://www.ssllabs.com/ssltest/) — target A+
+
+---
+
+## 3. Input Validation & Sanitization
+
+**References:** [OWASP Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html) · [OWASP XSS Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) · CWE-20 · CWE-79 · CWE-22
+**ASVS:** V5.1, V5.2, V5.3
+
+> **Objective:** All untrusted input is validated server-side and sanitized before use, preventing XSS, injection, and path traversal attacks.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 3.1 | 🔴 CRITICAL | All user input is validated on the server — never trust client-side validation alone | Every request handler validates inputs independently of any frontend checks | `[ ]` |
+| 3.2 | 🟠 HIGH | Input is validated for type, length, format, and range for every field | Schema validation library in use (e.g. Zod, Joi, Pydantic, Cerberus, Laravel Validator) on all endpoints | `[ ]` |
+| 3.3 | 🟠 HIGH | Allowlist (whitelist) approach used — reject anything not explicitly permitted | Validation rules define what IS allowed, not just what is blocked | `[ ]` |
+| 3.4 | 🟠 HIGH | User-supplied HTML is sanitized with a trusted library before storage or rendering | DOMPurify (frontend), Bleach (Python), HtmlSanitizer (.NET), or equivalent in use; `sanitize()` called before any HTML is stored | `[ ]` |
+| 3.5 | 🔴 CRITICAL | User input is never rendered in HTML without output encoding | No raw `innerHTML`, `dangerouslySetInnerHTML`, `{!! !!}`, `|raw`, or `v-html` with unsanitized user data | `[ ]` |
+| 3.6 | 🟠 HIGH | File path inputs are validated to prevent Path Traversal (`../`) | Inputs used in file operations are canonicalized and checked to be within the allowed directory | `[ ]` |
+| 3.7 | 🟡 MEDIUM | Request body size is limited to prevent memory exhaustion | Max body size configured in server (e.g. `client_max_body_size` in nginx; `limit_req` or framework-level body parser limit) | `[ ]` |
+| 3.8 | 🟡 MEDIUM | Query string and URL parameter values are validated server-side | Route/query params pass through the same validation pipeline as body params | `[ ]` |
+| 3.9 | 🟡 MEDIUM | JSON/XML payloads are validated against a strict schema | No schema-less `JSON.parse()` feeding directly into DB or business logic | `[ ]` |
+| 3.10 | 🟡 MEDIUM | XXE (XML External Entity) injection is prevented | XML parsers have external entity processing disabled; `libxml_disable_entity_loader(true)` or equivalent | `[ ]` |
+
+**Agent Actions:**
+- Identify all route handlers; add schema validation middleware to those missing it
+- Search for `innerHTML =`, `dangerouslySetInnerHTML`, `eval(`, `document.write(` with user-controlled data
+- Search for `../` or `path.join(userInput)` without canonicalization check
+- Add body size limit in server config or framework middleware
+
+---
+
+## 4. SQL Injection Prevention
+
+**References:** [OWASP SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) · [OWASP Query Parameterization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html) · CWE-89 · OWASP Top 10 A03:2021
+**ASVS:** V5.3
+
+> **Objective:** Eliminate all SQL injection vectors by using parameterized queries or a safe ORM throughout the entire codebase.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 4.1 | 🔴 CRITICAL | All database queries use Parameterized Queries or Prepared Statements | No query is constructed by string concatenation or interpolation with user input | `[ ]` |
+| 4.2 | 🔴 CRITICAL | No raw string concatenation used to build SQL queries | Grep for `"SELECT" +`, `f"SELECT`, `"WHERE id=" + userInput` returns no results | `[ ]` |
+| 4.3 | 🟠 HIGH | ORM usage is verified to be safe — no unsafe Raw Query escape hatches | All `.raw()`, `query()`, `execute()` calls are reviewed; user input not interpolated | `[ ]` |
+| 4.4 | 🟠 HIGH | Database user account follows Least Privilege Principle | App DB user has only SELECT/INSERT/UPDATE/DELETE on its own schema; no DROP, CREATE, or system table access | `[ ]` |
+| 4.5 | 🔴 CRITICAL | Database error messages are never shown to end users | Catch blocks return generic errors; raw DB errors logged server-side only | `[ ]` |
+| 4.6 | 🟡 MEDIUM | Stored Procedures are parameterized internally (not using dynamic SQL inside) | Any stored procedures reviewed for internal EXEC or sp_executesql with concatenation | `[ ]` |
+| 4.7 | 🟡 MEDIUM | NoSQL injection is prevented for MongoDB/Redis/Elasticsearch-based queries | User input is never passed directly as query operators (`$where`, `$regex`); input is typed and validated | `[ ]` |
+
+**Agent Actions:**
+- Run: `grep -rn "query\s*=\s*['\"]SELECT\|['\"]INSERT\|['\"]UPDATE\|['\"]DELETE" . | grep -v "?"` to find raw SQL
+- Review every `db.query()`, `connection.execute()`, `cursor.execute()` call
+- Migrate any unsafe queries to parameterized form
+- Verify DB user permissions: `SHOW GRANTS FOR 'appuser'@'localhost';`
+
+---
+
+## 5. Output Encoding & API Response Safety
+
+**References:** [OWASP API Security Top 10](https://owasp.org/www-project-api-security/) · [OWASP Mass Assignment Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html) · CWE-200 · CWE-359 · CWE-213
+**ASVS:** V5.3, V13.2
+
+> **Objective:** API responses expose only the minimum required data; sensitive fields are never leaked; output is correctly encoded.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 5.1 | 🟠 HIGH | API responses never include sensitive fields not required by the client | Fields like `password`, `password_hash`, `secret`, `internal_id`, `ssn`, `cvv` are excluded from all API responses | `[ ]` |
+| 5.2 | 🟠 HIGH | Response serializers use explicit field allowlists, not full model dumps | Serializer/DTO explicitly lists returned fields; `to_json()` or `model.toObject()` not used raw | `[ ]` |
+| 5.3 | 🟠 HIGH | Mass Assignment is prevented — users cannot update protected fields via API | Framework-level protection in place (`$fillable`/`$guarded` in Laravel; `attr_accessible` in Rails; DTO binding in Spring) | `[ ]` |
+| 5.4 | 🟡 MEDIUM | Response headers do not reveal stack, framework version, or server version | `X-Powered-By`, `Server` headers are removed or neutralized | `[ ]` |
+| 5.5 | 🟠 HIGH | All text data rendered in HTML context passes through context-aware output encoding | Template engine auto-escaping is enabled (never disabled globally); raw output only for pre-sanitized content | `[ ]` |
+| 5.6 | 🟡 MEDIUM | API responses include correct `Content-Type` header to prevent MIME sniffing | Every JSON response returns `Content-Type: application/json`; file responses return correct MIME types | `[ ]` |
+| 5.7 | 🟡 MEDIUM | Paginated endpoints do not expose total record counts that leak sensitive user data | Pagination metadata limited to what the requesting user is authorized to know | `[ ]` |
+| 5.8 | 🟡 MEDIUM | Error responses use consistent status codes and generic messages | 404 vs 403 not used interchangeably in ways that confirm resource existence to unauthorized users | `[ ]` |
+
+**Agent Actions:**
+- Audit all serializer/response builder files
+- Search for `JSON.stringify(user)`, `res.json(user)`, `jsonify(model)` — verify only safe fields returned
+- Remove `X-Powered-By` and `Server` headers in server config
+- Enable template auto-escaping if not already active
+
+---
+
+## 6. Rate Limiting & Brute-Force Protection
+
+**References:** [OWASP Blocking Brute Force Attacks](https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks) · [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · CWE-307 · CWE-799 · NIST SP 800-63B §5.2.2
+**ASVS:** V2.2, V13.4
+
+> **Objective:** Prevent automated brute-force, credential stuffing, and enumeration attacks on all sensitive endpoints.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 6.1 | 🟠 HIGH | Login endpoint is rate-limited per IP | Max 5 attempts per 15 minutes per IP; subsequent attempts return 429 Too Many Requests | `[ ]` |
+| 6.2 | 🟠 HIGH | After repeated failures, exponential backoff or lockout is applied | Response delay increases after each failure, or account is temporarily locked after threshold | `[ ]` |
+| 6.3 | 🟠 HIGH | Password reset endpoint has its own independent rate limit | Max 3-5 reset requests per hour per email and per IP | `[ ]` |
+| 6.4 | 🟠 HIGH | Registration endpoint is protected against automated mass registration | Rate limit applied; CAPTCHA enforced (see Section 9) | `[ ]` |
+| 6.5 | 🟠 HIGH | Login failure messages are generic — do not reveal whether email or password was wrong | Response is always: "Invalid credentials" — never "Email not found" or "Wrong password" | `[ ]` |
+| 6.6 | 🟡 MEDIUM | Sensitive action endpoints have independent rate limits | Endpoints for email change, password change, 2FA setup, etc. are individually rate-limited | `[ ]` |
+| 6.7 | 🟡 MEDIUM | Repeated failures are logged and trigger alerts | Failed login bursts are recorded in security logs; alerting configured for anomalous patterns | `[ ]` |
+| 6.8 | 🟡 MEDIUM | Rate limiting is applied on both IP and User ID dimensions | Rate limit stores state per-IP AND per-user to prevent distributed attacks | `[ ]` |
+| 6.9 | 🟡 MEDIUM | Rate limit headers are returned to clients | `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` headers returned on 429 responses | `[ ]` |
+
+**Agent Actions:**
+- Add rate limiting middleware to: `/login`, `/register`, `/forgot-password`, `/reset-password`, `/api/sensitive/*`
+- Libraries: `express-rate-limit` (Node), `flask-limiter` (Python), `rack-attack` (Rails), `throttle_requests` (Laravel)
+- Verify error messages do not enumerate emails/users
+- Add rate limit logging to security event log
+
+---
+
+## 7. Password Policy
+
+**References:** [NIST SP 800-63B §5.1.1](https://pages.nist.gov/800-63-3/sp800-63b.html) · [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · CWE-521
+**ASVS:** V2.1
+
+> **Objective:** Enforce a modern evidence-based password policy aligned with NIST SP 800-63B. Note: NIST no longer recommends mandatory complexity rules — focus on length and breach detection instead.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 7.1 | 🟠 HIGH | Minimum password length is 8 characters (12+ recommended) | Registration and password-change endpoints enforce `minLength >= 8`; 12 strongly preferred | `[ ]` |
+| 7.2 | 🟡 MEDIUM | Maximum password length allows at least 64 characters | No artificial cap below 64 characters (NIST requirement); bcrypt/Argon2 handles this internally | `[ ]` |
+| 7.3 | 🟡 MEDIUM | All printable ASCII characters including spaces are accepted in passwords | No character-type restrictions that silently strip or reject valid characters | `[ ]` |
+| 7.4 | 🟠 HIGH | Common and breached passwords are rejected | Integration with HaveIBeenPwned Passwords API (`k-Anonymity` model) or local blocklist of top 10,000 passwords | `[ ]` |
+| 7.5 | 🟢 LOW | Mandatory periodic password expiration is NOT enforced without cause | No forced rotation unless breach is detected; aligns with NIST 800-63B §5.1.1.2 | `[ ]` |
+| 7.6 | 🟢 LOW | Visual password strength meter displayed during creation | Strength meter present on registration and password-change screens | `[ ]` |
+| 7.7 | 🟡 MEDIUM | Passwords containing username or email are rejected | Server-side check prevents `password.includes(username)` or `password.includes(email)` | `[ ]` |
+| 7.8 | 🟡 MEDIUM | Password confirmation field validated server-side as well as client-side | Both `password` and `password_confirmation` sent and compared on server | `[ ]` |
+
+---
+
+## 8. Password Storage
+
+**References:** [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · CWE-916 · CWE-312 · CWE-261
+**ASVS:** V2.4
+
+> **Objective:** Passwords must be stored using a modern adaptive hashing algorithm. Plain text or weak hashing (MD5, SHA-1, SHA-256 unsalted) is an automatic CRITICAL failure.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 8.1 | 🔴 CRITICAL | Passwords are never stored in plain text | Database password column contains hashed values only; verified by inspecting actual DB values | `[ ]` |
+| 8.2 | 🔴 CRITICAL | Hashing algorithm is Argon2id, bcrypt, or scrypt — no others | `password_hash()` with `PASSWORD_ARGON2ID`; `argon2-cffi`; `bcrypt` library; or equivalent | `[ ]` |
+| 8.3 | 🔴 CRITICAL | MD5, SHA-1, SHA-256, or SHA-512 are NOT used for password hashing | Grep for `md5(`, `sha1(`, `sha256(`, `hashlib.md5`, `crypto.createHash('sha')` applied to passwords | `[ ]` |
+| 8.4 | 🟠 HIGH | Argon2id parameters meet minimum requirements | `m >= 19456` (19 MB memory), `t >= 2` iterations, `p = 1` parallelism (OWASP 2024 recommendation) | `[ ]` |
+| 8.5 | 🟠 HIGH | bcrypt work factor is 12 or higher | `bcrypt.hash(password, 12)` or equivalent; factor verified in code | `[ ]` |
+| 8.6 | 🟠 HIGH | A unique cryptographically random salt is used per password | Library handles this automatically (Argon2, bcrypt); no manual salt reuse | `[ ]` |
+| 8.7 | 🔴 CRITICAL | Passwords are never logged anywhere | No `logger.info(password)`, no `console.log(req.body)` that includes password fields | `[ ]` |
+| 8.8 | 🔴 CRITICAL | Passwords are never returned in API responses or URLs | API responses and URL parameters never contain password values in any form | `[ ]` |
+| 8.9 | 🟡 MEDIUM | Work factor upgrade mechanism exists (re-hash on login) | On successful login, if hash was created with old parameters, it is re-hashed with current parameters and saved | `[ ]` |
+| 8.10 | 🟡 MEDIUM | Password reset uses a secure token, not the password itself in emails | Reset emails contain a one-time token (URL), not the user's current or new password | `[ ]` |
+
+**Agent Actions:**
+- Audit password hashing code; replace any insecure algorithms
+- Search: `grep -rn "md5\|sha1\|sha256" . | grep -i "pass"`
+- Verify bcrypt rounds: `grep -rn "bcrypt" . | grep "rounds\|saltRounds\|genSalt"`
+- Check for password logging: `grep -rn "console.log\|logger\." . | grep -i "password\|pass\|pwd"`
+
+---
+
+## 9. CAPTCHA & Bot Protection
+
+**References:** [OWASP Automated Threats to Web Applications](https://owasp.org/www-project-automated-threats-to-web-applications/) · OAT-012 · OAT-019 · CWE-799
+**ASVS:** V12.1
+
+> **Objective:** Protect public-facing forms and APIs from automated abuse, scraping, and account creation bots.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 9.1 | 🟠 HIGH | CAPTCHA on the registration form | reCAPTCHA v3 / hCaptcha / Cloudflare Turnstile token verified server-side before account creation | `[ ]` |
+| 9.2 | 🟠 HIGH | CAPTCHA on the password reset form | CAPTCHA token required and validated server-side before sending reset email | `[ ]` |
+| 9.3 | 🟡 MEDIUM | CAPTCHA or bot protection on the login form after threshold | CAPTCHA triggered after N failed attempts, or Turnstile applied passively | `[ ]` |
+| 9.4 | 🟡 MEDIUM | CAPTCHA on contact / feedback forms | Any public form that sends emails or creates records has bot protection | `[ ]` |
+| 9.5 | 🔴 CRITICAL | CAPTCHA verification happens server-side — never client-side only | Server calls CAPTCHA provider API to verify token; client-side token alone is never trusted | `[ ]` |
+| 9.6 | 🟡 MEDIUM | Honeypot fields used as supplemental bot detection | Hidden form fields that only bots fill in; submissions with those fields populated are rejected | `[ ]` |
+| 9.7 | 🟢 LOW | CAPTCHA provider's privacy implications considered | If GDPR/privacy compliance required, Cloudflare Turnstile or hCaptcha preferred over Google reCAPTCHA | `[ ]` |
+
+**Agent Actions:**
+- Add CAPTCHA widget to registration, password reset, and contact forms
+- Add server-side CAPTCHA verification before processing those forms
+- Example: POST to `https://www.google.com/recaptcha/api/siteverify` with secret key and response token
+- Add honeypot field: `<input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off">`
+
+---
+
+## 10. CORS Policy
+
+**References:** [OWASP CORS Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/CORS_Cheat_Sheet.html) · [MDN CORS documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) · CWE-942 · CWE-346
+**ASVS:** V14.5
+
+> **Objective:** CORS policy must be explicitly configured to allow only trusted origins with only the required methods and headers.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 10.1 | 🔴 CRITICAL | `Access-Control-Allow-Origin: *` is NOT used for authenticated APIs | Wildcard origin only acceptable for fully public, read-only, non-credentialed APIs | `[ ]` |
+| 10.2 | 🟠 HIGH | Allowed origins are explicitly defined in a server-side allowlist | `CORS_ALLOWED_ORIGINS` env var or config contains explicit list; no pattern matching on untrusted parts of the Origin header | `[ ]` |
+| 10.3 | 🟡 MEDIUM | Only required HTTP methods are listed in `Access-Control-Allow-Methods` | Does not include `PUT`, `PATCH`, `DELETE` if those are not actually used cross-origin | `[ ]` |
+| 10.4 | 🟡 MEDIUM | `Access-Control-Allow-Headers` is restricted to only required headers | Does not use `*`; lists only headers the API actually reads | `[ ]` |
+| 10.5 | 🔴 CRITICAL | `Access-Control-Allow-Credentials: true` is NEVER combined with `Access-Control-Allow-Origin: *` | This combination is both invalid per spec and a security failure if misconfigured | `[ ]` |
+| 10.6 | 🟡 MEDIUM | Preflight `OPTIONS` requests are handled correctly | Server responds to `OPTIONS` with appropriate CORS headers and `204 No Content` | `[ ]` |
+| 10.7 | 🟡 MEDIUM | CORS configuration is applied in the backend — not faked by a client-side proxy | CORS headers set in server middleware; no client-side CORS bypass proxies in use for production | `[ ]` |
+| 10.8 | 🟢 LOW | `Access-Control-Max-Age` is set to reduce preflight requests | Value set to `86400` (24h) or appropriate value to cache preflight responses | `[ ]` |
+
+**Agent Actions:**
+- Locate CORS configuration (middleware or server config)
+- Verify `origin` is validated against an explicit allowlist
+- Confirm no `*` on credentialed APIs
+- Test: `curl -H "Origin: https://evil.com" -I https://yourdomain.com/api/user` — should NOT reflect back the evil origin
+
+---
+
+## 11. Security Headers
+
+**References:** [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/) · [Mozilla Observatory](https://observatory.mozilla.org/) · CWE-1021 · CWE-116
+**ASVS:** V14.4
+
+> **Objective:** All HTTP responses include appropriate security headers that instruct browsers to enforce security policies.
+
+| Header | Required Value | Severity | Status |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | 🟠 HIGH | `[ ]` |
+| `Content-Security-Policy` | Explicitly defined per app; minimum: `default-src 'self'` | 🟠 HIGH | `[ ]` |
+| `X-Content-Type-Options` | `nosniff` | 🟠 HIGH | `[ ]` |
+| `X-Frame-Options` | `DENY` or `SAMEORIGIN` | 🟠 HIGH | `[ ]` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | 🟡 MEDIUM | `[ ]` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=()` (customize per app) | 🟡 MEDIUM | `[ ]` |
+| `Cache-Control` | `no-store` on all authenticated / sensitive pages | 🟡 MEDIUM | `[ ]` |
+| `X-Powered-By` | **Must be removed** — not sent | 🟡 MEDIUM | `[ ]` |
+| `Server` | **Removed or neutralized** — no version info | 🟡 MEDIUM | `[ ]` |
+
+**Additional Security Header Checks:**
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 11.1 | 🟠 HIGH | CSP does not include `unsafe-inline` for scripts | `script-src` does not contain `'unsafe-inline'`; use nonces or hashes instead | `[ ]` |
+| 11.2 | 🟠 HIGH | CSP does not include `unsafe-eval` | `script-src` does not contain `'unsafe-eval'`; eliminates eval-based XSS | `[ ]` |
+| 11.3 | 🟡 MEDIUM | CSP is validated with a CSP evaluation tool | [https://csp-evaluator.withgoogle.com/](https://csp-evaluator.withgoogle.com/) returns no critical findings | `[ ]` |
+| 11.4 | 🟡 MEDIUM | HSTS preload list submission is considered for high-value domains | Domain submitted to [https://hstspreload.org/](https://hstspreload.org/) after HSTS is confirmed stable | `[ ]` |
+
+**Agent Actions:**
+- Add security headers middleware (e.g. `helmet` for Express, `django-csp` for Django, `secure` gem for Rails)
+- Example nginx config block:
+  ```nginx
+  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  server_tokens off;
+  ```
+- Validate with: [https://securityheaders.com/](https://securityheaders.com/) — target grade A
+- Validate with: [https://observatory.mozilla.org/](https://observatory.mozilla.org/) — target 85+
+
+---
+
+## 12. Directory Listing & File Access Control
+
+**References:** [OWASP Testing Guide OTG-CONFIG-004](https://owasp.org/www-project-web-security-testing-guide/) · CWE-548 · CWE-552 · CWE-538
+**ASVS:** V12.5
+
+> **Objective:** The web server must not expose directory contents, source files, configuration files, or backup files to HTTP requests.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 12.1 | 🟠 HIGH | Directory listing is disabled on the web server | `curl https://yourdomain.com/uploads/` returns 403, not an HTML directory listing | `[ ]` |
+| 12.2 | 🔴 CRITICAL | `.env`, `.git`, and config files are inaccessible via URL | `curl https://yourdomain.com/.env` returns 403 or 404; never 200 with file contents | `[ ]` |
+| 12.3 | 🔴 CRITICAL | `.git` directory is blocked from public access | `curl https://yourdomain.com/.git/config` returns 403/404; never exposes repo | `[ ]` |
+| 12.4 | 🟠 HIGH | Backup and temporary files not present in web root | No `*.bak`, `*.old`, `*.sql`, `*.zip`, `*.tar.gz`, `*~`, `*.orig` accessible via HTTP | `[ ]` |
+| 12.5 | 🟠 HIGH | User-uploaded files are not stored inside the public web root | Uploads stored in a directory outside the document root or in object storage (S3/GCS) | `[ ]` |
+| 12.6 | 🔴 CRITICAL | Uploaded files cannot be executed as scripts by the web server | Server configured to prevent PHP/Python/Node execution in upload directories | `[ ]` |
+| 12.7 | 🟡 MEDIUM | Source code files and dotfiles are blocked | `.php`, `.py`, `.rb`, `.env`, `.htaccess` source is never served raw | `[ ]` |
+| 12.8 | 🟡 MEDIUM | Log files are not accessible via URL | `/logs/`, `/var/log/`, `debug.log` return 403; never 200 | `[ ]` |
+
+**Agent Actions:**
+- nginx: Add `autoindex off;` and deny rules for sensitive paths:
+  ```nginx
+  location ~ /\. { deny all; }
+  location ~* \.(env|git|sql|bak|log)$ { deny all; }
+  ```
+- Apache: Add `Options -Indexes` and `<FilesMatch>` blocks in `.htaccess`
+- Move upload directory outside document root or configure `location /uploads { ... php_admin_flag engine off; }`
+
+---
+
+## 13. Dependency Management
+
+**References:** [OWASP A06:2021 – Vulnerable and Outdated Components](https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/) · [OWASP Dependency Check](https://owasp.org/www-project-dependency-check/) · CWE-1035 · CWE-829
+**ASVS:** V14.2
+
+> **Objective:** All third-party dependencies are tracked, pinned to known versions, and regularly audited for known vulnerabilities.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 13.1 | 🟠 HIGH | All dependencies are pinned to specific versions | `package.json`/`requirements.txt`/`Gemfile.lock` uses exact versions; no `*`, `^latest`, `~` floating ranges in lockfiles | `[ ]` |
+| 13.2 | 🟠 HIGH | Dependency audit is run and returns no Critical or High CVEs | `npm audit --audit-level=high` / `pip-audit` / `bundle-audit` exits 0 | `[ ]` |
+| 13.3 | 🔴 CRITICAL | No dependencies with known Critical severity CVEs are in use unmitigated | All Critical CVEs either patched, or formally risk-accepted with compensating controls | `[ ]` |
+| 13.4 | 🟡 MEDIUM | Automated dependency scanning is integrated in CI/CD | Dependabot, Snyk, or OWASP Dependency-Check runs on every PR | `[ ]` |
+| 13.5 | 🟡 MEDIUM | Frontend CDN-loaded libraries use Subresource Integrity (SRI) hashes | Every `<script src="https://cdn...">` includes `integrity="sha384-..."` and `crossorigin="anonymous"` | `[ ]` |
+| 13.6 | 🟡 MEDIUM | No abandoned or unmaintained packages are used | All packages have had a release or commit within the last 2 years | `[ ]` |
+| 13.7 | 🟡 MEDIUM | Security patches are applied within 30 days of disclosure | Process exists to receive CVE notifications and apply patches promptly | `[ ]` |
+| 13.8 | 🟢 LOW | License compliance is checked alongside security audits | No GPL/AGPL licenses in commercial dependencies unless legally cleared | `[ ]` |
+
+**Agent Actions:**
+- Run: `npm audit --json > audit-report.json` and review
+- Run: `pip-audit --output audit-report.json`
+- Fix Critical/High findings: `npm audit fix` (verify no breaking changes)
+- Add SRI to CDN scripts: [https://www.srihash.org/](https://www.srihash.org/)
+- Add Dependabot config: `.github/dependabot.yml`
+
+---
+
+## 14. Error Handling & Logging
+
+**References:** [OWASP Error Handling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html) · [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · CWE-209 · CWE-532 · OWASP A09:2021
+**ASVS:** V7.1, V7.2, V7.4
+
+> **Objective:** Internal errors are logged in full detail server-side; users receive generic error messages. No sensitive data appears in logs.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 14.1 | 🔴 CRITICAL | Error messages shown to users are generic — no Stack Traces, SQL errors, or file paths | User-facing error messages say only what is necessary; no technical details whatsoever | `[ ]` |
+| 14.2 | 🟠 HIGH | Full error details (stack trace, cause) are logged server-side only | Catch blocks log full error to server log; return sanitized message to client | `[ ]` |
+| 14.3 | 🔴 CRITICAL | Debug mode / development mode is OFF in production | `DEBUG=False`, `APP_ENV=production`, `RAILS_ENV=production`; verified in deployment config | `[ ]` |
+| 14.4 | 🟠 HIGH | Security-relevant events are logged with sufficient detail | Log entries for: login success/failure, logout, password change, password reset, permission denied, account lockout | `[ ]` |
+| 14.5 | 🔴 CRITICAL | Logs never contain passwords, tokens, session IDs, credit card numbers, or PII | Log scrubbing/masking in place; verified by inspecting sample log output | `[ ]` |
+| 14.6 | 🟡 MEDIUM | Logs are protected from tampering (append-only, write-protected) | Log files written by a dedicated log user; no application-level delete permission on log files | `[ ]` |
+| 14.7 | 🟡 MEDIUM | Alerting is configured for anomalous security event patterns | Alerts fire on: N failed logins, admin actions, unexpected 500 errors, unusual geographic logins | `[ ]` |
+| 14.8 | 🟠 HIGH | Each log entry includes: timestamp (UTC), IP address, user ID, event type, result | Log format verified to include all required fields; no anonymous security events | `[ ]` |
+| 14.9 | 🟡 MEDIUM | Log rotation is configured to prevent disk exhaustion | `logrotate` or equivalent configured; daily/size-based rotation with retention policy | `[ ]` |
+| 14.10 | 🟡 MEDIUM | Log injection (CRLF injection into logs) is prevented | User-supplied strings are sanitized before being written to logs (strip `\r\n`) | `[ ]` |
+
+**Agent Actions:**
+- Add global error handler middleware that: (a) logs full error with stack trace, (b) returns generic 500 to client
+- Search for `res.send(err)`, `res.json(error)`, `print(traceback)` returning raw errors to clients
+- Verify `NODE_ENV=production` / `DEBUG=False` in production `.env`
+- Implement log sanitization: strip CRLF from any user input written to logs
+
+---
+
+## 15. Authentication & Authorization
+
+**References:** [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) · [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · NIST SP 800-63B · CWE-287 · CWE-285 · CWE-862 · CWE-613
+**ASVS:** V2.1, V2.2, V3.1, V3.2, V3.3, V4.1, V4.2
+
+> **Objective:** Users can access only their own data and authorized functions. Sessions are properly managed and invalidated.
+
+### 15.1 Session Management
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 15.1.1 | 🟠 HIGH | Session tokens are cryptographically random and unpredictable | Session IDs have at least 128 bits of entropy; generated by CSPRNG | `[ ]` |
+| 15.1.2 | 🟠 HIGH | Session token is regenerated after successful login (prevents Session Fixation) | `req.session.regenerate()` or equivalent called immediately after login success | `[ ]` |
+| 15.1.3 | 🟠 HIGH | Sessions expire after a defined period of inactivity (Idle Timeout) | Sessions invalidated after 15–30 minutes of inactivity for sensitive apps | `[ ]` |
+| 15.1.4 | 🟡 MEDIUM | Absolute session timeout exists regardless of activity | Maximum session lifetime of 8–24 hours enforced even for active sessions | `[ ]` |
+| 15.1.5 | 🟠 HIGH | Logout invalidates the session server-side immediately | Server deletes or blacklists the session token; client-side cookie deletion alone is insufficient | `[ ]` |
+| 15.1.6 | 🟠 HIGH | Session cookie attributes: `HttpOnly`, `Secure`, `SameSite` all set | `Set-Cookie: session=...; HttpOnly; Secure; SameSite=Strict` (or `Lax`) | `[ ]` |
+| 15.1.7 | 🟡 MEDIUM | MFA / 2FA is supported for sensitive accounts | TOTP (Authenticator app) or SMS OTP available; enforced for admin accounts | `[ ]` |
+| 15.1.8 | 🟠 HIGH | Password reset tokens expire (15–60 minutes) and are single-use | Token is deleted or marked used after first use; expiry checked server-side | `[ ]` |
+
+### 15.2 Authorization & Access Control
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 15.2.1 | 🔴 CRITICAL | Every endpoint verifies the current user's authorization before executing | No endpoint relies solely on being "logged in" — it also checks if the user owns/has access to the specific resource | `[ ]` |
+| 15.2.2 | 🔴 CRITICAL | Insecure Direct Object Reference (IDOR) is prevented | Changing `/api/orders/123` to `/api/orders/124` does not return another user's data | `[ ]` |
+| 15.2.3 | 🔴 CRITICAL | Authorization checks ownership, not just authentication | Code explicitly verifies `resource.user_id === currentUser.id` before returning/modifying | `[ ]` |
+| 15.2.4 | 🟠 HIGH | Admin endpoints require explicit role check in addition to authentication | Middleware checks `user.role === 'admin'`; authentication alone does not grant admin access | `[ ]` |
+| 15.2.5 | 🟠 HIGH | Principle of Least Privilege applied to all user roles | Each role has only the permissions needed; no role grants blanket access | `[ ]` |
+| 15.2.6 | 🟠 HIGH | Authorization is re-checked on every request — not cached from login | No "pre-authorized" flag stored in session that bypasses per-request checks | `[ ]` |
+| 15.2.7 | 🟡 MEDIUM | Horizontal privilege escalation is tested | User A cannot access User B's profile, orders, messages, or settings | `[ ]` |
+| 15.2.8 | 🟡 MEDIUM | Vertical privilege escalation is tested | Regular user cannot perform admin-only actions by crafting requests | `[ ]` |
+
+**Agent Actions:**
+- Review every route/endpoint for: (a) authentication check, (b) ownership/authorization check
+- Test IDOR manually: create two test accounts; attempt to access one's data with the other's token
+- Add authorization middleware that verifies resource ownership before every data-returning endpoint
+- Confirm logout deletes session server-side: check session store after logout
+
+---
+
+## 16. CSRF Protection
+
+**References:** [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) · CWE-352
+**ASVS:** V4.2, V13.2
+
+> **Objective:** State-changing requests cannot be forged by malicious third-party websites.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 16.1 | 🟠 HIGH | CSRF tokens are required on all state-changing HTML forms (POST/PUT/DELETE) | Every form has a hidden `_csrf` token field; server validates it | `[ ]` |
+| 16.2 | 🟠 HIGH | CSRF token is validated server-side on every state-changing request | Middleware rejects requests with missing or invalid CSRF token with 403 | `[ ]` |
+| 16.3 | 🟠 HIGH | Session cookies use `SameSite=Strict` or `Lax` as defense-in-depth against CSRF | `SameSite` attribute set on all session cookies | `[ ]` |
+| 16.4 | 🟡 MEDIUM | API endpoints using custom headers (e.g. `X-Requested-With`) are protected | API-only endpoints that rely on custom headers verify the header is present | `[ ]` |
+| 16.5 | 🟡 MEDIUM | CSRF tokens are per-session or per-request (not per-user globally) | Token tied to session; rotation after use optional but preferred for sensitive actions | `[ ]` |
+| 16.6 | 🟢 LOW | CSRF protection is documented and covered by integration tests | At least one test verifies that a request without a CSRF token is rejected | `[ ]` |
+
+---
+
+## 17. Cryptography
+
+**References:** [OWASP Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html) · CWE-327 · CWE-330 · CWE-328 · NIST SP 800-57
+**ASVS:** V6.1, V6.2, V6.3
+
+> **Objective:** Only modern, vetted cryptographic algorithms are used. Weak or deprecated algorithms are completely absent.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 17.1 | 🔴 CRITICAL | Weak algorithms (MD5, SHA-1, DES, RC4, 3DES) are not used for security purposes | Grep finds no `md5`, `sha1`, `DES`, `RC4` in cryptographic contexts | `[ ]` |
+| 17.2 | 🟠 HIGH | Cryptographically Secure Pseudo-Random Number Generator (CSPRNG) used for all security tokens | `crypto.randomBytes()` (Node), `secrets.token_bytes()` (Python), `SecureRandom` (Java) — not `Math.random()` | `[ ]` |
+| 17.3 | 🟠 HIGH | Sensitive data at rest (PII, payment data, SSN) is encrypted with AES-256-GCM or AES-256-CBC | Encryption in place for sensitive fields; key stored separately from data | `[ ]` |
+| 17.4 | 🟠 HIGH | Encryption keys are stored separately from encrypted data | Keys in environment variables, KMS, or HSM — not in the same database or file | `[ ]` |
+| 17.5 | 🟡 MEDIUM | JWTs use strong algorithms — HS256 minimum, RS256/ES256 preferred | No `"alg": "none"` JWTs accepted; algorithm pinned server-side, not taken from token header | `[ ]` |
+| 17.6 | 🟡 MEDIUM | JWT secrets are strong (256+ bits for HMAC; 2048-bit RSA or 256-bit EC for asymmetric) | Token secret/key meets length requirements and is stored securely | `[ ]` |
+| 17.7 | 🟡 MEDIUM | Encrypted data includes authentication (AES-GCM or HMAC) to prevent tampering | Encryption is authenticated; padding oracle attacks not possible | `[ ]` |
+| 17.8 | 🟢 LOW | Key rotation policy exists and is documented | Procedure for rotating encryption keys without data loss is defined | `[ ]` |
+
+**Agent Actions:**
+- Run: `grep -rn "Math.random\(\)" . | grep -v "test\|spec"` — replace with CSPRNG
+- Run: `grep -rn "createHash\|md5\|sha1" .` — verify none used for security-critical purposes
+- Verify JWT: `grep -rn "alg.*none\|algorithm.*none" .`
+- Check JWT secret length in `.env.example`
+
+---
+
+## 18. File Upload Security
+
+**References:** [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) · CWE-434 · CWE-22
+**ASVS:** V12.1, V12.2, V12.3, V12.4, V12.5
+
+> **Objective:** File uploads cannot be used to execute malicious code, perform path traversal, or exhaust server resources.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 18.1 | 🟠 HIGH | Maximum file size limit is configured and enforced server-side | Uploads above the limit are rejected with 413; limit is appropriate for use case | `[ ]` |
+| 18.2 | 🟠 HIGH | Allowed file types are defined by an explicit allowlist | Server rejects any file type not in the allowed list; not just checking extension | `[ ]` |
+| 18.3 | 🔴 CRITICAL | File type is verified by content (Magic Bytes / MIME detection), not extension alone | Library like `python-magic`, `file-type`, `mime`, `finfo` used to verify actual content type | `[ ]` |
+| 18.4 | 🔴 CRITICAL | Uploaded files are renamed to random UUIDs before storage | Original filename is never used for storage; `uuid4()` or `crypto.randomUUID()` used | `[ ]` |
+| 18.5 | 🔴 CRITICAL | Uploaded files cannot be executed as server-side scripts | Upload directory has script execution disabled at the server level | `[ ]` |
+| 18.6 | 🟠 HIGH | Uploaded files are stored outside the web-accessible document root | Storage path is not publicly accessible via URL; access goes through a controlled download endpoint | `[ ]` |
+| 18.7 | 🟡 MEDIUM | Uploaded files are scanned for malware if feasible | ClamAV or cloud-based malware scanning integrated into upload pipeline | `[ ]` |
+| 18.8 | 🟡 MEDIUM | SVG uploads are sanitized or disallowed (SVG can contain XSS) | SVG files are either disallowed, or sanitized with SVG sanitizer before serving | `[ ]` |
+| 18.9 | 🟡 MEDIUM | Image files are re-processed/re-encoded to strip EXIF and embedded payloads | PIL/Pillow re-save, ImageMagick convert, or equivalent strips metadata | `[ ]` |
+| 18.10 | 🟡 MEDIUM | Download endpoint enforces authorization — users can only download their own files | File download endpoint checks that the requesting user owns the requested file | `[ ]` |
+
+---
+
+## 19. Security Testing in CI/CD
+
+**References:** [OWASP DevSecOps Guideline](https://owasp.org/www-project-devsecops-guideline/) · [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
+**ASVS:** V14.2
+
+> **Objective:** Security checks are automated and run on every code change, preventing vulnerabilities from reaching production.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 19.1 | 🟠 HIGH | SAST (Static Application Security Testing) is integrated in CI pipeline | Tool like Semgrep, Bandit, ESLint security plugin, or CodeQL runs on every PR | `[ ]` |
+| 19.2 | 🟠 HIGH | DAST (Dynamic Application Security Testing) runs against staging environment | OWASP ZAP or Nuclei scans the staging URL on scheduled runs | `[ ]` |
+| 19.3 | 🟠 HIGH | Secret scanning runs on every commit via pre-commit hook or CI step | `gitleaks` or `truffleHog` in CI; pre-commit hook for local development | `[ ]` |
+| 19.4 | 🟠 HIGH | Dependency vulnerability scanning runs in CI | `npm audit`, `pip-audit`, `trivy`, or Snyk blocks merge on Critical/High findings | `[ ]` |
+| 19.5 | 🟡 MEDIUM | Security tests are part of the test suite | At least basic security regression tests: CSRF, auth bypass, IDOR, input validation | `[ ]` |
+| 19.6 | 🟡 MEDIUM | Docker images scanned for vulnerabilities if containerized | `trivy image` or `docker scout` runs in CI on built images | `[ ]` |
+| 19.7 | 🟢 LOW | Security findings block merge — CI fails on new Critical/High issues | Pipeline is configured to fail (non-zero exit) on security findings above threshold | `[ ]` |
+
+**Agent Actions:**
+- Add `.github/workflows/security.yml` or equivalent CI config
+- Add `gitleaks` as a pre-commit hook: `pre-commit install`
+- Add Semgrep to CI: `semgrep --config=auto .`
+- Add dependency audit to CI: `npm audit --audit-level=critical`
+
+---
+
+## 20. Infrastructure & Server Hardening
+
+**References:** [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks/) · [Mozilla Web Security Guidelines](https://infosec.mozilla.org/guidelines/web_security) · CWE-250 · CWE-16
+**ASVS:** V14.4
+
+> **Objective:** The server environment itself is hardened beyond the application layer.
+
+| ID | Severity | Check | Pass Criteria | Status |
+| 20.1 | 🟠 HIGH | Application does not run as root in production | Process runs as a dedicated non-root service user with minimal permissions | `[ ]` |
+| 20.2 | 🟠 HIGH | Unused ports and services are closed | `netstat -tlnp` or `ss -tlnp` shows only necessary ports open | `[ ]` |
+| 20.3 | 🟡 MEDIUM | Server OS and software packages are up to date | Unattended security upgrades enabled; `apt list --upgradable` or `yum check-update` reviewed | `[ ]` |
+| 20.4 | 🟡 MEDIUM | Firewall is configured — only required ports open to the internet | UFW / iptables / Security Group allows only 80, 443, and SSH from trusted IPs | `[ ]` |
+| 20.5 | 🟡 MEDIUM | SSH root login is disabled | `/etc/ssh/sshd_config`: `PermitRootLogin no` | `[ ]` |
+| 20.6 | 🟡 MEDIUM | SSH uses key-based authentication; password auth disabled | `PasswordAuthentication no` in `sshd_config` | `[ ]` |
+| 20.7 | 🟡 MEDIUM | Admin/maintenance interfaces (phpMyAdmin, Adminer, Kibana) are not publicly exposed | Admin tools accessible only from VPN or specific IP; not on public internet | `[ ]` |
+| 20.8 | 🟢 LOW | Application is containerized with minimal base image (if applicable) | Docker images use `alpine` or `distroless` base; not `latest` tag | `[ ]` |
+
+---
+
+## Progress Summary
+
+```
+Section                                  Completed / Total
+1.  Secrets & Environment                    __ / 8
+2.  HTTPS & TLS/SSL                          __ / 9
+3.  Input Validation & Sanitization          __ / 10
+4.  SQL Injection Prevention                 __ / 7
+5.  Output Encoding & API Safety             __ / 8
+6.  Rate Limiting & Brute-Force              __ / 9
+7.  Password Policy                          __ / 8
+8.  Password Storage                         __ / 10
+9.  CAPTCHA & Bot Protection                 __ / 7
+10. CORS Policy                              __ / 8
+11. Security Headers                         __ / 13
+12. Directory & File Access                  __ / 8
+13. Dependency Management                    __ / 8
+14. Error Handling & Logging                 __ / 10
+15. Authentication & Authorization           __ / 16
+16. CSRF Protection                          __ / 6
+17. Cryptography                             __ / 8
+18. File Upload Security                     __ / 10
+19. Security Testing in CI/CD                __ / 7
+20. Infrastructure & Server Hardening        __ / 8
+TOTAL                                        __ / 178
+```
+
+---
+
+## Severity Priority Matrix
+
+Use this to prioritize which checks to fix first:
+
+| Priority | Fix Timeline | Checks |
+| **P0 — Fix Immediately** | Before next deployment | All 🔴 CRITICAL items |
+| **P1 — Fix This Sprint** | Within 1 week | All 🟠 HIGH items |
+| **P2 — Fix Next Sprint** | Within 2–4 weeks | All 🟡 MEDIUM items |
+| **P3 — Scheduled Hardening** | Next quarter | All 🟢 LOW items |
+
+**Critical Items Quick Reference:**
+
+| ID | Check |
+|----|-------|
+| 1.1 | `.env` not in git |
+| 1.3 | No hardcoded secrets |
+| 1.5 | Git history scanned |
+| 3.5 | No raw HTML output of user input |
+| 4.1 | Parameterized queries everywhere |
+| 4.2 | No string-concatenated SQL |
+| 8.1 | Passwords not stored in plain text |
+| 8.2 | Argon2id / bcrypt only for passwords |
+| 8.3 | No MD5/SHA-1 for passwords |
+| 8.7 | Passwords never logged |
+| 8.8 | Passwords never in API responses |
+| 9.5 | CAPTCHA verified server-side |
+| 10.1 | No `*` CORS on authenticated APIs |
+| 12.2 | `.env` not accessible via URL |
+| 12.3 | `.git` not accessible via URL |
+| 12.6 | Uploads not executable |
+| 14.1 | No stack traces to users |
+| 14.3 | Debug mode OFF in production |
+| 15.2.1 | Every endpoint checks authorization |
+| 15.2.2 | IDOR prevention verified |
+| 15.2.3 | Ownership check on every resource |
+| 17.1 | No MD5/SHA-1/DES in use |
+| 18.3 | File type by content (Magic Bytes) |
+| 18.4 | Uploaded files renamed to UUID |
+| 18.5 | Uploads not executable |
+
+---
+
+## 21. Execution Report
+
+### Foundation increment — 2026-10-07
+
+Scope: initial localhost-only, read-only Console. This is a focused implementation
+review, not completion of the 178-check production audit. Untested deployment,
+authentication, database, upload, and administration controls remain unchecked.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1.2 Environment example | `[x]` | Root `.env.example` contains public connection settings and no credentials. |
+| 1.3 Hardcoded secrets | `[x]` | Source search found only a synthetic unsafe-URL test; no ArcGIS credentials are present. |
+| 1.4 Sensitive file exclusions | `[x]` | Root `.gitignore` excludes environment, key, certificate, and sensitive configuration files. |
+| 1.7 Secret-safe logs | `[x]` | No credentials are loaded; external exception details and ArcGIS response messages are not logged or returned. |
+| 5.1 / 5.2 Response fields | `[x]` | Explicit Pydantic response models return observed health evidence, without raw ArcGIS bodies. |
+| 5.5 HTML encoding | `[x]` | React text rendering; no raw HTML insertion found in source. |
+| 5.6 Response content type | `[x]` | FastAPI JSON endpoints; API integration test confirms successful JSON responses. |
+| 13.1 Dependency pinning | `[x]` | Exact frontend dependencies plus npm lock; backend pinned project dependencies and development lock. |
+| 13.2 Dependency audits | `[x]` | npm audit: zero vulnerabilities. pip-audit: no known vulnerabilities after upgrading workspace pip to 26.2.1. |
+| 14.1 User-facing errors | `[x]` | API and probe errors are sanitized; tests verify raw external details are absent. |
+| 14.5 Sensitive log content | `[x]` | No secret-bearing requests; exception logger records only the exception class. |
+
+Additional verified controls: verified TLS for outbound requests, no redirect
+following, an HTTPS-only backend Portal base URL, fixed probe paths, connection
+limits of two, eight-second timeouts, coalesced 30-second caching, loopback server
+bindings, host validation, no wildcard CORS middleware, no Portal write routes,
+and no API documentation endpoint exposed by the application.
+
+Files added or changed: project guidance and entry instructions; backend core
+configuration, external Portal client, health domain/models, API routes, and app
+factory; feature-based React pages, components, hooks, API types, layout and
+styles; environment/dependency files; Windows startup/check scripts; focused
+backend tests; README, PRODUCT.md, and implementation status documentation.
+
+Verification: 31 backend tests passed; backend lint and formatting passed;
+frontend lint, TypeScript and production build passed; formatter passed; real
+Portal Health and Sharing API probes returned HTTP 200 with expected JSON.
+Manual retries bypass the normal cache only after a five-second minimum interval;
+concurrent requests share one probe cycle. Malformed Sharing API field values
+remain Unknown. The browser refresh action and contained mobile table scrolling
+were verified against the running local application.
+
+Pending before shared/production use: Console sign-in and authorization,
+production HTTPS/headers, authenticated ArcGIS monitoring, durable audit/history,
+database and workers, and deployment-specific checks. No full production
+security approval is claimed. Git-history scanning is unavailable because this
+workspace has no Git repository yet.
+
+Environment keys added (all documented in `.env.example`): `CONSOLE_PORTAL_URL`,
+`CONSOLE_EXPECTED_ARCGIS_VERSION`, `CONSOLE_TARGET_OS`,
+`CONSOLE_PROBE_TIMEOUT_SECONDS`, `CONSOLE_HEALTH_CACHE_SECONDS`,
+`CONSOLE_SLOW_THRESHOLD_MS`, and `CONSOLE_CA_BUNDLE`.
+
+> **Agent: Fill this section out after completing all checks.**
+
+### Summary
+
+| Metric | Value |
+|--------|-------|
+| Date of audit | |
+| Agent / Auditor | |
+| Total checks | 178 |
+| Passed `[x]` | |
+| Failed / Fixed `[!]` | |
+| Not Applicable `[-]` | |
+| Critical issues found | |
+| Critical issues fixed | |
+
+### Files Modified
+
+| File | Change Description | Checks Addressed |
+| | | |
+
+### Issues Found & Fixed
+
+| ID | Severity | Issue Description | Fix Applied | Verified |
+| | | | | |
+
+### Issues Requiring Manual Action or External Setup
+
+> List any items that cannot be automated and require a human decision or external configuration (e.g. "SSL cert renewal cron", "CAPTCHA API key registration", "Vault setup").
+
+| ID | What Is Needed | Who Handles It |
+| | | |
+
+### Test Results
+
+```
+[ paste test suite output here ]
+```
+
+### New Environment Variables Added
+
+| Variable Name | Purpose | Added to `.env.example` |
+| | | |
+
+---
+
+*Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

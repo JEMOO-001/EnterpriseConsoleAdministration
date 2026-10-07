@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-07T14:07:34Z",
+  "title": "Design System: Portal Console Administration",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "tonalRamp": [
+          "oklch(15% 0.1776 259.07)",
+          "oklch(26.4% 0.1776 259.07)",
+          "oklch(37.9% 0.1776 259.07)",
+          "oklch(49.3% 0.1776 259.07)",
+          "oklch(60.7% 0.1776 259.07)",
+          "oklch(72.1% 0.1776 259.07)",
+          "oklch(83.6% 0.1776 259.07)",
+          "oklch(95% 0.1776 259.07)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Pressed Blue",
+        "tonalRamp": [
+          "oklch(15% 0.1557 259.10)",
+          "oklch(26.4% 0.1557 259.10)",
+          "oklch(37.9% 0.1557 259.10)",
+          "oklch(49.3% 0.1557 259.10)",
+          "oklch(60.7% 0.1557 259.10)",
+          "oklch(72.1% 0.1557 259.10)",
+          "oklch(83.6% 0.1557 259.10)",
+          "oklch(95% 0.1557 259.10)"
+        ]
+      },
+      "focus-ring": {
+        "role": "neutral",
+        "displayName": "Focus Blue",
+        "tonalRamp": [
+          "oklch(15% 0.1788 259.55)",
+          "oklch(26.4% 0.1788 259.55)",
+          "oklch(37.9% 0.1788 259.55)",
+          "oklch(49.3% 0.1788 259.55)",
+          "oklch(60.7% 0.1788 259.55)",
+          "oklch(72.1% 0.1788 259.55)",
+          "oklch(83.6% 0.1788 259.55)",
+          "oklch(95% 0.1788 259.55)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Work White",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(26.4% 0.0000 89.88)",
+          "oklch(37.9% 0.0000 89.88)",
+          "oklch(49.3% 0.0000 89.88)",
+          "oklch(60.7% 0.0000 89.88)",
+          "oklch(72.1% 0.0000 89.88)",
+          "oklch(83.6% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Pale Canvas",
+        "tonalRamp": [
+          "oklch(15% 0.0045 258.32)",
+          "oklch(26.4% 0.0045 258.32)",
+          "oklch(37.9% 0.0045 258.32)",
+          "oklch(49.3% 0.0045 258.32)",
+          "oklch(60.7% 0.0045 258.32)",
+          "oklch(72.1% 0.0045 258.32)",
+          "oklch(83.6% 0.0045 258.32)",
+          "oklch(95% 0.0045 258.32)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0376 247.93)",
+          "oklch(26.4% 0.0376 247.93)",
+          "oklch(37.9% 0.0376 247.93)",
+          "oklch(49.3% 0.0376 247.93)",
+          "oklch(60.7% 0.0376 247.93)",
+          "oklch(72.1% 0.0376 247.93)",
+          "oklch(83.6% 0.0376 247.93)",
+          "oklch(95% 0.0376 247.93)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate Text",
+        "tonalRamp": [
+          "oklch(15% 0.0369 251.42)",
+          "oklch(26.4% 0.0369 251.42)",
+          "oklch(37.9% 0.0369 251.42)",
+          "oklch(49.3% 0.0369 251.42)",
+          "oklch(60.7% 0.0369 251.42)",
+          "oklch(72.1% 0.0369 251.42)",
+          "oklch(83.6% 0.0369 251.42)",
+          "oklch(95% 0.0369 251.42)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Fine Rule",
+        "tonalRamp": [
+          "oklch(15% 0.0144 254.61)",
+          "oklch(26.4% 0.0144 254.61)",
+          "oklch(37.9% 0.0144 254.61)",
+          "oklch(49.3% 0.0144 254.61)",
+          "oklch(60.7% 0.0144 254.61)",
+          "oklch(72.1% 0.0144 254.61)",
+          "oklch(83.6% 0.0144 254.61)",
+          "oklch(95% 0.0144 254.61)"
+        ]
+      },
+      "nav": {
+        "role": "neutral",
+        "displayName": "Navigation Slate",
+        "tonalRamp": [
+          "oklch(15% 0.0452 249.66)",
+          "oklch(26.4% 0.0452 249.66)",
+          "oklch(37.9% 0.0452 249.66)",
+          "oklch(49.3% 0.0452 249.66)",
+          "oklch(60.7% 0.0452 249.66)",
+          "oklch(72.1% 0.0452 249.66)",
+          "oklch(83.6% 0.0452 249.66)",
+          "oklch(95% 0.0452 249.66)"
+        ]
+      },
+      "nav-ink": {
+        "role": "neutral",
+        "displayName": "Navigation Light",
+        "tonalRamp": [
+          "oklch(15% 0.0208 248.06)",
+          "oklch(26.4% 0.0208 248.06)",
+          "oklch(37.9% 0.0208 248.06)",
+          "oklch(49.3% 0.0208 248.06)",
+          "oklch(60.7% 0.0208 248.06)",
+          "oklch(72.1% 0.0208 248.06)",
+          "oklch(83.6% 0.0208 248.06)",
+          "oklch(95% 0.0208 248.06)"
+        ]
+      },
+      "nav-hover": {
+        "role": "neutral",
+        "displayName": "Navigation Hover",
+        "tonalRamp": [
+          "oklch(15% 0.0497 245.21)",
+          "oklch(26.4% 0.0497 245.21)",
+          "oklch(37.9% 0.0497 245.21)",
+          "oklch(49.3% 0.0497 245.21)",
+          "oklch(60.7% 0.0497 245.21)",
+          "oklch(72.1% 0.0497 245.21)",
+          "oklch(83.6% 0.0497 245.21)",
+          "oklch(95% 0.0497 245.21)"
+        ]
+      },
+      "nav-active": {
+        "role": "neutral",
+        "displayName": "Navigation Current",
+        "tonalRamp": [
+          "oklch(15% 0.0601 247.11)",
+          "oklch(26.4% 0.0601 247.11)",
+          "oklch(37.9% 0.0601 247.11)",
+          "oklch(49.3% 0.0601 247.11)",
+          "oklch(60.7% 0.0601 247.11)",
+          "oklch(72.1% 0.0601 247.11)",
+          "oklch(83.6% 0.0601 247.11)",
+          "oklch(95% 0.0601 247.11)"
+        ]
+      },
+      "healthy-ink": {
+        "role": "semantic",
+        "displayName": "Healthy Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0937 158.92)",
+          "oklch(26.4% 0.0937 158.92)",
+          "oklch(37.9% 0.0937 158.92)",
+          "oklch(49.3% 0.0937 158.92)",
+          "oklch(60.7% 0.0937 158.92)",
+          "oklch(72.1% 0.0937 158.92)",
+          "oklch(83.6% 0.0937 158.92)",
+          "oklch(95% 0.0937 158.92)"
+        ]
+      },
+      "healthy-surface": {
+        "role": "semantic",
+        "displayName": "Healthy Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0165 156.91)",
+          "oklch(26.4% 0.0165 156.91)",
+          "oklch(37.9% 0.0165 156.91)",
+          "oklch(49.3% 0.0165 156.91)",
+          "oklch(60.7% 0.0165 156.91)",
+          "oklch(72.1% 0.0165 156.91)",
+          "oklch(83.6% 0.0165 156.91)",
+          "oklch(95% 0.0165 156.91)"
+        ]
+      },
+      "degraded-ink": {
+        "role": "semantic",
+        "displayName": "Degraded Ink",
+        "tonalRamp": [
+          "oklch(15% 0.1002 68.94)",
+          "oklch(26.4% 0.1002 68.94)",
+          "oklch(37.9% 0.1002 68.94)",
+          "oklch(49.3% 0.1002 68.94)",
+          "oklch(60.7% 0.1002 68.94)",
+          "oklch(72.1% 0.1002 68.94)",
+          "oklch(83.6% 0.1002 68.94)",
+          "oklch(95% 0.1002 68.94)"
+        ]
+      },
+      "degraded-surface": {
+        "role": "semantic",
+        "displayName": "Degraded Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0356 83.78)",
+          "oklch(26.4% 0.0356 83.78)",
+          "oklch(37.9% 0.0356 83.78)",
+          "oklch(49.3% 0.0356 83.78)",
+          "oklch(60.7% 0.0356 83.78)",
+          "oklch(72.1% 0.0356 83.78)",
+          "oklch(83.6% 0.0356 83.78)",
+          "oklch(95% 0.0356 83.78)"
+        ]
+      },
+      "unavailable-ink": {
+        "role": "semantic",
+        "displayName": "Unavailable Ink",
+        "tonalRamp": [
+          "oklch(15% 0.1524 25.38)",
+          "oklch(26.4% 0.1524 25.38)",
+          "oklch(37.9% 0.1524 25.38)",
+          "oklch(49.3% 0.1524 25.38)",
+          "oklch(60.7% 0.1524 25.38)",
+          "oklch(72.1% 0.1524 25.38)",
+          "oklch(83.6% 0.1524 25.38)",
+          "oklch(95% 0.1524 25.38)"
+        ]
+      },
+      "unavailable-surface": {
+        "role": "semantic",
+        "displayName": "Unavailable Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0185 17.48)",
+          "oklch(26.4% 0.0185 17.48)",
+          "oklch(37.9% 0.0185 17.48)",
+          "oklch(49.3% 0.0185 17.48)",
+          "oklch(60.7% 0.0185 17.48)",
+          "oklch(72.1% 0.0185 17.48)",
+          "oklch(83.6% 0.0185 17.48)",
+          "oklch(95% 0.0185 17.48)"
+        ]
+      },
+      "unknown-ink": {
+        "role": "semantic",
+        "displayName": "Unknown Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0438 253.47)",
+          "oklch(26.4% 0.0438 253.47)",
+          "oklch(37.9% 0.0438 253.47)",
+          "oklch(49.3% 0.0438 253.47)",
+          "oklch(60.7% 0.0438 253.47)",
+          "oklch(72.1% 0.0438 253.47)",
+          "oklch(83.6% 0.0438 253.47)",
+          "oklch(95% 0.0438 253.47)"
+        ]
+      },
+      "unknown-surface": {
+        "role": "semantic",
+        "displayName": "Unknown Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0080 253.85)",
+          "oklch(26.4% 0.0080 253.85)",
+          "oklch(37.9% 0.0080 253.85)",
+          "oklch(49.3% 0.0080 253.85)",
+          "oklch(60.7% 0.0080 253.85)",
+          "oklch(72.1% 0.0080 253.85)",
+          "oklch(83.6% 0.0080 253.85)",
+          "oklch(95% 0.0080 253.85)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page headline",
+        "purpose": "Compact page title at desktop width."
+      },
+      "headline-mobile": {
+        "displayName": "Mobile page headline",
+        "purpose": "The page title at widths of 800px or less."
+      },
+      "title": {
+        "displayName": "Section title",
+        "purpose": "Panel and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page descriptions and longer explanations."
+      },
+      "body-small": {
+        "displayName": "Small body",
+        "purpose": "Evidence and operator guidance."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Semibold button labels."
+      },
+      "navigation": {
+        "displayName": "Navigation",
+        "purpose": "Task map and section search text."
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "Readable labels in semantic capsules."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Supporting layer labels, units, and check context."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Endpoint identifiers and check references."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "checking-spin",
+        "value": "1.4s linear infinite",
+        "purpose": "Rotate the refresh icon while checking. No general control or drawer transitions are implemented."
+      },
+      {
+        "name": "checking-reduced-motion",
+        "value": "none",
+        "purpose": "Remove the checking icon animation under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-min",
+        "value": "1600px"
+      },
+      {
+        "name": "intermediate-max",
+        "value": "1150px"
+      },
+      {
+        "name": "drawer-max",
+        "value": "800px"
+      },
+      {
+        "name": "compact-max",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Refresh action with enabled hover, visible focus, and the shipped checking state.",
+      "html": "<button class=\"ds-primary\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Refresh checks</button> <button class=\"ds-primary\" disabled><svg class=\"ds-spin\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Checking…</button>",
+      "css": ".ds-primary{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--accent,#165ec7);color:var(--surface,#fff)}.ds-primary:hover:not(:disabled){background:#104da6}.ds-primary:disabled{cursor:wait;opacity:.65}.ds-primary:focus-visible{outline:3px solid #397dea;outline-offset:3px;}.ds-spin{animation:ds-spin 1.4s linear infinite}@keyframes ds-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ds-spin{animation:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Link button used to return from a planned section to connected health checks.",
+      "html": "<a class=\"ds-secondary\" href=\"#health\">Open connected health checks<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-secondary{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--surface,#fff);border-color:#c6d2e0;color:var(--ink,#172838);text-decoration:none}.ds-secondary:hover{background:#f3f6fa;text-decoration:none}.ds-secondary:focus-visible{outline:3px solid #397dea;outline-offset:3px;}"
+    },
+    {
+      "name": "Evidence action",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Compact row action. The displayed expanded state is a visual specimen; expansion is owned by React in the application.",
+      "html": "<button class=\"ds-evidence-action\" aria-expanded=\"true\">Evidence<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"/></svg></button>",
+      "css": ".ds-evidence-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;gap:6px;color:var(--accent,#165ec7);font-size:12px;font-weight:600;background:none;border:0;padding:8px 4px;cursor:pointer}.ds-evidence-action:hover{color:var(--accent,#165ec7)}.ds-evidence-action:focus-visible{outline:3px solid #397dea;outline-offset:3px;}"
+    },
+    {
+      "name": "Section search",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The existing navigation search field, shown in its slate context.",
+      "html": "<div class=\"ds-search-context\"><label class=\"ds-search\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input aria-label=\"Find a section\" placeholder=\"Find a section\"></label></div>",
+      "css": ".ds-search-context{background:var(--nav,#182c40);padding:17px}.ds-search{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid #435a71;border-radius:7px;color:#b9cbdd}.ds-search input{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;width:100%;min-width:0;background:none;border:0;color:var(--surface,#fff);font-size:12px;caret-color:var(--accent,#165ec7)}.ds-search input::placeholder{color:#bccddd}.ds-search:hover{border-color:#435a71}.ds-search input:focus-visible{outline:3px solid #397dea;outline-offset:3px;}"
+    },
+    {
+      "name": "Navigation rows",
+      "kind": "nav",
+      "refersTo": "navigation-item",
+      "description": "Current and planned entries share the same compact task map; the planned dot includes accessible text.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Console sections\"><h2>Workspace</h2><a class=\"ds-nav-link ds-nav-current\" href=\"#overview\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/></svg><span>Overview</span></a><a class=\"ds-nav-link\" href=\"#performance\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m22 12-4-9-4 18-4-9H2\"/></svg><span>Performance</span><span class=\"ds-planned-dot\" title=\"Planned section\"><span class=\"ds-sr-only\">Planned</span></span></a></nav>",
+      "css": ".ds-nav{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--nav,#182c40);padding:12px 11px;max-width:252px}.ds-nav h2{color:#aebfd0;font-size:10px;font-weight:600;padding:0 12px 8px;margin:0}.ds-nav-link{display:flex;align-items:center;gap:10px;color:var(--nav-ink,#d9e5f1);padding:9px 12px;font-size:12px;border-radius:6px;margin-bottom:3px;min-height:36px;text-decoration:none}.ds-nav-link:hover{background:#294359;text-decoration:none}.ds-nav-current{background:#2d4c68;color:var(--surface,#fff)}.ds-nav-link:focus-visible{outline:3px solid #397dea;outline-offset:3px;}.ds-planned-dot{width:5px;height:5px;border:1px solid #a2b6c9;border-radius:50%;margin-left:auto}.ds-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}"
+    },
+    {
+      "name": "Health status labels",
+      "kind": "chip",
+      "refersTo": "status-healthy",
+      "description": "All four implemented statuses. Informational labels have no interactive hover or focus state.",
+      "html": "<div class=\"ds-status-set\"><span class=\"ds-status ds-healthy\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>Healthy</span> <span class=\"ds-status ds-degraded\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>Degraded</span> <span class=\"ds-status ds-unavailable\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>Unavailable</span> <span class=\"ds-status ds-unknown\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span>Unknown</span></div>",
+      "css": ".ds-status-set{display:flex;gap:8px;flex-wrap:wrap}.ds-status{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1.3;font-weight:600;padding:5px 8px;border-radius:5px;white-space:nowrap}.ds-status-dot{width:6px;height:6px;background:currentColor;border-radius:50%}.ds-healthy{color:#176542;background:#e8f4ec}.ds-degraded{color:#805008;background:#fff2d9}.ds-unavailable{color:#9d2929;background:#fdecec}.ds-unknown{color:#4f6279;background:#eef2f7}"
+    },
+    {
+      "name": "Health summary surface",
+      "kind": "card",
+      "refersTo": "health-summary",
+      "description": "Title and scope excerpt of the summary, with its tinted footer. Live counts are intentionally omitted from this specimen.",
+      "html": "<section class=\"ds-summary\"><div class=\"ds-summary-title\"><div><h2>Observed endpoint status</h2><p>Portal endpoint reachability from the Console host</p></div><span class=\"ds-summary-status\"><span aria-hidden=\"true\"></span>Unknown</span></div><div class=\"ds-summary-foot\"><span>These checks cover Portal reachability. Full Enterprise health is not connected yet.</span><a href=\"#settings\">Connection details<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a></div></section>",
+      "css": ".ds-summary{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--surface,#fff);color:var(--ink,#172838);border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px);overflow:hidden}.ds-summary-title{padding:22px 25px 18px;display:flex;justify-content:space-between;gap:16px;align-items:center}.ds-summary h2{font-size:16px;font-weight:650;line-height:1.5;margin:0}.ds-summary p{color:var(--muted,#536477);font-size:12px;line-height:1.6;margin:4px 0 0}.ds-summary-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1.3;font-weight:600;padding:5px 8px;border-radius:5px;white-space:nowrap;color:#4f6279;background:#eef2f7}.ds-summary-status>span{width:6px;height:6px;background:currentColor;border-radius:50%}.ds-summary-foot{background:#f9fbfd;border-top:1px solid var(--line,#dce3ec);padding:12px 25px;display:flex;justify-content:space-between;gap:14px;font-size:11px;color:var(--muted,#536477)}.ds-summary-foot a{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--accent,#165ec7);text-decoration:none;text-underline-offset:3px}.ds-summary-foot a:hover{text-decoration:underline}.ds-summary-foot a:focus-visible{outline:3px solid #397dea;outline-offset:3px;}@media(max-width:1150px){.ds-summary-foot{flex-direction:column}}@media(max-width:800px){.ds-summary-title{padding:18px;align-items:flex-start}.ds-summary p{font-size:11px}.ds-summary-foot{padding:12px 18px}}"
+    },
+    {
+      "name": "Endpoint results table",
+      "kind": "custom",
+      "refersTo": "endpoint-table",
+      "description": "Column hierarchy and contained scrolling. The row uses placeholder evidence values and does not represent a live probe.",
+      "html": "<div class=\"ds-table-scroll\"><table class=\"ds-table\"><caption class=\"ds-sr-only\">Observed Portal endpoint health checks</caption><thead><tr><th scope=\"col\">Component / endpoint</th><th scope=\"col\">Status</th><th scope=\"col\" class=\"ds-numeric\">Response time</th><th scope=\"col\" class=\"ds-numeric\">HTTP</th><th scope=\"col\"><span class=\"ds-sr-only\">Evidence</span></th></tr></thead><tbody><tr><td><strong>Portal health endpoint</strong><span class=\"ds-table-secondary\">Platform</span></td><td><span class=\"ds-table-status\"><span aria-hidden=\"true\"></span>Unknown</span></td><td class=\"ds-numeric\">—<span class=\"ds-table-unit\"> ms</span></td><td class=\"ds-numeric\">—</td><td class=\"ds-table-action\"><button class=\"ds-table-button\" aria-expanded=\"false\">Evidence<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></td></tr></tbody></table></div>",
+      "css": ".ds-table-scroll{position:relative;overflow-x:auto;border:1px solid var(--line,#dce3ec);border-radius:9px;background:var(--surface,#fff);scrollbar-width:thin;scrollbar-color:#8ba0b8 white}.ds-table{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink,#172838);width:100%;border-collapse:collapse;font-size:12px}.ds-table th{background:#f0f4f8;color:#4d6177;text-align:left;font-size:10px;font-weight:600;padding:13px 20px;white-space:nowrap}.ds-table td{padding:18px 20px;border-top:1px solid var(--line,#dce3ec)}.ds-table strong{font-weight:600}.ds-table-secondary{display:block;margin-top:5px;color:var(--muted,#536477);font-size:10px}.ds-table .ds-numeric{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.ds-table-unit{color:var(--muted,#536477);font-size:10px}.ds-table-action{text-align:right}.ds-table-button{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;gap:6px;color:var(--accent,#165ec7);font-size:12px;font-weight:600;background:none;border:0;padding:8px 4px;cursor:pointer}.ds-table-button:hover{color:var(--accent,#165ec7)}.ds-table-button:focus-visible{outline:3px solid #397dea;outline-offset:3px;}.ds-table-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1.3;font-weight:600;padding:5px 8px;border-radius:5px;white-space:nowrap;color:#4f6279;background:#eef2f7}.ds-table-status>span{width:6px;height:6px;background:currentColor;border-radius:50%}.ds-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:800px){.ds-table{min-width:530px}.ds-table td,.ds-table th{padding-left:14px;padding-right:14px}}"
+    },
+    {
+      "name": "Planned section surface",
+      "kind": "card",
+      "refersTo": "planned-section",
+      "description": "The implemented readiness message and secondary return action, without fabricating operational content.",
+      "html": "<section class=\"ds-planned\"><h2>This section is planned</h2><p>The navigation is ready. Live data and administration actions for this section will arrive in a later increment.</p><a class=\"ds-planned-action\" href=\"#health\">Open connected health checks<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a></section>",
+      "css": ".ds-planned{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;max-width:720px;padding:34px;border:1px solid var(--line,#dce3ec);border-radius:var(--radius,12px);background:var(--surface,#fff);color:var(--ink,#172838)}.ds-planned h2{font-size:20px;font-weight:650;line-height:1.5;margin:0 0 8px}.ds-planned p{font-size:13px;line-height:1.6;max-width:72ch;color:var(--muted,#536477);margin:0}.ds-planned-action{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;margin-top:28px;background:var(--surface,#fff);border-color:#c6d2e0;color:var(--ink,#172838);text-decoration:none}.ds-planned-action:hover{background:#f3f6fa;text-decoration:none}.ds-planned-action:focus-visible{outline:3px solid #397dea;outline-offset:3px;}@media(max-width:800px){.ds-planned{padding:25px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Evidence Workspace",
+    "overview": "The current Console is a calm operator workspace: white surfaces carry observed results, slate navigation holds the task map, and blue identifies actions and links. Compact typography and thin rules let administrators compare endpoint evidence without decorative competition.\n\nThis document extracts the implemented foundation; the north star and color names describe its current appearance, rather than a separately approved brand identity. Reuse its visual grammar as more Enterprise sections arrive. The Overview's particular ordering of summary, results, coverage, and guidance belongs to that surface and is not a universal page template.",
+    "keyCharacteristics": [
+      "White work surfaces on a pale canvas, framed by slate navigation.",
+      "Compact Segoe UI hierarchy with small outline icons.",
+      "Thin borders and tonal separation rather than shadows.",
+      "Explicit status labels paired with color and a dot.",
+      "Evidence tables that scroll within their own region on narrow screens."
+    ],
+    "rules": [
+      {
+        "name": "The Labeled Status Rule",
+        "body": "A status color always travels with a readable label; the dot reinforces the label and never replaces it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Comparable Numbers Rule",
+        "body": "Counts and numeric table cells use tabular figures; response time and HTTP values align right.",
+        "section": "typography"
+      },
+      {
+        "name": "The Contained Evidence Rule",
+        "body": "Wide evidence tables scroll inside their own region; they do not widen the application document.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Reuse borders and tonal separation for work surfaces; the current system does not depend on shadow elevation.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pair every health color with its readable status label.",
+      "Do use thin rules and tonal surfaces to separate operational information.",
+      "Do preserve visible keyboard focus and the mobile drawer's focus behavior.",
+      "Do keep wide tables contained and allow long endpoint strings to wrap.",
+      "Do show implemented readiness and the scope of observations next to the relevant information."
+    ],
+    "donts": [
+      "Don't present unknown health as an established healthy or unavailable state.",
+      "Don't use sample metrics as live observations or make planned sections appear operational.",
+      "Don't apply the Overview's exact composition as a mandatory template for every future screen.",
+      "Don't turn descriptive names in this extraction into a claim of user-approved branding."
+    ]
+  }
+}
