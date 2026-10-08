@@ -1,4 +1,5 @@
 import asyncio
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -9,6 +10,8 @@ from app.auth.store import SessionLease
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.health.collector import HealthCollector
+from app.inventory.collector import InventoryCollector
+from app.inventory.snapshots import SnapshotRepository
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
 from app.operations.jobs import JobService, ScheduleService
 from app.operations.records import Actor, RecordScope
@@ -48,6 +51,7 @@ async def operations_runtime(
     label: str | None = None,
     timing: WorkerTiming = WorkerTiming(),
     collector_http: httpx.AsyncClient | None = None,
+    inventory_http: httpx.AsyncClient | None = None,
 ) -> AsyncIterator[Operations]:
     """Open storage, start the worker, and stop both on exit. A storage failure leaves the
     Console running with operation features visibly unavailable; it is retried on demand.
@@ -64,18 +68,28 @@ async def operations_runtime(
     retention = RetentionPolicy(days=settings.trace_retention_days)
     traces, jobs, schedules = TraceRepository(), JobRepository(), ScheduleRepository()
     collector = HealthCollector(collector_http or http, settings, gate)
+    inventory = InventoryCollector(
+        inventory_http or collector_http or http,
+        settings,
+        gate,
+        database,
+        traces,
+        clock,
+        ssl.create_default_context(cafile=settings.ca_bundle or None),
+    )
     worker = Worker(
         database,
         jobs,
         schedules,
         traces,
         RetentionLog(),
-        {collector.kind: collector},
+        {collector.kind: collector, inventory.kind: inventory},
         clock,
         portal=Actor.of(settings.portal_url, "").portal,
         enabled=settings.worker_enabled,
         timing=timing,
         retention=retention,
+        retention_hooks=(SnapshotRepository(clock).prune,),
     )
     operations = Operations(
         portal_url=settings.portal_url,

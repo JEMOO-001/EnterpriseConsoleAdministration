@@ -97,6 +97,7 @@ class JobService:
     async def _enqueue(self, actor: Actor, job: JobRecord) -> None:
         if job.kind not in self._worker.kinds:
             raise OperationsError(422, "INVALID_INPUT", "This job kind is not available.")
+        self._worker.authorize(actor, job.kind)
         async with self._database.transaction() as session:
             # Holds the shared admission gate until this insert commits.
             refusal = await admission(session, self._jobs, actor)
@@ -135,6 +136,7 @@ class ScheduleService:
     async def create(self, actor: Actor, request: ScheduleRequest) -> Schedule:
         if request.kind not in self._worker.kinds:
             raise OperationsError(422, "INVALID_INPUT", "This job kind is not available.")
+        self._worker.authorize(actor, request.kind)
         now = self._clock.now()
         schedule = ScheduleRecord(
             id=new_id(),
@@ -168,6 +170,8 @@ class ScheduleService:
                 raise not_found()
             interval = change.interval_seconds or schedule.interval_seconds
             enabled = schedule.enabled if change.enabled is None else change.enabled
+            if enabled:
+                self._worker.authorize(actor, schedule.kind)
             next_run_at = schedule.next_run_at
             if not enabled:
                 next_run_at = None

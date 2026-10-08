@@ -6,7 +6,7 @@ export function OperationsLayout() {
     <>
       <PageHeading
         title="Operation history"
-        description="Inspect recorded Console steps and manage your health collector runs."
+        description="Inspect recorded Console steps and manage your health and Enterprise inventory collectors."
       />
       <nav className="directory-navigation" aria-label="Operation sections">
         <NavLink to="/traces">History</NavLink>

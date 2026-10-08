@@ -183,3 +183,14 @@ retention_runs = Table(
     Column("jobs_deleted", Integer, nullable=False),
     Index("ix_retention_runs_ran_at", "ran_at"),
 )
+
+# Projected inventory DTOs only, isolated by the verified actor and configured Portal.
+inventory_snapshots = Table(
+    "inventory_snapshots",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("checked_at", UTCDateTime(), nullable=False),
+    Column("report", Text, nullable=False),
+    Index("ix_inventory_snapshots_owner_checked", "portal", "actor_key", "checked_at"),
+)

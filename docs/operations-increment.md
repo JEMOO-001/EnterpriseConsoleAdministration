@@ -1,6 +1,8 @@
 # Operation history, storage, and collectors
 
-This local increment implements roadmap step 4. It adds private durable Console
+This document records the step 4 checkpoint. Step 5 subsequently adds authenticated
+inventory collection and snapshots; see [inventory implementation](inventory-increment.md).
+The step 4 local increment adds private durable Console
 records and a real public-endpoint health collector. Whole Enterprise inventory,
 authenticated unattended collectors, Portal changes, and shared deployment remain
 later work. The review verdict is recorded separately in `operations-review.md`.

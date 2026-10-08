@@ -288,6 +288,59 @@ authenticated collectors, live credential verification and all remaining roadmap
 steps are still incomplete. No real Portal mutations or deployment occurred.
 Next work is step 5, whole Enterprise inventory and independent component health.
 
+## Enterprise inventory and health increment
+
+Acceptance: explicit backend trust; documented Enterprise 11.4 Portal/federation,
+service/folder, machine, registration and certificate reads; independent resource
+observations and catalog completeness; DNS/verified TCP/TLS for configured gateways;
+private durable snapshots; actual request traces; separate authenticated backend
+collector identity; cancellation/expiry/privacy/bounds regressions, browser evidence,
+independent review and a local checkpoint.
+
+Implemented `/api/inventory`, `/api/inventory/latest` and `/api/inventory/collector-status`.
+Interactive reads use the verified browser account; the same inventory service runs
+as `enterprise_inventory` jobs/schedules with a separately configured, expiring
+backend token whose exact owning account is verified by Portal every run. No browser
+token is retained for unattended work. Server-token exchange occurs only after both
+reported public/admin bases match backend configuration. Reported addresses can be
+safe evidence without becoming authority to contact them.
+
+Actual service runtime is separate from configured state and pooling metadata.
+Registration does not establish database/Data Store connectivity; machine catalogs
+do not establish Windows CPU/RAM/disk health. Certificate date validity does not
+establish a deployed TLS trust chain. Unconfigured, denied, malformed and interrupted
+catalogs remain explicit; completed service observations survive later budget expiry.
+Inspection is bounded to 90 seconds, 120 admitted checks and 300 resources. Snapshots
+retain only projected DTOs, expire after 30 days, and cap at 20 per actor/1000 per Portal.
+Idle worker pruning and read cutoffs enforce age without needing a new inspection.
+
+Verification on 2026-10-08: full backend gate **618 passed**, eight optional PostgreSQL
+skips, Ruff lint/111-file formatting; a later folder-count correction passed **52 focused
+tests**. Two newly added optional PostgreSQL tests were subsequently formatted and
+the complete **10-test real PostgreSQL 17.11 suite passed**, with runtime schema CREATE
+revoked. New proof covers actual inventory API persistence, redaction, case-sensitive
+ownership, concurrent actor caps and idle expiry. Ten frontend tests, lint/format,
+TypeScript and production build passed. Dependencies did not change from the clean
+step 4 audits. This is focused increment evidence, not the final whole-product gate.
+
+Actual synthetic browser workflows exercised inspection, partial/denied catalogs,
+stopped service runtime, expired certificate validity, unknown OS/data connectivity,
+missing gateway configuration, a real durable inventory collector, backend restart,
+empty reader isolation and ended-session recovery. Nine valid final captures cover
+1440px, 390px and 643px; two screenshot crop defects were replaced with explicit
+viewport capture bounds without UI changes. The fresh independent UI verdict is
+**Ship**, with no material fixes. Separate code review approved corrected retention,
+partial observation, safe reported-address, gateway-budget, credential-lifetime and
+folder-count findings, then the narrow PostgreSQL additions. Reviewers inspected
+source/evidence and did not independently rerun root tests. No detector pass is claimed.
+
+No live Portal mutations, real credentials, host changes or deployment occurred.
+Trusted server/gateway bases, network/CA trust, permitted live admin reads and separate
+backend collector credentials still require setup. Standalone Server authentication,
+OS agents and deeper Data Store health are not supplied by this increment. Steps 6–13
+remain unfinished. See [inventory boundaries](inventory-increment.md) and
+[independent review scope](inventory-review.md). Next work: Monitoring and Logs Center.
+
 ## Ownership
 
 | Boundary | Location | Responsibility |
@@ -301,6 +354,7 @@ Next work is step 5, whole Enterprise inventory and independent component health
 | Directory domain | backend/app/directory, clients/directory | Safe profile/group/member/role contracts, bounded mapping, identity-scoped reads |
 | Operations and storage | backend/app/operations, storage, migrations | Private records, jobs/schedules, claims/leases, retention, versioned database schema |
 | Public collector | backend/app/health/collector | Bounded actual probes, progress and safe measured results |
+| Inventory domain | backend/app/inventory | Explicit target registry, bounded observed catalogs/health, private snapshots and separate collector credentials |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
@@ -308,6 +362,7 @@ Next work is step 5, whole Enterprise inventory and independent component health
 | Connection UI | frontend/src/features/auth | Sign-in, verified identity, expiry/recovery, scoped cache lifecycle |
 | Directory UI | frontend/src/features/directory | Visible user/group search, exact profile lookup, memberships, members, custom roles |
 | Operations UI | frontend/src/features/operations | Account-scoped history/steps, collector controls/schedules and Console self-health |
+| Inventory UI | frontend/src/features/inventory | Five protected sections, shared explicit inspection, private snapshot and evidence disclosures |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

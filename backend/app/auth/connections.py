@@ -1,4 +1,5 @@
 import asyncio
+import ssl
 from dataclasses import dataclass
 
 import httpx
@@ -14,6 +15,11 @@ from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
 from app.dependencies.service import DependencyService
 from app.directory.service import DirectoryService
+from app.inventory.client import InventoryClient
+from app.inventory.gateways import GatewayInspector
+from app.inventory.registry import TargetRegistry
+from app.inventory.service import InventoryService
+from app.inventory.targets import TrustedTarget
 
 
 @dataclass(frozen=True)
@@ -22,6 +28,7 @@ class ReadServices:
     dependencies: DependencyService
     access: AccessService
     directory: DirectoryService
+    inventory: InventoryService | None = None
 
 
 class ConnectionFactory:
@@ -34,6 +41,8 @@ class ConnectionFactory:
         referer: str,
         extractor: ReferenceExtractor,
         request_gate: asyncio.Semaphore | None = None,
+        inventory_registry: TargetRegistry | None = None,
+        tls_context: ssl.SSLContext | None = None,
     ):
         self._http = http
         self._portal_url = portal_url
@@ -42,6 +51,8 @@ class ConnectionFactory:
         # Shared with collector jobs when supplied, so background work cannot exceed the cap.
         self._request_gate = request_gate or asyncio.Semaphore(4)
         self._traversal_gate = asyncio.Semaphore(2)
+        self._inventory_registry = inventory_registry or TargetRegistry([])
+        self._tls_context = tls_context or ssl.create_default_context()
 
     def anonymous(self) -> ReadServices:
         return self._build(SharingClient(self._http, self._portal_url, gate=self._request_gate))
@@ -49,7 +60,7 @@ class ConnectionFactory:
     def for_session(self, lease: SessionLease, observer: RequestObserver | None = None) -> ReadServices:
         """Per-request services; nothing is cached, so no identity outlives its request.
         `observer` records each outbound Portal request in the request's trace."""
-        return self._build(
+        services = self._build(
             SharingClient(
                 self._http,
                 self._portal_url,
@@ -60,6 +71,19 @@ class ConnectionFactory:
                 observer=observer,
             ),
             signed_in=True,
+        )
+        inventory_client = InventoryClient(
+            self._http, TrustedTarget(self._portal_url), lease, self._referer, self._request_gate, observer
+        )
+        inventory = InventoryService(
+            inventory_client,
+            self._inventory_registry,
+            GatewayInspector(self._tls_context, self._request_gate, lease, observer),
+            self._portal_url,
+            lease.username,
+        )
+        return ReadServices(
+            services.content, services.dependencies, services.access, services.directory, inventory
         )
 
     def _build(self, client: SharingClient, signed_in: bool = False) -> ReadServices:

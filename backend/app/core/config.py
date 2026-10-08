@@ -1,10 +1,12 @@
+from datetime import datetime
 from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.storage.location import DatabaseLocation
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,8 +55,39 @@ class Settings(BaseSettings):
     # Background execution of queued jobs and enabled schedules in this process.
     worker_enabled: bool = True
     trace_retention_days: int = Field(default=30, ge=1, le=365)
+    # JSON environment list, set by backend operators only. Discovery cannot modify it.
+    inventory_targets: list[InventoryTarget] = Field(default_factory=list, max_length=50)
+    # A separate backend-only identity for unattended inventory. Never copied from a browser session.
+    collector_username: str = Field(default="", max_length=128)
+    collector_token: SecretStr | None = None
+    collector_token_expires_at: datetime | None = None
 
-    @field_validator("portal_token", "database_url", mode="before")
+    @model_validator(mode="after")
+    def validate_collector_identity(self) -> "Settings":
+        configured = (
+            bool(self.collector_username),
+            self.collector_token is not None,
+            self.collector_token_expires_at is not None,
+        )
+        if any(configured) and not all(configured):
+            raise ValueError(
+                "Collector identity requires username, token and timezone-aware expiry together."
+            )
+        if self.collector_token_expires_at is not None and self.collector_token_expires_at.tzinfo is None:
+            raise ValueError("Collector expiry requires a timezone.")
+        if self.collector_token is not None:
+            token_value = self.collector_token.get_secret_value()
+            if not 1 <= len(token_value) <= 4096 or any(not 33 <= ord(char) <= 126 for char in token_value):
+                raise ValueError("Collector token has an invalid format.")
+        return self
+
+    @field_validator("inventory_targets")
+    @classmethod
+    def validate_inventory_targets(cls, value: list[InventoryTarget]) -> list[InventoryTarget]:
+        TargetRegistry(value)
+        return value
+
+    @field_validator("portal_token", "database_url", "collector_token", mode="before")
     @classmethod
     def empty_secret_is_unconfigured(cls, value):
         return None if value == "" else value

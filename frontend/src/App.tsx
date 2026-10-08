@@ -22,6 +22,9 @@ import { OperationsSessionBoundary } from './features/operations/OperationsSessi
 import { TracesPage } from './features/operations/TracesPage'
 import { TraceDetailPage } from './features/operations/TraceDetailPage'
 import { CollectorJobsPage } from './features/operations/CollectorJobsPage'
+import { InventoryLayout } from './features/inventory/InventoryLayout'
+import { InventoryPage } from './features/inventory/InventoryPage'
+import './styles/inventory.css'
 
 export default function App() {
   return (
@@ -32,6 +35,30 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route element={<ReadSessionBoundary />}>
+          <Route element={<InventoryLayout />}>
+            <Route
+              path="services"
+              element={
+                <InventoryPage title="Servers & services" categories={['servers', 'services']} />
+              }
+            />
+            <Route
+              path="machines"
+              element={<InventoryPage title="Machines" categories={['machines']} />}
+            />
+            <Route
+              path="datastores"
+              element={<InventoryPage title="Data stores" categories={['data_stores']} />}
+            />
+            <Route
+              path="gateways"
+              element={<InventoryPage title="Gateways" categories={['gateways']} />}
+            />
+            <Route
+              path="certificates"
+              element={<InventoryPage title="Certificates" categories={['certificates']} />}
+            />
+          </Route>
           <Route element={<OperationsLayout />}>
             <Route element={<OperationsSessionBoundary />}>
               <Route path="traces" element={<TracesPage />} />

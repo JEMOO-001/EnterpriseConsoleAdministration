@@ -1,0 +1,83 @@
+.inventory-action-scope {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 72ch;
+  margin-bottom: 24px;
+}
+.inventory-table {
+  min-width: 740px;
+}
+.inventory-meta {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+.inventory-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.inventory-table th:first-child {
+  width: 18%;
+}
+.inventory-table th:last-child {
+  width: 46%;
+}
+.inventory-resource-kind {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.inventory-table summary,
+.inventory-catalogs summary {
+  cursor: pointer;
+  line-height: 1.7;
+}
+.inventory-facts {
+  margin: 16px 0;
+  font-size: 12px;
+}
+.inventory-facts > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.inventory-facts dt {
+  color: var(--muted);
+}
+.inventory-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.inventory-observation {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.inventory-observation p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.inventory-observation code {
+  display: block;
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.inventory-catalogs {
+  margin-top: 30px;
+}
+.inventory-catalogs > p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 0 18px;
+}
+.inventory-catalogs details {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

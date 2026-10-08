@@ -16,7 +16,9 @@ function CollectorRun({ job }: { job: CollectorJob }) {
   return (
     <li id={`job-${job.id}`}>
       <div className="operation-step-heading">
-        <h3>Portal endpoint health</h3>
+        <h3>
+          {job.kind === 'enterprise_inventory' ? 'Enterprise inventory' : 'Portal endpoint health'}
+        </h3>
         <OperationStatus status={job.status} />
       </div>
       <p className="operation-step-message">{job.message}</p>
@@ -53,7 +55,7 @@ function CollectorRun({ job }: { job: CollectorJob }) {
         ) : null}
       </div>
       <OperationsState loading={false} error={action.error} />
-      {job.result ? (
+      {job.kind === 'portal_health' && job.result ? (
         <details className="collector-observations">
           <summary>
             Collected observations · <StatusBadge status={job.result.status} />
@@ -63,6 +65,18 @@ function CollectorRun({ job }: { job: CollectorJob }) {
           </p>
           <ProbeTable checks={job.result.checks} />
         </details>
+      ) : null}
+      {job.kind === 'enterprise_inventory' && job.result ? (
+        <div className="collector-observations">
+          <p>
+            {job.result.resources} resources observed · {job.result.request_count} checks
+            {job.result.limited ? ' · Inspection limit reached' : ''}
+          </p>
+          <p className="check-meta">
+            Observed {operationTime(job.result.checked_at)} · Snapshot {job.result.snapshot_id}
+          </p>
+          <Link to="/services">Inspect your latest inventory snapshot</Link>
+        </div>
       ) : null}
     </li>
   )

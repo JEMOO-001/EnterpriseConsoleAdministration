@@ -8,6 +8,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from app.health.models import HealthOverview
+from app.inventory.models import InventoryJobResult
 from app.operations.models import Job, Schedule, StepStatus, TraceStatus
 
 
@@ -124,11 +125,12 @@ class JobRecord:
             result=self._result(),
         )
 
-    def _result(self) -> HealthOverview | None:
+    def _result(self) -> HealthOverview | InventoryJobResult | None:
         if self.result is None:
             return None
         try:
-            return HealthOverview.model_validate_json(self.result)
+            model = InventoryJobResult if self.kind == "enterprise_inventory" else HealthOverview
+            return model.model_validate_json(self.result)
         except ValidationError:
             # A stored result that no longer validates is withheld rather than passed through raw.
             return None

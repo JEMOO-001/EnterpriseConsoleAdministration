@@ -8,7 +8,8 @@ Current implementation: a read-only Console with an API-backed overview and
 health probes, built-in Portal sign-in and local sessions, Content & Apps search
 and item details, Dependencies inspection, membership-aware Access Investigation,
 Users & Groups with a permitted custom-role catalog, private durable operation
-history, and public health collector jobs and schedules. The remaining
+history, Enterprise inventory with private snapshots, public health collectors,
+and authenticated inventory collectors using separate backend credentials. The remaining
 sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
@@ -49,7 +50,7 @@ Portal tokens stay on the backend. Passwords are not retained or renewed. Sessio
 end after 15 minutes without a content or directory read, after at most one hour, or earlier
 when Portal rejects/expires the token. Settings & security shows the verified
 account and current expiry. Switching accounts, signing out, or expiry clears
-the previous content, directory, and operation caches. **Continue with public content** explicitly returns
+the previous content, directory, inventory, and operation caches. **Continue with public content** explicitly returns
 to anonymous reads. Console sign-out does not sign out a separate Portal tab.
 
 `CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
@@ -91,14 +92,32 @@ access. See [membership evidence boundaries](docs/access-membership-contract.md)
 
 ## Run locally
 
+### Enterprise inventory
+
+After sign-in, open **Servers & services**, **Machines**, **Data stores**, **Gateways**
+or **Certificates**. **Inspect environment** performs one bounded inspection for all
+five sections and saves a private snapshot. Opening another section reads that snapshot;
+it does not automatically inspect the environment again. Catalog visibility/completeness
+and individual resource health remain separate.
+
+Set `CONSOLE_INVENTORY_TARGETS` to a backend-only JSON list of explicit HTTPS bases.
+For a federated server, both configured public and admin bases must match the Portal's
+reported registration before exchange or contact. Discovered URLs never expand trust.
+The default `[]` still permits Portal/federation reads but leaves unconfigured Server
+and gateway checks Unknown. See [inventory setup and limits](docs/inventory-increment.md)
+for the exact configuration shape, supported 11.4 endpoints and credential requirements.
+
 ### Operation history and collectors
 
 After sign-in, open **Operation history** to inspect your recorded Console reads
-and their actual request steps. The **Collectors** tab runs the public Portal
-health checks, cancels work, retries as a new run, and manages schedules. Collected
-environment health is separate from whether a job completed. Enabled public
-schedules keep running after sign-out while the Console worker is running.
-Authenticated scheduled collectors remain future work.
+and their actual request steps. The **Collectors** tab runs public Portal health
+and configured Enterprise inventory checks, cancels work, retries as a new run, and
+manages schedules. Collected environment health is separate from whether a job
+completed. Schedules keep running after sign-out while the Console worker is running.
+Inventory requires `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN` and
+timezone-aware `CONSOLE_COLLECTOR_TOKEN_EXPIRES_AT` together. Its exact owning account
+is verified by Portal on every run. Browser tokens are never saved for schedules;
+expired backend credentials require operator replacement, with no automatic renewal.
 
 Records use `.runtime/console.sqlite3` by default and survive restart; browser
 sessions still end on restart. Unavailable storage shows Unknown queue counts and
@@ -182,7 +201,7 @@ npm --prefix frontend run dev -- --port 5174
 ```
 
 Open **http://127.0.0.1:5174**. The fixture backend uses mocked ArcGIS responses
-on port 8001 and identifies itself as synthetic data on every result screen.
+on port 8001, with synthetic scope labels, fixture names and `.fixture.test` addresses.
 It includes a mixed app/map/service chain, a cycle, a private item, a missing item,
 and an unverified service URL. It does not contact the real Portal. Stop both
 foreground processes with Ctrl+C.
@@ -206,6 +225,13 @@ as `fixture-analyst` to compare group and organization sharing alongside unknown
 restricted references. `fixture-private` exercises the disabled-account warning,
 and `fixture-missing` exercises unavailable profile evidence. Anonymous reports
 do not read profile or group membership evidence.
+
+Inventory uses the real clients, registry, inspection, traces and snapshot storage
+against synthetic upstream responses. It includes one trusted and one unconfigured
+server, started/stopped service runtime, a denied folder, unknown OS/connectivity,
+and valid/expired certificate metadata. No gateway is configured. The fixture owner's
+separate synthetic backend credential supports a real durable inventory collector;
+the reader cannot see the owner's stored snapshot. These are not live measurements.
 
 The fixture uses a separate ignored `.runtime/fixture-operations.sqlite3` file
 with the real storage and worker. Collector probes take two seconds each: the
@@ -248,8 +274,9 @@ sign-in sessions do not. Pause test schedules when finished.
   truncation; each item's visible shares retain at most 100 unique groups. Missing
   facts remain unknown. Group bucket names describe the operator, not the subject.
 - The Console has no Portal writes or separate Console role controls. Private
-  durable history and public collector jobs/schedules now use versioned storage;
-  authenticated unattended collection and shared deployment remain future work.
+  durable history, private inventory snapshots and collector jobs/schedules use
+  versioned storage. Authenticated inventory requires separate backend credentials;
+  shared deployment remains future work.
   Browser sign-in uses the Portal account's
   read permissions. Startup helpers disable request access logs to keep investigation
   usernames out of server logs; outbound HTTP informational request logging is also

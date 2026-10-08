@@ -1,7 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useConsoleSession } from '../auth/session-context'
 
-type OperationFeature = 'traces' | 'trace' | 'jobs' | 'schedules' | 'self-health'
+type OperationFeature =
+  | 'traces'
+  | 'trace'
+  | 'jobs'
+  | 'schedules'
+  | 'self-health'
+  | 'inventory'
+  | 'inventory-run'
+  | 'inventory-collector'
 
 export function useOperationsQuery<T>(
   feature: OperationFeature,

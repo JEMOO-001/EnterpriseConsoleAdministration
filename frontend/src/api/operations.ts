@@ -8,6 +8,7 @@ import type {
   SchedulesPage,
   TraceDetail,
   TracesPage,
+  CollectorKind,
 } from './operations-types'
 
 function pageParams(params: URLSearchParams, trace = false) {
@@ -55,14 +56,21 @@ export const operationsApi = {
     readPortal<JobsPage>(`/api/jobs?${pageParams(params)}`, signal),
   runHealth: (context: string) =>
     writeOperation<CollectorJob>(context, '/api/jobs', 'POST', { kind: 'portal_health' }),
+  runInventory: (context: string) =>
+    writeOperation<CollectorJob>(context, '/api/jobs', 'POST', { kind: 'enterprise_inventory' }),
   cancelJob: (context: string, id: string) =>
     writeOperation<CollectorJob>(context, `/api/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),
   retryJob: (context: string, id: string) =>
     writeOperation<CollectorJob>(context, `/api/jobs/${encodeURIComponent(id)}/retry`, 'POST'),
   schedules: (signal: AbortSignal) => readPortal<SchedulesPage>('/api/schedules', signal),
-  createSchedule: (context: string, interval_seconds: number, enabled: boolean) =>
+  createSchedule: (
+    context: string,
+    interval_seconds: number,
+    enabled: boolean,
+    kind: CollectorKind = 'portal_health',
+  ) =>
     writeOperation<CollectorSchedule>(context, '/api/schedules', 'POST', {
-      kind: 'portal_health',
+      kind,
       interval_seconds,
       enabled,
     }),
