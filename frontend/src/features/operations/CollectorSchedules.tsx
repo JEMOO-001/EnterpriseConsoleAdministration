@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { CollectorSchedule } from '../../api/operations-types'
+import type { CollectorKind, CollectorSchedule } from '../../api/operations-types'
 import { operationsApi } from '../../api/operations'
 import { useOperationAction } from './useOperationAction'
 import { useOperationsQuery } from './useOperationsQuery'
@@ -18,7 +18,11 @@ function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
   return (
     <li>
       <div className="operation-step-heading">
-        <h3>Portal endpoint health</h3>
+        <h3>
+          {schedule.kind === 'enterprise_inventory'
+            ? 'Enterprise inventory'
+            : 'Portal endpoint health'}
+        </h3>
         <span className="sharing-label">{schedule.enabled ? 'Enabled' : 'Paused'}</span>
       </div>
       <p className="check-meta">Schedule {schedule.id}</p>
@@ -64,29 +68,45 @@ function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
   )
 }
 
-export function CollectorSchedules() {
+export function CollectorSchedules({
+  inventoryAvailable = false,
+}: {
+  inventoryAvailable?: boolean
+}) {
   const query = useOperationsQuery('schedules', [], operationsApi.schedules, {
     pollWhile: (data) => Boolean(data?.schedules.some((schedule) => schedule.enabled)),
   })
   const action = useOperationAction()
   const [interval, setInterval] = useState('300')
   const [enabled, setEnabled] = useState(false)
+  const [kind, setKind] = useState<CollectorKind>('portal_health')
   function submit(event: FormEvent) {
     event.preventDefault()
-    void action.run((context) => operationsApi.createSchedule(context, Number(interval), enabled))
+    void action.run((context) =>
+      operationsApi.createSchedule(context, Number(interval), enabled, kind),
+    )
   }
   return (
     <section className="operations-evidence" aria-labelledby="collector-schedules-heading">
       <h2 id="collector-schedules-heading">Your schedules</h2>
       <p className="operations-limits">
-        Schedules and their next run survive a Console restart. Enabled schedules use public health
-        endpoints and continue after sign-out; they do not save a browser token.
+        Schedules and their next run survive a Console restart and continue after sign-out.
+        Inventory uses a separate backend credential; no schedule saves a browser token.
       </p>
       <form
         className="content-filters schedule-create"
         onSubmit={submit}
-        aria-label="Add health collector schedule"
+        aria-label="Add collector schedule"
       >
+        <label>
+          Collector
+          <select value={kind} onChange={(event) => setKind(event.target.value as CollectorKind)}>
+            <option value="portal_health">Public Portal health</option>
+            <option value="enterprise_inventory" disabled={!inventoryAvailable}>
+              Enterprise inventory
+            </option>
+          </select>
+        </label>
         <label>
           Collection interval (seconds)
           <input
@@ -107,7 +127,11 @@ export function CollectorSchedules() {
           />
           Enable this schedule
         </label>
-        <button className="button button-primary" type="submit" disabled={action.busy}>
+        <button
+          className="button button-primary"
+          type="submit"
+          disabled={action.busy || (kind === 'enterprise_inventory' && !inventoryAvailable)}
+        >
           Add schedule
         </button>
       </form>

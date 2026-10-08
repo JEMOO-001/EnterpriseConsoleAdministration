@@ -1,15 +1,14 @@
 # Enterprise inventory and health: acceptance contract
 
-Roadmap step 5 follows durable operation records and workers. This contract is
-preparation for implementation; it does not establish that inventory discovery,
-administrative reads, or target-environment checks work yet. A tested trusted-target
-URL primitive is the first partial implementation; it is not wired to configuration
-or an HTTP client, and no inventory route or UI is operational. The full specification
-remains authoritative, including infrastructure, gateway, platform, service, and
-content health. Metrics, performance, administration, and Windows operations have
-their later roadmap increments.
+Roadmap step 5 follows durable operation records and workers. The local implementation
+now wires trusted targets, actual bounded inventory reads, private snapshots, five UI
+sections and separately authenticated collectors. This contract defines its acceptance
+boundaries; [implementation evidence](inventory-increment.md) records what is verified
+and what requires real-environment setup. The full specification remains authoritative,
+including infrastructure, gateway, platform, service and content health. Metrics,
+performance, administration and Windows operations have their later increments.
 
-Initial trust primitive verification (2026-10-08): 52 adversarial/canonicalization
+Historical trust primitive verification (2026-10-08): 52 adversarial/canonicalization
 cases passed within the full backend gate (439 passed, eight opt-in PostgreSQL skips,
 Ruff lint and 87-file formatting clean). No frontend or network behavior changed.
 

@@ -21,7 +21,7 @@ from app.core.clock import Clock
 from app.operations.catalog import GUIDANCE, ErrorClass
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository, lock_admission
 from app.operations.policy import AUTOMATIC_ATTEMPTS, admission
-from app.operations.records import JobRecord, TraceOutcome, new_id
+from app.operations.records import Actor, JobRecord, TraceOutcome, new_id
 from app.operations.trace_store import TraceRepository
 from app.operations.traces import JobTrace
 from app.storage.database import Database, StorageUnavailable, shielded
@@ -102,6 +102,7 @@ class Worker:
         enabled: bool,
         timing: WorkerTiming = WorkerTiming(),
         retention: RetentionPolicy = RetentionPolicy(),
+        retention_hooks: tuple[Callable[[AsyncSession, str, datetime], Awaitable[None]], ...] = (),
     ):
         self.instance = new_id()
         self._database = database
@@ -115,6 +116,7 @@ class Worker:
         self._enabled = enabled
         self._timing = timing
         self._retention = retention
+        self._retention_hooks = retention_hooks
         self._tasks: dict[str, asyncio.Task] = {}
         self._stop_reasons: dict[str, StopReason] = {}
         self._finishing: set[str] = set()
@@ -127,6 +129,12 @@ class Worker:
     @property
     def kinds(self) -> frozenset[str]:
         return frozenset(self._handlers)
+
+    def authorize(self, actor: Actor, kind: str) -> None:
+        handler = self._handlers.get(kind)
+        authorize = getattr(handler, "authorize", None)
+        if authorize is not None:
+            authorize(actor)
 
     @property
     def enabled(self) -> bool:
@@ -448,6 +456,8 @@ class Worker:
                 session, self._portal, cutoff, self._retention.traces_per_actor
             )
             jobs_deleted = await self._jobs.prune(session, self._portal, cutoff)
+            for prune in self._retention_hooks:
+                await prune(session, self._portal, now)
             if traces_deleted or jobs_deleted:
                 await self._retention_log.record(
                     session, now, self._retention.describe(), traces_deleted, jobs_deleted

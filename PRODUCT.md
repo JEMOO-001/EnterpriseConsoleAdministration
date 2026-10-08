@@ -11,8 +11,8 @@ web
 User-approved: FastAPI backend and React + TypeScript + Vite frontend.
 The full specification selects PostgreSQL for production storage. Versioned
 operation storage supports PostgreSQL and local-development SQLite. A durable
-worker executes public Portal health jobs and schedules; authenticated unattended
-collection and production deployment remain future increments.
+worker executes public Portal health and separately authenticated Enterprise
+inventory jobs/schedules. Production deployment remains a future increment.
 
 ## Users
 
@@ -30,7 +30,8 @@ Portal: https://map.foe.gov.eg/portal. Target OS: Windows.
 The current increments run on localhost and provide read-only health probes,
 content search, dependency evidence, sharing prerequisites, built-in Portal
 sign-in, authenticated users/groups/custom-role inspection, and membership-aware
-sharing investigation, private operation history, and public health collectors.
+sharing investigation, private operation history, Enterprise inventory/private
+snapshots, public health collectors and separately authenticated inventory collectors.
 Browser reads use
 anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,
@@ -57,8 +58,13 @@ unknown. Disabled-account observations are separate from sharing restrictions.
 Operation records are private to the verified exact actor and configured Portal;
 they describe Console requests rather than a user's physical network path.
 Collector completion and collected environment health are different facts.
-Public schedules persist and continue after sign-out while a worker runs; they
-save no browser credentials. Storage outages are distinct from empty history.
+Schedules persist and continue after sign-out while a worker runs; they save no
+browser credentials. Authenticated inventory uses a separately configured backend
+credential for its owning account and verifies the exact identity on each run.
+Reported infrastructure URLs never become connection authority; Server targets
+require exact configured public/admin base matches. Catalog completeness, runtime
+health, registration metadata, certificate validity and OS visibility remain distinct.
+Storage outages are distinct from empty history.
 
 ## Evidence on Hand
 

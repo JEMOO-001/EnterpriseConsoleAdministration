@@ -1,0 +1,351 @@
+"""Session-bound outbound requests for inventory reads and federated server-token exchange.
+
+Every request targets a backend-configured TrustedTarget through individual path segments; no
+caller supplies a URL. Redirects are never followed and the injected HTTP client keeps its
+verified TLS context. The Portal session credential is sent only to the configured Portal;
+any other target receives exactly the credential its caller supplies, or none.
+"""
+
+import asyncio
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from hmac import compare_digest
+from typing import NoReturn
+
+import httpx
+from pydantic import SecretStr
+
+from app.clients.observer import RequestObserver, RequestSpan, arcgis_error_code, unobserved
+from app.clients.sharing import PortalAuthenticationError, SharingError, read_json
+from app.inventory.credentials import InventoryCredential
+from app.inventory.targets import TrustedTarget
+
+_TEMPLATE = re.compile(r"[A-Za-z0-9_.{}-]+(?:/[A-Za-z0-9_.{}-]+){0,15}")
+_SERVER_TOKEN = re.compile(r"[\x21-\x7e]{1,4096}")
+
+_PERMISSION = "The target refused this request for the identity used."
+_NOT_FOUND = "The target reported that the requested resource was not found."
+_CREDENTIAL = "The target rejected or required a credential; the Portal session is unaffected."
+_REDIRECT = "The target answered with a redirect, which the Console does not follow."
+_SERVER = "The target returned a server error."
+_UNEXPECTED = "The target did not return the expected response."
+_ARCGIS = "ArcGIS returned an error inside the response."
+_INVALID = "The target returned an unexpected JSON response."
+_OBJECT = "The target returned an unexpected object structure."
+_LIMIT = "The target response exceeded the inspection size limit."
+_TIMEOUT = "The request did not finish within its time limit. Check connectivity and retry."
+_CONNECTION = "A verified connection to the target could not be established."
+_UNUSABLE_TOKEN = "Portal did not return a usable server token."
+
+# Codes are those SharingError classification already understands; with the recorded HTTP
+# status, NOT_VISIBLE distinguishes permission (401/403) from not found (404).
+_REFUSALS = {
+    401: ("NOT_VISIBLE", _PERMISSION, 403),
+    403: ("NOT_VISIBLE", _PERMISSION, 403),
+    404: ("NOT_VISIBLE", _NOT_FOUND, 404),
+}
+
+
+@dataclass(frozen=True)
+class Exchange:
+    """A JSON object that passed every check, with the facts of the exchange that produced it."""
+
+    body: dict
+    http_status: int
+    duration_ms: int
+
+
+class InventoryRequestError(SharingError):
+    """A safe inventory request failure: fixed text and integer facts only, never a URL,
+    a credential, or upstream response text."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        status: int = 502,
+        *,
+        http_status: int | None = None,
+        arcgis_code: int | None = None,
+        duration_ms: int = 0,
+    ):
+        super().__init__(code, message, status)
+        self.http_status = http_status
+        self.arcgis_code = arcgis_code
+        self.duration_ms = duration_ms
+
+
+def _segments(segments: tuple[str, ...]) -> tuple[str, ...]:
+    # A string would be spread into one segment per character.
+    if not isinstance(segments, tuple):
+        raise ValueError("Inventory endpoints take a tuple of path segments.")
+    return segments
+
+
+def _template(template: str) -> str:
+    # Operation trace steps store the template in a 96-character column.
+    if not isinstance(template, str) or len(template) > 96 or not _TEMPLATE.fullmatch(template):
+        raise ValueError("Inventory requests are recorded under a fixed endpoint template.")
+    return template
+
+
+def _query(params: dict | None) -> dict:
+    params = dict(params or {})
+    if any(not isinstance(key, str) or key.lower() in ("f", "token") for key in params):
+        raise ValueError("Inventory request parameters cannot set the format or a credential.")
+    return {"f": "json", **params}
+
+
+def _trusted(target: TrustedTarget) -> TrustedTarget:
+    if not isinstance(target, TrustedTarget):
+        raise TypeError("Inventory requests require a configured TrustedTarget.")
+    return target
+
+
+def _error_code(body: dict) -> int | None:
+    """The integer code of either ArcGIS error shape: Sharing {"error": {...}} or Server Admin
+    {"status": "error", "code": ...}. Messages and details are never kept."""
+    if "error" in body:
+        return arcgis_error_code(body)
+    code = body.get("code")
+    return code if type(code) is int and 0 <= code <= 99_999 else None
+
+
+def _unexpected_status(status: int) -> tuple[str, str, int]:
+    if 300 <= status < 400:
+        return "HTTP_RESPONSE", _REDIRECT, 502
+    return "HTTP_RESPONSE", _SERVER if status >= 500 else _UNEXPECTED, 502
+
+
+def _validated(validate: Callable[[dict], None], body: dict) -> None:
+    try:
+        validate(body)
+    except SharingError:
+        raise
+    except Exception:
+        # Any other validator exception can quote upstream values; only fixed text leaves.
+        raise SharingError("INVALID_RESPONSE", _OBJECT) from None
+
+
+def _elapsed(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
+class InventoryClient:
+    """Reads one verified session's inventory sources within fixed privacy and resource bounds.
+
+    Each request records its observer step before waiting for the shared gate. One deadline covers
+    admission, transport, and the body. The session is checked before waiting, after admission,
+    and again after the observer step closes, so a result that outlives sign-out or expiry is
+    withheld. Nothing is retried, and no credential is cached.
+    """
+
+    MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+    DEADLINE_SECONDS = 12.0
+    EXPIRY_MARGIN_SECONDS = 30
+    GENERATE_TOKEN = "sharing/rest/generateToken"
+
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        portal: TrustedTarget,
+        session: InventoryCredential,
+        referer: str,
+        gate: asyncio.Semaphore,
+        observer: RequestObserver | None = None,
+        *,
+        wall_clock: Callable[[], float] = time.time,
+    ):
+        self._http = http
+        self._portal = _trusted(portal)
+        self._session = session
+        self._referer = referer
+        self._gate = gate
+        self._observer = observer
+        self._wall_clock = wall_clock
+
+    async def portal_read(
+        self,
+        segments: tuple[str, ...],
+        template: str,
+        *,
+        params: dict | None = None,
+        validate: Callable[[dict], None] | None = None,
+    ) -> Exchange:
+        """GET a configured Portal resource with the session's live Portal credential."""
+        url = self._portal.endpoint(*_segments(segments))
+        return await self._send(
+            "GET", url, _template(template), params=_query(params), validate=validate, portal_credential=True
+        )
+
+    async def read(
+        self,
+        target: TrustedTarget,
+        segments: tuple[str, ...],
+        template: str,
+        *,
+        token: SecretStr | None = None,
+        params: dict | None = None,
+        validate: Callable[[dict], None] | None = None,
+    ) -> Exchange:
+        """GET a configured target with exactly the supplied credential; None reads anonymously.
+
+        The Portal session credential is refused here: a server receives only its exchanged token.
+        """
+        url = _trusted(target).endpoint(*_segments(segments))
+        template, query = _template(template), _query(params)
+        if token is not None and self._is_portal_credential(token):
+            raise ValueError("The Portal session credential is sent only through portal_read.")
+        return await self._send("GET", url, template, params=query, token=token, validate=validate)
+
+    async def exchange(self, server_public: TrustedTarget) -> SecretStr:
+        """Exchange the live Portal token for one federated server's token (Portal generateToken).
+
+        server_public is the server's registered public URL. The result is neither cached nor stored.
+        """
+        result = await self._send(
+            "POST",
+            self._portal.endpoint("sharing", "rest", "generateToken"),
+            self.GENERATE_TOKEN,
+            form={"serverUrl": _trusted(server_public).base_url},
+            validate=self._check_server_token,
+            portal_credential=True,
+        )
+        return SecretStr(result.body["token"])
+
+    async def _send(
+        self,
+        method: str,
+        url: str,
+        template: str,
+        *,
+        params: dict | None = None,
+        form: dict | None = None,
+        token: SecretStr | None = None,
+        portal_credential: bool = False,
+        validate: Callable[[dict], None] | None = None,
+    ) -> Exchange:
+        self._session.confirm()
+        observe = self._observer.request if self._observer else unobserved
+        span: RequestSpan | None = None
+        started = time.perf_counter()
+        try:
+            # Transport exceptions reach the observer unchanged, so TLS and network failures keep
+            # their own classification; they are converted to safe errors only afterwards.
+            async with observe(method, template) as span:
+                started = time.perf_counter()
+                status, body = await self._transfer(method, url, span, params, form, token, portal_credential)
+                self._check_body(body, span, portal_credential)
+                if validate:
+                    _validated(validate, body)
+        except SharingError as error:
+            raise self._failure(error.code, error.message, error.status, span, started) from None
+        except httpx.TimeoutException:
+            raise self._failure("TIMEOUT", _TIMEOUT, 504, span, started) from None
+        except httpx.RequestError:
+            raise self._failure("CONNECTION", _CONNECTION, 503, span, started) from None
+        # Checked after the observer recorded the step: a late result is withheld, not returned.
+        self._session.confirm()
+        return Exchange(body, status, _elapsed(started))
+
+    async def _transfer(
+        self,
+        method: str,
+        url: str,
+        span: RequestSpan,
+        params: dict | None,
+        form: dict | None,
+        token: SecretStr | None,
+        portal_credential: bool,
+    ) -> tuple[int, object]:
+        try:
+            async with asyncio.timeout(self.DEADLINE_SECONDS), self._gate:
+                # Admission can outlast the session; the Portal credential is read only now.
+                if portal_credential:
+                    token = self._session.token()
+                else:
+                    self._session.confirm()
+                async with self._http.stream(
+                    method, url, follow_redirects=False, **self._options(token, params, form)
+                ) as response:
+                    # Recorded first, so header facts survive a failed or oversized body.
+                    status = span.http_status = response.status_code
+                    if status != 200:
+                        self._refuse(status, portal_credential, _unexpected_status(status))
+                    return status, await self._read(response)
+        except TimeoutError:
+            raise SharingError("TIMEOUT", _TIMEOUT, 504) from None
+
+    def _options(self, token: SecretStr | None, params: dict | None, form: dict | None) -> dict:
+        # httpx maintains a cookie jar on the shared client. Backend token reads must never
+        # inherit an upstream cookie from another operator or target response.
+        headers = {"Accept": "application/json", "Referer": self._referer, "Cookie": ""}
+        if form is not None:
+            # generateToken takes the Portal token in the form body only: no header, no query.
+            return {"headers": headers, "data": {"f": "json", "token": token.get_secret_value(), **form}}
+        if token is not None:
+            headers["X-Esri-Authorization"] = f"Bearer {token.get_secret_value()}"
+        return {"headers": headers, "params": params}
+
+    async def _read(self, response: httpx.Response) -> object:
+        try:
+            return await read_json(response, self.MAX_RESPONSE_BYTES)
+        except SharingError as error:
+            # read_json describes the Portal; inventory targets include federated servers.
+            raise SharingError(error.code, _LIMIT if error.code == "RESPONSE_LIMIT" else _INVALID) from None
+        except RecursionError:
+            raise SharingError("INVALID_RESPONSE", _INVALID) from None
+
+    def _check_body(self, body: object, span: RequestSpan, portal_credential: bool) -> None:
+        # HTTP 200 does not establish success: ArcGIS reports failures inside the body.
+        if isinstance(body, dict) and ("error" in body or body.get("status") == "error"):
+            span.arcgis_code = _error_code(body)
+            self._refuse(span.arcgis_code, portal_credential, ("ARCGIS_ERROR", _ARCGIS, 502))
+        if not isinstance(body, dict):
+            raise SharingError("INVALID_RESPONSE", _OBJECT)
+
+    def _refuse(self, code: int | None, portal_credential: bool, otherwise: tuple[str, str, int]) -> NoReturn:
+        if code in (498, 499):
+            if portal_credential:
+                # Portal rejected the session's own token: the owning session ends now.
+                self._session.reject()
+                raise PortalAuthenticationError()
+            # A server or anonymous rejection says nothing about the Portal session.
+            raise SharingError("NOT_VISIBLE", _CREDENTIAL, 403)
+        raise SharingError(*_REFUSALS.get(code, otherwise))
+
+    def _check_server_token(self, body: dict) -> None:
+        token, expires = body.get("token"), body.get("expires")
+        if (
+            not isinstance(token, str)
+            or not _SERVER_TOKEN.fullmatch(token)
+            or body.get("ssl") is not True
+            or type(expires) is not int
+            or expires <= (self._wall_clock() + self.EXPIRY_MARGIN_SECONDS) * 1000
+            # An echoed Portal token is not a server credential and is never sent to a server.
+            or self._is_portal_credential(SecretStr(token))
+        ):
+            raise SharingError("INVALID_RESPONSE", _UNUSABLE_TOKEN)
+
+    def _is_portal_credential(self, token: SecretStr) -> bool:
+        try:
+            live = self._session.token()
+        except PortalAuthenticationError:
+            # Nothing to compare; the session checks around every request withhold the result.
+            return False
+        return compare_digest(token.get_secret_value().encode(), live.get_secret_value().encode())
+
+    @staticmethod
+    def _failure(
+        code: str, message: str, status: int, span: RequestSpan | None, started: float
+    ) -> InventoryRequestError:
+        return InventoryRequestError(
+            code,
+            message,
+            status,
+            http_status=span.http_status if span else None,
+            arcgis_code=span.arcgis_code if span else None,
+            duration_ms=_elapsed(started),
+        )

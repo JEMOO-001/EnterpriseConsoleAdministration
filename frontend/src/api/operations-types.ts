@@ -55,9 +55,9 @@ export interface TraceDetail {
   scope: string
 }
 
-export interface CollectorJob {
+export type CollectorKind = 'portal_health' | 'enterprise_inventory'
+interface CollectorJobBase {
   id: string
-  kind: 'portal_health'
   actor: string
   status: JobStatus
   created_at: string
@@ -68,8 +68,21 @@ export interface CollectorJob {
   attempt: number
   cancel_requested: boolean
   message: string
-  result: HealthOverview | null
 }
+export type CollectorJob = CollectorJobBase &
+  (
+    | { kind: 'portal_health'; result: HealthOverview | null }
+    | {
+        kind: 'enterprise_inventory'
+        result: {
+          snapshot_id: string
+          checked_at: string
+          resources: number
+          limited: boolean
+          request_count: number
+        } | null
+      }
+  )
 
 export interface JobsPage extends OperationsPage {
   jobs: CollectorJob[]
@@ -77,7 +90,7 @@ export interface JobsPage extends OperationsPage {
 
 export interface CollectorSchedule {
   id: string
-  kind: 'portal_health'
+  kind: CollectorKind
   actor: string
   interval_seconds: number
   enabled: boolean

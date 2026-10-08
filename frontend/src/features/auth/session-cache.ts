@@ -13,6 +13,9 @@ const signedInFeatures = new Set([
   'jobs',
   'schedules',
   'self-health',
+  'inventory',
+  'inventory-run',
+  'inventory-collector',
 ])
 const sessionFeatures = new Set(['content', 'item', 'dependencies', 'access', ...signedInFeatures])
 

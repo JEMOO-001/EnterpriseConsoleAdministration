@@ -1,123 +1,85 @@
 # Unattended continuation
 
-User instruction (2026-10-07): finish all remaining roadmap steps autonomously,
-with focused developer checks as needed and one consolidated final verification
-and handoff. Do not wait for user acceptance after each section. English responses.
+Finish the remaining roadmap autonomously. Run focused developer checks while building,
+then one consolidated verification and handoff. No per-section user gates. English only.
 
 ## Current checkpoint
 
-- Prior checkpoints: `47b3f99` directory; `35d35f0` membership-aware sharing.
-  Step 4 durable history/storage and public health jobs/schedules is now implemented,
-  verified, reviewed, and documented in **`0474e90`**.
-  Read operations-increment.md, operations-review.md, operations-design-comparison.md.
-- Final root checks (2026-10-08): **387 backend tests passed**, eight opt-in
-  PostgreSQL skips, Ruff lint and 84-file formatting; frontend **ten tests**,
-  zero-warning/error lint, formatting, TypeScript/build; both dependency audits clean.
-  Existing 324 backend regressions remain passing, with assertions preserved.
-- Separate **eight real PostgreSQL 17.11 tests passed**, runtime schema CREATE revoked:
-  migrations/metadata, CRUD/collector, reopen/actor isolation, claims/admission,
-  schedule/lease recovery, concurrent spans, final-storage/sign-out withholding,
-  and cancellation after an expired recovery snapshot. Only HTTP/clocks synthetic.
-  PostgreSQL TLS/production deployment/backups/shared sessions remain unverified.
-- Root reproduced/fixed concurrent span-count loss and late private responses during
-  final recording. Independent code review additionally found cancelled recovery
-  replay and lost HTTP headers on body failure; real regressions reproduced both,
-  and its verdict pass scored both corrections **Resolved**.
-- Fresh UI finish review returned **Ship** for the local section, independently opening
-  all ten valid captures. No material UI fixes or recaptures owed. Two bounded root
-  screenshot rounds are exhausted; no more polish hunt. Ordinary design comparison
-  preserves DESIGN.md/sidecar and reports historical drift only.
-- Actual fixture UI proof: read traces, completed/failed/cancelled jobs, new-record
-  retry, schedule enable/pause/120-second edit, restart persistence, foreign-record
-  denial, account switching/sign-out, empty records, unmigrated-storage outage.
-  Captures are listed in operations-review.md. No real credentials or Portal writes.
-- Claude relay PID44400 timed out; SAME session resumed PID7932 then exited at Claude
-  quota. Both TERMINAL, no successful delegate gate claim. Root completed fixes and
-  verification. Do not restart Claude to evade quota. Session
-  `66433550-0516-4f9c-a1eb-ba858ec6cab4`; ignored result folders in .runtime.
-- Owned disposable PostgreSQL container stopped and synthetic secrets cleaned up
-  after verification. .runtime/postgres_fixture.py and verify_postgres.py are ignored
-  ownership-checked harnesses; never print credential state. Tracked optional tests
-  require an explicitly owned loopback pca_ops_check_<32hex> disposable database.
-- Configured backend restarted with final code: loopback8000 PID21072, SQLite revision
-  `0001_operation_records` available. Frontend5173 PID8320 remains. Fixture backend
-  stopped; frontend5174 PID36244 and its owned descendants are now stopped too.
-  Separate durable fixture still holds four jobs and a **paused** 120-second schedule.
-  No .env/host-setting edits. Browser viewport override reset.
-- Latest usage: ordinary quota flag still allowed, five-hour100%, weekly60%. No credits/reset/paid
-  API/bypass used. Check availability first on scheduled runs.
+- Prior commits: `35d35f0` access, `0474e90` operations, `bd01399` inventory trust.
+  Step 5 inventory is implemented, verified, reviewed and documented; its full checkpoint
+  is being saved. Read inventory-increment.md, inventory-review.md, design comparison
+  and acceptance contract. README, PRODUCT, roadmap, status and .env.example reconciled.
+- Actual bounded Portal/federation/service/machine/registration/certificate reads;
+  configured DNS/verified TLS; private snapshots/traces; same service for interactive
+  and enterprise_inventory jobs/schedules. Separate expiring backend token and exact
+  owner verification every run. Browser tokens are never retained unattended.
+- Bounds: 90 seconds, 120 checks, 300 resources, 12 seconds/2 MiB per request. Standalone
+  Server authentication, OS metrics and deeper Data Store health are outside this path.
+- Root full backend: 618 passed, eight optional PG skips, Ruff/111-file format. Later
+  Root-folder correction: 52 focused passes. Two optional PG additions formatted
+  afterward; all 10 actual PostgreSQL 17.11 tests passed with runtime CREATE revoked.
+  Frontend: 10 tests/lint/format/types/build passed. Dependencies unchanged from clean
+  step 4 audits. Whole-roadmap consolidated verification remains owed after steps 6–13.
+- Code reviewer cleared idle retention, interrupted partial evidence, safe reported
+  bases, gateway accounting, collector lifetime and actual Root folder count. Final
+  narrow PostgreSQL review approved additions. Source-only reviews; root owns test proof.
+- Fresh UI verdict Ship, no material fixes. Nine final captures at 1440/390/643 widths.
+  Two bounded root QA batches exhausted; reviewer-requested crop corrections changed
+  evidence only. Corrected files listed in inventory-review.md. No document overflow;
+  viewport reset. DESIGN/sidecar preserved and fresh design comparison complete.
+  No detector pass. Later copy polish: filtered-empty says no observed resources rather
+  than no matches; empty collector guidance mentions public health only. Footer 0.4
+  remains a reported historical marker.
+- Claude session 73685db4-c858-4505-883e-7e490b86d24a: PID 50560 max-turns interruption,
+  same-session PID 16352 completed eight turns. Both terminal, scoped to client/tests.
+  Subscription authentication; no paid API/reset/bypass. Root integrated and gated;
+  delegate mutation proof was not independently reproduced. Results ignored in .runtime.
+- Disposable PostgreSQL stopped; generated database/role/container secrets removed.
+  Ignored ownership helpers never print secrets. Optional tests require an explicitly
+  owned loopback pca_ops_check_<32hex> database. Production TLS/backups/shared sessions
+  remain unverified.
+- Configured backend restarted: loopback 8000 PID 19860, schema 0002 available;
+  frontend 5173 PID 8320 remains. Synthetic backend PID 23632 and frontend PID 43988,
+  with owned descendants, stopped. Fixture SQLite retains five jobs and a paused
+  120-second schedule. Browser viewport reset. No .env or host-setting edits.
+- Latest quota: ordinary usage allowed, five-hour 47%, weekly 68%. No reset/paid usage.
+  Historical goal usageLimited is not a user pause and cannot be resumed by status tool.
+  Check actual usage availability first on scheduled wakeups.
 
 ## Next unfinished work
 
-**Step 5 — Enterprise inventory and health.** inventory-acceptance.md is preparation,
-not implemented behavior. Official Esri sources checked for Sharing federated servers,
-server-token exchange, Server Admin service folders/status, machines/certificates and
-data findItems roots. Recheck exact 11.4 resource support before coding; current docs
-can describe newer privilege/features. Inventory is not operational yet.
+Step 6: Monitoring and Logs Center. Read the specification's monitoring/log/agent
+sections and exact primary 11.4 API documentation before coding. Reuse explicit trust,
+session and separate collector credentials for actual statistics/log reads. Preserve
+bounded filters, privacy, source/time and scheduling. Console traces cannot substitute
+for Enterprise logs or service statistics. Implement and locally test a connected
+Windows/database metric source protocol; missing live configuration is not permission
+to present placeholders as complete. No scans, weaker TLS, live writes or deployment.
 
-Partial step 5: `backend/app/inventory/targets.py` now contains an immutable
-`TrustedTarget` primitive. It canonicalizes explicit HTTPS origins/ports/base paths,
-matches reported bases exactly, and appends encoded individual endpoint segments.
-It rejects user info, queries/fragments (including empty delimiters), stripped control
-characters, encoded path escapes, dot segments, invalid authorities and unbounded
-inputs. Static configured paths/hosts require ASCII (punycode can be configured);
-dynamic service/folder segments support encoded Unicode. No DNS/network request,
-configuration wiring, registry, client, route, collector or UI exists for inventory.
-Adversarial tests are in `backend/tests/test_inventory_targets.py`. Final backend gate:
-**439 passed, eight opt-in PostgreSQL skips**, Ruff lint clean, 87 files formatted.
-All 387 incumbent backend tests remain passing; 52 cases exercise this new primitive.
-The next local commit saves this partial slice; independent review
-of the inventory section is still owed once its actual workflows are implemented.
+Remaining order: monitoring/logs; performance; content validation/reverse dependencies/
+sharing matrices/best practices; alerts/incidents; governed item/user/group/service
+actions; organization/security/licenses/identity/webhooks; controlled API/allowlisted
+Windows agent/backup/restart/drift; shared HTTPS deployment/permissions/persistent
+sessions/backups and consolidated full verification/review/handoff.
 
-Next wire a bounded backend-configured target registry (exact HTTPS origins,
-ports/base paths; discovery never expands trust), then real interactive
-inventory clients/services with session leases and traces. Preserve catalog completeness
-separately from component health. Build multi-server/folder/data-store/machine/certificate/
-gateway workflows and meaningful synthetic fixtures. Trust scaffolding alone is not
-inventory completion. Authenticated scheduled collection needs a separately configured
-secret/identity boundary; never retain browser tokens for unattended work.
+Do not mark the whole goal complete or disable automation at step 5. Missing real
+setup differs from missing implementation. Continue independent work without user gates.
 
-## Remaining order
+## Rules and follow-up
 
-5. Enterprise inventory and independent component health.
-6. Monitoring and Logs Center.
-7. Performance diagnosis.
-8. Content validation, reverse dependencies, sharing matrices and best practices.
-9. Alerts and incidents.
-10. Governed administration: previews, authorization, audits/snapshots, bulk progress,
-    and supported recovery for real item/user/group/service operations.
-11. Organization settings/security/policies/licenses/identity providers/webhooks.
-12. Controlled API Explorer, allowlisted Windows agent, backups/restarts/drift.
-13. HTTPS/shared deployment readiness, Console permissions, persistent sessions,
-    backups and full consolidated tests/browser/security/independent review.
+- Read AGENTS, development instructions, relevant security checks, DESIGN and fullspec.
+- Preserve injected OOP, small React components, observed Unknown/visibility and privacy.
+- Lean-ctx for shell/read/search. Existing fixed catalogued-resource readers are a
+  permitted fallback when external skill reads fail project scope.
+- Permanently blocked forms: direct Python executable/-c, Get-CimInstance, Get-Command,
+  Get-FileHash, Get-Location, Test-Path, Remove-Item, Stop-Process, Select-String and
+  Impeccable launcher/detector. Do not retry/bypass/allowlist. Use owned helpers.
+- Inspect actual state and active edits; preserve reviewable Git checkpoints.
+- No live Portal mutations, deployment, external notifications, paid usage, resets or
+  host security/settings changes unattended. Respect pause/stop/cancellation.
+- Never invent live data or proof. Record partial work, reviews, gates, processes,
+  fixtures, capture rounds and quota before interruptions.
 
-Missing live setup is distinct from missing implementation. Continue independent
-work and name exact real-environment requirements separately. Do not mark the full
-goal complete or disable the automation at step 4.
-
-## Continuation rules
-
-- Follow AGENTS, Development-Instructions, relevant Security-Checks, DESIGN and fullspec.
-- Preserve injected OOP, small React components, observations/Unknown/visibility,
-  privacy/session bounds, and actual workflows rather than operational placeholders.
-- Use lean-ctx for shell/reads/search. External skill reads can escape its project
-  scope; ignored fixed catalogued-reference readers are permitted fallbacks.
-- Do not retry/bypass/allowlist permanently blocked command forms: direct Python
-  executable/-c, Get-CimInstance/Get-Command/Get-FileHash/Get-Location, Test-Path,
-  Remove-Item/Stop-Process/Select-String, Impeccable launcher/detector. Use existing
-  safe ownership helpers. No detector pass is claimed.
-- Routine choices autonomous; preserve clean reviewable local Git checkpoints,
-  inspect actual state first, and avoid conflicting/duplicate active edits.
-- No live Portal mutations/deployment/external notifications/paid usage/reset credits
-  or host security/settings changes unattended. Respect pauses/stops/cancellation.
-- Missing credentials never authorize invented live data or verification claims.
-- Keep precise partial work, review/gates, processes/fixtures, capture round counts
-  and quota availability in this record.
-
-## Scheduled follow-up
-
-`continue-portal-console-implementation` is active hourly in this chat. Host must
-remain awake with app/project available. Retry depends on both quota windows and
-does not guarantee instant reset resumption. Stay quiet while unchanged/non-actionable;
-report completion, significant failure or required user decision. Disable only after
-the whole local implementation and consolidated final report have been delivered.
+continue-portal-console-implementation remains active hourly. Host/app/project must
+remain available; resumption depends on both quota windows. Stay quiet if unchanged or
+nonactionable. Disable only after the complete local build and final report are delivered.

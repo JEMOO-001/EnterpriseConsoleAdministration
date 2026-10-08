@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { Play, RefreshCw } from 'lucide-react'
 import { operationsApi } from '../../api/operations'
+import { inventoryApi } from '../../api/inventory'
 import { DirectoryPagination } from '../directory/DirectoryPagination'
 import { ConsoleWorkerHealth } from './ConsoleWorkerHealth'
 import { CollectorJobList } from './CollectorJobList'
@@ -13,6 +14,7 @@ import { operationTime } from './format'
 export function CollectorJobsPage() {
   const [params, setParams] = useSearchParams()
   const action = useOperationAction()
+  const inventory = useOperationsQuery('inventory-collector', [], inventoryApi.collectorStatus)
   const query = useOperationsQuery(
     'jobs',
     [params.toString()],
@@ -51,6 +53,28 @@ export function CollectorJobsPage() {
           {action.busy ? 'Queuing collector…' : 'Run health collector'}
         </button>
       </section>
+      <section className="collector-start" aria-labelledby="inventory-collector-heading">
+        <div>
+          <h2 id="inventory-collector-heading">Collect Enterprise inventory</h2>
+          <p>
+            Use the separately configured backend identity to collect the same catalogs and
+            observations as an interactive inspection. The worker saves a private snapshot and
+            records each outbound step.
+          </p>
+          <p className="muted">
+            {inventory.data?.message ?? 'Checking backend collector configuration…'}
+          </p>
+        </div>
+        <button
+          className="button button-primary"
+          disabled={action.busy || !inventory.data?.available}
+          onClick={() => void action.run(operationsApi.runInventory)}
+        >
+          <Play size={16} />
+          Run inventory collector
+        </button>
+      </section>
+      <OperationsState loading={false} error={inventory.error} />
       <OperationsState loading={false} error={action.error} />
       <div className="section-heading">
         <h2>Recent collector runs</h2>
@@ -82,7 +106,7 @@ export function CollectorJobsPage() {
           </p>
         </>
       ) : null}
-      <CollectorSchedules />
+      <CollectorSchedules inventoryAvailable={Boolean(inventory.data?.available)} />
     </>
   )
 }

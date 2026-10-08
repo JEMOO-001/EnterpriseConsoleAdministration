@@ -6,11 +6,15 @@ worker, and the real public health collector); only outbound HTTP is a mock tran
 
 import asyncio
 import os
+import ssl
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs
 
 import httpx
+from pydantic import SecretStr
 
 from app.auth.connections import ConnectionFactory
 from app.auth.limiter import LoginRateLimiter
@@ -22,10 +26,12 @@ from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
 from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
+from app.inventory.registry import TargetRegistry
 from app.main import create_app
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
+from tests.inventory_fixture import SERVER, inventory_response
 
 A, B, C, D, E, F = (value * 32 for value in "abcdef")
 # Membership-aware investigation path: group-shared, org-shared, and restricted-group items.
@@ -87,6 +93,13 @@ def item_groups(item_id: str, caller: str) -> dict:
 
 def handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
+    bearer = request.headers.get("X-Esri-Authorization", "")
+    username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
+    if bearer == "Bearer backend-fixture-owner":
+        username = "fixture-owner"
+    inventory = inventory_response(request, username)
+    if inventory is not None:
+        return inventory
     if path.endswith("/generateToken"):
         form = parse_qs(request.content.decode())
         username = form.get("username", [""])[0]
@@ -97,8 +110,6 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200, json={"token": f"synthetic-{username}", "expires": (time.time() + 3600) * 1000, "ssl": True}
         )
-    bearer = request.headers.get("X-Esri-Authorization", "")
-    username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
     if path.endswith("/community/self"):
         return httpx.Response(
             200,
@@ -161,7 +172,7 @@ class FixtureConnections(ConnectionFactory):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
 
     def for_session(self, lease, observer=None):
-        return self._build(
+        services = self._build(
             FixtureSharingClient(
                 self._http,
                 self._portal_url,
@@ -173,6 +184,7 @@ class FixtureConnections(ConnectionFactory):
             ),
             signed_in=True,
         )
+        return replace(services, inventory=super().for_session(lease, observer).inventory)
 
 
 class ControlledProbes:
@@ -228,7 +240,15 @@ def fixture_database() -> DatabaseLocation:
 @asynccontextmanager
 async def fixture_lifespan(application):
     # Read at startup: CONSOLE_WORKER_ENABLED=false (as in tests) leaves jobs for an explicit pump.
-    runtime_settings = Settings(_env_file=None, portal_url=PORTAL, console_origin=ORIGIN)
+    runtime_settings = Settings(
+        _env_file=None,
+        portal_url=PORTAL,
+        console_origin=ORIGIN,
+        inventory_targets=[SERVER],
+        collector_username="fixture-owner",
+        collector_token=SecretStr("backend-fixture-owner"),
+        collector_token_expires_at=datetime.now(UTC) + timedelta(hours=1),
+    )
     async with (
         httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http,
         httpx.AsyncClient(transport=httpx.MockTransport(ControlledProbes())) as probes,
@@ -237,7 +257,15 @@ async def fixture_lifespan(application):
         application.state.health_service = HealthService(
             PortalClient(http, PORTAL, 2000, gate=gate), settings
         )
-        connections = FixtureConnections(http, PORTAL, ORIGIN, ReferenceExtractor(PORTAL), gate)
+        connections = FixtureConnections(
+            http,
+            PORTAL,
+            ORIGIN,
+            ReferenceExtractor(PORTAL),
+            gate,
+            inventory_registry=TargetRegistry(runtime_settings.inventory_targets),
+            tls_context=ssl.create_default_context(),
+        )
         anonymous = connections.anonymous()
         application.state.connections = connections
         application.state.content_service = anonymous.content
@@ -250,7 +278,13 @@ async def fixture_lifespan(application):
             PORTAL,
         )
         async with operations_runtime(
-            runtime_settings, http, gate, location=fixture_database(), label=LABEL, collector_http=probes
+            runtime_settings,
+            http,
+            gate,
+            location=fixture_database(),
+            label=LABEL,
+            collector_http=probes,
+            inventory_http=http,
         ) as operations:
             application.state.operations = operations
             yield

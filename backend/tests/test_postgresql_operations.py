@@ -14,9 +14,11 @@ import httpx
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.clients.sharing import SharingClient
+from app.inventory.models import InventoryReport
+from app.inventory.snapshots import SnapshotRepository, SnapshotService
 from app.operations.job_store import JobRepository
 from app.operations.models import ScheduleRequest
 from app.operations.policy import OperationsError
@@ -26,7 +28,7 @@ from app.operations.trace_store import TraceRepository
 from app.operations.traces import JobTrace
 from app.storage.database import Database
 from app.storage.location import DatabaseLocation
-from app.storage.schema import jobs, metadata, traces
+from app.storage.schema import inventory_snapshots, jobs, metadata, traces
 from tests.operations_support import (
     MAP,
     PORTAL,
@@ -41,6 +43,7 @@ from tests.operations_support import (
     sign_in,
     sign_out,
 )
+from tests.test_inventory import SENTINEL, SERVER, EnterprisePortal
 
 ALICE = Actor.of(PORTAL, "alice")
 HEALTH = "portaladmin/healthCheck"
@@ -70,7 +73,14 @@ def pg():
         assert await database.open(), "The disposable PostgreSQL schema could not be migrated."
         async with database.transaction() as session:
             # Only the exact, explicitly owned test database accepted above is reset.
-            for name in ("trace_steps", "traces", "jobs", "schedules", "retention_runs"):
+            for name in (
+                "trace_steps",
+                "traces",
+                "jobs",
+                "schedules",
+                "retention_runs",
+                "inventory_snapshots",
+            ):
                 await session.execute(text(f"DELETE FROM {name}"))
         await database.close()
 
@@ -410,5 +420,96 @@ def test_postgresql_signout_during_final_record_write_withholds_private_response
                 async with database.transaction() as session:
                     await session.execute(text("DROP TRIGGER fixture_finish_gate ON traces"))
                     await session.execute(text("DROP FUNCTION fixture_finish_gate()"))
+
+    asyncio.run(run())
+
+
+def test_postgresql_inventory_api_survives_restart_with_private_projected_evidence(pg, monkeypatch):
+    portal = EnterprisePortal()
+    route_outbound(monkeypatch, portal)
+    url = pg.url.render_as_string(hide_password=False)
+
+    async def first_process():
+        async with (
+            console(database_url=url, worker_enabled=False, inventory_targets=[SERVER]) as app,
+            browser(app) as client,
+        ):
+            await sign_in(client)
+            response = await client.get("/api/inventory")
+            assert response.status_code == 200
+            saved = response.json()
+            async with app.state.operations.database.transaction() as session:
+                payloads = (await session.execute(select(inventory_snapshots.c.report))).scalars().all()
+            for secret in (SENTINEL, "synthetic-token-alice", "synthetic-server-token"):
+                assert secret not in response.text and secret not in str(payloads)
+            return saved
+
+    async def second_process(saved):
+        async with console(database_url=url, worker_enabled=False) as app:
+            async with browser(app) as owner, browser(app) as other:
+                await sign_in(owner)
+                await sign_in(other, "Alice")
+                restored = await owner.get("/api/inventory/latest")
+                assert restored.json() == saved
+                assert (await other.get("/api/inventory/latest")).json() is None
+                await sign_out(owner)
+                assert (await owner.get("/api/inventory/latest")).status_code == 403
+
+    saved = asyncio.run(first_process())
+    assert {r["name"] for r in saved["resources"] if r["category"] == "services"} == {"Roads", "Parcels"}
+    asyncio.run(second_process(saved))
+
+
+def test_postgresql_parallel_inventory_writers_enforce_private_caps_and_idle_expiry_without_ddl(pg):
+    restricted = owned_location("CONSOLE_TEST_POSTGRES_RUNTIME_URL")
+    clock = ManualClock()
+    actors = (ALICE, Actor.of(PORTAL, "Alice"))
+
+    def report(actor, checked_at):
+        return InventoryReport(
+            actor=actor.username,
+            portal_url=actor.portal,
+            checked_at=checked_at,
+            duration_ms=0,
+            resources=[],
+            catalogs=[],
+            limited=False,
+            request_count=0,
+            scope="Disposable PostgreSQL storage fixture",
+            limitations=[],
+        )
+
+    async def run():
+        async with (
+            httpx.AsyncClient(transport=httpx.MockTransport(FakePortal())) as http,
+            runtime(restricted, http, clock=clock) as one,
+            runtime(restricted, http, clock=clock) as two,
+        ):
+            stores = tuple(SnapshotService(ops.database, clock=clock) for ops in (one, two))
+            await asyncio.gather(
+                *(
+                    stores[n % 2].save(
+                        actors[n % 2], report(actors[n % 2], clock.now() + timedelta(seconds=n))
+                    )
+                    for n in range(50)
+                )
+            )
+            async with one.database.transaction() as session:
+                counts = [
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(inventory_snapshots)
+                        .where(SnapshotRepository.owner(actor))
+                    )
+                    for actor in actors
+                ]
+            assert counts == [20, 20]
+            assert (await stores[0].latest(actors[0])).actor == "alice"
+            assert (await stores[1].latest(actors[1])).actor == "Alice"
+            clock.advance(31 * 86400)
+            assert await stores[0].latest(actors[0]) is None
+            await one.worker.pump()
+            async with one.database.transaction() as session:
+                assert await session.scalar(select(func.count()).select_from(inventory_snapshots)) == 0
 
     asyncio.run(run())

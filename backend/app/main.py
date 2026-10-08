@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import directory, operations
+from app.api import directory, inventory, operations
 from app.api.auth import register_auth_errors
 from app.api.auth import router as auth_router
 from app.api.content import router as content_router
@@ -26,7 +26,13 @@ from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
 from app.core.config import Settings
 from app.health.service import HealthService
+from app.inventory.registry import TargetRegistry
 from app.operations.runtime import operations_runtime
+
+
+async def omit_portal_cookies(request: httpx.Request) -> None:
+    # The shared transport belongs to several identities; only explicit token auth is allowed.
+    request.headers.pop("cookie", None)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -45,6 +51,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timeout=configuration.probe_timeout_seconds,
             verify=tls_context,
             follow_redirects=False,
+            # Token clients must not forward a cookie learned from another identity's response.
+            headers={"Cookie": ""},
+            event_hooks={"request": [omit_portal_cookies]},
             limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
         ) as client:
             # One outbound request gate for public health, signed-in reads, and collector jobs.
@@ -61,6 +70,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 configuration.console_origin,
                 ReferenceExtractor(configuration.portal_url),
                 request_gate,
+                inventory_registry=TargetRegistry(configuration.inventory_targets),
+                tls_context=tls_context,
             )
             anonymous = connections.anonymous()
             app.state.connections = connections
@@ -128,6 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(content_router)
     app.include_router(directory.router)
     app.include_router(operations.router)
+    app.include_router(inventory.router)
     return app
 
 

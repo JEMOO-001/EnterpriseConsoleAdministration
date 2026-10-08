@@ -81,11 +81,12 @@ class SelfHealthService:
 
     def _limitations(self, engine: str) -> list[str]:
         limitations = [
-            "Only the public Portal health collector runs as a job. Authenticated collectors need a "
-            "separately configured backend credential boundary and are not implemented.",
+            "Public Portal health and authenticated Enterprise inventory collectors are supported. "
+            "Inventory requires a separate backend credential for the owning account and verifies its identity on every run.",
             "Schedules run only while a Console process with the worker enabled is running; missed "
             "occurrences are coalesced into one run.",
             self._retention.describe(),
+            "Private inventory snapshots expire after 30 days; at most 20 per operator and 1000 per Portal are retained.",
         ]
         if engine == "sqlite":
             limitations.insert(

@@ -30,7 +30,9 @@ class Operation(StrEnum):
     DIRECTORY_GROUP = "directory.group"
     DIRECTORY_GROUP_MEMBERS = "directory.group_members"
     DIRECTORY_ROLES = "directory.roles"
+    INVENTORY_COLLECT = "inventory.collect"
     PORTAL_HEALTH = "jobs.portal_health"
+    ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
 
 
 # Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
@@ -49,6 +51,8 @@ OPERATION_TITLES = {
     Operation.DIRECTORY_GROUP_MEMBERS: "Group members",
     Operation.DIRECTORY_ROLES: "Custom roles",
     Operation.PORTAL_HEALTH: "Portal health collection",
+    Operation.INVENTORY_COLLECT: "Enterprise inventory collection",
+    Operation.ENTERPRISE_INVENTORY: "Enterprise inventory collector",
 }
 
 STEP_NAMES = {
@@ -66,6 +70,25 @@ STEP_NAMES = {
     endpoints.OTHER: "Portal Sharing API request",
     endpoints.PORTAL_HEALTH: "Portal health endpoint",
     endpoints.SHARING_INFO: "Sharing API information",
+    "sharing/rest/portals/{portalId}/servers": "Discover federated servers",
+    "sharing/rest/generateToken": "Exchange a server-scoped credential",
+    "sharing/rest/community/self": "Verify backend collector identity",
+    "portaladmin/machines": "Read Portal machine catalog",
+    "portaladmin/machines/status/{machine}": "Inspect Portal machine readiness",
+    "portaladmin/{certificateScope}/sslCertificates": "Read Portal certificate catalog",
+    "portaladmin/{certificateScope}/sslCertificates/{alias}": "Inspect Portal certificate validity",
+    "server/rest/info/healthcheck": "Inspect Server request readiness",
+    "serveradmin/services": "Read Server service catalog",
+    "serveradmin/services/{folder}": "Read a service folder",
+    "serveradmin/services/{service}": "Read safe service settings",
+    "serveradmin/services/{service}/status": "Inspect service runtime",
+    "serveradmin/machines": "Read Server machine catalog",
+    "serveradmin/machines/{machine}/status": "Inspect Server machine runtime",
+    "serveradmin/machines/{machine}/sslcertificates": "Read Server certificate catalog",
+    "serveradmin/machines/{machine}/sslcertificates/{alias}": "Inspect Server certificate validity",
+    "serveradmin/data/findItems": "Inspect data registrations",
+    "network/configured-gateway/dns": "Resolve a configured gateway",
+    "network/configured-gateway/tls": "Inspect a configured gateway TLS connection",
 }
 
 
@@ -179,6 +202,7 @@ _SHARING_CODES = {
 
 # Failure codes that clients report without raising (health probes and ArcGIS error bodies).
 _REPORTED_FAILURES = {
+    "TLS": ErrorClass.TLS,
     "TIMEOUT": ErrorClass.NETWORK,
     "CONNECTION": ErrorClass.NETWORK,
     "PERMISSION": ErrorClass.PERMISSION,
