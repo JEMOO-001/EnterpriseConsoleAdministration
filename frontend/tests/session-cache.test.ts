@@ -23,6 +23,15 @@ const features = [
   'inventory',
   'inventory-run',
   'inventory-collector',
+  'logs',
+  'monitoring-sources',
+  'monitoring-reports',
+  'monitoring-report',
+  'monitoring-latest',
+  'database-sources',
+  'database-metrics',
+  'host-sources',
+  'host-metrics',
 ]
 
 function status(state: AuthStatus['state'], context_id = 'current-context'): AuthStatus {
@@ -52,7 +61,15 @@ test('polled expiry with the same context removes all private result families an
   assert.equal(client.getQueryCache().findAll().length, features.length + 1)
 
   const aborted = new Set<string>()
-  const pending = ['item', 'trace', 'inventory-run'].map((feature) =>
+  const pending = [
+    'item',
+    'trace',
+    'inventory-run',
+    'logs',
+    'monitoring-report',
+    'monitoring-latest',
+    'database-metrics',
+  ].map((feature) =>
     client
       .fetchQuery({
         queryKey: [feature, signedIn.context_id, 'late-result'],
@@ -77,7 +94,15 @@ test('polled expiry with the same context removes all private result families an
     expires_at: null,
   })
   await Promise.all(pending)
-  assert.deepEqual([...aborted].sort(), ['inventory-run', 'item', 'trace'])
+  assert.deepEqual([...aborted].sort(), [
+    'database-metrics',
+    'inventory-run',
+    'item',
+    'logs',
+    'monitoring-latest',
+    'monitoring-report',
+    'trace',
+  ])
   assert.deepEqual(
     client
       .getQueryCache()
@@ -132,6 +157,15 @@ test('anonymous verification clears directory and operation evidence even with u
     'inventory',
     'inventory-run',
     'inventory-collector',
+    'logs',
+    'monitoring-sources',
+    'monitoring-reports',
+    'monitoring-report',
+    'monitoring-latest',
+    'database-sources',
+    'database-metrics',
+    'host-sources',
+    'host-metrics',
   ])
     assert.equal(client.getQueryData([feature, 'current-context']), undefined)
   for (const feature of ['content', 'item', 'dependencies', 'access'])

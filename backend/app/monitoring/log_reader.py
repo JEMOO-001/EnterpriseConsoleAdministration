@@ -22,19 +22,11 @@ class ArcGISLogReader:
     def __init__(self, client: InventoryClient):
         self._client = client
 
-    async def read(
-        self,
-        query: LogQuery,
-        target_key: str,
-        *,
-        target: TrustedTarget | None = None,
-        token: SecretStr | None = None,
-    ) -> LogSourceResult:
+    @staticmethod
+    def validate_query(query: LogQuery, portal: bool) -> None:
         now = datetime.now(UTC)
         if query.to_time > now + timedelta(minutes=1) or query.from_time < now - timedelta(days=90):
             raise ValueError("Log queries must fall within the last 90 days and cannot be in the future.")
-        result = LogSourceResult(target=target_key)
-        portal = target is None
         components = (
             ("SHARING", "PORTAL ADMIN", "PORTAL")
             if portal
@@ -42,6 +34,20 @@ class ArcGISLogReader:
         )
         if query.component and query.component not in components:
             raise ValueError("The selected component is not supported by this log source.")
+
+    async def read(
+        self,
+        query: LogQuery,
+        target_key: str,
+        *,
+        target: TrustedTarget | None = None,
+        token: SecretStr | None = None,
+        result: LogSourceResult | None = None,
+    ) -> LogSourceResult:
+        portal = target is None
+        self.validate_query(query, portal)
+        # The owner retains this accumulator if its overall deadline expires.
+        result = result if result is not None else LogSourceResult(target=target_key)
         template = "portaladmin/logs/query" if portal else "serveradmin/logs/query"
         filters: dict = {}
         if query.request_id:

@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import directory, inventory, operations
+from app.api import database_metrics, directory, host_metrics, inventory, monitoring, operations
 from app.api.auth import register_auth_errors
 from app.api.auth import router as auth_router
 from app.api.content import router as content_router
@@ -27,6 +27,9 @@ from app.content.extractor import ReferenceExtractor
 from app.core.config import Settings
 from app.health.service import HealthService
 from app.inventory.registry import TargetRegistry
+from app.monitoring.database_runtime import DatabaseMetricRuntime
+from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.tail import LogTail, TailAdmission, serve_tail
 from app.operations.runtime import operations_runtime
 
 
@@ -84,6 +87,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 LoginRateLimiter(),
                 configuration.portal_url,
             )
+            app.state.database_metrics = DatabaseMetricRuntime(configuration)
+            app.state.host_metrics = HostMetricRuntime(
+                configuration.host_metric_sources,
+                configuration.host_metric_read_grants,
+                client,
+                request_gate,
+                tls_context=tls_context,
+            )
+            app.state.tail_admission = TailAdmission()
+            app.state.log_tail = LogTail()
             async with operations_runtime(configuration, client, request_gate) as runtime:
                 app.state.operations = runtime
                 yield
@@ -133,6 +146,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app,
         (directory.router, directory.INPUT_ERROR),
         (operations.router, operations.INPUT_ERROR),
+        (monitoring.router, monitoring.INPUT_ERROR),
+        (database_metrics.router, database_metrics.INPUT_ERROR),
+        (host_metrics.router, host_metrics.INPUT_ERROR),
     )
     app.include_router(health_router)
     app.include_router(auth_router)
@@ -140,6 +156,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(directory.router)
     app.include_router(operations.router)
     app.include_router(inventory.router)
+    app.include_router(monitoring.router)
+    app.include_router(database_metrics.router)
+    app.include_router(host_metrics.router)
+    app.add_api_websocket_route("/api/logs/tail", serve_tail)
     return app
 
 

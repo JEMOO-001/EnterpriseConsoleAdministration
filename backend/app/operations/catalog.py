@@ -31,6 +31,9 @@ class Operation(StrEnum):
     DIRECTORY_GROUP_MEMBERS = "directory.group_members"
     DIRECTORY_ROLES = "directory.roles"
     INVENTORY_COLLECT = "inventory.collect"
+    LOGS_QUERY = "logs.query"
+    MONITORING_REPORTS = "monitoring.reports"
+    MONITORING_REPORT = "monitoring.report"
     PORTAL_HEALTH = "jobs.portal_health"
     ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
 
@@ -53,6 +56,9 @@ OPERATION_TITLES = {
     Operation.PORTAL_HEALTH: "Portal health collection",
     Operation.INVENTORY_COLLECT: "Enterprise inventory collection",
     Operation.ENTERPRISE_INVENTORY: "Enterprise inventory collector",
+    Operation.LOGS_QUERY: "Log inspection",
+    Operation.MONITORING_REPORTS: "Existing usage report catalog",
+    Operation.MONITORING_REPORT: "Existing usage report inspection",
 }
 
 STEP_NAMES = {
@@ -89,6 +95,11 @@ STEP_NAMES = {
     "serveradmin/data/findItems": "Inspect data registrations",
     "network/configured-gateway/dns": "Resolve a configured gateway",
     "network/configured-gateway/tls": "Inspect a configured gateway TLS connection",
+    "portaladmin/logs/query": "Query Portal logs",
+    "serveradmin/logs/query": "Query Server logs",
+    "serveradmin/usagereports": "Read existing usage report catalog",
+    "serveradmin/usagereports/{report}": "Read existing usage report definition",
+    "serveradmin/usagereports/{report}/data": "Read existing usage report data",
 }
 
 

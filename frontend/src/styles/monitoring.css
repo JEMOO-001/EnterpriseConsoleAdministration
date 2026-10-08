@@ -1,0 +1,198 @@
+.monitoring-intro {
+  margin: 12px 0 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.monitoring-navigation {
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.monitoring-source-form label {
+  min-width: 0;
+}
+.monitoring-source-form select {
+  max-width: 100%;
+}
+.monitoring-meta {
+  margin: 18px 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.monitoring-filters {
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.monitoring-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+.monitoring-filter-help {
+  font-size: 12px;
+  color: var(--muted);
+  flex-basis: 100%;
+}
+.monitoring-filter-details {
+  flex-basis: 100%;
+}
+.monitoring-filter-details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+}
+.monitoring-filter-details p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.monitoring-filter-details summary,
+.usage-series summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--accent);
+  padding: 8px 0;
+}
+.monitoring-evidence,
+.monitoring-patterns,
+.usage-series {
+  margin: 24px 0;
+}
+.monitoring-evidence > p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.monitoring-observations,
+.monitoring-patterns ul {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.monitoring-observations li,
+.monitoring-patterns li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.monitoring-observations p,
+.monitoring-patterns p {
+  margin: 6px 0;
+}
+.monitoring-observations span,
+.monitoring-patterns span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.monitoring-log-table {
+  min-width: 780px;
+}
+.monitoring-log-table td:nth-child(2) {
+  min-width: 240px;
+  max-width: 40ch;
+}
+.monitoring-log-table code {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.monitoring-log-table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.monitoring-log-table .muted {
+  font-size: 11px;
+  margin-top: 8px;
+}
+.monitoring-log-table caption,
+.usage-points-table caption {
+  text-align: left;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.usage-series {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.usage-points-table {
+  min-width: 530px;
+  font-variant-numeric: tabular-nums;
+}
+.usage-points-table td:nth-child(2),
+.usage-points-table th:nth-child(2) {
+  text-align: right;
+}
+.usage-points-table th[scope='row'] {
+  background: var(--surface);
+  color: var(--ink);
+  white-space: normal;
+  font-size: 12px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--line);
+}
+.metric-scale {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.metric-timeline {
+  margin: 16px 0;
+}
+.metric-timeline svg {
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  display: block;
+}
+.metric-timeline .metric-axis {
+  fill: none;
+  stroke: var(--line);
+}
+.metric-timeline polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.metric-timeline circle {
+  fill: var(--accent);
+}
+.metric-timeline figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.monitoring-setup-note {
+  margin-top: 32px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.log-tail-panel {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 800px) {
+  .monitoring-filters {
+    padding: 18px;
+  }
+  .monitoring-filters label {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .monitoring-filters button {
+    width: 100%;
+  }
+}

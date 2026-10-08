@@ -8,7 +8,7 @@ import asyncio
 import os
 import ssl
 import time
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs
@@ -28,10 +28,14 @@ from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
 from app.inventory.registry import TargetRegistry
 from app.main import create_app
+from app.monitoring.tail import LogTail, TailAdmission
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
+from tests.fixture_database_metrics import DatabaseMetricsFixture
+from tests.fixture_host_metrics import fixture_host_runtime
 from tests.inventory_fixture import SERVER, inventory_response
+from tests.monitoring_fixture import monitoring_response
 
 A, B, C, D, E, F = (value * 32 for value in "abcdef")
 # Membership-aware investigation path: group-shared, org-shared, and restricted-group items.
@@ -97,6 +101,9 @@ def handler(request: httpx.Request) -> httpx.Response:
     username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
     if bearer == "Bearer backend-fixture-owner":
         username = "fixture-owner"
+    monitoring = monitoring_response(request, username)
+    if monitoring is not None:
+        return monitoring
     inventory = inventory_response(request, username)
     if inventory is not None:
         return inventory
@@ -168,6 +175,12 @@ class FixtureSharingClient(SharingClient):
 
 
 class FixtureConnections(ConnectionFactory):
+    def monitoring_sources(self):
+        return [
+            source.model_copy(update={"label": "Synthetic Portal"}) if source.key == "Portal" else source
+            for source in super().monitoring_sources()
+        ]
+
     def anonymous(self):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
 
@@ -184,7 +197,28 @@ class FixtureConnections(ConnectionFactory):
             ),
             signed_in=True,
         )
-        return replace(services, inventory=super().for_session(lease, observer).inventory)
+        native = super().for_session(lease, observer)
+        return replace(services, inventory=native.inventory, monitoring=FixtureMonitoring(native.monitoring))
+
+
+class FixtureMonitoring:
+    """Label fixture evidence while exercising the production reader unchanged."""
+
+    def __init__(self, native):
+        self.native = native
+
+    async def logs(self, query):
+        result = await self.native.logs(query)
+        result.scope = f"{LABEL} · {result.scope}"
+        return result
+
+    async def catalog(self, source):
+        return await self.native.catalog(source)
+
+    async def report(self, query):
+        result = await self.native.report(query)
+        result.interpretation.insert(0, LABEL)
+        return result
 
 
 class ControlledProbes:
@@ -252,6 +286,7 @@ async def fixture_lifespan(application):
     async with (
         httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http,
         httpx.AsyncClient(transport=httpx.MockTransport(ControlledProbes())) as probes,
+        AsyncExitStack() as fixture_resources,
     ):
         gate = asyncio.Semaphore(4)
         application.state.health_service = HealthService(
@@ -277,6 +312,12 @@ async def fixture_lifespan(application):
             LoginRateLimiter(),
             PORTAL,
         )
+        application.state.database_metrics = DatabaseMetricsFixture(PORTAL, ORIGIN).runtime
+        application.state.host_metrics = await fixture_resources.enter_async_context(
+            fixture_host_runtime(PORTAL, ORIGIN, gate)
+        )
+        application.state.tail_admission = TailAdmission()
+        application.state.log_tail = LogTail()
         async with operations_runtime(
             runtime_settings,
             http,

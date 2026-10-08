@@ -1,5 +1,20 @@
 # Implementation status
 
+Latest active work: roadmap step6 now has protected Portal/Server monitoring
+screens, private retained collections, session-bound polling tail, PostgreSQL
+aggregates and a separately granted Windows/IIS agent integration. This remains
+a partial increment; scheduled collection, long-term rollups and additional
+sources/transports are unfinished. Current bounds and verification are recorded
+in [monitoring-increment.md](monitoring-increment.md). Earlier sections below
+record their historical acceptance and must not be read as completion of the
+full product. Whole-roadmap consolidated verification remains owed.
+
+Latest monitoring root verification: 1,034 backend tests passed, 13 environment
+skips and one existing TestClient deprecation warning; lint/format passed. All
+16 frontend tests, lint/format, TypeScript and production build passed. Both
+dependency audits reported zero known vulnerabilities. These gates cover the
+connected reads/retention/tail/agent increment, not later collector/transport work.
+
 ## Foundation increment
 
 Acceptance: documented architecture guidance; a runnable Windows development
@@ -341,14 +356,16 @@ OS agents and deeper Data Store health are not supplied by this increment. Steps
 remain unfinished. See [inventory boundaries](inventory-increment.md) and
 [independent review scope](inventory-review.md). Next work: Monitoring and Logs Center.
 
-## Monitoring and Logs Center — foundation in progress
+## Monitoring and Logs Center — historical foundation checkpoint
 
 Step 6 is unfinished. Implemented backend readers query bounded Portal/Server logs,
 project private diagnostic patterns and group them; existing Server report catalogs,
 definitions and data are read without creating or modifying reports. A configured
 Server must match exactly one current Portal registration by public and admin bases
 before scoped token exchange. Registration discovery never creates a destination.
-These services are not yet wired to protected HTTP routes, UI or background collectors.
+At that foundation checkpoint these services were not yet wired to routes or UI.
+The connected read/UI increment is now described in monitoring-increment.md;
+background monitoring collectors remain unfinished.
 
 Log reads retain completed pages after later failures, preserve same-page repetitions,
 stop on nonadvancing cursors and flag ambiguous timestamp-boundary overlap. Three pages,
@@ -398,7 +415,8 @@ See [acceptance contract](monitoring-acceptance.md).
 | Operations and storage | backend/app/operations, storage, migrations | Private records, jobs/schedules, claims/leases, retention, versioned database schema |
 | Public collector | backend/app/health/collector | Bounded actual probes, progress and safe measured results |
 | Inventory domain | backend/app/inventory | Explicit target registry, bounded observed catalogs/health, private snapshots and separate collector credentials |
-| Monitoring foundation | backend/app/monitoring | Private bounded log/usage readers and current configured-registration resolution; not yet connected to Console routes/collectors |
+| Monitoring domain | backend/app/monitoring | Private bounded log/usage readers, configured-registration resolution, retained collections, tail and granted database/agent transport; monitoring collectors remain unfinished |
+| Read-only local agent | backend/app/agent | Configured Windows volume/CPU/memory and reparse-aware bounded IIS reads; independent authentication, no deployment or write endpoints |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
@@ -407,6 +425,7 @@ See [acceptance contract](monitoring-acceptance.md).
 | Directory UI | frontend/src/features/directory | Visible user/group search, exact profile lookup, memberships, members, custom roles |
 | Operations UI | frontend/src/features/operations | Account-scoped history/steps, collector controls/schedules and Console self-health |
 | Inventory UI | frontend/src/features/inventory | Five protected sections, shared explicit inspection, private snapshot and evidence disclosures |
+| Monitoring UI | frontend/src/features/monitoring | Explicit source reads, native-unit timelines, private historical collections, session-bound tail, exact database counters and Windows/IIS evidence |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

@@ -92,6 +92,26 @@ access. See [membership evidence boundaries](docs/access-membership-contract.md)
 
 ## Run locally
 
+### Monitoring and Logs Center
+
+After sign-in, **Monitoring** separates existing service statistics, database
+metrics and Windows/IIS telemetry. **Logs Center** reads bounded Portal/Server
+events, private saved warning collections, and explicitly started recent-window
+tails. Source completeness stays distinct from health. Native report gaps remain
+missing; saved collections and overlapping tail windows are historical observations.
+
+Server reads require the existing configured federation trust boundary. Database
+and agent reads also require independent backend source credentials and exact
+Portal/account grants; empty default lists grant no access. PostgreSQL has an
+actual native aggregate reader. SQL Server/Oracle default native transports,
+scheduled metric collection, one-year rollups and additional sources remain
+unfinished. See [current monitoring bounds](docs/monitoring-increment.md),
+[database setup](docs/database-metrics.md) and [agent setup](docs/agent-readers.md).
+
+The loopback development launcher/proxy supports bounded WebSocket tailing.
+Production HTTPS, agent deployment and real least-privilege credentials still
+need environment verification. No live changes have been executed.
+
 ### Enterprise inventory
 
 After sign-in, open **Servers & services**, **Machines**, **Data stores**, **Gateways**

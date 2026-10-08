@@ -16,6 +16,15 @@ const signedInFeatures = new Set([
   'inventory',
   'inventory-run',
   'inventory-collector',
+  'logs',
+  'monitoring-sources',
+  'monitoring-reports',
+  'monitoring-report',
+  'monitoring-latest',
+  'database-sources',
+  'database-metrics',
+  'host-sources',
+  'host-metrics',
 ])
 const sessionFeatures = new Set(['content', 'item', 'dependencies', 'access', ...signedInFeatures])
 

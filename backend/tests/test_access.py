@@ -164,6 +164,9 @@ class Lease:
             raise PortalAuthenticationError()
         return SecretStr("synthetic-token-alice")
 
+    def confirm(self) -> None:
+        self.token()
+
     def reject(self) -> None:
         self.live, self.rejected = False, True
 

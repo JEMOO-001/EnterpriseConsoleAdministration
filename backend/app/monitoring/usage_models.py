@@ -64,6 +64,7 @@ class UsageSeries(BaseModel):
 
 
 class UsageReportResult(BaseModel):
+    retained_id: str | None = None
     target: str
     checked_at: datetime
     report: ReportDescriptor | None = None

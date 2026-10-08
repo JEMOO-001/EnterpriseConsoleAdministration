@@ -1,0 +1,80 @@
+"""Backend source/grant composition, with a private actor-filtered catalog."""
+
+import asyncio
+from collections.abc import Callable, Mapping
+
+from app.core.config import Settings
+from app.inventory.targets import TrustedTarget
+from app.monitoring.database_driver import DatabaseAdapter
+from app.monitoring.database_models import (
+    DatabaseActor,
+    DatabaseConnectionSettings,
+    DatabaseEngine,
+    DatabaseMetricResult,
+    DatabaseReadGrant,
+    DatabaseSource,
+    DatabaseSourceCatalog,
+)
+from app.monitoring.database_service import DatabaseMetricService, ExactDatabaseReadPolicy
+
+
+class DatabaseMetricRuntime:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        adapters: Mapping[DatabaseEngine, DatabaseAdapter] | None = None,
+        gate: asyncio.Semaphore | None = None,
+    ):
+        self._sources = {source.key: source for source in settings.database_metric_sources}
+        self._policy = ExactDatabaseReadPolicy(
+            DatabaseReadGrant(DatabaseActor(grant.portal_url, grant.username), grant.source)
+            for grant in settings.database_metric_read_grants
+        )
+        self._native_transports = frozenset(adapters or {})
+        self._service = DatabaseMetricService(self._policy, self.configuration, adapters, gate)
+
+    @staticmethod
+    def actor(portal: str, username: str) -> DatabaseActor:
+        return DatabaseActor(TrustedTarget(portal).base_url, username)
+
+    def configuration(self, source_ref: str) -> DatabaseConnectionSettings | None:
+        # Only the authorized service path calls this credential-bearing lookup.
+        source = self._sources.get(source_ref)
+        return source.connection if source is not None else None
+
+    def catalog(self, actor: DatabaseActor, *, confirm: Callable[[], None]) -> DatabaseSourceCatalog:
+        confirm()
+        visible = []
+        for key, source in self._sources.items():
+            if not self._policy.allows(actor, key):
+                continue
+            failure = None
+            if source.connection is None:
+                failure = "NOT_CONFIGURED"
+            elif source.engine != "postgresql" and source.engine not in self._native_transports:
+                failure = "DRIVER_NOT_CONFIGURED"
+            visible.append(
+                DatabaseSource(
+                    key=key,
+                    engine=source.engine,
+                    availability="setup_required" if failure else "configured",
+                    failure=failure,
+                )
+            )
+        confirm()
+        return DatabaseSourceCatalog(
+            sources=visible,
+            message="Database sources are visible only through explicit backend read grants."
+            if visible
+            else "No database metric sources are available to this account; backend sources and explicit read grants are required.",
+        )
+
+    async def read(
+        self,
+        source_ref: str,
+        actor: DatabaseActor,
+        *,
+        confirm: Callable[[], None],
+    ) -> DatabaseMetricResult:
+        return await self._service.read(source_ref, actor, confirm=confirm)

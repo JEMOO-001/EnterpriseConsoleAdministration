@@ -1,0 +1,74 @@
+"""Protected source selection and bounded native reads, never arbitrary destinations."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+
+from app.api.dependencies import SignedInServices
+from app.api.operations import Ops, Reader
+from app.auth.errors import invalid_input
+from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, SourceRequest, UsageRequest
+from app.monitoring.storage import CollectionKind, CollectionStorage, StoredCollection
+from app.monitoring.usage_models import ReportCatalog, UsageReportResult
+from app.operations.catalog import Operation
+
+router = APIRouter(prefix="/api", tags=["monitoring"])
+INPUT_ERROR = "Check the configured source, time window and monitoring filters and try again."
+
+
+class LatestRequest(SourceRequest):
+    kind: CollectionKind
+
+
+@router.get("/monitoring/sources", response_model=list[MonitoringSource])
+async def sources(request: Request, lease: Reader) -> list[MonitoringSource]:
+    result = request.app.state.connections.monitoring_sources()
+    lease.confirm()
+    return result
+
+
+@router.get("/logs", response_model=LogInspection, name=Operation.LOGS_QUERY)
+async def logs(
+    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[LogRequest, Query()]
+) -> LogInspection:
+    try:
+        result = await services.monitoring.logs(query)
+    except ValueError:
+        raise invalid_input(INPUT_ERROR) from None
+    saved = await CollectionStorage(operations.database).save(
+        operations.actor(lease), result, confirm=lease.confirm
+    )
+    result.retained_id = saved.id
+    return result
+
+
+@router.get("/monitoring/reports", response_model=ReportCatalog, name=Operation.MONITORING_REPORTS)
+async def reports(services: SignedInServices, query: Annotated[SourceRequest, Query()]) -> ReportCatalog:
+    try:
+        return await services.monitoring.catalog(query.source)
+    except ValueError:
+        raise invalid_input(INPUT_ERROR) from None
+
+
+@router.get("/monitoring/report", response_model=UsageReportResult, name=Operation.MONITORING_REPORT)
+async def report(
+    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageRequest, Query()]
+) -> UsageReportResult:
+    try:
+        result = await services.monitoring.report(query)
+    except ValueError:
+        raise invalid_input(INPUT_ERROR) from None
+    saved = await CollectionStorage(operations.database).save(
+        operations.actor(lease), result, confirm=lease.confirm
+    )
+    result.retained_id = saved.id
+    return result
+
+
+@router.get("/monitoring/latest", response_model=StoredCollection | None)
+async def latest(
+    lease: Reader, operations: Ops, query: Annotated[LatestRequest, Query()]
+) -> StoredCollection | None:
+    return await CollectionStorage(operations.database).latest(
+        operations.actor(lease), query.kind, query.source, confirm=lease.confirm
+    )

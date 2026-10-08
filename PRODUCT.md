@@ -32,6 +32,10 @@ content search, dependency evidence, sharing prerequisites, built-in Portal
 sign-in, authenticated users/groups/custom-role inspection, and membership-aware
 sharing investigation, private operation history, Enterprise inventory/private
 snapshots, public health collectors and separately authenticated inventory collectors.
+Monitoring adds protected Portal/Server log and existing-statistics views, private
+saved collections, session-bound recent-window tail, PostgreSQL aggregates and
+separately granted Windows/IIS agent evidence. Scheduled metric collection,
+long-term rollups and additional sources/transports remain unfinished.
 Browser reads use
 anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,
@@ -65,6 +69,16 @@ Reported infrastructure URLs never become connection authority; Server targets
 require exact configured public/admin base matches. Catalog completeness, runtime
 health, registration metadata, certificate validity and OS visibility remain distinct.
 Storage outages are distinct from empty history.
+
+Log patterns are fixed inferred symptoms, with raw messages/identities/paths
+withheld. Existing usage values retain native units, endings and missing gaps;
+they do not establish percentiles, saturation or a first-slice width. Saved
+collections and tail windows may overlap and must not be summed. Warning/error
+retention is 90 days; raw usage retention is 14 days, subject to collection caps.
+Database and host sources need independent backend credentials and exact
+Portal/account grants before contact. Empty configuration grants no access.
+Native sample coverage, health and missing setup are separate facts. These
+privileged read boundaries do not authorize remote deployment or Portal writes.
 
 ## Evidence on Hand
 

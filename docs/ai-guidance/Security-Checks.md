@@ -920,10 +920,24 @@ not HTTP routes/UI, live tail, persistence, collectors or external agents.
 | 2, 15 Outbound/session boundary | `[x]` for reader slice | Reuses verified InventoryClient/SessionStore; empty Portal federated aggregation, exact configured registration before exchange, distinct Server token; rejected/missing/duplicate/oversized registration and sign-out prohibit downstream contact. |
 | 19 Correctness/security regressions | `[x]` for reader slice | Full718 passed/10 optional PostgreSQL skips, Ruff/122-file format;99 new reader/source cases replace only remote HTTP. Independent review fixes for large integers, page multiplicity/uncertain overlap, native component semantics, large-definition retention, Unicode and ambiguous registrations. |
 
-Remaining authorization and proof: routes/input-error projection, total budgets,
-session-bound WebSocket origin/lease/queue control, storage/retention/rollups/jobs,
-independent pre-contact authorization for privileged agent/database credentials,
-Console UI and full-source composition. No live verification or complete step6 claim.
+The reader checkpoint above is historical. The following connected increment
+supersedes its missing routes/UI/transport statements; collectors/rollups remain open.
+
+### Connected monitoring and read-only agent — partial step 6, 2026-10-08
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3, 5, 14 Input/output privacy | `[x]` for this increment | Safe bounded request contracts/422 projection; projected DTOs/private aliases; 2MiB collection and 1MiB raw agent limits; strict duplicate-key/body/content handling; exact int64 text; no source path, raw message, SQL or native error output. |
+| 2, 15 Privileged source authorization | `[x]` for this increment | Exact configured Portal and case-sensitive account grants precede database/agent configuration and credentials/contact. Verified TLS/fixed targets/no redirects; fresh session confirmation before/after reads. Source visibility and native units remain explicit. |
+| 6, 15, 16 Tail lifecycle | `[x]` for this increment | Live cookie and exact Origin before accept; eight global/two actor slots; bounded input/frame/time/queue; stop/disconnect/expiry cancels and releases; watchers do not extend idle sessions; browser4401 purges cached private results. |
+| 12 Local native file boundary | `[!]` fixed for this increment | Synthetic review found mapped-drive/descendant locality gap. Disk sources now require volume roots, fresh DRIVE_FIXED/direct hard-disk mappings before every disk I/O. IIS checks locality before pinned reparse-rejecting handle traversal. Rejected sources prove zero file/disk I/O in injected Win32 tests. Native deployment checks remain pending. |
+| 4, 15 Database read boundary | `[x]` for this increment | PostgreSQL fresh verified-TLS connection, fixed aggregate SQL/read-only transaction/query deadline/cleanup; native SQL Server/Oracle query protocols tested but default transports still unfinished at this checkpoint. |
+| 13, 19 Increment regression proof | `[x]` for this increment | Root full1,034passed/13skipped, Ruff/162-file format; frontend16 tests/lint/format/types/build; both audits0knownvulnerabilities; actual synthetic browser account/expiry/tail/storage/source workflows. Independent bounded review evidence in monitoring-review.md. |
+
+No full178-check template audit, dedicated history secret scan, production TLS,
+native Windows handles/ACLs, live database/Portal, shared deployment or whole-product
+approval is claimed. Monitoring collectors, long-term rollups and further sources
+remain implementation work, separate from missing real-environment setup.
 
 > **Agent: Fill this section out after completing all checks.**
 

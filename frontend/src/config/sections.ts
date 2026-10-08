@@ -49,6 +49,16 @@ export const sections: ConsoleSection[] = [
     capabilities: [],
   },
   {
+    id: 'monitoring',
+    path: '/monitoring',
+    title: 'Monitoring',
+    group: 'Workspace',
+    description: 'Inspect existing Server usage reports with native units and missing data.',
+    icon: Activity,
+    status: 'read-only',
+    capabilities: ['Existing report catalog and bounded service statistics'],
+  },
+  {
     id: 'performance',
     path: '/performance',
     title: 'Performance',
@@ -207,11 +217,11 @@ export const sections: ConsoleSection[] = [
   {
     id: 'logs',
     path: '/logs',
-    title: 'Logs & operations',
+    title: 'Logs Center',
     group: 'Operations',
-    description: 'Follow investigations and administration operations.',
+    description: 'Inspect bounded Portal and Server diagnostic events.',
     icon: Logs,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
       'Unified Portal, Server, and Console logs',
       'Operation steps, errors, and recovery status',

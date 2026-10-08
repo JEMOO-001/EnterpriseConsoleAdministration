@@ -20,6 +20,8 @@ from app.inventory.gateways import GatewayInspector
 from app.inventory.registry import TargetRegistry
 from app.inventory.service import InventoryService
 from app.inventory.targets import TrustedTarget
+from app.monitoring.models import MonitoringSource
+from app.monitoring.service import MonitoringService, configured_sources
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,7 @@ class ReadServices:
     access: AccessService
     directory: DirectoryService
     inventory: InventoryService | None = None
+    monitoring: MonitoringService | None = None
 
 
 class ConnectionFactory:
@@ -83,8 +86,16 @@ class ConnectionFactory:
             lease.username,
         )
         return ReadServices(
-            services.content, services.dependencies, services.access, services.directory, inventory
+            services.content,
+            services.dependencies,
+            services.access,
+            services.directory,
+            inventory,
+            MonitoringService(inventory_client, self._inventory_registry, lease.confirm, lease.username),
         )
+
+    def monitoring_sources(self) -> list[MonitoringSource]:
+        return configured_sources(self._inventory_registry)
 
     def _build(self, client: SharingClient, signed_in: bool = False) -> ReadServices:
         content = ContentService(client, self._extractor)

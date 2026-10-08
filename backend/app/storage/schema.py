@@ -194,3 +194,23 @@ inventory_snapshots = Table(
     Column("report", Text, nullable=False),
     Index("ix_inventory_snapshots_owner_checked", "portal", "actor_key", "checked_at"),
 )
+
+monitoring_collections = Table(
+    "monitoring_collections",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("kind", String(16), nullable=False),
+    Column("source", String(48), nullable=False),
+    Column("checked_at", UTCDateTime(), nullable=False),
+    Column("oldest_at", UTCDateTime()),
+    Column("report", Text, nullable=False),
+    Index(
+        "ix_monitoring_collections_owner_source_checked",
+        "portal",
+        "actor_key",
+        "kind",
+        "source",
+        "checked_at",
+    ),
+)

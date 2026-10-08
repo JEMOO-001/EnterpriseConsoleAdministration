@@ -10,11 +10,9 @@ from app.inventory.models import Observation
 LogLevel = Literal["SEVERE", "WARNING", "INFO", "FINE", "VERBOSE", "DEBUG"]
 
 
-class LogQuery(BaseModel):
+class LogFilters(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
-    from_time: datetime
-    to_time: datetime
     level: LogLevel = "WARNING"
     machine: Annotated[str, Field(max_length=128)] = ""
     service: Annotated[str, Field(max_length=256)] = ""
@@ -31,6 +29,11 @@ class LogQuery(BaseModel):
         if not value.isprintable() and value:
             raise ValueError("Log filters require printable text.")
         return value.strip()
+
+
+class LogQuery(LogFilters):
+    from_time: datetime
+    to_time: datetime
 
     @model_validator(mode="after")
     def bounded_window(self) -> "LogQuery":
