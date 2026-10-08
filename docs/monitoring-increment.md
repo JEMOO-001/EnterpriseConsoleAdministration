@@ -18,8 +18,11 @@ tested with synthetic peers; no live Portal, database or host credentials were u
 - Separate database source and exact Portal/account grants precede configuration,
   credentials and native contact. PostgreSQL has an actual asyncpg adapter with
   verified TLS, a read-only transaction, fixed aggregates and time bounds.
-  SQL Server/Oracle plans and injected transport boundaries are tested; default
-  native transports for those engines are still missing implementation.
+  Oracle 19c now has an optional pinned, isolated-process transport with fixed
+  aggregate plans and an explicit trusted server-subject requirement. Its driver
+  is not installed and native TLS/NUMBER/time compatibility is unverified. SQL
+  Server plans and injected boundaries are tested; its default native transport
+  remains unfinished. See [Oracle transport limits](oracle-transport.md).
 - Windows CPU/memory/configured disk and IIS W3C readers are implemented in a
   separate authenticated read-only agent. CPU first/reset/stale samples and
   unsupported multi-processor-group coverage remain unavailable. IIS reads only
@@ -29,8 +32,8 @@ tested with synthetic peers; no live Portal, database or host credentials were u
   Host source configuration and native deployment remain required.
 
 Browser navigation separates service statistics, database metrics, Windows/IIS,
-Logs Center and Console operations. Queries are explicit. Account changes and
-expiry cancel/remove private query families. Database counters include exact text
+private usage history, Logs Center and Console operations. Queries are explicit.
+Account changes and expiry cancel/remove private query families. Database counters include exact text
 for lossless signed-64-bit display; host byte values are explicitly rounded to GiB.
 
 ## Saved collections and live tail
@@ -60,36 +63,83 @@ session monitoring does not extend the session. Uvicorn launcher message/queue
 limits and the Vite WebSocket proxy support the connected local browser path.
 The pinned `websockets==17.2` runtime was installed in the workspace environment.
 
+## Native history and metric collectors
+
+Unfiltered existing service reports now feed private canonical native slices and
+five-minute/hourly UTC history through migration `0004_usage_history`. Raw slices
+retain 14 days; materialized buckets retain 365 days subject to explicit finite
+series/row/work caps. Each catalog/history request establishes current native
+report and series visibility before retained access, with exact Portal/account
+and backend-only configured source identity. Reusing an alias for another target
+does not expose old history. See [history setup, API and bounds](usage-history.md).
+
+Counts sum disjoint accepted native intervals; maxima retain their native meaning.
+Average response times require matching native request-count weights and a
+positive total weight. Unknown first widths, overlapping/coarse intervals,
+missing data and uncovered time remain incomplete. Newer observations replace
+canonical endings; compatible late/equal-time additions can update a protected
+bucket only when its previous contents are exactly reconstructable from native
+evidence that survives the capped merge. Expired/evicted siblings are never
+invented, and missing weights invalidate averages. This does not derive rates,
+percentiles, baselines, saturation or health verdicts.
+
+Fixed `metric_collection` jobs/schedules now reuse the interactive database and
+host runtimes with a separate backend identity. At most eight configured
+kind/source pairs are admitted. Exact current Portal/account grants precede
+configuration and contact, and private retained reads also match the runtime's
+physical source identity. Source remaps, credential changes, revocation, expiry,
+cancellation and worker lease loss are checked before snapshot commit. The
+metric snapshot transaction locks the current running job before admission;
+recovered workers cannot save under an old lease. See
+[metric collector setup and verification](metric-collectors.md).
+
+Migration `0005_metric_collections` retains bounded projected database/host
+snapshots for 14 days, at most 80 per account/kind and 1000 per Portal/kind, with
+a 2 MiB payload bound. Native age omissions make coverage incomplete. The browser
+can explicitly choose a saved read; exact signed-64-bit database text, genuine
+zeros and unknown values retain their meanings. Repeated counters and overlapping
+IIS windows are not summed into service history.
+
 ## Current proof and remaining work
 
-Root full backend gate on 2026-10-08: **1,034 passed, 13 skipped**, Ruff lint and
-162-file formatting passed. Skips are ten optional PostgreSQL checks and three
+Root combined backend gate on 2026-10-09: **1,294 passed, 13 skipped** in
+151.63 seconds, Ruff lint and 187-file formatting passed. Skips are ten optional PostgreSQL checks and three
 explicit symlink checks. One existing Starlette/httpx TestClient deprecation
-warning remains. Frontend: **16 tests**, lint, format, TypeScript and production
-build passed. Both dependency audits reported no known vulnerabilities.
+warning remains. Frontend: **19 tests**, lint, format, TypeScript and production
+build passed, with a further format/build check after narrow label changes. The
+last dependency audits were at checkpoint `09e7b95` and reported no known
+vulnerabilities; the optional Oracle overlay is uninstalled and unaudited.
 
 Synthetic browser checks exercised actual production session/read/storage/tail
 composition, native values, missing versus zero, exact int64 display, saved
 historical evidence, stopped tail wording, account isolation and expired-session
 recovery. Final desktop/mobile/643px captures include expanded IIS events and
-native source points. Mobile document width stays within its viewport; keyboard
-scroll regions retain visible focus and pointer scrolling works. No native host
+native source points. Mobile document width stays within its viewport; existing
+keyboard scroll regions retain visible focus and pointer scrolling works. No native host
 or real database connection was exercised. Review evidence and its bounded
 disposition are recorded in monitoring-review.md.
 
-Fixed log/report jobs and schedules now reuse these readers with a separate
-backend identity and exact owner checks. See [collector setup and verification](monitoring-collectors.md).
-The full gate above belongs to checkpoint `09e7b95`; focused extension checks do
-not replace the eventual consolidated whole-roadmap verification.
+Fixed log/report jobs and schedules reuse these readers with a separate backend
+identity and exact owner checks; see [collector setup](monitoring-collectors.md).
+The final history correction passed **71 focused tests** and an independent
+71-case rerun. Metric collector source/lease corrections passed **30 focused
+tests** and independent review. Fresh desktop/mobile checks covered complete,
+partial and unknown UTC history, weighted averages and six-page navigation, an
+actual two-source metric job and paused schedule, and saved exact-int64/native
+host evidence. The new history region is focusable and mobile overflow is
+contained; the immediate ArrowRight check did not establish horizontal keyboard
+movement. A fresh independent UI review cleared the source and captures in
+`.impeccable/review/monitoring-history-metrics`. The combined local gate covers this
+increment, not the eventual consolidated whole-roadmap verification.
 
-Still unfinished: scheduled database/host metric collectors, one-year five-minute/hour
-rollups with correct aggregation/reset/coverage semantics, deeper Data Store and
-agent log sources, additional log filters/correlation, default SQL Server/Oracle
-native transports, and later roadmap steps 7–13. Temporary detailed logging is a
+Still unfinished: Console/IIS integration into Logs Center, deeper Data Store and
+agent log sources, additional log filters/correlation, a default SQL Server
+native transport, and later roadmap steps 7–13. Temporary detailed logging is a
 governed write workflow and has not been implemented/executed. Live trust, least
 privilege, native Windows handles, TLS, configuration and credentials require
 real-environment verification. Whole-roadmap consolidated verification remains owed.
 
 Related boundaries: [foundation review](monitoring-foundation-review.md),
 [database metrics](database-metrics.md), [agent readers](agent-readers.md),
+[native history](usage-history.md), [metric collectors](metric-collectors.md),
 [surface contract](monitoring-surface.md) and [continuation](continuation.md).

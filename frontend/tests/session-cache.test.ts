@@ -28,6 +28,11 @@ const features = [
   'monitoring-reports',
   'monitoring-report',
   'monitoring-latest',
+  'monitoring-collector',
+  'metric-collector',
+  'metric-latest',
+  'usage-history-series',
+  'usage-history',
   'database-sources',
   'database-metrics',
   'host-sources',
@@ -69,6 +74,8 @@ test('polled expiry with the same context removes all private result families an
     'monitoring-report',
     'monitoring-latest',
     'database-metrics',
+    'usage-history',
+    'metric-latest',
   ].map((feature) =>
     client
       .fetchQuery({
@@ -99,9 +106,11 @@ test('polled expiry with the same context removes all private result families an
     'inventory-run',
     'item',
     'logs',
+    'metric-latest',
     'monitoring-latest',
     'monitoring-report',
     'trace',
+    'usage-history',
   ])
   assert.deepEqual(
     client

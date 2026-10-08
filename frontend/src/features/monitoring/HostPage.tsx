@@ -1,12 +1,17 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { hostApi } from '../../api/hosts'
 import { RequestState } from '../../components/RequestState'
 import { WindowsResults } from './WindowsResults'
 import { IisResults } from './IisResults'
 import { useMonitoringQuery } from './useMonitoringQuery'
+import { readSavedMetrics } from '../../api/metric-collections'
+import { SavedMetricNotice } from './SavedMetricNotice'
 
 export function HostPage() {
-  const [source, setSource] = useState('')
+  const [params] = useSearchParams()
+  const [source, setSource] = useState(params.get('source') ?? '')
+  const [mode, setMode] = useState<'live' | 'saved'>('live')
   const catalog = useMonitoringQuery('host-sources', [], hostApi.sources)
   const sources = catalog.data?.sources ?? []
   const selected = sources.some((item) => item.key === source) ? source : sources[0]?.key || ''
@@ -16,7 +21,20 @@ export function HostPage() {
     (signal) => hostApi.metrics(selected, signal),
     false,
   )
-  const result = metrics.data
+  const latest = useMonitoringQuery(
+    'metric-latest',
+    ['host', selected],
+    (signal) => readSavedMetrics('host', selected, signal),
+    false,
+  )
+  const active = mode === 'saved' ? latest : metrics
+  const result =
+    mode === 'saved'
+      ? latest.data?.kind === 'host'
+        ? latest.data.report
+        : undefined
+      : metrics.data
+  const busy = metrics.isFetching || latest.isFetching
   return (
     <>
       <h2>Windows & IIS</h2>
@@ -32,6 +50,7 @@ export function HostPage() {
             className="content-filters monitoring-source-form"
             onSubmit={(event) => {
               event.preventDefault()
+              setMode('live')
               void metrics.refetch()
             }}
           >
@@ -39,7 +58,7 @@ export function HostPage() {
               Agent source
               <select
                 value={selected}
-                disabled={metrics.isFetching}
+                disabled={busy}
                 onChange={(event) => setSource(event.target.value)}
               >
                 {sources.map((item) => (
@@ -49,15 +68,29 @@ export function HostPage() {
                 ))}
               </select>
             </label>
-            <button className="button button-primary" disabled={metrics.isFetching || !selected}>
+            <button className="button button-primary" disabled={busy || !selected}>
               {metrics.isFetching ? 'Reading host evidence…' : 'Inspect Windows & IIS'}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy || !selected}
+              onClick={() => {
+                setMode('saved')
+                void latest.refetch()
+              }}
+            >
+              {latest.isFetching ? 'Reading saved evidence…' : 'Read saved Windows & IIS'}
             </button>
           </form>
           <RequestState
-            loading={metrics.isFetching}
-            error={metrics.error}
+            loading={active.isFetching}
+            error={active.error}
             hasData={Boolean(result)}
           />
+          {mode === 'saved' && latest.data?.kind === 'host' ? (
+            <SavedMetricNotice collection={latest.data} />
+          ) : null}
           {result ? (
             <>
               <section className="monitoring-evidence">
@@ -90,7 +123,11 @@ export function HostPage() {
               ) : null}
             </>
           ) : (
-            <p className="monitoring-meta">No agent query runs until you inspect the source.</p>
+            <p className="monitoring-meta">
+              {mode === 'saved' && latest.data === null
+                ? 'No saved host metrics for this account and source. Run a configured metric collector to retain observations.'
+                : 'No agent query runs until you inspect the source.'}
+            </p>
           )}
         </>
       ) : !catalog.isPending && !catalog.error ? (

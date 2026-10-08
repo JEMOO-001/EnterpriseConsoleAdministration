@@ -65,6 +65,10 @@ class UsageSeries(BaseModel):
 
 class UsageReportResult(BaseModel):
     retained_id: str | None = None
+    # Backend-only canonical configured target identity; never a browser selector.
+    history_source_ref: Annotated[str | None, Field(pattern=r"^[a-f0-9]{64}$")] = Field(
+        default=None, exclude=True, repr=False
+    )
     target: str
     checked_at: datetime
     report: ReportDescriptor | None = None

@@ -20,6 +20,7 @@ export const operationTitles: Record<string, string> = {
   'jobs.portal_health': 'Portal health collection',
   'jobs.enterprise_inventory': 'Enterprise inventory collection',
   'jobs.monitoring_collection': 'Monitoring collection',
+  'jobs.metric_collection': 'Database and host metric collection',
 }
 
 export function operationName(value: string) {
@@ -31,4 +32,5 @@ export const collectorTitles: Record<CollectorKind, string> = {
   portal_health: 'Portal endpoint health',
   enterprise_inventory: 'Enterprise inventory',
   monitoring_collection: 'Monitoring logs and statistics',
+  metric_collection: 'Database and Windows metrics',
 }

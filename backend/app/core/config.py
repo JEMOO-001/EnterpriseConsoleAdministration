@@ -10,6 +10,7 @@ from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.monitoring.collector_models import CollectionPlan
 from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
 from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
+from app.monitoring.metric_collector_models import MetricCollectionPlan
 from app.storage.location import DatabaseLocation
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -67,6 +68,9 @@ class Settings(BaseSettings):
     monitoring_collection_plans: list[CollectionPlan] = Field(
         default_factory=list, max_length=8, repr=False, exclude=True
     )
+    metric_collection_plans: list[MetricCollectionPlan] = Field(
+        default_factory=list, max_length=8, repr=False, exclude=True
+    )
     # Separate privileged database sources and exact reader grants; JSON environment lists only.
     # They never come from a Portal token or browser request, and defaults make no grants/contact.
     database_metric_sources: list[ConfiguredDatabaseSource] = Field(
@@ -81,6 +85,22 @@ class Settings(BaseSettings):
     host_metric_read_grants: list[ConfiguredHostReadGrant] = Field(
         default_factory=list, max_length=256, repr=False, exclude=True
     )
+
+    @model_validator(mode="after")
+    def validate_metric_collection_plans(self) -> "Settings":
+        sources = {
+            "database": {source.key for source in self.database_metric_sources},
+            "host": {source.key for source in self.host_metric_sources},
+        }
+        selections = set()
+        for plan in self.metric_collection_plans:
+            if plan.source not in sources[plan.kind]:
+                raise ValueError("Native metric collection requires an explicitly configured source alias.")
+            key = (plan.kind, plan.source)
+            if key in selections:
+                raise ValueError("Configure one native metric selection per kind and source.")
+            selections.add(key)
+        return self
 
     @model_validator(mode="after")
     def validate_monitoring_collection_plans(self) -> "Settings":

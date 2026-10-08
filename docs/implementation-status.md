@@ -1,20 +1,38 @@
 # Implementation status
 
-Latest active work: roadmap step6 now has protected Portal/Server monitoring
+Latest active work: roadmap step 6 now has protected Portal/Server monitoring
 screens, private retained collections, session-bound polling tail, PostgreSQL
-aggregates and a separately granted Windows/IIS agent integration. This remains
-a partial increment; fixed log/report jobs and schedules are implemented locally.
-Scheduled database/host metrics, long-term rollups and additional
-sources/transports are unfinished. Current bounds and verification are recorded
-in [monitoring-increment.md](monitoring-increment.md). Earlier sections below
+aggregates and a separately granted Windows/IIS agent integration. Fixed log/report
+and database/host jobs and schedules, saved native metric snapshots and private
+five-minute/hourly service usage history are implemented locally. The optional
+isolated Oracle 19c transport is committed at `9768beb`; its driver is not installed
+and native TLS/database compatibility remains unverified. SQL Server's default
+native transport, Console/IIS Logs Center integration, additional source/correlation
+workflows and governed detailed-logging writes are unfinished. Current bounds and
+verification are recorded in [monitoring-increment.md](monitoring-increment.md),
+[usage history](usage-history.md) and [metric collectors](metric-collectors.md). Earlier sections below
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest monitoring root verification: 1,034 backend tests passed, 13 environment
-skips and one existing TestClient deprecation warning; lint/format passed. All
-16 frontend tests, lint/format, TypeScript and production build passed. Both
-dependency audits reported zero known vulnerabilities. These gates cover the
-connected reads/retention/tail/agent checkpoint `09e7b95`, not later collector/transport work.
+Latest combined local verification on 2026-10-09: **1,294 backend tests passed**,
+13 environment skips and one existing Starlette TestClient deprecation warning
+in 151.63 seconds; Ruff and 187-file formatting passed. Frontend **19 tests**,
+lint/format, TypeScript and production build passed; the format/build checks were
+repeated after narrow label corrections. The latest dependency audits belong to
+the earlier `09e7b95` checkpoint and reported zero known vulnerabilities. The
+optional Oracle dependency overlay remains uninstalled and unaudited.
+
+Native history's final correction passed **71 focused tests** and an independent
+71-case rerun. Late/equal-time additions update protected buckets only with exact
+reconstruction from surviving previous native evidence; expired/evicted siblings
+cannot be fabricated. Metric collection passed **30 focused tests** and independent
+review of source identity and worker lease fences. Browser checks used the actual
+synthetic session/storage/worker composition: complete/partial/unknown UTC history,
+six-page navigation, two saved native metric sources and a paused schedule, exact
+int64 and genuine zero values. A fresh bounded UI review cleared the extension.
+Horizontal keyboard movement in the new history table was not established by the
+immediate ArrowRight measurement; the focusable region and contained mobile
+overflow were inspected. No native/live or whole-product completion is claimed.
 
 Scheduled log/report extension: root focused monitoring **152 passed**;
 independent scheduler review **150 passed** before two additional root coverage
@@ -427,7 +445,7 @@ See [acceptance contract](monitoring-acceptance.md).
 | Operations and storage | backend/app/operations, storage, migrations | Private records, jobs/schedules, claims/leases, retention, versioned database schema |
 | Public collector | backend/app/health/collector | Bounded actual probes, progress and safe measured results |
 | Inventory domain | backend/app/inventory | Explicit target registry, bounded observed catalogs/health, private snapshots and separate collector credentials |
-| Monitoring domain | backend/app/monitoring | Private bounded log/usage readers, configured-registration resolution, retained collections, tail and granted database/agent transport; monitoring collectors remain unfinished |
+| Monitoring domain | backend/app/monitoring | Private bounded log/usage readers, configured-registration resolution, retained collections/tail, native service history, fixed log/report and metric collectors, and granted database/agent transport |
 | Read-only local agent | backend/app/agent | Configured Windows volume/CPU/memory and reparse-aware bounded IIS reads; independent authentication, no deployment or write endpoints |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
@@ -437,7 +455,7 @@ See [acceptance contract](monitoring-acceptance.md).
 | Directory UI | frontend/src/features/directory | Visible user/group search, exact profile lookup, memberships, members, custom roles |
 | Operations UI | frontend/src/features/operations | Account-scoped history/steps, collector controls/schedules and Console self-health |
 | Inventory UI | frontend/src/features/inventory | Five protected sections, shared explicit inspection, private snapshot and evidence disclosures |
-| Monitoring UI | frontend/src/features/monitoring | Explicit source reads, native-unit timelines, private historical collections, session-bound tail, exact database counters and Windows/IIS evidence |
+| Monitoring UI | frontend/src/features/monitoring | Explicit source reads, native-unit timelines, private UTC usage history and saved collections, session-bound tail, exact database counters and Windows/IIS evidence |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

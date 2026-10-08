@@ -1,0 +1,77 @@
+"""Fresh native visibility before any actor-private retained usage lookup."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from app.api.dependencies import SignedInServices
+from app.api.operations import Ops, Reader
+from app.auth.errors import invalid_input
+from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
+from app.monitoring.history_storage import UsageHistoryStorage
+from app.monitoring.models import UsageRequest
+from app.monitoring.storage import CollectionStorage
+from app.monitoring.usage_models import UsageReportResult
+from app.operations.catalog import Operation
+from app.operations.policy import OperationsError
+
+router = APIRouter(prefix="/api/monitoring/history", tags=["monitoring"])
+INPUT_ERROR = (
+    "Choose a current visible usage series and an aligned UTC history window of at most 4096 buckets."
+)
+
+
+async def visible_report(services, lease, operations, query: UsageRequest) -> UsageReportResult:
+    # History is full-site evidence. A machine filter must not share the same canonical key.
+    if query.machine:
+        raise invalid_input(INPUT_ERROR)
+    try:
+        report = await services.monitoring.report(query)
+    except ValueError:
+        raise invalid_input(INPUT_ERROR) from None
+    lease.confirm()
+    if (
+        report.report is None
+        or report.report.report_ref != query.report_ref
+        or not report.series
+        or report.history_source_ref is None
+    ):
+        raise OperationsError(
+            503,
+            "HISTORY_SOURCE_NOT_VISIBLE",
+            "The current native report could not establish visible series. Retained history was not read.",
+        )
+    await CollectionStorage(operations.database).save(operations.actor(lease), report, confirm=lease.confirm)
+    return report
+
+
+@router.get("/series", response_model=UsageHistoryCatalog, name=Operation.MONITORING_REPORT)
+async def history_series(
+    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageRequest, Query()]
+) -> UsageHistoryCatalog:
+    report = await visible_report(services, lease, operations, query)
+    return await UsageHistoryStorage(
+        operations.database, history_source_ref=report.history_source_ref
+    ).catalog(operations.actor(lease), report, confirm=lease.confirm)
+
+
+@router.get("", response_model=UsageHistoryReport, name=Operation.MONITORING_REPORT)
+async def history(
+    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageHistoryRequest, Query()]
+) -> UsageHistoryReport:
+    report = await visible_report(
+        services, lease, operations, UsageRequest(source=query.source, report_ref=query.report_ref)
+    )
+    if not any(
+        item.resource_ref == query.resource_ref and item.metric == query.metric for item in report.series
+    ):
+        raise OperationsError(
+            404,
+            "HISTORY_SERIES_NOT_VISIBLE",
+            "The selected series is not currently visible in the native report.",
+        )
+    result = await UsageHistoryStorage(
+        operations.database, history_source_ref=report.history_source_ref
+    ).query(operations.actor(lease), query, confirm=lease.confirm)
+    lease.confirm()
+    return result.model_copy(update={"source_checked_at": report.checked_at})

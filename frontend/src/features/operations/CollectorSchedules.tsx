@@ -67,9 +67,11 @@ function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
 export function CollectorSchedules({
   inventoryAvailable = false,
   monitoringAvailable = false,
+  metricsAvailable = false,
 }: {
   inventoryAvailable?: boolean
   monitoringAvailable?: boolean
+  metricsAvailable?: boolean
 }) {
   const query = useOperationsQuery('schedules', [], operationsApi.schedules, {
     pollWhile: (data) => Boolean(data?.schedules.some((schedule) => schedule.enabled)),
@@ -107,6 +109,9 @@ export function CollectorSchedules({
             <option value="monitoring_collection" disabled={!monitoringAvailable}>
               Monitoring logs and statistics
             </option>
+            <option value="metric_collection" disabled={!metricsAvailable}>
+              Database and Windows metrics
+            </option>
           </select>
         </label>
         <label>
@@ -135,7 +140,8 @@ export function CollectorSchedules({
           disabled={
             action.busy ||
             (kind === 'enterprise_inventory' && !inventoryAvailable) ||
-            (kind === 'monitoring_collection' && !monitoringAvailable)
+            (kind === 'monitoring_collection' && !monitoringAvailable) ||
+            (kind === 'metric_collection' && !metricsAvailable)
           }
         >
           Add schedule

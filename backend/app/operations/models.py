@@ -8,11 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.health.models import HealthOverview
 from app.inventory.models import InventoryJobResult
 from app.monitoring.collector_models import MonitoringJobResult
+from app.monitoring.metric_collector_models import MetricJobResult
 
 TraceStatus = Literal["running", "succeeded", "failed", "cancelled", "interrupted"]
 StepStatus = Literal["pending", "running", "ok", "failed", "skipped", "cancelled", "interrupted"]
 JobStatus = Literal["pending", "running", "succeeded", "failed", "cancelled", "interrupted"]
-JobKind = Literal["portal_health", "enterprise_inventory", "monitoring_collection"]
+JobKind = Literal["portal_health", "enterprise_inventory", "monitoring_collection", "metric_collection"]
 
 MIN_INTERVAL_SECONDS = 60
 MAX_INTERVAL_SECONDS = 3600
@@ -81,7 +82,7 @@ class Job(BaseModel):
     attempt: int
     cancel_requested: bool
     message: str
-    result: HealthOverview | InventoryJobResult | MonitoringJobResult | None
+    result: HealthOverview | InventoryJobResult | MonitoringJobResult | MetricJobResult | None
 
 
 class JobsPage(BaseModel):

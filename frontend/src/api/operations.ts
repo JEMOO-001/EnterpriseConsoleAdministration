@@ -60,6 +60,8 @@ export const operationsApi = {
     writeOperation<CollectorJob>(context, '/api/jobs', 'POST', { kind: 'enterprise_inventory' }),
   runMonitoring: (context: string) =>
     writeOperation<CollectorJob>(context, '/api/jobs', 'POST', { kind: 'monitoring_collection' }),
+  runMetrics: (context: string) =>
+    writeOperation<CollectorJob>(context, '/api/jobs', 'POST', { kind: 'metric_collection' }),
   cancelJob: (context: string, id: string) =>
     writeOperation<CollectorJob>(context, `/api/jobs/${encodeURIComponent(id)}/cancel`, 'POST'),
   retryJob: (context: string, id: string) =>

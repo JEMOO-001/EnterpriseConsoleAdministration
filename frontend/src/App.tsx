@@ -31,6 +31,7 @@ import { MonitoringPage } from './features/monitoring/MonitoringPage'
 import { LogsPage } from './features/monitoring/LogsPage'
 import { DatabasePage } from './features/monitoring/DatabasePage'
 import { HostPage } from './features/monitoring/HostPage'
+import { UsageHistoryPage } from './features/monitoring/UsageHistoryPage'
 import './styles/monitoring.css'
 
 export default function App() {
@@ -48,6 +49,7 @@ export default function App() {
               <Route path="logs" element={<LogsPage />} />
               <Route path="monitoring/databases" element={<DatabasePage />} />
               <Route path="monitoring/hosts" element={<HostPage />} />
+              <Route path="monitoring/history" element={<UsageHistoryPage />} />
             </Route>
           </Route>
           <Route element={<InventoryLayout />}>

@@ -100,6 +100,11 @@ export type StoredCollection =
 export const monitoringApi = {
   collectorStatus: (signal: AbortSignal) =>
     readPortal<{ available: boolean; message: string }>('/api/monitoring/collector-status', signal),
+  metricCollectorStatus: (signal: AbortSignal) =>
+    readPortal<{ available: boolean; message: string }>(
+      '/api/monitoring/metric-collector-status',
+      signal,
+    ),
   latest: (kind: 'logs' | 'usage', source: string, signal: AbortSignal) =>
     readPortal<StoredCollection | null>(
       `/api/monitoring/latest?${new URLSearchParams({ kind, source })}`,

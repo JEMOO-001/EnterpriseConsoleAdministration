@@ -179,6 +179,23 @@
   color: var(--muted);
   font-size: 12px;
 }
+.history-series-select {
+  display: block;
+  margin: 24px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.history-series-select select {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+}
+.history-buckets-table {
+  min-width: 780px;
+}
+.history-buckets-table td:last-child {
+  min-width: 260px;
+}
 .log-tail-panel {
   margin-top: 40px;
   padding-top: 24px;

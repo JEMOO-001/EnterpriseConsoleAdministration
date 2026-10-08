@@ -214,3 +214,77 @@ monitoring_collections = Table(
         "checked_at",
     ),
 )
+
+# Native metric snapshots use the same migrated metadata and owner boundary.
+metric_collections = Table(
+    "metric_collections",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("kind", String(16), nullable=False),
+    Column("source", String(48), nullable=False),
+    Column("source_fingerprint", String(64), nullable=False),
+    Column("collected_at", UTCDateTime(), nullable=False),
+    Column("oldest_at", UTCDateTime()),
+    Column("report", Text, nullable=False),
+    Index(
+        "ix_metric_collections_owner_source_collected",
+        "portal",
+        "actor_key",
+        "kind",
+        "source",
+        "source_fingerprint",
+        "collected_at",
+    ),
+)
+
+# Canonical unfiltered native usage evidence and independently retained rollups.
+usage_history_series = Table(
+    "usage_history_series",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("source", String(48), nullable=False),
+    Column("source_ref", String(64), nullable=False),
+    Column("report_ref", String(23), nullable=False),
+    Column("resource_ref", String(25), nullable=False),
+    Column("metric", String(32), nullable=False),
+    Column("unit", String(16), nullable=False),
+    Column("observed_at", UTCDateTime(), nullable=False),
+    UniqueConstraint("portal", "actor_key", "source", "source_ref", "report_ref", "resource_ref", "metric"),
+    Index("ix_usage_history_series_owner_observed", "portal", "actor_key", "observed_at"),
+)
+
+usage_native_slices = Table(
+    "usage_native_slices",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    Column(
+        "series_id",
+        String(ID_LENGTH),
+        ForeignKey("usage_history_series.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("end_at", UTCDateTime(), nullable=False),
+    Column("payload", Text, nullable=False),
+    UniqueConstraint("series_id", "end_at"),
+    Index("ix_usage_native_slices_end", "end_at"),
+)
+
+usage_history_buckets = Table(
+    "usage_history_buckets",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    Column(
+        "series_id",
+        String(ID_LENGTH),
+        ForeignKey("usage_history_series.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("resolution", String(16), nullable=False),
+    Column("end_at", UTCDateTime(), nullable=False),
+    Column("observed_at", UTCDateTime(), nullable=False),
+    Column("payload", Text, nullable=False),
+    UniqueConstraint("series_id", "resolution", "end_at"),
+    Index("ix_usage_history_buckets_end", "end_at"),
+)

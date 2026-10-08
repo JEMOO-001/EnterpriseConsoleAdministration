@@ -183,8 +183,9 @@ export function MonitoringPage() {
       ) : null}
       <p className="monitoring-setup-note">
         Windows, IIS and database collection require separate backend source configuration and
-        authorization. Saved log and service-statistic collections are available; scheduled metric
-        collection and long-term rollups remain unfinished.
+        authorization. Configured collectors can save private native snapshots on a schedule.
+        Retained history shows service-report buckets with their observed coverage; database and
+        host reads remain separate snapshots.
       </p>
     </>
   )

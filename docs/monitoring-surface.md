@@ -9,7 +9,8 @@ Operator tasks: explicitly query one configured Portal/Server log source within
 a bounded time window; inspect fixed diagnostic pattern groups and individual
 projected events; inspect an existing Server usage report without modifying it.
 Also read private saved collections, explicitly start/stop a recent-window tail,
-and inspect separately granted database or Windows/IIS sources. Each source page
+inspect private UTC service usage history, and inspect separately granted live or
+saved database/Windows/IIS sources. Each source page
 keeps configured-source selection and the actual read action in the first viewport.
 First viewport: source/time selection and the actual action, alongside honest
 current-account, trust and privacy scope. Results identify the source and window
@@ -31,9 +32,18 @@ fixtures. At most two build-thread capture rounds; independent finish review and
 documentation compare the extension to the incumbent design. Automated design
 launcher/detector were previously blocked; do not retry/bypass them or claim a pass.
 
-This increment connects Portal/Server readers, retained collections/tail and
-separately authorized PostgreSQL/Windows/IIS readers. Database counters retain
-exact integer text; Windows byte values are explicitly rounded to GiB. Whole step6
-still requires scheduled collection, long-term rollups and additional native
-transports/log sources. Missing configuration remains distinct from those unfinished
-capabilities and from unavailable source evidence.
+This increment connects Portal/Server readers, retained collections/tail,
+private five-minute/hourly service history, and separately authorized
+PostgreSQL/Windows/IIS readers with saved metric snapshots and fixed collectors.
+Database counters retain exact integer text; Windows byte values are explicitly
+rounded to GiB. History identifies the latest retained capture separately from
+the requested UTC window and preserves complete, partial and unknown coverage.
+Fifty-row pages bound the history table. Root checks and a fresh independent UI
+review cleared the history/metric extension; horizontal keyboard movement was
+not established by the immediate ArrowRight measurement in the new history table.
+
+Whole step 6 still requires additional native transports, Console/IIS Logs Center
+integration and further source/correlation workflows. The optional Oracle
+transport is implemented, with driver installation and native verification still
+required. Missing configuration remains distinct from unfinished capabilities
+and unavailable source evidence. See [history bounds and proof](usage-history.md).

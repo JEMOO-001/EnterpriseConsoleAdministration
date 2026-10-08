@@ -1,11 +1,16 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { databaseApi } from '../../api/database'
 import { RequestState } from '../../components/RequestState'
 import { DatabaseResults } from './DatabaseResults'
 import { useMonitoringQuery } from './useMonitoringQuery'
+import { readSavedMetrics } from '../../api/metric-collections'
+import { SavedMetricNotice } from './SavedMetricNotice'
 
 export function DatabasePage() {
-  const [source, setSource] = useState('')
+  const [params] = useSearchParams()
+  const [source, setSource] = useState(params.get('source') ?? '')
+  const [mode, setMode] = useState<'live' | 'saved'>('live')
   const catalog = useMonitoringQuery('database-sources', [], databaseApi.sources)
   const sources = catalog.data?.sources ?? []
   const selectedSource = sources.some((item) => item.key === source)
@@ -17,6 +22,20 @@ export function DatabasePage() {
     (signal) => databaseApi.metrics(selectedSource, signal),
     false,
   )
+  const latest = useMonitoringQuery(
+    'metric-latest',
+    ['database', selectedSource],
+    (signal) => readSavedMetrics('database', selectedSource, signal),
+    false,
+  )
+  const active = mode === 'saved' ? latest : metrics
+  const result =
+    mode === 'saved'
+      ? latest.data?.kind === 'database'
+        ? latest.data.report
+        : undefined
+      : metrics.data
+  const busy = metrics.isFetching || latest.isFetching
   return (
     <>
       <h2>Database metrics</h2>
@@ -33,6 +52,7 @@ export function DatabasePage() {
             className="content-filters monitoring-source-form"
             onSubmit={(event) => {
               event.preventDefault()
+              setMode('live')
               void metrics.refetch()
             }}
           >
@@ -40,7 +60,7 @@ export function DatabasePage() {
               Database source
               <select
                 value={selectedSource}
-                disabled={metrics.isFetching}
+                disabled={busy}
                 onChange={(event) => setSource(event.target.value)}
               >
                 {sources.map((item) => (
@@ -50,22 +70,37 @@ export function DatabasePage() {
                 ))}
               </select>
             </label>
-            <button
-              className="button button-primary"
-              disabled={metrics.isFetching || !selectedSource}
-            >
+            <button className="button button-primary" disabled={busy || !selectedSource}>
               {metrics.isFetching ? 'Reading metrics…' : 'Inspect database metrics'}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy || !selectedSource}
+              onClick={() => {
+                setMode('saved')
+                void latest.refetch()
+              }}
+            >
+              {latest.isFetching ? 'Reading saved metrics…' : 'Read saved metrics'}
             </button>
           </form>
           <RequestState
-            loading={metrics.isFetching}
-            error={metrics.error}
-            hasData={Boolean(metrics.data)}
+            loading={active.isFetching}
+            error={active.error}
+            hasData={Boolean(result)}
           />
-          {metrics.data ? (
-            <DatabaseResults result={metrics.data} />
+          {mode === 'saved' && latest.data?.kind === 'database' ? (
+            <SavedMetricNotice collection={latest.data} />
+          ) : null}
+          {result ? (
+            <DatabaseResults result={result} />
           ) : (
-            <p className="monitoring-meta">No native query runs until you inspect this source.</p>
+            <p className="monitoring-meta">
+              {mode === 'saved' && latest.data === null
+                ? 'No saved database metrics for this account and source. Run a configured metric collector to retain observations.'
+                : 'No native query runs until you inspect this source.'}
+            </p>
           )}
         </>
       ) : !catalog.isPending && !catalog.error ? (

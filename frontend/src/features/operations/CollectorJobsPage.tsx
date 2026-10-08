@@ -7,7 +7,7 @@ import { DirectoryPagination } from '../directory/DirectoryPagination'
 import { ConsoleWorkerHealth } from './ConsoleWorkerHealth'
 import { CollectorJobList } from './CollectorJobList'
 import { CollectorSchedules } from './CollectorSchedules'
-import { MonitoringCollectorStart } from './MonitoringCollectorStart'
+import { BackendCollectionStart } from './BackendCollectionStart'
 import { OperationsState } from './OperationsState'
 import { useOperationsQuery } from './useOperationsQuery'
 import { useOperationAction } from './useOperationAction'
@@ -18,6 +18,7 @@ export function CollectorJobsPage() {
   const action = useOperationAction()
   const inventory = useOperationsQuery('inventory-collector', [], inventoryApi.collectorStatus)
   const monitoring = useOperationsQuery('monitoring-collector', [], monitoringApi.collectorStatus)
+  const metrics = useOperationsQuery('metric-collector', [], monitoringApi.metricCollectorStatus)
   const query = useOperationsQuery(
     'jobs',
     [params.toString()],
@@ -78,7 +79,8 @@ export function CollectorJobsPage() {
         </button>
       </section>
       <OperationsState loading={false} error={inventory.error} />
-      <MonitoringCollectorStart
+      <BackendCollectionStart
+        kind="monitoring"
         available={Boolean(monitoring.data?.available)}
         message={
           monitoring.error
@@ -89,6 +91,18 @@ export function CollectorJobsPage() {
         onRun={() => void action.run(operationsApi.runMonitoring)}
       />
       <OperationsState loading={false} error={monitoring.error} />
+      <BackendCollectionStart
+        kind="metrics"
+        available={Boolean(metrics.data?.available)}
+        message={
+          metrics.error
+            ? 'Metric collector status could not be read. Reload this page to try again.'
+            : (metrics.data?.message ?? 'Checking metric collector configuration…')
+        }
+        busy={action.busy}
+        onRun={() => void action.run(operationsApi.runMetrics)}
+      />
+      <OperationsState loading={false} error={metrics.error} />
       <OperationsState loading={false} error={action.error} />
       <div className="section-heading">
         <h2>Recent collector runs</h2>
@@ -123,6 +137,7 @@ export function CollectorJobsPage() {
       <CollectorSchedules
         inventoryAvailable={Boolean(inventory.data?.available)}
         monitoringAvailable={Boolean(monitoring.data?.available)}
+        metricsAvailable={Boolean(metrics.data?.available)}
       />
     </>
   )
