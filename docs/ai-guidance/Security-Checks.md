@@ -980,6 +980,19 @@ No full 178-check template audit, dedicated Git-history secret scan, live databa
 Portal mutation, native Windows deployment, shared-use TLS/backup approval or
 whole-roadmap final verification is claimed. Those remain separate requirements.
 
+### Optional Oracle dependency/composition follow-up — 2026-10-09
+
+Scoped checks 3/5/13/15/19: `[x]` for inspected source and metadata only. The exact
+Windows CPython3.14 overlay pins five official wheel hashes; root independently
+verified hashes and dependency closure against PyPI/wheel metadata. Driver
+detection accepts only26.0.0. Current exact Portal/account grants precede private
+configuration and worker contact. Catalog/read refusal now agree for absent
+drivers, invalid usernames/service descriptors and required server subjects;
+31 composition cases intercept every worker start and inspect safe public DTOs.
+Root and independent updated oracle-setup gates passed175cases with Ruff and
+nine-file format clear. No installation, optional-overlay vulnerability audit,
+native Oracle connection or whole-product security approval is claimed.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

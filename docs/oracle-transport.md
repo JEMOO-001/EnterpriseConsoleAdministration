@@ -6,11 +6,37 @@ default installed reader. SQL Server still requires a separately implemented
 native transport. Driver absence or a different installed Oracle version keeps
 the Oracle catalog at `DRIVER_NOT_CONFIGURED`.
 
-Install the optional extra in the workspace virtual environment before enabling
-an Oracle source. Dependencies must be locked and audited for the chosen
-deployment. No Oracle driver installation or live handshake has yet been verified
-for this increment. Configure the database source and exact Portal-account read
-grant as in database-metrics.md; Portal privileges do not grant database access.
+`backend/requirements-oracle.lock` is the exact, hash-pinned overlay for the
+`requirements-dev.lock` environment (CPython 3.14, Windows `win_amd64` wheels):
+`oracledb==26.0.0`, `cryptography==50.0.2`, `cffi==2.1.1`, `pycparser==3.1` and the
+already pinned `typing_extensions==4.16.0`. It was resolved from official PyPI JSON
+and PEP 658 wheel metadata; the closure is oracledb -> cryptography>=3.2.1 and
+typing_extensions>=4.14.0, cryptography -> cffi>=2.0.0, cffi -> pycparser. Other
+platforms or Python versions need their own resolution. From the repository root,
+after the development lock, install with the workspace interpreter:
+`.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: --no-deps -r backend\requirements-oracle.lock`,
+then run `.venv\Scripts\python.exe -m pip check` and `python scripts/backend.py audit`. Restart the
+backend afterwards: installed-driver detection runs when the runtime is composed.
+The overlay has not been installed or audited in this workspace, and no live
+handshake has been verified. Configure the database source and exact Portal-account
+read grant as in database-metrics.md; Portal privileges do not grant database access.
+
+`tests/test_database_metric_native_adapters.py` is a composition proof only. It
+injects importlib driver availability and intercepts worker starts: Oracle is composed
+only for the exact `26.0.0` distribution, absent or mismatched drivers and missing or
+invalid DNs stay `DRIVER_NOT_CONFIGURED`, unauthorized actors see no source and start
+no worker, and catalog/result JSON never carries host, service, user, credential or DN.
+It does not install, import or contact the real driver, TLS endpoint or database.
+Catalog setup checks also apply the same supported username/service-name grammar
+as reads. Missing drivers take precedence in both paths; an invalid identifier
+with an installed driver reports `NOT_CONFIGURED` before a worker can start.
+
+Root independently compared all five fixed wheel SHA-256 values and dependency
+metadata with official PyPI on 2026-10-09. The updated composition suite has 31
+cases; root and independent `oracle-setup` checks passed 175 cases including the
+144 existing Oracle transport/worker cases. The earlier database gate passed 276
+cases before two added absent-driver identifier cases. Metadata and synthetic
+composition proof do not replace installation, dependency audit or native checks.
 
 Oracle connection fields use a separate host, port, service name, username and
 secret password. Proxy users, DSN/descriptor syntax, SQL, wallet paths and arbitrary

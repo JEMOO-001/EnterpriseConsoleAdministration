@@ -78,6 +78,11 @@ UNCONFIRMED_EXIT = "The Oracle metric worker exit could not be confirmed."
 cleanup_log = logging.getLogger("portal_console.database")
 
 
+def valid_oracle_identifiers(username: str, service_name: str) -> bool:
+    """Only unquoted users and plain service names are supported by the fixed worker."""
+    return bool(ORACLE_USER.fullmatch(username) and SERVICE_NAME.fullmatch(service_name))
+
+
 class OracleReadFailed(Exception):
     """The worker reported a native failure or broke its bounded reply contract."""
 
@@ -119,7 +124,7 @@ class OracleMetricTransport:
     async def _session(self, settings: DatabaseConnectionSettings) -> AsyncIterator[NativeMetricConnection]:
         if settings.engine != "oracle":
             raise DatabaseSetupRequired("DRIVER_NOT_CONFIGURED")
-        if not ORACLE_USER.fullmatch(settings.username) or not SERVICE_NAME.fullmatch(settings.database):
+        if not valid_oracle_identifiers(settings.username, settings.database):
             raise DatabaseSetupRequired("NOT_CONFIGURED")
         # Without an expected subject DN the native host check is weaker than stdlib verification.
         if not valid_server_dn(settings.oracle_server_cert_dn):

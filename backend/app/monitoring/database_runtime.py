@@ -18,6 +18,7 @@ from app.monitoring.database_models import (
 from app.monitoring.database_service import DatabaseMetricService, ExactDatabaseReadPolicy
 from app.monitoring.native_adapters import installed_metric_adapters
 from app.monitoring.oracle_tls import valid_server_dn
+from app.monitoring.oracle_transport import valid_oracle_identifiers
 
 
 class DatabaseMetricRuntime:
@@ -57,6 +58,10 @@ class DatabaseMetricRuntime:
                 failure = "NOT_CONFIGURED"
             elif source.engine != "postgresql" and source.engine not in self._native_transports:
                 failure = "DRIVER_NOT_CONFIGURED"
+            elif source.engine == "oracle" and not valid_oracle_identifiers(
+                source.connection.username, source.connection.database
+            ):
+                failure = "NOT_CONFIGURED"
             elif source.engine == "oracle" and not valid_server_dn(source.connection.oracle_server_cert_dn):
                 failure = "DRIVER_NOT_CONFIGURED"
             visible.append(
