@@ -4,6 +4,7 @@ import {
   Database,
   FileStack,
   Gauge,
+  History,
   GitBranch,
   LayoutDashboard,
   ListChecks,
@@ -157,6 +158,20 @@ export const sections: ConsoleSection[] = [
       'Version-aware, documented review rules',
       'Applicable findings with rationale',
       'Configuration drift and improvement history',
+    ],
+  },
+  {
+    id: 'operations',
+    path: '/traces',
+    title: 'Operation history',
+    group: 'Operations',
+    description: 'Inspect your recorded Console steps and health collector runs.',
+    icon: History,
+    status: 'read-only',
+    capabilities: [
+      'Private operation history and recorded steps',
+      'Scheduled public health collectors',
+      'Console storage and worker status',
     ],
   },
   {

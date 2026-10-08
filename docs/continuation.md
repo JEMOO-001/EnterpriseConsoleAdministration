@@ -1,69 +1,109 @@
 # Unattended continuation
 
-User instruction (2026-10-07): finish the remaining roadmap without waiting for
-the user's acceptance after each section. Run necessary focused development
-checks, then provide one consolidated verification and handoff for the user to
-test. Continue across scheduled runs where usage and the local host permit it.
+User instruction (2026-10-07): finish all remaining roadmap steps autonomously,
+with focused developer checks as needed and one consolidated final verification
+and handoff. Do not wait for user acceptance after each section. English responses.
 
 ## Current checkpoint
 
-- `47b3f99`: read-only Users, Groups, and Roles complete.
-- Step 3: membership-aware sharing investigation is complete in this checkpoint.
-- Earlier health/content/dependency/sharing/authentication behavior preserved.
-- Latest verification (2026-10-08): 324 backend tests and lint/format, three frontend
-  cache tests, frontend lint/format/TypeScript/build. Six valid synthetic captures
-  cover desktop/mobile/643px, disabled, unavailable, and anonymous states.
-- The first fresh finish review was interrupted by account quota; one fresh retry
-  returned Ship with no material fixes. Design comparison preserved the incumbent
-  system and recorded historical sidecar drift without repairing it.
-- Next implementation: step 4. Read `docs/operations-acceptance.md` and the full
-  specification for durable records, PostgreSQL storage, schedules, worker leases,
-  progress, redaction, isolation, and the first actual health collector.
-- Successful real Portal login and private membership evidence remain unverified.
+- Prior checkpoints: `47b3f99` directory; `35d35f0` membership-aware sharing.
+  Step 4 durable history/storage and public health jobs/schedules is now implemented,
+  verified, reviewed, and documented; its Git checkpoint follows these notes.
+  Read operations-increment.md, operations-review.md, operations-design-comparison.md.
+- Final root checks (2026-10-08): **387 backend tests passed**, eight opt-in
+  PostgreSQL skips, Ruff lint and 84-file formatting; frontend **ten tests**,
+  zero-warning/error lint, formatting, TypeScript/build; both dependency audits clean.
+  Existing 324 backend regressions remain passing, with assertions preserved.
+- Separate **eight real PostgreSQL 17.11 tests passed**, runtime schema CREATE revoked:
+  migrations/metadata, CRUD/collector, reopen/actor isolation, claims/admission,
+  schedule/lease recovery, concurrent spans, final-storage/sign-out withholding,
+  and cancellation after an expired recovery snapshot. Only HTTP/clocks synthetic.
+  PostgreSQL TLS/production deployment/backups/shared sessions remain unverified.
+- Root reproduced/fixed concurrent span-count loss and late private responses during
+  final recording. Independent code review additionally found cancelled recovery
+  replay and lost HTTP headers on body failure; real regressions reproduced both,
+  and its verdict pass scored both corrections **Resolved**.
+- Fresh UI finish review returned **Ship** for the local section, independently opening
+  all ten valid captures. No material UI fixes or recaptures owed. Two bounded root
+  screenshot rounds are exhausted; no more polish hunt. Ordinary design comparison
+  preserves DESIGN.md/sidecar and reports historical drift only.
+- Actual fixture UI proof: read traces, completed/failed/cancelled jobs, new-record
+  retry, schedule enable/pause/120-second edit, restart persistence, foreign-record
+  denial, account switching/sign-out, empty records, unmigrated-storage outage.
+  Captures are listed in operations-review.md. No real credentials or Portal writes.
+- Claude relay PID44400 timed out; SAME session resumed PID7932 then exited at Claude
+  quota. Both TERMINAL, no successful delegate gate claim. Root completed fixes and
+  verification. Do not restart Claude to evade quota. Session
+  `66433550-0516-4f9c-a1eb-ba858ec6cab4`; ignored result folders in .runtime.
+- Owned disposable PostgreSQL container stopped and synthetic secrets cleaned up
+  after verification. .runtime/postgres_fixture.py and verify_postgres.py are ignored
+  ownership-checked harnesses; never print credential state. Tracked optional tests
+  require an explicitly owned loopback pca_ops_check_<32hex> disposable database.
+- Configured backend restarted with final code: loopback8000 PID21072, SQLite revision
+  `0001_operation_records` available. Frontend5173 PID8320 remains. Fixture backend
+  stopped; frontend5174 PID36244 can be stopped using the owned-preview helper.
+  Separate durable fixture still holds four jobs and a **paused** 120-second schedule.
+  No .env/host-setting edits. Browser viewport override reset.
+- Latest usage: ordinary quota allowed, five-hour92%, weekly59%. No credits/reset/paid
+  API/bypass used. Check availability first on scheduled runs.
+
+## Next unfinished work
+
+**Step 5 — Enterprise inventory and health.** inventory-acceptance.md is preparation,
+not implemented behavior. Official Esri sources checked for Sharing federated servers,
+server-token exchange, Server Admin service folders/status, machines/certificates and
+data findItems roots. Recheck exact 11.4 resource support before coding; current docs
+can describe newer privilege/features. No inventory production code yet.
+
+First add backend-configured trusted targets (exact HTTPS origins, ports/base paths,
+safe endpoint constructors; discovery never expands trust), then real interactive
+inventory clients/services with session leases and traces. Preserve catalog completeness
+separately from component health. Build multi-server/folder/data-store/machine/certificate/
+gateway workflows and meaningful synthetic fixtures. Trust scaffolding alone is not
+inventory completion. Authenticated scheduled collection needs a separately configured
+secret/identity boundary; never retain browser tokens for unattended work.
 
 ## Remaining order
 
-3. Join observed user memberships to sharing evidence; retain unknown effective access.
-4. Durable operation records, request traces, and background jobs.
-5. Enterprise inventory and health.
+5. Enterprise inventory and independent component health.
 6. Monitoring and Logs Center.
 7. Performance diagnosis.
-8. Content validation and best practices.
+8. Content validation, reverse dependencies, sharing matrices and best practices.
 9. Alerts and incidents.
-10. Administration actions with preview, authorization, audit, and supported recovery.
-11. Organization settings and security.
-12. Controlled API Explorer and Windows operations.
-13. Deployment readiness and final consolidated verification.
+10. Governed administration: previews, authorization, audits/snapshots, bulk progress,
+    and supported recovery for real item/user/group/service operations.
+11. Organization settings/security/policies/licenses/identity providers/webhooks.
+12. Controlled API Explorer, allowlisted Windows agent, backups/restarts/drift.
+13. HTTPS/shared deployment readiness, Console permissions, persistent sessions,
+    backups and full consolidated tests/browser/security/independent review.
 
-The full product specification and roadmap remain authoritative. This record
-does not reduce the scope to placeholders. Mark a capability implemented only
-when its actual workflow exists and has relevant evidence. Record exact external
-setup or live-check requirements separately; keep building independent features.
+Missing live setup is distinct from missing implementation. Continue independent
+work and name exact real-environment requirements separately. Do not mark the full
+goal complete or disable the automation at step 4.
 
 ## Continuation rules
 
-- Keep FastAPI/React, constructor-injected backend services, and small UI components.
-- Follow existing project guidance and preserve privacy, visibility, and unknown states.
-- Choose routine implementation details autonomously and keep local Git checkpoints.
-- Resume from actual files/status; inspect before editing and avoid duplicating work.
-- Keep the final user acceptance at the consolidated handoff; developer checks still
-  run when needed to catch errors before they spread into subsequent features.
-- Do not execute real Portal mutations, deploy/publish, send external notifications,
-  consume reset/paid credits, or alter host security/settings unattended.
-- Missing credentials are not permission to invent live data or claim live verification.
-- Respect user pauses/cancellations and app-enforced limits; never bypass them.
+- Follow AGENTS, Development-Instructions, relevant Security-Checks, DESIGN and fullspec.
+- Preserve injected OOP, small React components, observations/Unknown/visibility,
+  privacy/session bounds, and actual workflows rather than operational placeholders.
+- Use lean-ctx for shell/reads/search. External skill reads can escape its project
+  scope; ignored fixed catalogued-reference readers are permitted fallbacks.
+- Do not retry/bypass/allowlist permanently blocked command forms: direct Python
+  executable/-c, Get-CimInstance/Get-Command/Get-FileHash/Get-Location, Test-Path,
+  Remove-Item/Stop-Process/Select-String, Impeccable launcher/detector. Use existing
+  safe ownership helpers. No detector pass is claimed.
+- Routine choices autonomous; preserve clean reviewable local Git checkpoints,
+  inspect actual state first, and avoid conflicting/duplicate active edits.
+- No live Portal mutations/deployment/external notifications/paid usage/reset credits
+  or host security/settings changes unattended. Respect pauses/stops/cancellation.
+- Missing credentials never authorize invented live data or verification claims.
+- Keep precise partial work, review/gates, processes/fixtures, capture round counts
+  and quota availability in this record.
 
 ## Scheduled follow-up
 
-Automation ID: `continue-portal-console-implementation`, active hourly in this chat.
-It retries useful continuation when account usage is available. The computer must
-remain awake, the desktop app running, and the project/network available. This is
-scheduled retry, not a guarantee that an interrupted turn resumes at the reset instant.
-Both five-hour and weekly usage windows can prevent work.
-
-Keep reports quiet unless there is meaningful progress, completion, a significant
-failure, or a required user decision. Disable the follow-up after the complete
-local implementation and consolidated verification report are delivered.
-
-Update this file with the current checkpoint, unfinished work, and verification
-evidence when handing over a continuation; do not erase unmet requirements.
+`continue-portal-console-implementation` is active hourly in this chat. Host must
+remain awake with app/project available. Retry depends on both quota windows and
+does not guarantee instant reset resumption. Stay quiet while unchanged/non-actionable;
+report completion, significant failure or required user decision. Disable only after
+the whole local implementation and consolidated final report have been delivered.

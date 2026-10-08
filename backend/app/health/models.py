@@ -11,6 +11,16 @@ class HealthStatus(StrEnum):
     UNKNOWN = "unknown"
 
 
+def overall_status(checks: "list[ProbeResult]") -> HealthStatus:
+    """The most severe observed state; Unknown outranks Healthy but never becomes Down."""
+    statuses = {check.status for check in checks}
+    return next(
+        status
+        for status in (HealthStatus.DOWN, HealthStatus.DEGRADED, HealthStatus.UNKNOWN, HealthStatus.HEALTHY)
+        if status in statuses
+    )
+
+
 class ProbeResult(BaseModel):
     id: str
     name: str

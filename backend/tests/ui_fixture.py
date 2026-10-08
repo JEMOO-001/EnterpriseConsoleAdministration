@@ -1,5 +1,11 @@
-"""Isolated, explicitly labeled synthetic backend for local browser verification."""
+"""Isolated, explicitly labeled synthetic backend for local browser verification.
 
+It uses the production composition (sessions, read services, trace engine, operation storage,
+worker, and the real public health collector); only outbound HTTP is a mock transport.
+"""
+
+import asyncio
+import os
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import parse_qs
@@ -14,9 +20,11 @@ from app.clients.portal import PortalClient
 from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
-from app.core.config import Settings
+from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
 from app.main import create_app
+from app.operations.runtime import operations_runtime
+from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
 
 A, B, C, D, E, F = (value * 32 for value in "abcdef")
@@ -152,7 +160,7 @@ class FixtureConnections(ConnectionFactory):
     def anonymous(self):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
 
-    def for_session(self, lease):
+    def for_session(self, lease, observer=None):
         return self._build(
             FixtureSharingClient(
                 self._http,
@@ -161,32 +169,91 @@ class FixtureConnections(ConnectionFactory):
                 referer=self._referer,
                 scope_name=f"Signed-in Portal user {lease.username}",
                 gate=self._request_gate,
+                observer=observer,
             ),
             signed_in=True,
         )
 
 
-settings = Settings(_env_file=None, portal_url=PORTAL, console_origin="http://127.0.0.1:5174")
+class ControlledProbes:
+    """Synthetic collector endpoints for browser checks of the real worker; no live Portal.
+
+    Each probe answers after PROBE_SECONDS, so running and cancellation are observable. Runs are
+    counted in this process: run 1 is healthy; run 2 fails the Portal health endpoint once with
+    HTTP 503 and succeeds on the bounded retry; run 3 returns an HTTP 200 ArcGIS error (403) from
+    the Sharing API, which stays Unknown and fails the job. The cycle then repeats.
+    """
+
+    PROBE_SECONDS = 2.0
+
+    def __init__(self):
+        self.runs = 0
+        self._retry_pending = False
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(self.PROBE_SECONDS)
+        if request.url.path.endswith("healthCheck"):
+            if self._retry_pending:
+                self._retry_pending = False
+            else:
+                self.runs += 1
+                if self.runs % 3 == 2:
+                    self._retry_pending = True
+                    return httpx.Response(503)
+            return httpx.Response(200, json={"status": "success"})
+        if self.runs % 3 == 0:
+            return httpx.Response(200, json={"error": {"code": 403, "message": "Synthetic fixture refusal"}})
+        return httpx.Response(
+            200, json={"authInfo": {"isTokenBasedSecurity": True}, "currentVersion": "11.4"}
+        )
+
+
+LABEL = "Local synthetic fixture — no live Portal data"
+ORIGIN = "http://127.0.0.1:5174"
+# Fixed, ignored, and separate from the Console's own .runtime/console.sqlite3, so browser checks
+# and fixture restarts observe persistence. Tests point it at a migrated temporary file instead.
+FIXTURE_DATABASE = RUNTIME_DIRECTORY / "fixture-operations.sqlite3"
+
+settings = Settings(_env_file=None, portal_url=PORTAL, console_origin=ORIGIN)
 app = create_app(settings)
+
+
+def fixture_database() -> DatabaseLocation:
+    configured = os.environ.get("CONSOLE_FIXTURE_DATABASE_URL")
+    return (
+        DatabaseLocation.parse(configured) if configured else DatabaseLocation.sqlite_file(FIXTURE_DATABASE)
+    )
 
 
 @asynccontextmanager
 async def fixture_lifespan(application):
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        application.state.health_service = HealthService(PortalClient(http, PORTAL, 2000), settings)
-        connections = FixtureConnections(http, PORTAL, settings.console_origin, ReferenceExtractor(PORTAL))
+    # Read at startup: CONSOLE_WORKER_ENABLED=false (as in tests) leaves jobs for an explicit pump.
+    runtime_settings = Settings(_env_file=None, portal_url=PORTAL, console_origin=ORIGIN)
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http,
+        httpx.AsyncClient(transport=httpx.MockTransport(ControlledProbes())) as probes,
+    ):
+        gate = asyncio.Semaphore(4)
+        application.state.health_service = HealthService(
+            PortalClient(http, PORTAL, 2000, gate=gate), settings
+        )
+        connections = FixtureConnections(http, PORTAL, ORIGIN, ReferenceExtractor(PORTAL), gate)
         anonymous = connections.anonymous()
         application.state.connections = connections
         application.state.content_service = anonymous.content
         application.state.dependency_service = anonymous.dependencies
         application.state.access_service = anonymous.access
         application.state.auth_service = AuthService(
-            PortalAuthClient(http, PORTAL, settings.console_origin),
+            PortalAuthClient(http, PORTAL, ORIGIN),
             SessionStore(),
             LoginRateLimiter(),
             PORTAL,
         )
-        yield
+        async with operations_runtime(
+            runtime_settings, http, gate, location=fixture_database(), label=LABEL, collector_http=probes
+        ) as operations:
+            application.state.operations = operations
+            yield
 
 
 app.router.lifespan_context = fixture_lifespan

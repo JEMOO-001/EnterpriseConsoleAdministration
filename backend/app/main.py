@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import ssl
 from contextlib import asynccontextmanager
@@ -7,12 +8,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.api import directory, operations
 from app.api.auth import register_auth_errors
 from app.api.auth import router as auth_router
 from app.api.content import router as content_router
-from app.api.directory import register_directory_errors
-from app.api.directory import router as directory_router
+from app.api.errors import register_input_errors
 from app.api.health import router as health_router
+from app.api.operations import register_operations_errors
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
 from app.auth.limiter import LoginRateLimiter
@@ -24,12 +26,17 @@ from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
 from app.core.config import Settings
 from app.health.service import HealthService
+from app.operations.runtime import operations_runtime
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     configuration = settings or Settings()
     # httpx logs each outbound URL at INFO; Portal paths and queries carry usernames and search text.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    # Database drivers log statements and bound values (operators) at INFO/DEBUG; the scheduler
+    # logs every tick.
+    for name in ("sqlalchemy", "aiosqlite", "apscheduler"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -40,7 +47,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             follow_redirects=False,
             limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
         ) as client:
-            portal = PortalClient(client, configuration.portal_url, configuration.slow_threshold_ms)
+            # One outbound request gate for public health, signed-in reads, and collector jobs.
+            # Public health never touches operation storage, so it stays observable when storage fails.
+            request_gate = asyncio.Semaphore(4)
+            portal = PortalClient(
+                client, configuration.portal_url, configuration.slow_threshold_ms, gate=request_gate
+            )
             app.state.health_service = HealthService(portal, configuration)
             # Browser reads default to anonymous; CONSOLE_PORTAL_TOKEN is reserved for CLI reads.
             connections = ConnectionFactory(
@@ -48,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 configuration.portal_url,
                 configuration.console_origin,
                 ReferenceExtractor(configuration.portal_url),
+                request_gate,
             )
             anonymous = connections.anonymous()
             app.state.connections = connections
@@ -60,11 +73,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 LoginRateLimiter(),
                 configuration.portal_url,
             )
-            yield
+            async with operations_runtime(configuration, client, request_gate) as runtime:
+                app.state.operations = runtime
+                yield
 
     app = FastAPI(
         title="Portal Console",
-        version="0.4.0",
+        version="0.5.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -80,6 +95,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # Recorded operations name their trace, on success and on failure.
+        trace_id = getattr(request.state, "console_trace_id", None)
+        if trace_id:
+            response.headers["X-Console-Trace-ID"] = trace_id
         return response
 
     @app.exception_handler(Exception)
@@ -98,11 +117,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=exc.status, content={"detail": exc.message, "code": exc.code})
 
     register_auth_errors(app)
-    register_directory_errors(app)
+    register_operations_errors(app)
+    register_input_errors(
+        app,
+        (directory.router, directory.INPUT_ERROR),
+        (operations.router, operations.INPUT_ERROR),
+    )
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(content_router)
-    app.include_router(directory_router)
+    app.include_router(directory.router)
+    app.include_router(operations.router)
     return app
 
 

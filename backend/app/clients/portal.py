@@ -1,4 +1,7 @@
+import asyncio
+import json
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from math import isfinite
@@ -6,6 +9,8 @@ from time import perf_counter
 
 import httpx
 
+from app.clients import endpoints
+from app.clients.observer import RequestObserver, RequestSpan, arcgis_error_code, unobserved
 from app.health.models import HealthStatus, ProbeResult
 
 
@@ -18,20 +23,46 @@ class ProbeDefinition:
 
 
 PORTAL_PROBES = (
-    ProbeDefinition("portal", "Portal health endpoint", "portaladmin/healthCheck", "Platform"),
-    ProbeDefinition("sharing", "Sharing API", "sharing/rest/info", "Platform"),
+    ProbeDefinition("portal", "Portal health endpoint", endpoints.PORTAL_HEALTH, "Platform"),
+    ProbeDefinition("sharing", "Sharing API", endpoints.SHARING_INFO, "Platform"),
 )
+
+
+class ResponseTooLarge(Exception):
+    pass
 
 
 class PortalClient:
     """Read-only probes against a fixed, server-configured Portal origin."""
 
-    def __init__(self, client: httpx.AsyncClient, portal_url: str, slow_threshold_ms: int):
+    MAX_RESPONSE_BYTES = 256 * 1024
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        portal_url: str,
+        slow_threshold_ms: int,
+        *,
+        gate: asyncio.Semaphore | None = None,
+        observer: RequestObserver | None = None,
+    ):
         self._client = client
         self._portal_url = portal_url
         self._slow_threshold_ms = slow_threshold_ms
+        self._gate = gate
+        self._observer = observer
 
     async def probe(self, definition: ProbeDefinition) -> ProbeResult:
+        observe = self._observer.request if self._observer else unobserved
+        # As in SharingClient, the observer runs outside the shared request slot.
+        async with observe("GET", definition.path) as span, self._gate or nullcontext():
+            result = await self._check(definition, span)
+            span.http_status = result.http_status
+            if result.status in (HealthStatus.UNKNOWN, HealthStatus.DOWN):
+                span.failure = result.error_class
+        return result
+
+    async def _check(self, definition: ProbeDefinition, span: RequestSpan) -> ProbeResult:
         started = perf_counter()
         endpoint = f"{self._portal_url}/{definition.path}"
         fields = {
@@ -42,7 +73,11 @@ class PortalClient:
             "checked_at": datetime.now(UTC),
         }
         try:
-            response = await self._client.get(endpoint, params={"f": "json"})
+            async with self._client.stream("GET", endpoint, params={"f": "json"}) as response:
+                # Retain observed headers even when the body times out or exceeds
+                # its ceiling; these failures do not erase the HTTP exchange.
+                fields["http_status"] = response.status_code
+                content = await self._read(response) if response.status_code == 200 else b""
         except httpx.TimeoutException:
             return self._failure(
                 fields,
@@ -58,6 +93,14 @@ class PortalClient:
                 "CONNECTION",
                 "The Console could not establish a verified connection.",
                 "Check DNS, routing, proxy settings, and the trusted certificate chain on this host.",
+            )
+        except ResponseTooLarge:
+            return self._failure(
+                fields,
+                started,
+                "RESPONSE_LIMIT",
+                "The endpoint response exceeded the probe size limit.",
+                "Check for a proxy or error page at this endpoint.",
             )
 
         duration_ms = round((perf_counter() - started) * 1000)
@@ -87,8 +130,8 @@ class PortalClient:
                 next_step="Verify the endpoint path and Web Adaptor rules. Redirects are not followed.",
             )
         try:
-            body = response.json()
-        except ValueError:
+            body = json.loads(content)
+        except (ValueError, UnicodeError, RecursionError):
             return ProbeResult(
                 **fields,
                 status=HealthStatus.UNKNOWN,
@@ -106,6 +149,7 @@ class PortalClient:
         if "error" in body:
             error = body.get("error")
             code = error.get("code") if isinstance(error, dict) else None
+            span.arcgis_code = arcgis_error_code(body)
             return ProbeResult(
                 **fields,
                 status=HealthStatus.UNKNOWN,
@@ -137,6 +181,14 @@ class PortalClient:
             else "The endpoint returned the expected Portal response.",
             next_step="Compare repeated timings before attributing a performance cause." if slow else None,
         )
+
+    async def _read(self, response: httpx.Response) -> bytes:
+        content = bytearray()
+        async for chunk in response.aiter_bytes():
+            if len(content) + len(chunk) > self.MAX_RESPONSE_BYTES:
+                raise ResponseTooLarge()
+            content.extend(chunk)
+        return bytes(content)
 
     @staticmethod
     def _valid_sharing_info(body: dict) -> bool:

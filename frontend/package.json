@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "format": "prettier --write src tests vite.config.ts index.html",
     "format:check": "prettier --check src tests vite.config.ts index.html",
-    "test": "node --experimental-strip-types --test tests/session-cache.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.1",

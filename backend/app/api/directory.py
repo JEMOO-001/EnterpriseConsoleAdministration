@@ -1,9 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
-from fastapi.exception_handlers import request_validation_exception_handler
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import SignedInServices
 from app.auth.errors import invalid_input
@@ -18,6 +15,7 @@ from app.directory.models import (
 )
 from app.directory.query import normalize_username
 from app.directory.service import DirectoryService
+from app.operations.catalog import Operation
 
 router = APIRouter(prefix="/api", tags=["directory"])
 
@@ -42,51 +40,39 @@ Start = Annotated[int, Query(ge=1, le=10000)]
 Num = Annotated[int, Query(ge=1, le=50)]
 
 
-@router.get("/users", response_model=UsersPage)
+@router.get("/users", response_model=UsersPage, name=Operation.DIRECTORY_USERS)
 async def users(directory: Directory, q: SearchText = "", start: Start = 1, num: Num = 20) -> UsersPage:
     return await directory.users(q, start, num)
 
 
-@router.get("/users/detail", response_model=UserDetail)
+@router.get("/users/detail", response_model=UserDetail, name=Operation.DIRECTORY_USER)
 async def user_detail(directory: Directory, username: Username) -> UserDetail:
     return await directory.user_detail(username)
 
 
-@router.get("/groups", response_model=GroupsPage)
+@router.get("/groups", response_model=GroupsPage, name=Operation.DIRECTORY_GROUPS)
 async def groups(directory: Directory, q: SearchText = "", start: Start = 1, num: Num = 20) -> GroupsPage:
     return await directory.groups(q, start, num)
 
 
-@router.get("/groups/{group_id}", response_model=GroupDetail)
+@router.get("/groups/{group_id}", response_model=GroupDetail, name=Operation.DIRECTORY_GROUP)
 async def group(group_id: GroupId, directory: Directory) -> GroupDetail:
     return await directory.group(group_id)
 
 
-@router.get("/groups/{group_id}/members", response_model=GroupMembersPage)
+@router.get(
+    "/groups/{group_id}/members", response_model=GroupMembersPage, name=Operation.DIRECTORY_GROUP_MEMBERS
+)
 async def group_members(
     group_id: GroupId, directory: Directory, start: Start = 1, num: Num = 20
 ) -> GroupMembersPage:
     return await directory.group_members(group_id, start, num)
 
 
-@router.get("/roles", response_model=RolesPage)
+@router.get("/roles", response_model=RolesPage, name=Operation.DIRECTORY_ROLES)
 async def roles(directory: Directory, start: Start = 1, num: Num = 20) -> RolesPage:
     return await directory.roles(start, num)
 
 
-def register_directory_errors(app: FastAPI) -> None:
-    """Directory input errors use the safe {detail, code} shape; other routes keep FastAPI's default."""
-    directory_paths = frozenset(route.path for route in router.routes)
-
-    @app.exception_handler(RequestValidationError)
-    async def directory_input_error(request: Request, exc: RequestValidationError):
-        if getattr(request.scope.get("route"), "path", None) not in directory_paths:
-            return await request_validation_exception_handler(request, exc)
-        # Search text, usernames, and group IDs are never echoed, nor are validator messages.
-        return JSONResponse(
-            status_code=422,
-            content={
-                "detail": "Check the search text, page position, username, or group ID and try again.",
-                "code": "INVALID_INPUT",
-            },
-        )
+# Search text, usernames, and group IDs are never echoed, nor are validator messages.
+INPUT_ERROR = "Check the search text, page position, username, or group ID and try again."

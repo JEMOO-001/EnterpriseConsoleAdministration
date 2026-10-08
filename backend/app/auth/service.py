@@ -1,7 +1,7 @@
 import hmac
 import logging
 
-from app.auth.errors import ConsoleAuthError, csrf_rejected
+from app.auth.errors import ConsoleAuthError, csrf_rejected, sign_in_required
 from app.auth.limiter import LoginRateLimiter
 from app.auth.models import LoginCredentials, SessionIdentity, SessionStatus
 from app.auth.store import SessionLease, SessionRecord, SessionStore
@@ -81,6 +81,25 @@ class AuthService:
         if was_authenticated:
             security_log.info("Console sign-out completed")
         return self._view(fresh), session_id
+
+    def operator(self, session_id: str | None, *, activity: bool) -> SessionLease:
+        """The verified signed-in operator for Console-owned records (traces, jobs, schedules).
+
+        No cookie or an anonymous session is refused (403); an unknown, ended, or expired session
+        is a 401. Reading history or polling jobs is not activity and never extends the session.
+        """
+        if not session_id:
+            raise sign_in_required()
+        return self.operator_of(self._store.find(session_id), activity=activity)
+
+    def operator_of(self, record: SessionRecord | None, *, activity: bool) -> SessionLease:
+        if record is None or record.state == "expired":
+            raise PortalAuthenticationError()
+        if record.state != "authenticated":
+            raise sign_in_required()
+        if activity:
+            self._store.touch(record)
+        return self._store.lease(record)
 
     def resolve_read(self, session_id: str) -> SessionLease | None:
         """Bind a content request to its session; content activity extends the idle timeout."""

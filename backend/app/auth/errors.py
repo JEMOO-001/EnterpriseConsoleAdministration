@@ -15,5 +15,9 @@ def csrf_rejected() -> ConsoleAuthError:
     )
 
 
+def sign_in_required() -> ConsoleAuthError:
+    return ConsoleAuthError(403, "SIGN_IN_REQUIRED", "Sign in with a Portal account to use this view.")
+
+
 def invalid_input(message: str) -> ConsoleAuthError:
     return ConsoleAuthError(422, "INVALID_INPUT", message)

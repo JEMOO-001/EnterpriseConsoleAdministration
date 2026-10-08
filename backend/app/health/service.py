@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from app.clients.portal import PORTAL_PROBES, PortalClient
 from app.core.config import Settings
-from app.health.models import HealthOverview, HealthStatus
+from app.health.models import HealthOverview, overall_status
 
 
 class HealthService:
@@ -28,23 +28,12 @@ class HealthService:
                 if now < self._refresh_after or (not refresh and now < self._expires_at):
                     return self._latest
             checks = list(await asyncio.gather(*(self._portal.probe(probe) for probe in PORTAL_PROBES)))
-            statuses = {check.status for check in checks}
-            status = next(
-                status
-                for status in (
-                    HealthStatus.DOWN,
-                    HealthStatus.DEGRADED,
-                    HealthStatus.UNKNOWN,
-                    HealthStatus.HEALTHY,
-                )
-                if status in statuses
-            )
             checked_at = datetime.now(UTC)
             self._latest = HealthOverview(
                 trace_id=uuid4().hex,
                 checked_at=checked_at,
                 refresh_available_at=checked_at + timedelta(seconds=self.REFRESH_INTERVAL_SECONDS),
-                status=status,
+                status=overall_status(checks),
                 portal_url=self._settings.portal_url,
                 expected_arcgis_version=self._settings.expected_arcgis_version,
                 target_os=self._settings.target_os,

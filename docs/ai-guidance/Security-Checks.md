@@ -844,6 +844,40 @@ Portal examples, service/session authorization, durable audit/history, Console
 administration permissions, shared deployment, and a dedicated history secret scan.
 Usernames remain in browser URLs. Unrelated production audit rows remain unchecked.
 
+### Durable operations and public collectors increment — 2026-10-08
+
+Scope: trusted localhost Console records/jobs, not production or Portal-write approval.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1 Secret configuration and record minimization | `[x]` | Database URL uses SecretStr, sanitized validation/logging; safe templates/fixed messages and allowlisted IDs/results exclude tokens, raw subjects/search/parameters/bodies. Ignored runtime stores/test credentials are not staged. |
+| 3 Validated local mutations | `[x]` | Strict job kind, schedule interval/enabled schemas, bounded paging/hex IDs, capped JSON and safe non-echoing validation errors. |
+| 4 Parameterized storage and runtime privilege separation | `[x]` | SQLAlchemy expressions bind values; versioned migrations; actual local PostgreSQL runtime lacks schema CREATE but runs CRUD/collection. Production grants/TLS remain external setup. |
+| 5 Safe response and history ownership | `[x]` | Exact verified actor plus canonical Portal predicates on all lists/details/actions; foreign IDs give safe 404; unavailable storage is not empty/zero evidence. |
+| 14 Accurate recorded failures | `[x]` | HTTP-200 ArcGIS errors, received headers on stalled/oversized bodies, fixed classifications/recovery; trace steps stored before/after actual requests; source/error sentinels remain excluded. |
+| 15 Session lifetime and private caches | `[x]` | Private response confirmed after final trace write; real PostgreSQL sign-out race regression. Five operation query families cleared on expiry/account changes; polling does not extend inactivity. |
+| 16 CSRF/origin and account switch | `[x]` | Every job/schedule mutation verifies session, Origin and CSRF; browser actions reject a changed initiating context before writing. |
+| Resource and recovery bounds | `[x]` | Admission gate serializes caps; Portal-specific worker claims, leases/CAS, bounded timeouts/retries/results; cancelled expired work does not replay; real late-snapshot PostgreSQL regression. |
+
+Root final checks: 387 backend tests passed, eight opt-in PostgreSQL skips;
+84-file formatting and lint passed. Separate eight actual PostgreSQL tests passed
+under owned loopback fixtures, including revoked runtime DDL. Ten frontend tests,
+lint/format/type/build and both dependency audits passed. Integrated synthetic UI
+checks and ten valid captures cover history, jobs/schedules, cancellation/retry,
+restart, account isolation, and actual storage schema failure. Fresh UI finish
+verdict Ship; independent code review scored its two corrections Resolved.
+
+Added environment keys: CONSOLE_DATABASE_URL, CONSOLE_DATABASE_MIGRATE_ON_START,
+CONSOLE_WORKER_ENABLED, CONSOLE_TRACE_RETENTION_DAYS, with safe .env.example values.
+Exact reproducible dependencies add SQLAlchemy, asyncpg, aiosqlite, Alembic, and
+APScheduler. See docs/operations-increment.md for setup and bounds.
+
+Pending: live private reads/credentials, production database/TLS/backup grants,
+shared-session deployment, Console administration authorization, authenticated
+collectors, Portal writes, and dedicated Git-history secret scanning. This report
+does not mark unrelated production audit rows passed. No host settings, real
+Portal mutations, deployment, reset credits or paid API usage were used.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

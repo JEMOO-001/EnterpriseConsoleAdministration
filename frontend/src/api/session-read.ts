@@ -1,8 +1,4 @@
-export async function readPortal<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, {
-    signal,
-    headers: { Accept: 'application/json', 'X-Console-Request': '1' },
-  })
+export async function consoleResult<T>(response: Response): Promise<T> {
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event('console-session-expired'))
     let message =
@@ -18,4 +14,13 @@ export async function readPortal<T>(path: string, signal: AbortSignal): Promise<
   const body = (await response.json()) as T
   window.dispatchEvent(new Event('console-content-read'))
   return body
+}
+
+export async function readPortal<T>(path: string, signal: AbortSignal): Promise<T> {
+  return consoleResult<T>(
+    await fetch(path, {
+      signal,
+      headers: { Accept: 'application/json', 'X-Console-Request': '1' },
+    }),
+  )
 }
