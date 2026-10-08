@@ -49,6 +49,10 @@ class TargetRegistry:
     def gateways(self) -> tuple[InventoryTarget, ...]:
         return tuple(target for target in self._targets if target.kind == "gateway")
 
+    @property
+    def servers(self) -> tuple[InventoryTarget, ...]:
+        return tuple(target for target in self._targets if target.kind == "server")
+
     def server(self, public_url: object, admin_url: object) -> InventoryTarget | None:
         if not isinstance(public_url, str) or not isinstance(admin_url, str):
             return None

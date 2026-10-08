@@ -86,7 +86,10 @@ class TrustedTarget:
                 or not segment
                 or len(segment) > 256
                 or segment in (".", "..")
-                or any(ord(char) < 32 or ord(char) == 127 or char in "/\\%" for char in segment)
+                or any(
+                    ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF or char in "/\\%"
+                    for char in segment
+                )
             ):
                 raise ValueError("Inventory endpoint contains an invalid path segment.")
             encoded.append(quote(segment, safe=""))

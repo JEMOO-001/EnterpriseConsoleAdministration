@@ -894,6 +894,37 @@ PostgreSQL skips**, Ruff lint and 87-file formatting clean. No dependencies or
 environment keys added. TLS verification, redirects, response bounds, secrets,
 session lifetime and real client composition remain required when wiring inventory.
 
+### Connected Enterprise inventory — step 5 checkpoint 44bf10b, 2026-10-08
+
+Scope: bounded local authenticated inventory, private snapshots, actual traces and
+separate backend collectors; supersedes the earlier unconnected-primitive scope.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1, 2, 3, 5 Configured outbound trust and privacy | `[x]` for this slice | Exact configured public/admin registration matching precedes Server-token exchange; verified TLS/no redirects, fixed endpoint segments, 12-second gate/body limit and 2 MiB cap. No discovery expands trust. Projected DTOs and fixed errors; shared HTTP cookie forwarding removed. |
+| 14, 15 Identity lifetime and records | `[x]` for this slice | Real session confirmation around transport and storage; actual safe request traces; private case-sensitive Portal/actor snapshots, transactional caps, read cutoffs and idle pruning. Separate expiring backend identity verified each run; browser tokens never retained by collectors. |
+| 19 Regression proof | `[x]` for this slice | Full618-test gate, later52 focused folder-count cases and10 actual owned PostgreSQL17.11 tests with schema CREATE revoked; frontend10 tests/lint/types/build and fixture account/restart/expiry/collector evidence. Independent bounded source/UI reviews recorded in inventory-review.md. |
+
+No production TLS/backup/shared-session approval; no credentials, live mutations,
+deployment, host changes or dedicated history secret-scan proof. Inventory limits and
+unsupported sources remain explicit. Template audit rows remain unverified.
+
+### Monitoring readers — partial step 6, 2026-10-08
+
+Scope: private backend log/usage readers and configured current-registration resolution,
+not HTTP routes/UI, live tail, persistence, collectors or external agents.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 1, 3, 5, 14 Private input/output | `[x]` for reader slice | Typed bounded time/filter/reference contracts; fixed diagnostic patterns and opaque private aliases; no raw messages, subjects, report metadata/names/paths in DTOs or actual endpoint trace templates. Counts finite/integral; huge integers bounded before conversion; null samples never zero. |
+| 2, 15 Outbound/session boundary | `[x]` for reader slice | Reuses verified InventoryClient/SessionStore; empty Portal federated aggregation, exact configured registration before exchange, distinct Server token; rejected/missing/duplicate/oversized registration and sign-out prohibit downstream contact. |
+| 19 Correctness/security regressions | `[x]` for reader slice | Full718 passed/10 optional PostgreSQL skips, Ruff/122-file format;99 new reader/source cases replace only remote HTTP. Independent review fixes for large integers, page multiplicity/uncertain overlap, native component semantics, large-definition retention, Unicode and ambiguous registrations. |
+
+Remaining authorization and proof: routes/input-error projection, total budgets,
+session-bound WebSocket origin/lease/queue control, storage/retention/rollups/jobs,
+independent pre-contact authorization for privileged agent/database credentials,
+Console UI and full-source composition. No live verification or complete step6 claim.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

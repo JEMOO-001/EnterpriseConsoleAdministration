@@ -341,6 +341,47 @@ OS agents and deeper Data Store health are not supplied by this increment. Steps
 remain unfinished. See [inventory boundaries](inventory-increment.md) and
 [independent review scope](inventory-review.md). Next work: Monitoring and Logs Center.
 
+## Monitoring and Logs Center — foundation in progress
+
+Step 6 is unfinished. Implemented backend readers query bounded Portal/Server logs,
+project private diagnostic patterns and group them; existing Server report catalogs,
+definitions and data are read without creating or modifying reports. A configured
+Server must match exactly one current Portal registration by public and admin bases
+before scoped token exchange. Registration discovery never creates a destination.
+These services are not yet wired to protected HTTP routes, UI or background collectors.
+
+Log reads retain completed pages after later failures, preserve same-page repetitions,
+stop on nonadvancing cursors and flag ambiguous timestamp-boundary overlap. Three pages,
+600 scanned rows and a 24-hour query window bound each source. Subject/service/request
+filters remain out of result text and traces. Fixed diagnostic sentences classify
+symptoms, not root causes or original log messages. Server elapsed milliseconds are
+documented; Portal elapsed units remain unverified.
+
+Report selection resolves an opaque reference against a fresh bounded catalog; returned
+metric/resource pairs must match the observed definition. Numeric values must be finite,
+nonnegative and correctly integral for counts. Null/invalid values remain missing;
+slice timestamps mark endings. Requested aggregation minutes are informational and
+never become an invented bucket duration or request rate. Raw timing values keep
+unverified units. Report metadata, names and resource paths are withheld. Limits retain
+useful partial evidence: 100 report definitions, 40 series, latest 288 slices.
+
+Verification on 2026-10-08: **718 backend tests passed**, ten optional PostgreSQL skips,
+Ruff lint and 122-file formatting clean. The 99 monitoring cases compose the actual
+InventoryClient and SessionStore against synthetic remote HTTP only. They cover exact
+trust/token boundaries, source/component filters, privacy sentinels, huge integers,
+null/nonfinite samples, page multiplicity, malformed/denied sources, report identity,
+missing/extra/large series and sign-out. Independent source review corrected log
+number/filter/multiplicity, large-definition retention, Unicode and ambiguous-registration
+defects; the final narrow corrections were cleared source-only. No frontend or schema changed,
+no new dependencies, no live access or mutations, and no complete monitoring verdict.
+
+Next: protected source-selection/query routes with actual traces and total budgets;
+Logs/Monitoring pages; session-bound live tail; durable private log/metric retention,
+rollups and real collectors; Windows/database/IIS/Data Store sources with separate
+pre-contact authorization. Timing-unit and supported wait-metric verification remain.
+The later diagnosis, alerts, governed administration and deployment roadmap is unchanged.
+See [acceptance contract](monitoring-acceptance.md).
+
 ## Ownership
 
 | Boundary | Location | Responsibility |
@@ -355,6 +396,7 @@ remain unfinished. See [inventory boundaries](inventory-increment.md) and
 | Operations and storage | backend/app/operations, storage, migrations | Private records, jobs/schedules, claims/leases, retention, versioned database schema |
 | Public collector | backend/app/health/collector | Bounded actual probes, progress and safe measured results |
 | Inventory domain | backend/app/inventory | Explicit target registry, bounded observed catalogs/health, private snapshots and separate collector credentials |
+| Monitoring foundation | backend/app/monitoring | Private bounded log/usage readers and current configured-registration resolution; not yet connected to Console routes/collectors |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
