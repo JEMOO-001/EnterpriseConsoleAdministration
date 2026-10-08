@@ -17,8 +17,10 @@ huge integers before conversion and retain large-report verified prefixes.
 Usage reports retain opaque report/resource references and native numeric values;
 metadata/names/paths are withheld. Slice endings are preserved; the requested interval
 does not establish effective bucket width. Null and invalid samples stay missing.
-Counts/maximum instances use documented count units. Timing REST units remain
-unverified; Manager's seconds display alone is not used to convert raw API values.
+Counts/maximum instances use documented count units. Response times preserve native
+seconds: Esri's existing-report query example plots the raw report-data values directly
+in seconds, consistent with11.4 Manager's average/maximum response display. No scaling.
+[Existing-report query example](https://developers.arcgis.com/python/latest/guide/managing-your-gis-servers/).
 [11.4 Manager statistics](https://enterprise.arcgis.com/en/server/11.4/administer/windows/working-with-server-statistics.htm).
 The six current metric names are request/failure/timeout counts, average/maximum
 response timing and maximum running instances. Wait metrics require separate 11.4

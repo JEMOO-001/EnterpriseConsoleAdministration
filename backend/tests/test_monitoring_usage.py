@@ -105,7 +105,7 @@ def test_actual_existing_report_paths_native_numbers_null_and_slice_end_semantic
     assert [point.value for point in counts.points] == [0, None, 60]
     assert counts.points[1].missing == "not_reported" and counts.unit == "requests"
     assert [int(point.end_at.timestamp() * 1000) for point in counts.points] == TIMES
-    assert timings.unit == "unverified" and timings.points[0].value == 1.5
+    assert timings.unit == "seconds" and timings.points[0].value == 1.5
     assert result.report.requested_interval_minutes == 5  # NOT substituted for observed 30-minute spacing.
     payload = result.model_dump_json()
     assert PRIVATE not in payload and RESOURCE not in payload and NAME not in payload

@@ -49,6 +49,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 ## Next unfinished work
 
 Step 6: Monitoring and Logs Center is in progress. Backend readers and resolver are
+saved at `a9c663e`; a small response-unit follow-up is verified and being checkpointed.
 implemented (not yet routes/UI/collectors/storage/tail). New monitoring package has
 log_models/projection/reader, usage_models/projection/reader and sources. Registry
 exposes configured servers without expanding trust. Current full backend gate:
@@ -67,8 +68,15 @@ rejected before contact. No IP/code-range filter, Console/agent source or tail y
 Usage details: fresh catalog resolves opaque selection; detail identity checked and
 bounded expected resource/metric pairs gate data. <=100 catalog entries/40 series,
 latest288 slice endings, null/invalid distinct from zero; requested interval not bucket
-width/rate. Six metric names only; wait metrics still need11.4 version proof. Timing
-native units unverified despite Manager display seconds; no inferred P95/averages.
+width/rate. Six metric names only; wait metrics still need11.4 version proof. No
+inferred P95/averages; Portal elapsed units remain unverified.
+Further primary research established response times as native seconds: Esri guide
+managing-your-gis-servers queries an existing report and plots raw data directly in
+seconds; consistent with11.4 Manager average/max statistics. No scaling is performed.
+The small follow-up changes DTO units/interpretation and count-only integer validation;
+99 focused tests and full718-test gate pass (ten optional PG skips, Ruff/122-file format).
+Independent source/primary-document reviewer approved this narrow assignment.
+Other timing remains unknown. No routes, UI, storage or collectors were changed.
 Definition bounds retain verified prefixes, missing/extra/duplicate series partial.
 Report metadata/names/resource paths withheld. No creating/editing usage reports.
 

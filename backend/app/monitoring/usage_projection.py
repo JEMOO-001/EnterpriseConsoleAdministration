@@ -9,8 +9,8 @@ METRICS = {
     "RequestCount": "requests",
     "RequestsFailed": "requests",
     "RequestsTimedOut": "requests",
-    "RequestMaxResponseTime": "unverified",
-    "RequestAvgResponseTime": "unverified",
+    "RequestMaxResponseTime": "seconds",
+    "RequestAvgResponseTime": "seconds",
     "ServiceRunningInstancesMax": "instances",
 }
 PERIODS = ("LAST_DAY", "LAST_WEEK", "LAST_MONTH", "CUSTOM")
@@ -160,7 +160,7 @@ def project_usage(body: dict, target: str, result: UsageReportResult, expected: 
             points = []
             for time, raw in zip(times[start:], values[start:]):
                 valid = type(raw) in (int, float) and 0 <= raw <= 10**15 and math.isfinite(raw)
-                if valid and METRICS[metric] != "unverified":
+                if valid and METRICS[metric] in ("requests", "instances"):
                     valid = raw == int(raw)
                 points.append(
                     UsagePoint(
