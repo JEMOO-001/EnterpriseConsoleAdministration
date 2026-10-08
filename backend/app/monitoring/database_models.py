@@ -61,6 +61,15 @@ class DatabaseConnectionSettings(BaseModel):
     database: str = Field(min_length=1, max_length=128, repr=False)
     username: str = Field(min_length=1, max_length=128, repr=False)
     password: SecretStr = Field(repr=False, exclude=True)
+    # Expected Oracle server certificate subject; the Oracle transport refuses to connect without it.
+    oracle_server_cert_dn: str | None = Field(default=None, max_length=2048, repr=False, exclude=True)
+
+    @field_validator("oracle_server_cert_dn")
+    @classmethod
+    def printable_server_name(cls, value: str | None) -> str | None:
+        if value is not None and (not value.isprintable() or value != value.strip()):
+            raise ValueError("A printable configured server certificate name is required.")
+        return value
 
     @field_validator("password")
     @classmethod
