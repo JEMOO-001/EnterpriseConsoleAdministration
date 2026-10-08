@@ -5,6 +5,64 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ## Current checkpoint
 
+### Latest active work — 2026-10-08 (supersedes older step-6 absence statements below)
+
+Working tree now contains protected monitoring APIs/React screens, private
+collection migration0003/native-time retention, session-bound polling WebSocket,
+actual PostgreSQL aggregate reader, and native Windows/configured disk/IIS reader
+plus separately granted Console-to-agent HTTPS integration. Database/host source
+Settings and production main composition are wired. Read monitoring-increment.md,
+database-metrics.md, agent-readers.md and monitoring-surface.md before continuing.
+
+Root full backend gate: **1,034passed/13skipped**, Ruff/162-file format;
+13skips are10optionalPostgreSQL and3explicit symlink cases, one existing
+Starlette/httpx TestClient deprecation warning. Frontend16tests/lint/format/types/
+productionbuildpass. Both dependency audits0knownvulnerabilities. These results
+cover current monitoring integration, not later Oracle/collector additions.
+Independent security review cleared retention omissions, processor-group and
+Oracle scope,4401browserexpiry/cachepurge, complete-IIS null validation and
+freshdirectlocalvolume admission before native disk/fileIO. No live/native proof.
+
+Fresh finish reviewer returned **Ship the scoped monitoring increment**, all
+required table/scale/nav/form findings resolved. Root round2final captures done;
+do not start further root polishing/capture rounds for this checkpoint. Final
+statistics has expanded8nativepoints, host3IIS events, exactint64/null-vs-zero
+and tailhistorical wording retained. 390document/client375;643628;14401425;
+keyboard solidfocus+positive scroll offsets and pointerusage188.67verified.
+Captureaside/skiplink displacement is a full-page artifact, not proven appdefect.
+Viewport reset, currenttab warning/error logs[]. Fresh documenter owns only
+monitoring-design-comparison.md and is finishing; reviewrecord monitoring-review.md.
+
+Production orchestration uses synthetic external peers in ui_fixture, including
+database/Windows/IIS and actualsession/storage/trace/tail. Current owned synthetic
+roots: backend53416(8001), frontend6256(5174). Backend has no reload; restart only
+owned process for later backend edits. ViteHMR/proxyws supported. Browser tab3/
+browser2 at5174/monitoring, syntheticfixture-owner signedin, handoffmarked.
+Configured app8000/5173 was not restarted in this increment.
+Pinnedwebsockets17.2 added to pyproject/requirements-dev.lock and installed only
+in workspace. No .env, live Portal writes, host security/settings or deployment.
+
+Claude relay initially rejected by automatic approval review for private source
+egress. User now explicitly approved scoped Oracle/database-metrics source,
+tests/development/security instructions to Anthropic through signed-in Claude
+Code, excluding .env/secrets/runtime databases/logs/browser data. On this new
+authorization, scoped relay started PID46952 with claude-opus-5-5/xhigh,
+session85bc4d27-67f2-4637-b42a-31e18d938449. Subscription auth confirmed,
+initapiKeySource none, overageoff. Artifacts .runtime/claude-oracle-transport;
+brief .runtime/oracle-transport-brief.md, launcher start_oracle_delegate.py.
+Claude owns ONLY neworacle_transport.py and test_database_metric_oracle_transport.py;
+root reviews/composes/pins/tests after completion. No newfile is verified yet;
+exclude these unfinished files from current monitoring checkpoint. No gitcommit,
+livecontact/native settings/deployment permission granted. Start-Process remains
+permanently blocked; use approved scoped runners, no workaround/bypass.
+
+Latest ordinary usage check: five-hour35%, weekly21%, usage allowed. Historical
+goal remains usageLimited, not paused. No reset/paid credits. Save proof/processes
+and reviewable checkpoint before quota interruption; automation remains active.
+Step6 still needs scheduled collectors/yearrollups/additional sources/native
+transports, then7–13 and one consolidated final verification/handoff. Do not mark
+whole goal complete or disable the follow-up at this partial checkpoint.
+
 - Prior commits: `35d35f0` access, `0474e90` operations, `bd01399` inventory trust.
   Step 5 inventory is implemented, verified, reviewed and documented; its full checkpoint
   is saved at `44bf10b`. Read inventory-increment.md, inventory-review.md, design comparison
@@ -46,7 +104,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
   Historical goal usageLimited is not a user pause and cannot be resumed by status tool.
   Check actual usage availability first on scheduled wakeups.
 
-## Next unfinished work
+## Historical foundation notes (superseded by latest active work above)
 
 Step 6: Monitoring and Logs Center is in progress. Backend readers and resolver are
 saved at `a9c663e`; the verified response-unit follow-up is saved at `53eeda3`.
@@ -90,10 +148,12 @@ Resolver/endpoint peer cases20 pass; independent narrow resolver corrections cle
 Log/usage reviewer cleared all earlier P2 findings source-only; root owns gate proof.
 Ignored .runtime/run_monitoring_checks.py runs the three fixed monitoring test files.
 
-Next: protected source-selection/query API, actual trace vocabulary and <=90-second
-total budgets, UI, live tail; private durable storage/retention/rollups/collectors;
-Windows/database/IIS/Data Store readers/agent protocol and pre-contact exact-actor
-authorization for privileged backend credentials. Then remaining steps7–13/final gate.
+The next-work list at this foundation checkpoint was routes/UI/tail/storage and
+grantednative transports. Current implementation/proof above supersedes it.
+Actual next: scheduled bounded private collection with separate expiring backend
+identity, rawdatabase/host history and one-year rollups with honest source/reset/
+coverage semantics; additional DataStore/log filters/agentlogs/nativeDBtransports.
+Then remaining steps7–13/final gate.
 Foundation review: monitoring-foundation-review.md. No routes/UI have been added yet.
 Read monitoring-acceptance.md and implementation-status. Read specification monitoring/log/agent
 sections and exact primary 11.4 API documentation before coding. Reuse explicit trust,

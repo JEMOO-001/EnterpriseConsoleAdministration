@@ -7,6 +7,8 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator, model_vali
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.inventory.registry import InventoryTarget, TargetRegistry
+from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
+from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
 from app.storage.location import DatabaseLocation
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -61,6 +63,47 @@ class Settings(BaseSettings):
     collector_username: str = Field(default="", max_length=128)
     collector_token: SecretStr | None = None
     collector_token_expires_at: datetime | None = None
+    # Separate privileged database sources and exact reader grants; JSON environment lists only.
+    # They never come from a Portal token or browser request, and defaults make no grants/contact.
+    database_metric_sources: list[ConfiguredDatabaseSource] = Field(
+        default_factory=list, max_length=16, repr=False, exclude=True
+    )
+    database_metric_read_grants: list[ConfiguredDatabaseReadGrant] = Field(
+        default_factory=list, max_length=256, repr=False, exclude=True
+    )
+    host_metric_sources: list[ConfiguredHostSource] = Field(
+        default_factory=list, max_length=16, repr=False, exclude=True
+    )
+    host_metric_read_grants: list[ConfiguredHostReadGrant] = Field(
+        default_factory=list, max_length=256, repr=False, exclude=True
+    )
+
+    @model_validator(mode="after")
+    def validate_host_metric_configuration(self) -> "Settings":
+        sources = {source.key for source in self.host_metric_sources}
+        grants = {(grant.portal_url, grant.username, grant.source) for grant in self.host_metric_read_grants}
+        if len(sources) != len(self.host_metric_sources) or len(grants) != len(self.host_metric_read_grants):
+            raise ValueError("Host source references and exact read grants must be unique.")
+        if any(grant.source not in sources for grant in self.host_metric_read_grants):
+            raise ValueError("Host metric read grants require an explicitly configured source reference.")
+        return self
+
+    @model_validator(mode="after")
+    def validate_database_metric_configuration(self) -> "Settings":
+        sources = {source.key: source for source in self.database_metric_sources}
+        if len(sources) != len(self.database_metric_sources):
+            raise ValueError("Database metric source references must be unique.")
+        for source in self.database_metric_sources:
+            if source.connection is not None and source.connection.engine != source.engine:
+                raise ValueError("Database metric source and connection engines must match.")
+        grants = {
+            (grant.portal_url, grant.username, grant.source) for grant in self.database_metric_read_grants
+        }
+        if len(grants) != len(self.database_metric_read_grants):
+            raise ValueError("Database metric read grants must be unique.")
+        if any(grant.source not in sources for grant in self.database_metric_read_grants):
+            raise ValueError("Database metric read grants require an explicitly configured source reference.")
+        return self
 
     @model_validator(mode="after")
     def validate_collector_identity(self) -> "Settings":

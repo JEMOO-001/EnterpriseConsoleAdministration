@@ -25,6 +25,13 @@ import { CollectorJobsPage } from './features/operations/CollectorJobsPage'
 import { InventoryLayout } from './features/inventory/InventoryLayout'
 import { InventoryPage } from './features/inventory/InventoryPage'
 import './styles/inventory.css'
+import { MonitoringLayout } from './features/monitoring/MonitoringLayout'
+import { MonitoringSessionBoundary } from './features/monitoring/MonitoringSessionBoundary'
+import { MonitoringPage } from './features/monitoring/MonitoringPage'
+import { LogsPage } from './features/monitoring/LogsPage'
+import { DatabasePage } from './features/monitoring/DatabasePage'
+import { HostPage } from './features/monitoring/HostPage'
+import './styles/monitoring.css'
 
 export default function App() {
   return (
@@ -35,6 +42,14 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route element={<ReadSessionBoundary />}>
+          <Route element={<MonitoringLayout />}>
+            <Route element={<MonitoringSessionBoundary />}>
+              <Route path="monitoring" element={<MonitoringPage />} />
+              <Route path="logs" element={<LogsPage />} />
+              <Route path="monitoring/databases" element={<DatabasePage />} />
+              <Route path="monitoring/hosts" element={<HostPage />} />
+            </Route>
+          </Route>
           <Route element={<InventoryLayout />}>
             <Route
               path="services"

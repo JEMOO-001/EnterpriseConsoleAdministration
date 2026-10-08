@@ -1,0 +1,81 @@
+import { useState } from 'react'
+import { monitoringApi } from '../../api/monitoring'
+import { RequestState } from '../../components/RequestState'
+import { LogFilters } from './LogFilters'
+import { LogResults } from './LogResults'
+import { LogTailPanel } from './LogTailPanel'
+import { useMonitoringQuery } from './useMonitoringQuery'
+
+export function LogsPage() {
+  const [params, setParams] = useState('')
+  const [mode, setMode] = useState<'query' | 'saved'>('query')
+  const [savedSource, setSavedSource] = useState('')
+  const latest = useMonitoringQuery(
+    'monitoring-latest',
+    ['logs', savedSource],
+    (signal) => monitoringApi.latest('logs', savedSource, signal),
+    mode === 'saved' && Boolean(savedSource),
+  )
+  const sources = useMonitoringQuery('monitoring-sources', [], monitoringApi.sources)
+  const logs = useMonitoringQuery(
+    'logs',
+    [params],
+    (signal) => monitoringApi.logs(params, signal),
+    Boolean(params),
+  )
+  const current =
+    mode === 'saved' ? (latest.data?.kind === 'logs' ? latest.data.report : undefined) : logs.data
+  const active = mode === 'saved' ? latest : logs
+  return (
+    <>
+      <h2>Logs Center</h2>
+      <p className="monitoring-intro">
+        Read one source using your current account. Server registration must match backend
+        configuration before it is contacted. Diagnostic patterns summarize symptoms; raw messages
+        and private subjects are withheld.
+      </p>
+      <RequestState loading={sources.isPending} error={sources.error} />
+      <LogFilters
+        sources={sources.data ?? []}
+        busy={logs.isFetching || latest.isFetching}
+        onInspect={(value) => {
+          setMode('query')
+          if (value === params) void logs.refetch()
+          else setParams(value)
+        }}
+        onLatest={(source) => {
+          setMode('saved')
+          if (source === savedSource) void latest.refetch()
+          else setSavedSource(source)
+        }}
+      />
+      <RequestState loading={active.isFetching} error={active.error} hasData={Boolean(current)} />
+      {mode === 'saved' && current ? (
+        <p className="monitoring-meta">
+          Saved warning/error collection · Event retention: 90 days, subject to collection caps.
+          Saved data is historical evidence.
+        </p>
+      ) : null}
+      {current ? (
+        <LogResults inspection={current} />
+      ) : mode === 'saved' && latest.data === null ? (
+        <section className="empty-state">
+          <h3>No saved warnings for this source</h3>
+          <p>
+            Inspect logs to retain a private projected collection. Saved collections do not
+            establish current source health.
+          </p>
+        </section>
+      ) : !params && mode === 'query' ? (
+        <section className="empty-state">
+          <h3>Choose a source and time window</h3>
+          <p>
+            Inspect logs to read projected Portal or Server events. No source query runs until you
+            submit.
+          </p>
+        </section>
+      ) : null}
+      <LogTailPanel sources={sources.data ?? []} />
+    </>
+  )
+}

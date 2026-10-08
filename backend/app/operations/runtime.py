@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.health.collector import HealthCollector
 from app.inventory.collector import InventoryCollector
 from app.inventory.snapshots import SnapshotRepository
+from app.monitoring.storage import CollectionRepository
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
 from app.operations.jobs import JobService, ScheduleService
 from app.operations.records import Actor, RecordScope
@@ -89,7 +90,7 @@ async def operations_runtime(
         enabled=settings.worker_enabled,
         timing=timing,
         retention=retention,
-        retention_hooks=(SnapshotRepository(clock).prune,),
+        retention_hooks=(SnapshotRepository(clock).prune, CollectionRepository(clock).prune),
     )
     operations = Operations(
         portal_url=settings.portal_url,

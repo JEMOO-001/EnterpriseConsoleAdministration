@@ -20,20 +20,29 @@ class ArcGISUsageReader:
     def __init__(self, client: InventoryClient):
         self._client = client
 
-    async def catalog(self, target_key: str, target: TrustedTarget, token: SecretStr) -> ReportCatalog:
-        result, _ = await self._catalog(target_key, target, token)
+    async def catalog(
+        self, target_key: str, target: TrustedTarget, token: SecretStr, result: ReportCatalog | None = None
+    ) -> ReportCatalog:
+        result, _ = await self._catalog(target_key, target, token, result)
         return result
 
     async def read(
-        self, query: UsageQuery, target_key: str, target: TrustedTarget, token: SecretStr
+        self,
+        query: UsageQuery,
+        target_key: str,
+        target: TrustedTarget,
+        token: SecretStr,
+        result: UsageReportResult | None = None,
     ) -> UsageReportResult:
-        catalog, names = await self._catalog(target_key, target, token)
-        result = UsageReportResult(
-            target=target_key,
-            checked_at=datetime.now(UTC),
-            observations=catalog.observations,
-            limitations=list(catalog.limitations),
+        result = (
+            result
+            if result is not None
+            else UsageReportResult(target=target_key, checked_at=datetime.now(UTC))
         )
+        catalog = ReportCatalog(target=target_key, checked_at=result.checked_at)
+        # Share only the safe accumulators; a cancelled catalog read retains completed exchanges.
+        catalog.observations, catalog.limitations = result.observations, result.limitations
+        catalog, names = await self._catalog(target_key, target, token, catalog)
         name = names.get(query.report_ref)
         if name is None:
             result.limitations.append(
@@ -74,9 +83,11 @@ class ArcGISUsageReader:
         return result
 
     async def _catalog(
-        self, target_key: str, target: TrustedTarget, token: SecretStr
+        self, target_key: str, target: TrustedTarget, token: SecretStr, result: ReportCatalog | None = None
     ) -> tuple[ReportCatalog, dict[str, str]]:
-        result = ReportCatalog(target=target_key, checked_at=datetime.now(UTC))
+        result = (
+            result if result is not None else ReportCatalog(target=target_key, checked_at=datetime.now(UTC))
+        )
         names: dict[str, str] = {}
 
         def validate(body: dict) -> None:
