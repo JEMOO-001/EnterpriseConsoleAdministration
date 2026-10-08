@@ -67,7 +67,8 @@ def monitoring_response(request: httpx.Request, username: str) -> httpx.Response
         json={
             "report": {
                 "reportname": definition["reportname"],
-                "time-slices": [now - (7 - i) * 1_800_000 for i in range(8)],
+                # Stable native UTC half-hour boundaries exercise honest retained buckets.
+                "time-slices": [(now // 1_800_000 - (7 - i)) * 1_800_000 for i in range(8)],
                 "report-data": [
                     [
                         {

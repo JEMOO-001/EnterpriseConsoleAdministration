@@ -13,6 +13,7 @@ export function MonitoringLayout() {
           Service statistics
         </NavLink>
         <NavLink to="/monitoring/databases">Database metrics</NavLink>
+        <NavLink to="/monitoring/history">Retained history</NavLink>
         <NavLink to="/monitoring/hosts">Windows & IIS</NavLink>
         <NavLink to="/logs">Logs Center</NavLink>
         <NavLink to="/traces">Console operations</NavLink>

@@ -37,6 +37,7 @@ class Operation(StrEnum):
     PORTAL_HEALTH = "jobs.portal_health"
     ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
     MONITORING_COLLECTION = "jobs.monitoring_collection"
+    METRIC_COLLECTION = "jobs.metric_collection"
 
 
 # Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
@@ -58,6 +59,7 @@ OPERATION_TITLES = {
     Operation.INVENTORY_COLLECT: "Enterprise inventory collection",
     Operation.ENTERPRISE_INVENTORY: "Enterprise inventory collector",
     Operation.MONITORING_COLLECTION: "Private monitoring collector",
+    Operation.METRIC_COLLECTION: "Private native metric collector",
     Operation.LOGS_QUERY: "Log inspection",
     Operation.MONITORING_REPORTS: "Existing usage report catalog",
     Operation.MONITORING_REPORT: "Existing usage report inspection",

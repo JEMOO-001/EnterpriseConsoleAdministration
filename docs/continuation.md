@@ -5,6 +5,102 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ## Current checkpoint
 
+### Current work — 2026-10-09 (supersedes historical entries below)
+
+Ordinary usage is available; latest five-hour19%, weekly50%. No reset credits or
+paid usage were used. The goal's historical usageLimited status does not represent
+a user pause. Whole roadmap and consolidated final handoff remain unfinished;
+the scheduled continuation stays active.
+
+Native history correction is final:71 focused tests and independent71 clear,
+including late older distinct endings, equal-time compatible additions and
+surviving-evidence reconstruction under eviction. Metric collector independent
+30-case review is clear. Root combined gate completed successfully:
+1294passed,13environment skips,one known Starlette/httpx TestClient warning,
+151.63seconds; Ruff and187-file format clear. Fixed background check PID19016
+has finished; `.runtime/backend-check-all.log` includes the success sentinel.
+Frontend19tests/lint/format/types/build were clear, with format/build repeated
+after the job-link copy correction. Fresh history/metric UI review was clear;
+horizontal keyboard movement remains unproven for the new history region.
+Updated roadmap/status/security/history documentation records these actual bounds.
+
+Claude Opus5.5/xhigh subscription follow-up PID40576 completed: optional Windows
+CPython3.14 hash-pinned Oracle overlay and27composition cases. Root verified all
+five exact wheel hashes/dependencies against official PyPI metadata, added two
+catalog/read identifier-refusal regressions, and reproduced276database tests,
+Ruff/192format. Independent review is pending; driver is still uninstalled,
+unaudited and native TLS/NUMBER/timestamp behavior unverified. These Oracle paths
+remain outside the native-history/metric checkpoint.
+
+Next Console/IIS Logs Center extension is a separate draft: Console reader37cases
+independently clear, IIS projector39cases clear; bounded runtime routing/source
+aliases/API/UI integration is ongoing. Source alias includes the exact granted
+host reference plus canonical backend agent destination, so remapping cannot
+select old saved warnings. No new source is yet declared fully integrated.
+Internal docs agent finished; independent Oracle and IIS reviews active. Root
+owns composition and commits. New log readers, trace-window method, source model,
+runner slices and runtime routing remain outside the history checkpoint.
+
+Owned synthetic preview backend27784/8001 and frontend6256/5174 last recorded;
+no backend reload. Preserve `.runtime/fixture-history-metrics.sqlite3` and older
+fixture databases. Restart only the recorded owned process for later synthetic
+checks. Current UI ambient health page is user context, not a selected tab.
+Current captures are `.impeccable/review/monitoring-history-metrics`.
+
+### Latest integration — 2026-10-08 evening (supersedes process/status below)
+
+Committed scheduled log/report extension: `890d701`. Current drafts add private
+native database/host jobs, source-fenced snapshots (migration0005), retained
+five-minute/hourly service history (migration0004), React history/saved-source
+views, and Claude's optional Oracle19c transport. Whole roadmap remains ACTIVE;
+no final handoff or completion, automation remains active. Ordinary quota95%
+at the last read; no reset credit or paid API used.
+
+Oracle corrected delivery through authorized Claude Opus5.5/xhigh subscription
+completed in `.runtime/claude-oracle-transport-hardening`. Root144Oracle tests
+and independent247database tests passed; reviewer cleared process kill/reap,
+required subjectDN, exact values and runtime/catalog composition. The optional
+driver is pinned26.0.0 but uninstalled, native TLS/compatibility unverified.
+Scoped Oracle checkpoint committed as `9768beb`; other drafts remain outside it.
+
+Native metric collector independently cleared30tests after physical-source
+fingerprints and current-worker lease fencing. Lost lease is interrupted,
+not user cancellation. Root consolidated metric table into shared metadata;
+metric_schema reexports it. History baseline68passed; independent review found
+late older distinct endpoints admitted into raw history without updating a
+newer hourly bucket. Real regression reproduced6vs11 accepted values.
+`usage_history_integration` owns the narrow correction; `history_finish_review`
+will independently check it, including expired/evicted siblings and equal-time
+compatible additions. Do not commit that history until cleared.
+
+Full backend attempt:1290passed,13skipped,onefailure in150.81s. Failure was old
+admission-gate expectation in test_storage; root now includes metrics. Shared
+schema comparison itself passed. Full rerun required AFTER history correction.
+Foreground lean shell times out120s. Approved existing runner now supports
+`python scripts/backend.py check --background`; fixed log
+`.runtime/backend-check-all.log`, success sentinel at completion. First background
+run PID24648 finished failing; do not claim it passed.
+
+Frontend19tests/lint/format/types/build passed before one later copy-only metric
+job-link correction ('Open metric source'). Root first batched UI inspection
+proved actual2/2metric job, paused120s schedule, retainedDBexactint64/zeros,
+retainedhost/IIS3events, hourlypartial count, five-minute unknowns and six-page
+pagination. Captures `.impeccable/review/monitoring-history-metrics`. Mobile
+history document390/region357/scroll573; immediate ArrowRight measurement0 means
+keyboard scrolling not yet proved. UTC summary/latest-series-capture copy fixed.
+Fresh `history_metric_ui_finish_review` cleared current source/screens with no
+material findings. It did not independently rerun tests or prove horizontal
+keyboard scrolling. Complete corrected backend gates before extension commit.
+
+Owned preview backend27784(port8001), frontend6256(port5174), browser2tab3
+`/monitoring/hosts`, syntheticfixture-owner. New ignored fixture database
+`.runtime/fixture-history-metrics.sqlite3` preserves older fixture database;
+never drop prior runtime records to refresh unlanded0005. Backend has no reload,
+must restart owned process after history fix. Viewport reset; tab marked handoff.
+Configured8000/5173 remain closed. Next update current roadmap/status/docs after
+corrected gates/reviews, checkpoint native-history/metrics, continue remaining
+step6 SQLServer/native/config/log sources then7–13. Full final report still owed.
+
 ### Resumed after ordinary quota reset — 2026-10-08 evening
 
 Ordinary usage is available again (five-hour1%, weekly31%); no reset credit or

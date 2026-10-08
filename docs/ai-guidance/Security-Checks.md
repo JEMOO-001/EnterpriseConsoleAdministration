@@ -950,6 +950,36 @@ remain implementation work, separate from missing real-environment setup.
 No native Oracle/SQL Server safety, rollup integration, live credentials or
 whole-product audit is established by this extension. Those remain separate work.
 
+### Native history and metric collection extension — 2026-10-09
+
+Scope: the verified local native service history and fixed database/host metric
+collector increment, following the committed optional Oracle transport `9768beb`.
+Console/IIS integration into Logs Center is separate draft work. Earlier reports
+above describe their dated checkpoints; this report supersedes their statements
+that metric schedules and native service rollups are unimplemented.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3, 5, 14 History input/output and coverage | `[x]` for this extension | Strict source/report/resource/metric and aware aligned UTC windows of at most 4096 buckets; safe private references and DTOs. Raw 14-day/materialized 365-day cutoffs and finite row/work caps are explicit. Null differs from zero; disjoint native intervals, matching request-count weights and exact previous-bucket reconstruction prevent fabricated coverage, stale replacement and guessed expired siblings. Latest capture time is separate from the requested window. |
+| 2, 15 Current visibility and private namespaces | `[x]` for this extension | Every history read verifies a fresh unfiltered native report with the current session before retained lookup. Exact configured registration precedes native Server contact. Private Portal/case-sensitive actor/source/report/series namespaces include an excluded backend-only configured-source fingerprint; alias remaps cannot expose old-target history. Lease confirmation and cache-family cleanup withhold expired/signed-out results. |
+| 3, 5, 14 Native metric retention | `[x]` for this extension | Fixed maximum-eight database/host selections reuse actual interactive runtimes; no caller SQL, destination or credentials. Safe projected snapshots retain exact int64 text, native zeros/nulls and explicit age omissions; 2 MiB/14-day and 80-account-kind/1000-Portal-kind bounds. Physical source fingerprints exclude secrets/public responses and are rechecked before commit/retained response. |
+| 6, 15 Collector identity and lease fencing | `[x]` for this extension | Separate expiring backend identity and exact Portal/account/source grants checked before configuration/contact and commit. Held-read expiry, token rotation, selection/grant/source remaps and cancellation are covered. Snapshot transactions lock the current running job before metric admission and validate exact unexpired lease ownership; recovered workers cannot commit old-attempt evidence. |
+| 19 Regression and independent review | `[x]` for this extension | Final history 71-case gate and independent 71-case rerun; metric 30-case gate and independent source/lease review. Combined backend 1,294 passed/13 environment skips/one existing TestClient warning in 151.63 seconds, Ruff/187-file formatting. Frontend 19 tests/lint/format/types/build, with a further format/build check after narrow label changes. Actual synthetic history, saved exact counters, two-source job and paused schedule; fresh bounded UI review cleared source/captures. |
+
+The optional Oracle transport has a fixed query/IPC boundary, separate required
+trusted server-subject configuration and bounded owned-process cleanup. Earlier
+synthetic Oracle tests and review establish those local boundaries, not native
+Oracle TLS, NUMBER/time compatibility or deployment grants. Its driver/overlay
+is uninstalled and unaudited; SQL Server's native transport remains unfinished.
+The latest clean dependency audits belong to `09e7b95` and were not repeated for
+the uninstalled optional overlay.
+
+The new history table has a focusable contained mobile scroll region; horizontal
+keyboard movement was not established by the immediate ArrowRight measurement.
+No full 178-check template audit, dedicated Git-history secret scan, live database,
+Portal mutation, native Windows deployment, shared-use TLS/backup approval or
+whole-roadmap final verification is claimed. Those remain separate requirements.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

@@ -81,12 +81,13 @@ class SelfHealthService:
 
     def _limitations(self, engine: str) -> list[str]:
         limitations = [
-            "Public health, authenticated inventory and fixed monitoring collectors are supported. "
-            "Inventory and monitoring require a separate backend credential for the owning account and verify its identity on every run.",
+            "Public health, authenticated inventory, fixed log/report and native metric collectors are supported. "
+            "Private collectors require a separate backend credential for the owning account and verify its identity on every run. Native metrics also require exact per-source read grants.",
             "Schedules run only while a Console process with the worker enabled is running; missed "
             "occurrences are coalesced into one run.",
             self._retention.describe(),
             "Private inventory snapshots expire after 30 days; at most 20 per operator and 1000 per Portal are retained.",
+            "Native metric snapshots retain up to 14 days; at most 80 per account and kind and 1000 per Portal and kind. Source counters and repeated IIS windows are observations, not additive history or inferred health.",
         ]
         if engine == "sqlite":
             limitations.insert(

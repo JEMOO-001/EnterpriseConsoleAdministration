@@ -1,6 +1,7 @@
 """Session-bound monitoring orchestration with one deadline and retained partial evidence."""
 
 import asyncio
+import hashlib
 from collections.abc import Callable
 from datetime import UTC, datetime
 
@@ -40,6 +41,7 @@ class MonitoringService:
         self, client: InventoryClient, registry: TargetRegistry, confirm: Callable[[], None], actor: str
     ):
         self._resolver = MonitoringSourceResolver(client, registry)
+        self._registry = registry
         self._logs, self._usage = ArcGISLogReader(client), ArcGISUsageReader(client)
         self._confirm, self._actor = confirm, actor
 
@@ -93,6 +95,12 @@ class MonitoringService:
             async with asyncio.timeout(self.DEADLINE_SECONDS):
                 resolved = await self._resolver.resolve(query.source, result.observations)
                 if resolved:
+                    configured = next(
+                        target for target in self._registry.servers if target.key == query.source
+                    )
+                    result.history_source_ref = hashlib.sha256(
+                        f"{configured.public_url}\0{configured.admin_url}".encode()
+                    ).hexdigest()
                     await self._usage.read(query, query.source, resolved.target, resolved.token, result)
         except TimeoutError:
             self._deadline(result)

@@ -246,8 +246,9 @@ class TraceService:
         if stored is None:
             return None
         notes = [
-            "Steps describe Console requests to the configured Portal. Request parameters, search text, "
-            "investigated usernames, credentials, and response bodies are never stored."
+            "Steps record Console reads against configured targets. Native database and agent reads use "
+            "logical labels; HTTP fields remain unset when no HTTP exchange is recorded. Request parameters, "
+            "search text, investigated usernames, credentials, and response bodies are never stored."
         ]
         if stored.omitted_steps:
             notes.append(

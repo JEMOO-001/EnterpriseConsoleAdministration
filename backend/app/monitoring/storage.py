@@ -13,6 +13,7 @@ from sqlalchemy import and_, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
+from app.monitoring.history_storage import UsageHistoryRepository
 from app.monitoring.log_projection import group_logs
 from app.monitoring.models import LogInspection
 from app.monitoring.usage_models import UsageReportResult
@@ -40,14 +41,18 @@ class CollectionRepository:
     ACTOR_CAP = 80
     PORTAL_CAP = 1000
 
-    def __init__(self, clock: Clock | None = None):
+    def __init__(
+        self, clock: Clock | None = None, *, history_repository: UsageHistoryRepository | None = None
+    ):
         self._clock = clock or Clock()
+        self._history = history_repository or UsageHistoryRepository(self._clock)
 
     @staticmethod
     def owner(actor: Actor):
         return and_(collections.c.portal == actor.portal, collections.c.actor_key == actor.key)
 
     async def prune(self, session: AsyncSession, portal: str, now: datetime) -> None:
+        await self._history.prune(session, portal, now)
         for kind, days in (("logs", self.LOG_DAYS), ("usage", self.METRIC_DAYS)):
             await session.execute(
                 delete(collections).where(
@@ -120,7 +125,12 @@ class CollectionRepository:
         return min(times) if times else None
 
     async def save(
-        self, session: AsyncSession, actor: Actor, report: LogInspection | UsageReportResult
+        self,
+        session: AsyncSession,
+        actor: Actor,
+        report: LogInspection | UsageReportResult,
+        *,
+        persist_usage_history: bool = True,
     ) -> StoredCollection:
         kind: CollectionKind = "logs" if isinstance(report, LogInspection) else "usage"
         safe = self._retained(report, self._clock.now())
@@ -139,6 +149,16 @@ class CollectionRepository:
         await session.execute(
             select(admission_gates.c.name).where(admission_gates.c.name == "monitoring").with_for_update()
         )
+        if isinstance(report, UsageReportResult) and persist_usage_history:
+            # Project the full native report before snapshot retention removes predecessor endings.
+            try:
+                await self._history.save(session, actor, report)
+            except ValueError:
+                raise OperationsError(
+                    503,
+                    "MONITORING_HISTORY_LIMIT",
+                    "The native usage evidence could not fit the bounded history projection. No collection was committed.",
+                ) from None
         await session.execute(
             insert(collections).values(
                 id=saved.id,
@@ -206,11 +226,18 @@ class CollectionStorage:
         self._database, self._repository = database, repository or CollectionRepository(clock)
 
     async def save(
-        self, actor: Actor, report: LogInspection | UsageReportResult, *, confirm: Callable[[], None]
+        self,
+        actor: Actor,
+        report: LogInspection | UsageReportResult,
+        *,
+        confirm: Callable[[], None],
+        persist_usage_history: bool = True,
     ) -> StoredCollection:
         async with self._database.transaction() as session:
             confirm()
-            saved = await self._repository.save(session, actor, report)
+            saved = await self._repository.save(
+                session, actor, report, persist_usage_history=persist_usage_history
+            )
             confirm()
             return saved
 

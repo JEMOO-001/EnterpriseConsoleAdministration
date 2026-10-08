@@ -103,7 +103,12 @@ class MonitoringCollector:
                         )
                     await checkpoint()
                     self.authorize(job.actor)
-                    saved = await storage.save(job.actor, report, confirm=credential.confirm)
+                    saved = await storage.save(
+                        job.actor,
+                        report,
+                        confirm=credential.confirm,
+                        persist_usage_history=isinstance(plan, LogCollectionPlan) or not plan.machine,
+                    )
                     await checkpoint()
                     complete = (
                         saved.report.result.complete

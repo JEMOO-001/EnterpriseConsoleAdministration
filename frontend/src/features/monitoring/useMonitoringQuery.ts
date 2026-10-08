@@ -11,6 +11,9 @@ type Feature =
   | 'database-metrics'
   | 'host-sources'
   | 'host-metrics'
+  | 'usage-history-series'
+  | 'usage-history'
+  | 'metric-latest'
 
 export function useMonitoringQuery<T>(
   feature: Feature,

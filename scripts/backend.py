@@ -9,6 +9,31 @@ BACKEND = ROOT / "backend"
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 ROLLUP_FILES = ("app/monitoring/rollup_models.py", "app/monitoring/usage_rollups.py",
                 "tests/test_monitoring_rollup_domain.py")
+ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_worker.py",
+                "app/monitoring/database_models.py", "tests/test_database_metric_oracle_transport.py",
+                "tests/test_database_metric_oracle_worker.py")
+
+
+def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "rollup":
+        return ROLLUP_FILES
+    if scope == "oracle":
+        helpers = tuple(str(path.relative_to(BACKEND)) for path in
+                        sorted((BACKEND / "app/monitoring").glob("oracle_*.py")))
+        return tuple(dict.fromkeys((*ORACLE_FILES, *helpers)))
+    if scope == "history":
+        files = ("app/monitoring/history_models.py", "app/monitoring/history_storage.py",
+                 "app/api/usage_history.py", "app/monitoring/storage.py", "app/storage/schema.py",
+                 "app/monitoring/usage_models.py", "app/monitoring/service.py",
+                 "migrations/versions/0004_usage_history.py", "tests/test_monitoring_usage_history.py")
+        return (*ROLLUP_FILES, *files)
+    if scope == "metric-collector":
+        return ("app/monitoring/metric_collector.py", "app/monitoring/metric_collector_models.py",
+                "app/monitoring/metric_storage.py", "app/monitoring/metric_schema.py", "app/core/config.py",
+                "app/operations/runtime.py", "app/operations/models.py", "app/operations/records.py",
+                "app/operations/catalog.py", "app/operations/self_health.py", "app/api/monitoring.py",
+                "migrations/versions/0005_metric_collections.py", "tests/test_monitoring_metric_collector.py")
+    return ("app", "tests", "migrations")
 
 
 def run_module(module: str, *arguments: str) -> None:
@@ -22,13 +47,25 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
         parser.error("Create .venv and install backend dependencies first; see README.md.")
+    if arguments.command == "check" and arguments.background:
+        runtime = ROOT / ".runtime"
+        runtime.mkdir(exist_ok=True)
+        log_path = runtime / f"backend-check-{arguments.slice}.log"
+        command = [str(PYTHON), str(Path(__file__).resolve()), "check", "--slice", arguments.slice]
+        with log_path.open("w", encoding="utf-8") as log:
+            process = subprocess.Popen(
+                command, cwd=ROOT, stdout=log, stderr=log,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        print(f"Backend check started (PID {process.pid}); result log: {log_path}.")
+        return
     if arguments.command == "check":
-        targets = ROLLUP_FILES if arguments.slice == "rollup" else ("app", "tests", "migrations")
+        targets = check_targets(arguments.slice)
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
@@ -38,13 +75,17 @@ def main() -> None:
             "hosts": ("test_host_metric_*.py",),
             "inventory": ("test_inventory_*.py",),
             "rollup": ("test_monitoring_rollup_*.py",),
+            "oracle": ("test_database_metric_oracle_*.py",),
+            "history": ("test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py"),
+            "metric-collector": ("test_monitoring_metric_collector.py",),
         }
         tests = [str(path.relative_to(BACKEND)) for pattern in patterns.get(arguments.slice, ())
                  for path in sorted((BACKEND / "tests").glob(pattern))]
         run_module("pytest", "-q", "--tb=short", "--maxfail=3",
                    "--basetemp", str(ROOT / ".runtime" / f"pytest-{arguments.slice}"), *tests)
+        print(f"Backend {arguments.slice} check completed successfully.", flush=True)
     elif arguments.command == "format":
-        targets = ROLLUP_FILES if arguments.slice == "rollup" else ("app", "tests", "migrations")
+        targets = check_targets(arguments.slice)
         run_module("ruff", "check", "--fix", *targets)
         run_module("ruff", "format", *targets)
     elif arguments.command == "migrate":

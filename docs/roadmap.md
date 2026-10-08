@@ -5,8 +5,11 @@ content, dependencies, and sharing prerequisites (`3f0041d`), and Portal sign-in
 with isolated sessions (`4f9c4d8`), read-only directory (`47b3f99`), and
 membership-aware sharing investigation (`35d35f0`), and durable operation records
 with public health collector jobs/schedules (`0474e90`), and Enterprise inventory
-with private snapshots and authenticated collectors (current checkpoint). These are partial
-capabilities of the full specification, not a finished administration product.
+with private snapshots and authenticated collectors, followed by protected
+monitoring reads (`09e7b95`), fixed log/report collectors (`890d701`), and the
+optional isolated Oracle transport (`9768beb`). The current verified increment
+adds private native usage history and database/host metric collectors. These are
+partial capabilities of the full specification, not a finished administration product.
 
 | Order | Increment | Observable result | Status |
 |---|---|---|---|
@@ -15,7 +18,7 @@ capabilities of the full specification, not a finished administration product.
 | 3 | Membership-aware access investigation | Compare item sharing with the selected user's observed memberships; retain unknown service/session access. | Implemented; live private evidence pending |
 | 4 | Operation records and background jobs | Persist private traces/history and run public health collectors with durable progress, cancellation, retries, and schedules. | Implemented locally; production deployment pending |
 | 5 | Enterprise inventory and health | Discover and inspect federated servers, services, data stores, machines, gateways, and certificates. | Implemented within documented bounds; trusted targets, privileges and separate collector credentials require real-environment setup |
-| 6 | Monitoring and Logs Center | Collect service statistics, Windows/database metrics, and Portal/Server/Console logs. | In progress: protected native reads/UI, private retained collections, session-bound tail, PostgreSQL and Windows/IIS reader integration, fixed log/report jobs/schedules added; database/host schedules, long-term rollups and additional sources/transports remain unfinished |
+| 6 | Monitoring and Logs Center | Collect service statistics, Windows/database metrics, and Portal/Server/Console logs. | In progress: protected native reads/UI, private retained collections, session-bound tail, PostgreSQL and Windows/IIS readers, fixed log/report and database/host jobs/schedules, private five-minute/hourly service history and an optional isolated Oracle transport implemented locally; SQL Server native transport, Console/IIS Logs Center integration and further source/correlation/write workflows remain unfinished |
 | 7 | Performance diagnosis | Show latency breakdowns, baselines, evidence-ranked causes, and correlated investigation timelines. | Planned |
 | 8 | Content validation and best practices | Expand references, reverse dependencies, broken-item validation, sharing matrices, and actionable checks. | Planned |
 | 9 | Alerts and incidents | Add rules, deduplication, maintenance windows, notifications, and reports. | Planned |
@@ -42,3 +45,7 @@ inventory boundary for actual supported statistics/log reads and explicit metric
 Step 5 scope and evidence: [inventory implementation](inventory-increment.md) and
 [inventory acceptance contract](inventory-acceptance.md).
 Step 6 current bounds/proof: [monitoring implementation](monitoring-increment.md).
+Current verified history/collector extension: [native service history](usage-history.md)
+and [native metric collectors](metric-collectors.md). Oracle driver installation,
+deployment certificate validation and real native connections remain configuration
+and verification requirements, distinct from the implemented transport.

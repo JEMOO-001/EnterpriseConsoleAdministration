@@ -8,6 +8,7 @@ import { OperationsState } from './OperationsState'
 import { useOperationAction } from './useOperationAction'
 import { collectorTitles, operationTime } from './format'
 import { MonitoringJobResult } from './MonitoringJobResult'
+import { MetricJobResult } from './MetricJobResult'
 
 function CollectorRun({ job }: { job: CollectorJob }) {
   const action = useOperationAction()
@@ -79,6 +80,9 @@ function CollectorRun({ job }: { job: CollectorJob }) {
       ) : null}
       {job.kind === 'monitoring_collection' && job.result ? (
         <MonitoringJobResult result={job.result} />
+      ) : null}
+      {job.kind === 'metric_collection' && job.result ? (
+        <MetricJobResult result={job.result} />
       ) : null}
     </li>
   )

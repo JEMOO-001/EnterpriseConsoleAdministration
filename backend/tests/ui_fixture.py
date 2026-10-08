@@ -280,6 +280,18 @@ async def fixture_lifespan(application):
         portal_url=PORTAL,
         console_origin=ORIGIN,
         inventory_targets=[SERVER],
+        database_metric_sources=[{"key": "synthetic-db-complete", "engine": "postgresql"}],
+        database_metric_read_grants=[
+            {"source": "synthetic-db-complete", "portal_url": PORTAL, "username": "fixture-owner"},
+        ],
+        host_metric_sources=[{"key": "fixture-host-complete"}],
+        host_metric_read_grants=[
+            {"source": "fixture-host-complete", "portal_url": PORTAL, "username": "fixture-owner"},
+        ],
+        metric_collection_plans=[
+            {"kind": "database", "source": "synthetic-db-complete"},
+            {"kind": "host", "source": "fixture-host-complete"},
+        ],
         collector_username="fixture-owner",
         collector_token=SecretStr("backend-fixture-owner"),
         collector_token_expires_at=datetime.now(UTC) + timedelta(hours=1),
@@ -335,6 +347,8 @@ async def fixture_lifespan(application):
             label=LABEL,
             collector_http=probes,
             inventory_http=http,
+            database_metrics=application.state.database_metrics,
+            host_metrics=application.state.host_metrics,
         ) as operations:
             application.state.operations = operations
             yield

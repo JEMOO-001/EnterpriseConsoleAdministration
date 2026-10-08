@@ -9,8 +9,11 @@ health probes, built-in Portal sign-in and local sessions, Content & Apps search
 and item details, Dependencies inspection, membership-aware Access Investigation,
 Users & Groups with a permitted custom-role catalog, private durable operation
 history, Enterprise inventory with private snapshots, public health collectors,
-and authenticated inventory collectors using separate backend credentials. The remaining
-sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
+authenticated inventory and monitoring collectors using separate backend credentials,
+protected Portal/Server logs and service statistics, private UTC usage history,
+and separately granted database/Windows/IIS metrics with saved native snapshots.
+Monitoring remains a partial increment; later sections are explicitly marked
+Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
 
@@ -50,8 +53,9 @@ Portal tokens stay on the backend. Passwords are not retained or renewed. Sessio
 end after 15 minutes without a content or directory read, after at most one hour, or earlier
 when Portal rejects/expires the token. Settings & security shows the verified
 account and current expiry. Switching accounts, signing out, or expiry clears
-the previous content, directory, inventory, and operation caches. **Continue with public content** explicitly returns
-to anonymous reads. Console sign-out does not sign out a separate Portal tab.
+the previous content, directory, inventory, operation and monitoring caches.
+**Continue with public content** explicitly returns to anonymous reads. Console
+sign-out does not sign out a separate Portal tab.
 
 `CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
 `python scripts/backend.py content`; it is never a shared browser identity or a
@@ -95,19 +99,31 @@ access. See [membership evidence boundaries](docs/access-membership-contract.md)
 ### Monitoring and Logs Center
 
 After sign-in, **Monitoring** separates existing service statistics, database
-metrics and Windows/IIS telemetry. **Logs Center** reads bounded Portal/Server
-events, private saved warning collections, and explicitly started recent-window
+metrics, Windows/IIS telemetry and private **Usage history**. **Logs Center** reads
+bounded Portal/Server events, private saved warning collections, and explicitly started recent-window
 tails. Source completeness stays distinct from health. Native report gaps remain
 missing; saved collections and overlapping tail windows are historical observations.
 
 Server reads require the existing configured federation trust boundary. Database
 and agent reads also require independent backend source credentials and exact
 Portal/account grants; empty default lists grant no access. PostgreSQL has an
-actual native aggregate reader. The collector screen can schedule fixed log and
-existing-statistics selections using a separate backend identity; see
-[collector setup and limits](docs/monitoring-collectors.md). SQL Server/Oracle
-default native transports, scheduled database/host metrics, one-year rollups and additional sources remain
-unfinished. See [current monitoring bounds](docs/monitoring-increment.md),
+actual native aggregate reader. Oracle 19c has an optional isolated transport;
+its driver is not installed and live TLS/native compatibility remains unverified.
+See [Oracle setup and limits](docs/oracle-transport.md). SQL Server's default
+native transport and additional Logs Center sources remain unfinished.
+
+The collector screen schedules fixed log/existing-report selections and native
+database/host selections using a separate backend identity. Database/Windows
+pages can explicitly read the latest private saved metric snapshot. See
+[log/report collector setup](docs/monitoring-collectors.md) and
+[metric collector setup](docs/metric-collectors.md).
+
+Usage history verifies the selected report/series with the current account before
+showing private five-minute/hourly UTC buckets. Raw slices retain 14 days and
+materialized buckets up to 365 days, subject to finite caps. Native gaps, coarse
+intervals and missing weights stay incomplete; no rates, percentiles or health
+verdicts are invented. See [history setup, API and limits](docs/usage-history.md),
+[current monitoring bounds](docs/monitoring-increment.md),
 [database setup](docs/database-metrics.md) and [agent setup](docs/agent-readers.md).
 
 The loopback development launcher/proxy supports bounded WebSocket tailing.
@@ -133,10 +149,11 @@ for the exact configuration shape, supported 11.4 endpoints and credential requi
 
 After sign-in, open **Operation history** to inspect your recorded Console reads
 and their actual request steps. The **Collectors** tab runs public Portal health
-and configured Enterprise inventory checks, cancels work, retries as a new run, and
-manages schedules. Collected environment health is separate from whether a job
+and configured Enterprise inventory, monitoring log/report and native metric
+checks, cancels work, retries as a new run, and manages schedules. Collected
+environment health is separate from whether a job
 completed. Schedules keep running after sign-out while the Console worker is running.
-Inventory requires `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN` and
+Private collectors require `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN` and
 timezone-aware `CONSOLE_COLLECTOR_TOKEN_EXPIRES_AT` together. Its exact owning account
 is verified by Portal on every run. Browser tokens are never saved for schedules;
 expired backend credentials require operator replacement, with no automatic renewal.
@@ -201,6 +218,11 @@ npm audit --audit-level=high
 The ordinary backend tests use migrated temporary SQLite storage and mock HTTP
 transports; they never change the real deployment. PostgreSQL integration tests
 are explicitly opt-in against a disposable loopback fixture.
+When the foreground tool's time budget is shorter than the backend gate, use
+`python scripts/backend.py check --background`; it writes
+`.runtime/backend-check-all.log`. Completion requires the final test summary and
+`Backend all check completed successfully.` line, not just successful launch.
+Focused development gates include `--slice history` and `--slice metric-collector`.
 The probe command performs two real read-only GET requests with an eight-second
 timeout, verified TLS, and no redirects.
 The content command performs a real search and prints only the allowlisted item
@@ -297,7 +319,9 @@ sign-in sessions do not. Pause test schedules when finished.
   facts remain unknown. Group bucket names describe the operator, not the subject.
 - The Console has no Portal writes or separate Console role controls. Private
   durable history, private inventory snapshots and collector jobs/schedules use
-  versioned storage. Authenticated inventory requires separate backend credentials;
+  versioned storage. Native service history and metric snapshots are private to
+  the exact Portal/account and current configured source identity. Authenticated
+  collectors require separate backend credentials;
   shared deployment remains future work.
   Browser sign-in uses the Portal account's
   read permissions. Startup helpers disable request access logs to keep investigation
