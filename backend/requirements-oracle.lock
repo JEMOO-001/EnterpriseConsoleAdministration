@@ -1,0 +1,17 @@
+# Exact optional Oracle overlay for requirements-dev.lock (CPython 3.14, Windows win_amd64 wheels).
+# Resolved 2026-10-09 from official PyPI JSON and PEP 658 wheel .metadata files; not installed or audited.
+# Closure: oracledb 26.0.0 -> cryptography>=3.2.1, typing_extensions>=4.14.0;
+#          cryptography 50.0.2 -> cffi>=2.0.0 (CPython); cffi 2.1.1 -> pycparser; pycparser 3.1 -> none.
+# typing_extensions 4.16.0 is the version already pinned by requirements-dev.lock.
+# Install into the workspace environment after requirements-dev.lock, wheels only, every file hash-checked:
+#   python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-oracle.lock
+oracledb==26.0.0 \
+    --hash=sha256:7a92c2b002abf425078269c9d7db8544458c5dc6b59affb5a21ff075315d9468
+cryptography==50.0.2 \
+    --hash=sha256:7afa5a6602a9f29af1f3a2965f831bae7c9d5d597b7cbb716d41ab3b7d89879c
+cffi==2.1.1 \
+    --hash=sha256:3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48
+pycparser==3.1 \
+    --hash=sha256:f09d358c840bd147b79e55f2bc494f18ea869dc897f5852a8f5766b74f787882
+typing_extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
