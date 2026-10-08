@@ -59,7 +59,7 @@ class UsagePoint(BaseModel):
 class UsageSeries(BaseModel):
     resource_ref: str
     metric: UsageMetric
-    unit: Literal["requests", "instances", "unverified"]
+    unit: Literal["requests", "instances", "seconds", "unverified"]
     points: list[UsagePoint]
 
 
@@ -76,7 +76,7 @@ class UsageReportResult(BaseModel):
             "Values describe the existing report period; no report was created or changed.",
             "Timestamps mark slice endings. A requested interval may be overridden by site sampling settings.",
             "Null values mean unavailable or unlogged data, never zero requests.",
-            "Timing values retain their native numbers with unverified units; they are not converted from the Manager display's seconds.",
+            "Response-time values retain their native numbers in seconds, as documented by Esri's usage-report query example and Enterprise 11.4 Manager.",
             "Maximum running instances are sampled maxima, not average utilization or a saturation diagnosis.",
             "Timeout and maximum-running-instance metrics do not apply to hosted feature services.",
         ]

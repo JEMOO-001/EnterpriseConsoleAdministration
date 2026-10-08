@@ -361,8 +361,10 @@ Report selection resolves an opaque reference against a fresh bounded catalog; r
 metric/resource pairs must match the observed definition. Numeric values must be finite,
 nonnegative and correctly integral for counts. Null/invalid values remain missing;
 slice timestamps mark endings. Requested aggregation minutes are informational and
-never become an invented bucket duration or request rate. Raw timing values keep
-unverified units. Report metadata, names and resource paths are withheld. Limits retain
+never become an invented bucket duration or request rate. Response-time values retain
+their native seconds: Esri's existing-report example plots raw query values in seconds,
+consistent with11.4 Manager's average/maximum response statistics. Report metadata,
+names and resource paths are withheld. Limits retain
 useful partial evidence: 100 report definitions, 40 series, latest 288 slices.
 
 Verification on 2026-10-08: **718 backend tests passed**, ten optional PostgreSQL skips,
@@ -378,7 +380,7 @@ no new dependencies, no live access or mutations, and no complete monitoring ver
 Next: protected source-selection/query routes with actual traces and total budgets;
 Logs/Monitoring pages; session-bound live tail; durable private log/metric retention,
 rollups and real collectors; Windows/database/IIS/Data Store sources with separate
-pre-contact authorization. Timing-unit and supported wait-metric verification remain.
+pre-contact authorization. Portal elapsed-unit and supported wait-metric verification remain.
 The later diagnosis, alerts, governed administration and deployment roadmap is unchanged.
 See [acceptance contract](monitoring-acceptance.md).
 

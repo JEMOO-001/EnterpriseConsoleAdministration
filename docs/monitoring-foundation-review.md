@@ -28,3 +28,13 @@ lint and122-file formatting; **99 focused monitoring cases** passed. Tests use t
 actual InventoryClient and SessionStore with synthetic HTTP at the remote boundary.
 No live credentials, host changes, Portal mutations or new dependencies were used.
 Frontend and schema are unchanged. Real setup and full-roadmap verification remain.
+
+Follow-up unit evidence: [Esri's existing-report example](https://developers.arcgis.com/python/latest/guide/managing-your-gis-servers/)
+plots native queried response-time data directly in seconds, consistent with
+[11.4 Manager](https://enterprise.arcgis.com/en/server/11.4/administer/windows/working-with-server-statistics.htm).
+Average/maximum response units now say seconds without scaling. Integer validation
+still applies only to requests/instances; decimals remain valid response times.
+The99 focused regressions and full718-test gate pass after this correction, with ten
+optional PostgreSQL skips and Ruff/122-file format clean. The independent reviewer
+checked source and both primary documents and approved this narrow unit assignment;
+it did not run tests or make live calls.
