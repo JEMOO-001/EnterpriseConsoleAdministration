@@ -7,10 +7,12 @@ from fastapi import APIRouter, Query, Request
 from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
 from app.auth.errors import invalid_input
+from app.monitoring.collector_models import MonitoringCollectorStatus
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, SourceRequest, UsageRequest
 from app.monitoring.storage import CollectionKind, CollectionStorage, StoredCollection
 from app.monitoring.usage_models import ReportCatalog, UsageReportResult
 from app.operations.catalog import Operation
+from app.operations.policy import OperationsError
 
 router = APIRouter(prefix="/api", tags=["monitoring"])
 INPUT_ERROR = "Check the configured source, time window and monitoring filters and try again."
@@ -18,6 +20,23 @@ INPUT_ERROR = "Check the configured source, time window and monitoring filters a
 
 class LatestRequest(SourceRequest):
     kind: CollectionKind
+
+
+@router.get("/monitoring/collector-status", response_model=MonitoringCollectorStatus)
+async def collector_status(lease: Reader, operations: Ops) -> MonitoringCollectorStatus:
+    try:
+        operations.worker.authorize(operations.actor(lease), "monitoring_collection")
+        available, message = (
+            True,
+            "Fixed backend monitoring selections and a separate collector identity are configured. Each run verifies its exact Portal account again.",
+        )
+    except OperationsError:
+        available, message = (
+            False,
+            "Monitoring collection requires fixed backend selections and a separate unexpired identity owned by this account.",
+        )
+    lease.confirm()
+    return MonitoringCollectorStatus(available=available, message=message)
 
 
 @router.get("/monitoring/sources", response_model=list[MonitoringSource])

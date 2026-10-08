@@ -4,7 +4,7 @@ import { operationsApi } from '../../api/operations'
 import { useOperationAction } from './useOperationAction'
 import { useOperationsQuery } from './useOperationsQuery'
 import { OperationsState } from './OperationsState'
-import { operationTime } from './format'
+import { collectorTitles, operationTime } from './format'
 
 function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
   const [interval, setInterval] = useState(String(schedule.interval_seconds))
@@ -18,11 +18,7 @@ function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
   return (
     <li>
       <div className="operation-step-heading">
-        <h3>
-          {schedule.kind === 'enterprise_inventory'
-            ? 'Enterprise inventory'
-            : 'Portal endpoint health'}
-        </h3>
+        <h3>{collectorTitles[schedule.kind]}</h3>
         <span className="sharing-label">{schedule.enabled ? 'Enabled' : 'Paused'}</span>
       </div>
       <p className="check-meta">Schedule {schedule.id}</p>
@@ -70,8 +66,10 @@ function ScheduleRow({ schedule }: { schedule: CollectorSchedule }) {
 
 export function CollectorSchedules({
   inventoryAvailable = false,
+  monitoringAvailable = false,
 }: {
   inventoryAvailable?: boolean
+  monitoringAvailable?: boolean
 }) {
   const query = useOperationsQuery('schedules', [], operationsApi.schedules, {
     pollWhile: (data) => Boolean(data?.schedules.some((schedule) => schedule.enabled)),
@@ -91,7 +89,8 @@ export function CollectorSchedules({
       <h2 id="collector-schedules-heading">Your schedules</h2>
       <p className="operations-limits">
         Schedules and their next run survive a Console restart and continue after sign-out.
-        Inventory uses a separate backend credential; no schedule saves a browser token.
+        Inventory and monitoring use a separate backend credential; no schedule saves a browser
+        token.
       </p>
       <form
         className="content-filters schedule-create"
@@ -104,6 +103,9 @@ export function CollectorSchedules({
             <option value="portal_health">Public Portal health</option>
             <option value="enterprise_inventory" disabled={!inventoryAvailable}>
               Enterprise inventory
+            </option>
+            <option value="monitoring_collection" disabled={!monitoringAvailable}>
+              Monitoring logs and statistics
             </option>
           </select>
         </label>
@@ -130,7 +132,11 @@ export function CollectorSchedules({
         <button
           className="button button-primary"
           type="submit"
-          disabled={action.busy || (kind === 'enterprise_inventory' && !inventoryAvailable)}
+          disabled={
+            action.busy ||
+            (kind === 'enterprise_inventory' && !inventoryAvailable) ||
+            (kind === 'monitoring_collection' && !monitoringAvailable)
+          }
         >
           Add schedule
         </button>

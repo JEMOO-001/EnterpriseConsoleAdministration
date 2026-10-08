@@ -939,6 +939,17 @@ native Windows handles/ACLs, live database/Portal, shared deployment or whole-pr
 approval is claimed. Monitoring collectors, long-term rollups and further sources
 remain implementation work, separate from missing real-environment setup.
 
+### Fixed monitoring collection extension — 2026-10-08
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 2, 6, 15 Backend identity and lifecycle | `[x]` for this extension | Shared exact Portal/case-sensitive owner admission, separate expiring backend credential, fresh community/self verification every run; queued expiry/changed identity stop before native contact. Actual logout/restart/pause/resume/coalescing and competing-worker cases use migrated temporary storage. |
+| 3, 5, 14 Input/output and retained coverage | `[x]` for this extension | Backend-only typed selections, one per kind/source, eight maximum; existing report opaque references, fixed WARNING/SEVERE windows; no arbitrary URLs/SQL/browser tokens. Actual retention omissions propagate incomplete saved coverage into job results; prior sources remain private on later timeout. |
+| 19 Regression and review | `[x]` for this extension | Root monitoring152 passed and shared inventory228 passed; Ruff/172-file format, frontend16 tests/lint/format/types/build; actual synthetic two-source run and paused schedule. Independent backend scheduler review and bounded UI review cleared material findings. |
+
+No native Oracle/SQL Server safety, rollup integration, live credentials or
+whole-product audit is established by this extension. Those remain separate work.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

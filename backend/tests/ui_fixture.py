@@ -28,6 +28,7 @@ from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
 from app.inventory.registry import TargetRegistry
 from app.main import create_app
+from app.monitoring.log_projection import opaque_reference
 from app.monitoring.tail import LogTail, TailAdmission
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation
@@ -282,6 +283,14 @@ async def fixture_lifespan(application):
         collector_username="fixture-owner",
         collector_token=SecretStr("backend-fixture-owner"),
         collector_token_expires_at=datetime.now(UTC) + timedelta(hours=1),
+        monitoring_collection_plans=[
+            {"kind": "logs", "source": "Portal", "window_seconds": 600},
+            {
+                "kind": "usage",
+                "source": SERVER["key"],
+                "report_ref": opaque_reference("synthetic-existing-report", SERVER["key"], "report"),
+            },
+        ],
     )
     async with (
         httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http,

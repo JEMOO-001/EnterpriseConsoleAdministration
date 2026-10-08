@@ -5,6 +5,90 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ## Current checkpoint
 
+### Resumed after ordinary quota reset — 2026-10-08 evening
+
+Ordinary usage is available again (five-hour1%, weekly31%); no reset credit or
+paid usage was used. The afternoon attempt to read/stage/check was not executed
+because automatic approval review hit the ordinary usage limit. Scheduled
+collector changes remain saved locally, reviewed and focused-verified; the next
+root action is its scoped Git checkpoint, excluding Oracle and rollup drafts.
+
+Claude isolation relay14812 completed successfully at14:12UTC in27 turns. It
+rewrote oracle_transport.py and added oracle_worker.py plus two Oracle test
+files. Claimed database195/Oracle92 passes are delegate evidence until root or
+independent review reproduces them. Reviewer oracle_transport_review is now
+re-reviewing the owned process kill/reap, credentials, native reset and TLS
+boundaries. Oracle is still uncomposed/unpinned/uninstalled; do not commit it
+with the already-verified scheduled collector extension.
+
+Root reproduced the bounded rollup domain gate: Ruff, three-file format, and
+42 tests pass. Domain agent finished its three assigned files; these remain
+unintegrated and require root review plus persistent-history integration.
+Project native slices before raw retention drops predecessor evidence; persist
+rollups before raw expiry. Source/history/API/UI and one-year retention are not
+implemented by these three files alone. Whole roadmap/final gate remains owed.
+
+### Latest extension — 2026-10-08 afternoon (supersedes work/process status below)
+
+Connected monitoring checkpoint committed at `09e7b95`. Fixed log/report
+`monitoring_collection` jobs/schedules now implemented, with backend-only typed
+plans (one per kind/source, eight maximum), separate exact identity, private
+storage/coverage and small typed run/schedule UI. Shared collector identity was
+extracted preserving inventory credential import compatibility. Read
+monitoring-collectors.md and monitoring-collector-acceptance.md.
+
+Root focused gates: monitoring152 passed; inventory228 passed; Ruff and172-file
+format pass. Frontend16 tests/lint/format and post-fix TypeScript/build pass.
+Independent backend review cleared after duplicate-plan/retention fixes; its two
+new scheduler cases prove logout/restart/pause/resume/coalescing and one dispatch
+across workers. Fresh UI reviewer cleared settled-status error wording; two
+desktop/mobile captures in .impeccable/review/monitoring-collector show actual
+completed two-selection job and paused120s schedule. Mobile document/scroll390,
+formsright374; no layout/token changes. New extension first batched inspection
+done, no extra root polish needed. No whole-roadmap completion/full final gate.
+
+Current owned synthetic backend31600(8001), frontend6256(5174). Old53416/26512
+stopped. Failed startup51968/52268 ended (fixture SERVER.key on dict corrected
+to SERVER["key"]). Preview lacks hot reload; self-health collector-copy change
+will update on next owned restart. Browser2 tab3/jobs syntheticfixture-owner;
+actual two-source job completed and paused120s schedule added. Reset viewport/
+mark handoff before yielding. Configured8000/5173 still closed/not restarted.
+
+Claude original Oracle delivery succeeded72 transport tests; independent
+database gate175 passed but rejected integration because native26.0.0 async
+cancellation can await untimed protocol reset, making single cleanup timeout
+unsafe. Tests also had an unbounded cancellation polling loop. Oracle remains
+UNCOMPOSED/UNPINNED/UNINSTALLED; do not call it production-safe. Rework relay43420
+ended error_max_turns36 with no edits/report. Same explicitly authorized session
+85bc4d27-67f2-4637-b42a-31e18d938449 resumed via current
+start_oracle_delegate.py, PID14812, artifacts
+.runtime/claude-oracle-transport-isolation and brieforacle-transport-isolation.md.
+Modelclaude-opus-5-5/xhigh,55turns/25m, subscription only, paid env removed.
+Claude owns Oracle transport/tests and strictly Oracle worker/helper files for
+a killable owned per-read process boundary; credentials only memory/pipe, never
+argv/env/log/temp. Same scoped source-egress approval, no new consent needed for
+this rework. Root owns review/composition/pins/gates. Do not commit unreviewed
+Oracle files; re-review cancellation-resistant reset, process cleanup, exact
+numbers, allowlist and public error privacy. oracle_worker.py now being written.
+
+Internal agent usage_rollup_domain owns ONLY new rollup_models.py,
+usage_rollups.py,test_monitoring_rollup_domain.py. Source stable/formatted; root
+added approved runner --slice inventory/rollup and bounded rollup format/lint/
+test targets so concurrent Oracle work doesn't block focused domain checks.
+No schema/storage/API/UI integration yet; do not call rollups implemented.
+Next review domain then wire canonical native dedup/history/5min-hour1year
+storage/routes/views, privileged host/database schedules and further sources,
+then7–13. Preserve within-report first unknown widths, coarse intervals/missing
+weights; no overlapping sums or invented percentiles/rates. Work limits50k
+slices,4096buckets,100k touches. Agent test outcome still pending.
+
+Latest usage: ordinary allowed, five-hour92%, weekly30%. Goal now ACTIVE
+(earlier usageLimited historical), no reset/paid usage. Save scoped checkpoint
+and exact pending ownership before interruption; automation remains active.
+New permanently blocked shell form: ConvertFrom-Json (don't retry/allowlist).
+Inventory gate approval timed out once; allowed retry then format-only failures
+were corrected and228passed. No user pause/stop/cancellation.
+
 ### Latest active work — 2026-10-08 (supersedes older step-6 absence statements below)
 
 Working tree now contains protected monitoring APIs/React screens, private

@@ -98,6 +98,8 @@ export type StoredCollection =
   | { id: string; kind: 'logs'; source: string; checked_at: string; report: LogInspection }
   | { id: string; kind: 'usage'; source: string; checked_at: string; report: UsageReport }
 export const monitoringApi = {
+  collectorStatus: (signal: AbortSignal) =>
+    readPortal<{ available: boolean; message: string }>('/api/monitoring/collector-status', signal),
   latest: (kind: 'logs' | 'usage', source: string, signal: AbortSignal) =>
     readPortal<StoredCollection | null>(
       `/api/monitoring/latest?${new URLSearchParams({ kind, source })}`,

@@ -2,10 +2,12 @@ import { useSearchParams } from 'react-router-dom'
 import { Play, RefreshCw } from 'lucide-react'
 import { operationsApi } from '../../api/operations'
 import { inventoryApi } from '../../api/inventory'
+import { monitoringApi } from '../../api/monitoring'
 import { DirectoryPagination } from '../directory/DirectoryPagination'
 import { ConsoleWorkerHealth } from './ConsoleWorkerHealth'
 import { CollectorJobList } from './CollectorJobList'
 import { CollectorSchedules } from './CollectorSchedules'
+import { MonitoringCollectorStart } from './MonitoringCollectorStart'
 import { OperationsState } from './OperationsState'
 import { useOperationsQuery } from './useOperationsQuery'
 import { useOperationAction } from './useOperationAction'
@@ -15,6 +17,7 @@ export function CollectorJobsPage() {
   const [params, setParams] = useSearchParams()
   const action = useOperationAction()
   const inventory = useOperationsQuery('inventory-collector', [], inventoryApi.collectorStatus)
+  const monitoring = useOperationsQuery('monitoring-collector', [], monitoringApi.collectorStatus)
   const query = useOperationsQuery(
     'jobs',
     [params.toString()],
@@ -75,6 +78,17 @@ export function CollectorJobsPage() {
         </button>
       </section>
       <OperationsState loading={false} error={inventory.error} />
+      <MonitoringCollectorStart
+        available={Boolean(monitoring.data?.available)}
+        message={
+          monitoring.error
+            ? 'Monitoring collector status could not be read. Reload this page to try again.'
+            : (monitoring.data?.message ?? 'Checking monitoring collector configuration…')
+        }
+        busy={action.busy}
+        onRun={() => void action.run(operationsApi.runMonitoring)}
+      />
+      <OperationsState loading={false} error={monitoring.error} />
       <OperationsState loading={false} error={action.error} />
       <div className="section-heading">
         <h2>Recent collector runs</h2>
@@ -106,7 +120,10 @@ export function CollectorJobsPage() {
           </p>
         </>
       ) : null}
-      <CollectorSchedules inventoryAvailable={Boolean(inventory.data?.available)} />
+      <CollectorSchedules
+        inventoryAvailable={Boolean(inventory.data?.available)}
+        monitoringAvailable={Boolean(monitoring.data?.available)}
+      />
     </>
   )
 }

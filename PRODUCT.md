@@ -34,8 +34,10 @@ sharing investigation, private operation history, Enterprise inventory/private
 snapshots, public health collectors and separately authenticated inventory collectors.
 Monitoring adds protected Portal/Server log and existing-statistics views, private
 saved collections, session-bound recent-window tail, PostgreSQL aggregates and
-separately granted Windows/IIS agent evidence. Scheduled metric collection,
-long-term rollups and additional sources/transports remain unfinished.
+separately granted Windows/IIS agent evidence. Fixed log/report jobs and schedules
+use a separate backend identity and retain private projected snapshots.
+Scheduled database/host metrics, long-term rollups and additional sources/transports
+remain unfinished.
 Browser reads use
 anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,

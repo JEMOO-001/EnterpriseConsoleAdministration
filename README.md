@@ -103,8 +103,10 @@ missing; saved collections and overlapping tail windows are historical observati
 Server reads require the existing configured federation trust boundary. Database
 and agent reads also require independent backend source credentials and exact
 Portal/account grants; empty default lists grant no access. PostgreSQL has an
-actual native aggregate reader. SQL Server/Oracle default native transports,
-scheduled metric collection, one-year rollups and additional sources remain
+actual native aggregate reader. The collector screen can schedule fixed log and
+existing-statistics selections using a separate backend identity; see
+[collector setup and limits](docs/monitoring-collectors.md). SQL Server/Oracle
+default native transports, scheduled database/host metrics, one-year rollups and additional sources remain
 unfinished. See [current monitoring bounds](docs/monitoring-increment.md),
 [database setup](docs/database-metrics.md) and [agent setup](docs/agent-readers.md).
 

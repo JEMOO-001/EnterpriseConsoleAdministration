@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+ROLLUP_FILES = ("app/monitoring/rollup_models.py", "app/monitoring/usage_rollups.py",
+                "tests/test_monitoring_rollup_domain.py")
 
 
 def run_module(module: str, *arguments: str) -> None:
@@ -20,27 +22,31 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
         parser.error("Create .venv and install backend dependencies first; see README.md.")
     if arguments.command == "check":
-        run_module("ruff", "check", "app", "tests", "migrations")
-        run_module("ruff", "format", "--check", "app", "tests", "migrations")
+        targets = ROLLUP_FILES if arguments.slice == "rollup" else ("app", "tests", "migrations")
+        run_module("ruff", "check", *targets)
+        run_module("ruff", "format", "--check", *targets)
         patterns = {
             "monitoring": ("test_monitoring_*.py",),
             "agent": ("test_agent_*.py",),
             "database": ("test_database_metric_*.py",),
             "hosts": ("test_host_metric_*.py",),
+            "inventory": ("test_inventory_*.py",),
+            "rollup": ("test_monitoring_rollup_*.py",),
         }
         tests = [str(path.relative_to(BACKEND)) for pattern in patterns.get(arguments.slice, ())
                  for path in sorted((BACKEND / "tests").glob(pattern))]
         run_module("pytest", "-q", "--tb=short", "--maxfail=3",
                    "--basetemp", str(ROOT / ".runtime" / f"pytest-{arguments.slice}"), *tests)
     elif arguments.command == "format":
-        run_module("ruff", "check", "--fix", "app", "tests", "migrations")
-        run_module("ruff", "format", "app", "tests", "migrations")
+        targets = ROLLUP_FILES if arguments.slice == "rollup" else ("app", "tests", "migrations")
+        run_module("ruff", "check", "--fix", *targets)
+        run_module("ruff", "format", *targets)
     elif arguments.command == "migrate":
         # Applies versioned migrations to CONSOLE_DATABASE_URL (or the local SQLite file).
         run_module("app.storage", "upgrade")

@@ -2,10 +2,8 @@
 
 import asyncio
 import ssl
-from datetime import UTC, datetime, timedelta
 
 import httpx
-from pydantic import SecretStr
 
 from app.clients.sharing import PortalAuthenticationError, SharingError
 from app.core.clock import Clock
@@ -18,30 +16,14 @@ from app.inventory.service import InventoryService
 from app.inventory.snapshots import SnapshotService
 from app.inventory.targets import TrustedTarget
 from app.operations.catalog import ErrorClass
+from app.operations.collector_identity import BackendCollectorIdentity
+from app.operations.collector_identity import CollectorCredential as CollectorCredential
 from app.operations.policy import OperationsError
 from app.operations.records import Actor, JobRecord
 from app.operations.trace_store import TraceRepository
 from app.operations.traces import JobTrace, RequestRecorder
 from app.operations.worker import Checkpoint, JobOutcome
 from app.storage.database import Database
-
-
-class CollectorCredential:
-    """A short-lived job credential whose lifetime is independent of every browser session."""
-
-    def __init__(self, token: SecretStr, expiry: datetime):
-        self._token, self._expiry, self._active = token, expiry, True
-
-    def confirm(self) -> None:
-        if not self._active or datetime.now(UTC) >= self._expiry - timedelta(seconds=30):
-            raise PortalAuthenticationError()
-
-    def token(self) -> SecretStr:
-        self.confirm()
-        return self._token
-
-    def reject(self) -> None:
-        self._active = False
 
 
 class InventoryCollector:
@@ -61,26 +43,10 @@ class InventoryCollector:
     ):
         self._http, self._settings, self._gate = http, settings, gate
         self._database, self._repository, self._clock, self._context = database, repository, clock, context
+        self._identity = BackendCollectorIdentity(settings)
 
     def authorize(self, actor: Actor) -> None:
-        if self._settings.collector_token is None or self._settings.collector_token_expires_at is None:
-            raise OperationsError(
-                409,
-                "COLLECTOR_NOT_CONFIGURED",
-                "Configure a separate backend collector token, verified username and expiry before scheduling inventory.",
-            )
-        if actor != Actor.of(self._settings.portal_url, self._settings.collector_username):
-            raise OperationsError(
-                403,
-                "COLLECTOR_IDENTITY",
-                "Inventory jobs must belong to the account configured for backend collection.",
-            )
-        if datetime.now(UTC) >= self._settings.collector_token_expires_at - timedelta(seconds=30):
-            raise OperationsError(
-                409,
-                "COLLECTOR_CREDENTIAL_EXPIRED",
-                "The backend collector credential is expired or expiring. Replace it before scheduling inventory.",
-            )
+        self._identity.require(actor)
 
     async def run(self, job: JobRecord, trace: JobTrace, checkpoint: Checkpoint) -> JobOutcome:
         try:
@@ -91,9 +57,7 @@ class InventoryCollector:
                 "Backend inventory collector configuration no longer permits this job.",
                 ErrorClass.PERMISSION,
             )
-        credential = CollectorCredential(
-            self._settings.collector_token, self._settings.collector_token_expires_at
-        )
+        credential = self._identity.credential(job.actor)
         observer = RequestRecorder(self._database, self._repository, trace.trace_id, self._clock, 128)
         client = InventoryClient(
             self._http,
@@ -105,14 +69,7 @@ class InventoryCollector:
         )
         await checkpoint()
         try:
-
-            def identity(body: dict) -> None:
-                if body.get("username") != job.actor.username or body.get("disabled") is not False:
-                    raise SharingError("NOT_VISIBLE", "Backend collector identity could not be verified.")
-
-            await client.portal_read(
-                ("sharing", "rest", "community", "self"), "sharing/rest/community/self", validate=identity
-            )
+            await self._identity.verify(client, job.actor)
             await checkpoint()
             report = await InventoryService(
                 client,
