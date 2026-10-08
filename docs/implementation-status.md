@@ -3,7 +3,8 @@
 Latest active work: roadmap step6 now has protected Portal/Server monitoring
 screens, private retained collections, session-bound polling tail, PostgreSQL
 aggregates and a separately granted Windows/IIS agent integration. This remains
-a partial increment; scheduled collection, long-term rollups and additional
+a partial increment; fixed log/report jobs and schedules are implemented locally.
+Scheduled database/host metrics, long-term rollups and additional
 sources/transports are unfinished. Current bounds and verification are recorded
 in [monitoring-increment.md](monitoring-increment.md). Earlier sections below
 record their historical acceptance and must not be read as completion of the
@@ -13,7 +14,17 @@ Latest monitoring root verification: 1,034 backend tests passed, 13 environment
 skips and one existing TestClient deprecation warning; lint/format passed. All
 16 frontend tests, lint/format, TypeScript and production build passed. Both
 dependency audits reported zero known vulnerabilities. These gates cover the
-connected reads/retention/tail/agent increment, not later collector/transport work.
+connected reads/retention/tail/agent checkpoint `09e7b95`, not later collector/transport work.
+
+Scheduled log/report extension: root focused monitoring **152 passed**;
+independent scheduler review **150 passed** before two additional root coverage
+regressions. Frontend **16 tests**, lint/format and post-fix TypeScript/build pass.
+Actual production-composition fixture queued a run, saved two private selections
+and created a paused120-second schedule. Desktop/mobile inspection and a fresh
+bounded UI review cleared the extension after correcting settled error wording.
+Shared inventory identity regression:228 passed with Ruff/172-file format;
+full whole-roadmap
+verification still remains owed. See [collector limits](monitoring-collectors.md).
 
 ## Foundation increment
 
@@ -365,7 +376,8 @@ Server must match exactly one current Portal registration by public and admin ba
 before scoped token exchange. Registration discovery never creates a destination.
 At that foundation checkpoint these services were not yet wired to routes or UI.
 The connected read/UI increment is now described in monitoring-increment.md;
-background monitoring collectors remain unfinished.
+fixed log/report collectors are now described in monitoring-collectors.md;
+scheduled database/host collection remains unfinished.
 
 Log reads retain completed pages after later failures, preserve same-page repetitions,
 stop on nonadvancing cursors and flag ambiguous timestamp-boundary overlap. Three pages,

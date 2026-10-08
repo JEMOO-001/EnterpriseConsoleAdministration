@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.health.collector import HealthCollector
 from app.inventory.collector import InventoryCollector
 from app.inventory.snapshots import SnapshotRepository
+from app.monitoring.collector import MonitoringCollector
 from app.monitoring.storage import CollectionRepository
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
 from app.operations.jobs import JobService, ScheduleService
@@ -84,7 +85,13 @@ async def operations_runtime(
         schedules,
         traces,
         RetentionLog(),
-        {collector.kind: collector, inventory.kind: inventory},
+        {
+            collector.kind: collector,
+            inventory.kind: inventory,
+            MonitoringCollector.kind: MonitoringCollector(
+                inventory_http or collector_http or http, settings, gate, database, traces, clock
+            ),
+        },
         clock,
         portal=Actor.of(settings.portal_url, "").portal,
         enabled=settings.worker_enabled,

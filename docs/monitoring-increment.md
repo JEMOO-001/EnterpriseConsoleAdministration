@@ -77,7 +77,12 @@ scroll regions retain visible focus and pointer scrolling works. No native host
 or real database connection was exercised. Review evidence and its bounded
 disposition are recorded in monitoring-review.md.
 
-Still unfinished: scheduled metric/log collectors, one-year five-minute/hour
+Fixed log/report jobs and schedules now reuse these readers with a separate
+backend identity and exact owner checks. See [collector setup and verification](monitoring-collectors.md).
+The full gate above belongs to checkpoint `09e7b95`; focused extension checks do
+not replace the eventual consolidated whole-roadmap verification.
+
+Still unfinished: scheduled database/host metric collectors, one-year five-minute/hour
 rollups with correct aggregation/reset/coverage semantics, deeper Data Store and
 agent log sources, additional log filters/correlation, default SQL Server/Oracle
 native transports, and later roadmap steps 7–13. Temporary detailed logging is a

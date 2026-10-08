@@ -18,8 +18,17 @@ export const operationTitles: Record<string, string> = {
   'directory.group_members': 'Group members',
   'directory.roles': 'Custom roles',
   'jobs.portal_health': 'Portal health collection',
+  'jobs.enterprise_inventory': 'Enterprise inventory collection',
+  'jobs.monitoring_collection': 'Monitoring collection',
 }
 
 export function operationName(value: string) {
   return operationTitles[value] ?? value.replace(/[_.]/g, ' ')
+}
+import type { CollectorKind } from '../../api/operations-types'
+
+export const collectorTitles: Record<CollectorKind, string> = {
+  portal_health: 'Portal endpoint health',
+  enterprise_inventory: 'Enterprise inventory',
+  monitoring_collection: 'Monitoring logs and statistics',
 }

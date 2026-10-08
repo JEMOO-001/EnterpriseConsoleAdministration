@@ -6,7 +6,8 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { OperationStatus } from './OperationStatus'
 import { OperationsState } from './OperationsState'
 import { useOperationAction } from './useOperationAction'
-import { operationTime } from './format'
+import { collectorTitles, operationTime } from './format'
+import { MonitoringJobResult } from './MonitoringJobResult'
 
 function CollectorRun({ job }: { job: CollectorJob }) {
   const action = useOperationAction()
@@ -16,9 +17,7 @@ function CollectorRun({ job }: { job: CollectorJob }) {
   return (
     <li id={`job-${job.id}`}>
       <div className="operation-step-heading">
-        <h3>
-          {job.kind === 'enterprise_inventory' ? 'Enterprise inventory' : 'Portal endpoint health'}
-        </h3>
+        <h3>{collectorTitles[job.kind]}</h3>
         <OperationStatus status={job.status} />
       </div>
       <p className="operation-step-message">{job.message}</p>
@@ -78,6 +77,9 @@ function CollectorRun({ job }: { job: CollectorJob }) {
           <Link to="/services">Inspect your latest inventory snapshot</Link>
         </div>
       ) : null}
+      {job.kind === 'monitoring_collection' && job.result ? (
+        <MonitoringJobResult result={job.result} />
+      ) : null}
     </li>
   )
 }
@@ -88,8 +90,8 @@ export function CollectorJobList({ jobs }: { jobs: CollectorJob[] }) {
       <section className="empty-state">
         <h2>No collector runs yet</h2>
         <p>
-          Run the public health collector above or add an enabled schedule. Its measured
-          observations and progress will appear here.
+          Run a configured collector above or add an enabled schedule. Its measured observations and
+          progress will appear here.
         </p>
       </section>
     )

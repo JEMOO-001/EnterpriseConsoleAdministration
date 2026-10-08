@@ -55,7 +55,18 @@ export interface TraceDetail {
   scope: string
 }
 
-export type CollectorKind = 'portal_health' | 'enterprise_inventory'
+export type CollectorKind = 'portal_health' | 'enterprise_inventory' | 'monitoring_collection'
+export interface MonitoringCollectionResult {
+  checked_at: string
+  planned: number
+  complete: boolean
+  collections: {
+    kind: 'logs' | 'usage'
+    source: string
+    collection_id: string
+    complete: boolean
+  }[]
+}
 interface CollectorJobBase {
   id: string
   actor: string
@@ -82,6 +93,7 @@ export type CollectorJob = CollectorJobBase &
           request_count: number
         } | null
       }
+    | { kind: 'monitoring_collection'; result: MonitoringCollectionResult | null }
   )
 
 export interface JobsPage extends OperationsPage {

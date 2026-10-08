@@ -81,8 +81,8 @@ class SelfHealthService:
 
     def _limitations(self, engine: str) -> list[str]:
         limitations = [
-            "Public Portal health and authenticated Enterprise inventory collectors are supported. "
-            "Inventory requires a separate backend credential for the owning account and verifies its identity on every run.",
+            "Public health, authenticated inventory and fixed monitoring collectors are supported. "
+            "Inventory and monitoring require a separate backend credential for the owning account and verify its identity on every run.",
             "Schedules run only while a Console process with the worker enabled is running; missed "
             "occurrences are coalesced into one run.",
             self._retention.describe(),

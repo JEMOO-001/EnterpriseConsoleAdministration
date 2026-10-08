@@ -10,6 +10,7 @@ type OperationFeature =
   | 'inventory'
   | 'inventory-run'
   | 'inventory-collector'
+  | 'monitoring-collector'
 
 export function useOperationsQuery<T>(
   feature: OperationFeature,
