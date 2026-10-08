@@ -1,0 +1,257 @@
+"""The allowlisted vocabulary of operation records and the classification of failures.
+
+Records store these codes, fixed sentences, integer HTTP/ArcGIS codes, and validated 32-hex
+targets. Upstream error text is never stored or shown: a safe classification is preferred to
+repeating a message that could contain a secret or a private subject.
+"""
+
+import asyncio
+import ssl
+from enum import StrEnum
+
+import httpx
+from fastapi.exceptions import RequestValidationError
+
+from app.auth.errors import ConsoleAuthError
+from app.clients import endpoints
+from app.clients.observer import RequestSpan
+from app.clients.sharing import PortalAuthenticationError, SharingError
+from app.storage.database import StorageUnavailable
+
+
+class Operation(StrEnum):
+    CONTENT_SEARCH = "content.search"
+    CONTENT_DETAIL = "content.detail"
+    DEPENDENCIES_INSPECT = "dependencies.inspect"
+    ACCESS_INVESTIGATE = "access.investigate"
+    DIRECTORY_USERS = "directory.users"
+    DIRECTORY_USER = "directory.user_detail"
+    DIRECTORY_GROUPS = "directory.groups"
+    DIRECTORY_GROUP = "directory.group"
+    DIRECTORY_GROUP_MEMBERS = "directory.group_members"
+    DIRECTORY_ROLES = "directory.roles"
+    PORTAL_HEALTH = "jobs.portal_health"
+
+
+# Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
+# overviews, and reads of operation history itself are deliberately not recorded.
+READ_OPERATIONS = frozenset(operation for operation in Operation if not operation.startswith("jobs."))
+
+OPERATION_TITLES = {
+    Operation.CONTENT_SEARCH: "Content search",
+    Operation.CONTENT_DETAIL: "Item details",
+    Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
+    Operation.ACCESS_INVESTIGATE: "Access investigation",
+    Operation.DIRECTORY_USERS: "User search",
+    Operation.DIRECTORY_USER: "User profile",
+    Operation.DIRECTORY_GROUPS: "Group search",
+    Operation.DIRECTORY_GROUP: "Group details",
+    Operation.DIRECTORY_GROUP_MEMBERS: "Group members",
+    Operation.DIRECTORY_ROLES: "Custom roles",
+    Operation.PORTAL_HEALTH: "Portal health collection",
+}
+
+STEP_NAMES = {
+    endpoints.SEARCH: "Search Portal content",
+    endpoints.ITEM: "Read item metadata",
+    endpoints.ITEM_DATA: "Read item configuration",
+    endpoints.ITEM_GROUPS: "Read item group sharing",
+    endpoints.USERS: "Search users",
+    endpoints.USER: "Read user profile",
+    endpoints.GROUPS: "Search groups",
+    endpoints.GROUP: "Read group",
+    endpoints.GROUP_MEMBERS: "Read group members",
+    endpoints.ROLES: "Read custom roles",
+    endpoints.ORGANIZATION: "Read Portal organization",
+    endpoints.OTHER: "Portal Sharing API request",
+    endpoints.PORTAL_HEALTH: "Portal health endpoint",
+    endpoints.SHARING_INFO: "Sharing API information",
+}
+
+
+class ErrorClass(StrEnum):
+    NETWORK = "NETWORK"
+    TLS = "TLS"
+    AUTH_TOKEN = "AUTH_TOKEN"
+    SESSION_ENDED = "SESSION_ENDED"
+    PERMISSION = "PERMISSION"
+    NOT_FOUND = "NOT_FOUND"
+    NOT_VISIBLE = "NOT_VISIBLE"
+    PORTAL_API_ERROR = "PORTAL_API_ERROR"
+    SERVER_ERROR = "SERVER_ERROR"
+    HTTP_RESPONSE = "HTTP_RESPONSE"
+    INVALID_RESPONSE = "INVALID_RESPONSE"
+    RESPONSE_LIMIT = "RESPONSE_LIMIT"
+    VALIDATION = "VALIDATION"
+    TIMEOUT = "TIMEOUT"
+    CANCELLED = "CANCELLED"
+    INTERRUPTED = "INTERRUPTED"
+    STORAGE = "STORAGE"
+    CONSOLE_INTERNAL = "CONSOLE_INTERNAL"
+
+
+# (what happened, how to recover) for each class; fixed text only.
+GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
+    ErrorClass.NETWORK: (
+        "The Portal request timed out or a connection could not be established.",
+        "Check connectivity from the Console host to the configured Portal; read-only requests can be retried.",
+    ),
+    ErrorClass.TLS: (
+        "A verified TLS connection to the Portal could not be established.",
+        "Check the Portal certificate chain and the certificates trusted by the Console host.",
+    ),
+    ErrorClass.AUTH_TOKEN: (
+        "Portal rejected the signed-in session token.",
+        "Sign in again. The Console does not renew or retry rejected credentials.",
+    ),
+    ErrorClass.SESSION_ENDED: (
+        "The Console session ended before the operation finished; its result was withheld.",
+        "Sign in again and repeat the operation.",
+    ),
+    ErrorClass.PERMISSION: (
+        "Portal refused the request for this identity.",
+        "Use an identity with the required privileges, or check Web Adaptor access rules.",
+    ),
+    ErrorClass.NOT_FOUND: (
+        "Portal reported that the requested resource was not found.",
+        "Check the identifier; the resource may have been deleted.",
+    ),
+    ErrorClass.NOT_VISIBLE: (
+        "The resource is not visible to this identity; missing and protected resources look alike.",
+        "Check the identifier and the identity's access to the resource.",
+    ),
+    ErrorClass.PORTAL_API_ERROR: (
+        "ArcGIS returned an error inside the response body.",
+        "Review the identity's permissions and the Portal logs; HTTP 200 alone does not establish success.",
+    ),
+    ErrorClass.SERVER_ERROR: (
+        "The Portal returned a server error.",
+        "Inspect Portal and gateway logs, then retry.",
+    ),
+    ErrorClass.HTTP_RESPONSE: (
+        "The Portal returned an unexpected HTTP response; redirects are not followed.",
+        "Verify the endpoint and the Web Adaptor rules.",
+    ),
+    ErrorClass.INVALID_RESPONSE: (
+        "The Portal response did not match the expected structure.",
+        "Check for a sign-in page or a proxy response at this endpoint.",
+    ),
+    ErrorClass.RESPONSE_LIMIT: (
+        "The Portal response exceeded the Console size limit.",
+        "Narrow the request, or check for an unexpected proxy response.",
+    ),
+    ErrorClass.VALIDATION: (
+        "The request input was rejected before any Portal request was sent.",
+        "Correct the input and try again.",
+    ),
+    ErrorClass.TIMEOUT: (
+        "The operation exceeded its time budget.",
+        "Retry later, and check Portal responsiveness if this repeats.",
+    ),
+    ErrorClass.CANCELLED: (
+        "The operation was cancelled before it finished.",
+        "Start a new run if the result is still needed.",
+    ),
+    ErrorClass.INTERRUPTED: (
+        "The operation stopped before it finished because its request or the Console process ended.",
+        "Repeat the operation; read-only work is safe to run again.",
+    ),
+    ErrorClass.STORAGE: (
+        "Operation storage was unavailable.",
+        "Check the Console database in self-health.",
+    ),
+    ErrorClass.CONSOLE_INTERNAL: (
+        "The Console failed while handling this operation.",
+        "Inspect the Console server log for this trace ID.",
+    ),
+}
+
+_SHARING_CODES = {
+    "NOT_VISIBLE": ErrorClass.NOT_VISIBLE,
+    "TIMEOUT": ErrorClass.NETWORK,
+    "CONNECTION": ErrorClass.NETWORK,
+    "ARCGIS_ERROR": ErrorClass.PORTAL_API_ERROR,
+    "HTTP_RESPONSE": ErrorClass.HTTP_RESPONSE,
+    "INVALID_RESPONSE": ErrorClass.INVALID_RESPONSE,
+    "RESPONSE_LIMIT": ErrorClass.RESPONSE_LIMIT,
+    "INVALID_INPUT": ErrorClass.VALIDATION,
+}
+
+# Failure codes that clients report without raising (health probes and ArcGIS error bodies).
+_REPORTED_FAILURES = {
+    "TIMEOUT": ErrorClass.NETWORK,
+    "CONNECTION": ErrorClass.NETWORK,
+    "PERMISSION": ErrorClass.PERMISSION,
+    "AUTH_REQUIRED": ErrorClass.PERMISSION,
+    "HTTP_SERVER": ErrorClass.SERVER_ERROR,
+    "HTTP_RESPONSE": ErrorClass.HTTP_RESPONSE,
+    "INVALID_RESPONSE": ErrorClass.INVALID_RESPONSE,
+    "UNEXPECTED_STATUS": ErrorClass.INVALID_RESPONSE,
+    "RESPONSE_LIMIT": ErrorClass.RESPONSE_LIMIT,
+    "ARCGIS_ERROR": ErrorClass.PORTAL_API_ERROR,
+}
+
+
+def _tls_failure(error: BaseException) -> bool:
+    seen = 0
+    while error is not None and seen < 8:
+        if isinstance(error, ssl.SSLError):
+            return True
+        error, seen = error.__cause__ or error.__context__, seen + 1
+    return False
+
+
+def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass | None:
+    """None when the exchange succeeded; otherwise the class of its failure."""
+    if span.failure == "ARCGIS_ERROR":
+        return ErrorClass.AUTH_TOKEN if span.arcgis_code in (498, 499) else ErrorClass.PORTAL_API_ERROR
+    if error is None:
+        if span.failure is None:
+            return None
+        return _REPORTED_FAILURES.get(span.failure, ErrorClass.CONSOLE_INTERNAL)
+    if isinstance(error, PortalAuthenticationError):
+        rejected = span.http_status is not None or span.arcgis_code is not None
+        return ErrorClass.AUTH_TOKEN if rejected else ErrorClass.SESSION_ENDED
+    if isinstance(error, SharingError):
+        if error.code == "NOT_VISIBLE" and span.http_status in (401, 403):
+            return ErrorClass.PERMISSION
+        if error.code == "NOT_VISIBLE" and span.http_status == 404:
+            return ErrorClass.NOT_FOUND
+        if error.code == "HTTP_RESPONSE" and (span.http_status or 0) >= 500:
+            return ErrorClass.SERVER_ERROR
+        return _SHARING_CODES.get(error.code, ErrorClass.CONSOLE_INTERNAL)
+    if isinstance(error, httpx.ConnectError) and _tls_failure(error):
+        return ErrorClass.TLS
+    if isinstance(error, httpx.RequestError):
+        return ErrorClass.NETWORK
+    if isinstance(error, asyncio.CancelledError):
+        return ErrorClass.CANCELLED
+    return ErrorClass.CONSOLE_INTERNAL
+
+
+def classify_operation(error: BaseException) -> ErrorClass:
+    """The class of an exception that ended a recorded Console operation."""
+    if isinstance(error, PortalAuthenticationError):
+        return ErrorClass.SESSION_ENDED
+    if isinstance(error, SharingError):
+        return _SHARING_CODES.get(error.code, ErrorClass.CONSOLE_INTERNAL)
+    if isinstance(error, RequestValidationError) or (
+        isinstance(error, ConsoleAuthError) and error.status == 422
+    ):
+        return ErrorClass.VALIDATION
+    if isinstance(error, StorageUnavailable):
+        return ErrorClass.STORAGE
+    if isinstance(error, asyncio.CancelledError):
+        return ErrorClass.INTERRUPTED
+    return ErrorClass.CONSOLE_INTERNAL
+
+
+def classify_reported(failure: str | None) -> ErrorClass | None:
+    return None if failure is None else _REPORTED_FAILURES.get(failure, ErrorClass.CONSOLE_INTERNAL)
+
+
+def failure_message(error_class: ErrorClass, http_status: int | None, arcgis_code: int | None) -> str:
+    """Fixed text; only the integer HTTP status and ArcGIS error code vary."""
+    if arcgis_code is not None:
+        return f"ArcGIS returned error {arcgis_code} inside an HTTP {http_status or 200} response."
+    return GUIDANCE[error_class][0]

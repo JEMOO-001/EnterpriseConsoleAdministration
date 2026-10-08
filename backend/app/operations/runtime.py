@@ -1,0 +1,94 @@
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+import httpx
+
+from app.auth.store import SessionLease
+from app.core.clock import Clock
+from app.core.config import Settings
+from app.health.collector import HealthCollector
+from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
+from app.operations.jobs import JobService, ScheduleService
+from app.operations.records import Actor, RecordScope
+from app.operations.self_health import SelfHealthService
+from app.operations.trace_store import TraceRepository
+from app.operations.traces import TraceService
+from app.operations.worker import RetentionPolicy, Worker, WorkerTiming
+from app.storage.database import Database
+from app.storage.location import DatabaseLocation
+
+
+@dataclass(frozen=True)
+class Operations:
+    """Operation storage, the trace engine, jobs, schedules, and the worker of one process."""
+
+    portal_url: str
+    database: Database
+    traces: TraceService
+    jobs: JobService
+    schedules: ScheduleService
+    worker: Worker
+    self_health: SelfHealthService
+
+    def actor(self, lease: SessionLease) -> Actor:
+        """The verified operator of a live session lease; never derived from request input."""
+        return Actor.of(self.portal_url, lease.username)
+
+
+@asynccontextmanager
+async def operations_runtime(
+    settings: Settings,
+    http: httpx.AsyncClient,
+    gate: asyncio.Semaphore,
+    *,
+    location: DatabaseLocation | None = None,
+    clock: Clock | None = None,
+    label: str | None = None,
+    timing: WorkerTiming = WorkerTiming(),
+    collector_http: httpx.AsyncClient | None = None,
+) -> AsyncIterator[Operations]:
+    """Open storage, start the worker, and stop both on exit. A storage failure leaves the
+    Console running with operation features visibly unavailable; it is retried on demand.
+
+    `collector_http` defaults to the shared client; the synthetic UI fixture supplies its own."""
+    clock = clock or Clock()
+    database = Database(
+        location or settings.database_location(),
+        migrate_on_start=settings.database_migrate_on_start,
+        clock=clock,
+    )
+    await database.open()
+    scope = RecordScope(database.describe(), label)
+    retention = RetentionPolicy(days=settings.trace_retention_days)
+    traces, jobs, schedules = TraceRepository(), JobRepository(), ScheduleRepository()
+    collector = HealthCollector(collector_http or http, settings, gate)
+    worker = Worker(
+        database,
+        jobs,
+        schedules,
+        traces,
+        RetentionLog(),
+        {collector.kind: collector},
+        clock,
+        portal=Actor.of(settings.portal_url, "").portal,
+        enabled=settings.worker_enabled,
+        timing=timing,
+        retention=retention,
+    )
+    operations = Operations(
+        portal_url=settings.portal_url,
+        database=database,
+        traces=TraceService(database, traces, clock, scope),
+        jobs=JobService(database, jobs, worker, clock, scope),
+        schedules=ScheduleService(database, schedules, worker, clock, scope),
+        worker=worker,
+        self_health=SelfHealthService(database, jobs, worker, clock, retention, label),
+    )
+    await worker.start()
+    try:
+        yield operations
+    finally:
+        await worker.stop()
+        await database.close()

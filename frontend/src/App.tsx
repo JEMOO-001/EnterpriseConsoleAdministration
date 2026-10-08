@@ -17,6 +17,11 @@ import { UserDetailPage } from './features/directory/UserDetailPage'
 import { GroupsPage } from './features/directory/GroupsPage'
 import { GroupDetailPage } from './features/directory/GroupDetailPage'
 import { RolesPage } from './features/directory/RolesPage'
+import { OperationsLayout } from './features/operations/OperationsLayout'
+import { OperationsSessionBoundary } from './features/operations/OperationsSessionBoundary'
+import { TracesPage } from './features/operations/TracesPage'
+import { TraceDetailPage } from './features/operations/TraceDetailPage'
+import { CollectorJobsPage } from './features/operations/CollectorJobsPage'
 
 export default function App() {
   return (
@@ -27,6 +32,13 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route element={<ReadSessionBoundary />}>
+          <Route element={<OperationsLayout />}>
+            <Route element={<OperationsSessionBoundary />}>
+              <Route path="traces" element={<TracesPage />} />
+              <Route path="traces/:traceId" element={<TraceDetailPage />} />
+              <Route path="jobs" element={<CollectorJobsPage />} />
+            </Route>
+          </Route>
           <Route path="content" element={<ContentPage />} />
           <Route path="content/:itemId" element={<ItemDetailPage />} />
           <Route path="dependencies" element={<DependenciesPage />} />

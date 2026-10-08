@@ -15,6 +15,11 @@ const features = [
   'group',
   'group-members',
   'roles',
+  'traces',
+  'trace',
+  'jobs',
+  'schedules',
+  'self-health',
 ]
 
 function status(state: AuthStatus['state'], context_id = 'current-context'): AuthStatus {
@@ -43,31 +48,33 @@ test('polled expiry with the same context removes all private result families an
   await purgeSessionQueries(client, signedIn)
   assert.equal(client.getQueryCache().findAll().length, features.length + 1)
 
-  let aborted = false
-  const pending = client
-    .fetchQuery({
-      queryKey: ['item', signedIn.context_id, 'late-item'],
-      queryFn: ({ signal }) =>
-        new Promise((_, reject) => {
-          signal.addEventListener(
-            'abort',
-            () => {
-              aborted = true
-              reject(new Error('cancelled'))
-            },
-            { once: true },
-          )
-        }),
-    })
-    .catch(() => undefined)
+  const aborted = new Set<string>()
+  const pending = ['item', 'trace'].map((feature) =>
+    client
+      .fetchQuery({
+        queryKey: [feature, signedIn.context_id, 'late-result'],
+        queryFn: ({ signal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener(
+              'abort',
+              () => {
+                aborted.add(feature)
+                reject(new Error('cancelled'))
+              },
+              { once: true },
+            )
+          }),
+      })
+      .catch(() => undefined),
+  )
   await purgeSessionQueries(client, {
     ...signedIn,
     state: 'expired',
     identity: null,
     expires_at: null,
   })
-  await pending
-  assert.equal(aborted, true)
+  await Promise.all(pending)
+  assert.deepEqual([...aborted].sort(), ['item', 'trace'])
   assert.deepEqual(
     client
       .getQueryCache()
@@ -101,13 +108,25 @@ test('switching contexts keeps new results while an unverifiable connection clea
   client.clear()
 })
 
-test('anonymous verification clears directory evidence even if the context is unchanged', async () => {
+test('anonymous verification clears directory and operation evidence even with unchanged context', async () => {
   const client = new QueryClient()
   for (const feature of features)
     client.setQueryData([feature, 'current-context'], 'observed result')
   client.setQueryData(['health-overview'], 'public health')
   await purgeSessionQueries(client, status('anonymous'))
-  for (const feature of ['users', 'user', 'groups', 'group', 'group-members', 'roles'])
+  for (const feature of [
+    'users',
+    'user',
+    'groups',
+    'group',
+    'group-members',
+    'roles',
+    'traces',
+    'trace',
+    'jobs',
+    'schedules',
+    'self-health',
+  ])
     assert.equal(client.getQueryData([feature, 'current-context']), undefined)
   for (const feature of ['content', 'item', 'dependencies', 'access'])
     assert.equal(client.getQueryData([feature, 'current-context']), 'observed result')

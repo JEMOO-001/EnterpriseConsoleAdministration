@@ -246,6 +246,48 @@ service authorization, durable records, workers, and administration remain roadm
 work. See [membership boundaries](access-membership-contract.md) and
 [the bounded review](access-review.md). Next implementation is step 4.
 
+## Operation records and public collectors increment
+
+Acceptance: private durable traces and request steps; actual public health jobs
+with measured results, cancellation/new-record retries, schedules and recovery;
+versioned PostgreSQL/development SQLite storage; bounded execution, redaction,
+owner isolation, visible storage outages; integrated UI, meaningful regressions,
+independent review, setup guidance, design comparison, and a local checkpoint.
+
+Implemented `/api/traces`, `/api/traces/{trace_id}`, `/api/jobs`, job cancellation
+and retry, `/api/schedules` creation/update, and authenticated Console self-health.
+All content/investigation/directory reads record actual safe outbound spans.
+Current collectors use only public Portal health endpoints; unattended authenticated
+collection needs a separate credential boundary and remains future work.
+
+The database persists jobs, schedules, leases, ordered steps, safe results, and
+retention policy. Competing claim/admission and late-owner completion are guarded.
+Recovery marks expired work Interrupted and replays only safe reads within bounds;
+stored cancellation prevents automatic replay even after a stale recovery snapshot.
+Retention, resource limits, setup, and error semantics are documented in
+[operation boundaries](operations-increment.md).
+
+Verification on 2026-10-08: root backend lint/84-file formatting and **387 tests
+passed**, with eight explicit opt-in PostgreSQL skips. **Eight separate actual
+PostgreSQL 17.11 tests passed**, covering migrations, a runtime identity without
+schema CREATE, persistence, account isolation, claims/admission, recovery, and real
+concurrency regressions. Ten frontend Node tests, lint/format, TypeScript/build,
+and both dependency audits passed. The new tests preserve the prior 324 backend
+regressions and use real migrated storage with synthetic outbound HTTP.
+
+Actual fixture UI checks covered recorded reads, completed/failed/cancelled jobs,
+retry history, schedule changes, restart persistence, account switching/foreign
+record denial, sign-out, empty own records, and unavailable schemas. Ten valid
+captures cover 1440px, 390px, and 643px. The fresh finish review returned **Ship**
+for the local section with no material UI changes or recaptures required. A separate
+code review found two defects; real regressions reproduced both and its verdict
+pass scored both corrections **Resolved**. See [review scope](operations-review.md).
+
+Production PostgreSQL/TLS/backups, shared sessions, Console administration roles,
+authenticated collectors, live credential verification and all remaining roadmap
+steps are still incomplete. No real Portal mutations or deployment occurred.
+Next work is step 5, whole Enterprise inventory and independent component health.
+
 ## Ownership
 
 | Boundary | Location | Responsibility |
@@ -257,12 +299,15 @@ work. See [membership boundaries](access-membership-contract.md) and
 | Access domain | backend/app/access | Sharing findings and explicit access limits |
 | Authentication | backend/app/auth, clients/portal_auth | Session lifecycle, cookie/origin/CSRF boundary, fixed Portal sign-in, identity-scoped read construction |
 | Directory domain | backend/app/directory, clients/directory | Safe profile/group/member/role contracts, bounded mapping, identity-scoped reads |
+| Operations and storage | backend/app/operations, storage, migrations | Private records, jobs/schedules, claims/leases, retention, versioned database schema |
+| Public collector | backend/app/health/collector | Bounded actual probes, progress and safe measured results |
 | API | backend/app/api | HTTP routes and dependencies |
 | Runtime configuration | backend/app/core | Validated backend settings |
 | Frontend data access | frontend/src/api | Typed Console API requests |
 | Health lifecycle | frontend/src/features/health | Query hook and health components |
 | Connection UI | frontend/src/features/auth | Sign-in, verified identity, expiry/recovery, scoped cache lifecycle |
 | Directory UI | frontend/src/features/directory | Visible user/group search, exact profile lookup, memberships, members, custom roles |
+| Operations UI | frontend/src/features/operations | Account-scoped history/steps, collector controls/schedules and Console self-health |
 | Content and investigation UI | frontend/src/features/content, dependencies, access | Filters, details, evidence lists, sharing reports |
 | Navigation and layout | frontend/src/layout | Shared application shell |
 | Feature catalog | frontend/src/config | Sections and honest readiness status |

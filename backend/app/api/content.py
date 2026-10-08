@@ -7,6 +7,7 @@ from app.api.dependencies import SessionServices
 from app.content.models import AccessReport, ContentPage, DependencyReport, ItemDetail, ItemId
 from app.content.service import ContentService
 from app.dependencies.service import DependencyService
+from app.operations.catalog import Operation
 
 router = APIRouter(prefix="/api", tags=["content"])
 
@@ -23,7 +24,7 @@ def get_access(request: Request, session: SessionServices) -> AccessService:
     return session.access if session else request.app.state.access_service
 
 
-@router.get("/content", response_model=ContentPage)
+@router.get("/content", response_model=ContentPage, name=Operation.CONTENT_SEARCH)
 async def search(
     service: Annotated[ContentService, Depends(get_content)],
     q: Annotated[str, Query(max_length=200)] = "",
@@ -36,12 +37,12 @@ async def search(
     return await service.search(q, start, num, owner, item_type, sharing)
 
 
-@router.get("/content/{item_id}", response_model=ItemDetail)
+@router.get("/content/{item_id}", response_model=ItemDetail, name=Operation.CONTENT_DETAIL)
 async def detail(item_id: ItemId, service: Annotated[ContentService, Depends(get_content)]) -> ItemDetail:
     return await service.detail(item_id.lower())
 
 
-@router.get("/dependencies/{item_id}", response_model=DependencyReport)
+@router.get("/dependencies/{item_id}", response_model=DependencyReport, name=Operation.DEPENDENCIES_INSPECT)
 async def dependencies(
     item_id: ItemId,
     service: Annotated[DependencyService, Depends(get_dependencies)],
@@ -50,7 +51,7 @@ async def dependencies(
     return await service.inspect(item_id.lower(), depth)
 
 
-@router.get("/access/{item_id}", response_model=AccessReport)
+@router.get("/access/{item_id}", response_model=AccessReport, name=Operation.ACCESS_INVESTIGATE)
 async def access(
     item_id: ItemId,
     service: Annotated[AccessService, Depends(get_access)],

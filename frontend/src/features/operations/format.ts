@@ -1,0 +1,25 @@
+export function operationTime(value: string | null) {
+  return value ? new Date(value).toLocaleString() : 'Not yet recorded'
+}
+export function operationDuration(value: number | null) {
+  return value === null
+    ? 'Not yet recorded'
+    : `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ms`
+}
+export const operationTitles: Record<string, string> = {
+  'content.search': 'Content search',
+  'content.detail': 'Item details',
+  'dependencies.inspect': 'Dependency inspection',
+  'access.investigate': 'Access investigation',
+  'directory.users': 'User search',
+  'directory.user_detail': 'User profile',
+  'directory.groups': 'Group search',
+  'directory.group': 'Group details',
+  'directory.group_members': 'Group members',
+  'directory.roles': 'Custom roles',
+  'jobs.portal_health': 'Portal health collection',
+}
+
+export function operationName(value: string) {
+  return operationTitles[value] ?? value.replace(/[_.]/g, ' ')
+}

@@ -1,7 +1,19 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AuthStatus } from '../../api/auth-types'
 
-const signedInFeatures = new Set(['users', 'user', 'groups', 'group', 'group-members', 'roles'])
+const signedInFeatures = new Set([
+  'users',
+  'user',
+  'groups',
+  'group',
+  'group-members',
+  'roles',
+  'traces',
+  'trace',
+  'jobs',
+  'schedules',
+  'self-health',
+])
 const sessionFeatures = new Set(['content', 'item', 'dependencies', 'access', ...signedInFeatures])
 
 export async function purgeSessionQueries(client: QueryClient, session?: AuthStatus) {

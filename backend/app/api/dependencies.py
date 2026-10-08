@@ -1,35 +1,57 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, Request
 
 from app.api.auth import get_auth
 from app.auth.connections import ReadServices
-from app.auth.errors import ConsoleAuthError
+from app.auth.errors import sign_in_required
 from app.health.service import HealthService
+from app.operations.catalog import READ_OPERATIONS
+from app.operations.runtime import Operations
 
 
 def get_health_service(request: Request) -> HealthService:
     return request.app.state.health_service
 
 
-def session_services(request: Request) -> ReadServices | None:
-    """None means anonymous: no cookie, or a pre-auth context. Ended sessions raise 401."""
+def get_operations(request: Request) -> Operations:
+    return request.app.state.operations
+
+
+async def session_services(request: Request) -> AsyncIterator[ReadServices | None]:
+    """None means anonymous: no cookie, or a pre-auth context. Ended sessions raise 401.
+
+    A signed-in read is recorded as a trace named by its route, with one step per Portal request.
+    The trace is finished before the response is sent (function scope), so a result is returned
+    only once it has been recorded.
+    """
     browser = request.app.state.browser
     browser.check_read(request)
     session_id = browser.session_id(request)
-    if session_id is None:
-        return None
-    lease = get_auth(request).resolve_read(session_id)
-    return request.app.state.connections.for_session(lease) if lease else None
+    lease = get_auth(request).resolve_read(session_id) if session_id is not None else None
+    if lease is None:
+        yield None
+        return
+    operations = get_operations(request)
+    operation = getattr(request.scope.get("route"), "name", None)
+    if operation not in READ_OPERATIONS:
+        raise RuntimeError("Signed-in Portal reads must be registered trace operations.")
+    async with operations.traces.record_request(operations.actor(lease), operation) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        yield request.app.state.connections.for_session(lease, recorder)
+    # Final durable writes can wait after the Portal response was checked. Withhold
+    # that response if sign-out or expiry occurred during the storage wait as well.
+    lease.confirm()
 
 
-SessionServices = Annotated[ReadServices | None, Depends(session_services)]
+SessionServices = Annotated[ReadServices | None, Depends(session_services, scope="function")]
 
 
 def signed_in_services(session: SessionServices) -> ReadServices:
     """Views that need a Portal identity. Anonymous is refused, not reported as an ended session."""
     if session is None:
-        raise ConsoleAuthError(403, "SIGN_IN_REQUIRED", "Sign in with a Portal account to use this view.")
+        raise sign_in_required()
     return session
 
 

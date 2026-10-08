@@ -15,18 +15,26 @@ def run_module(module: str, *arguments: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit"])
+    parser.add_argument(
+        "command",
+        choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
+    )
     parser.add_argument("--background", action="store_true")
     arguments = parser.parse_args()
     if not PYTHON.exists():
         parser.error("Create .venv and install backend dependencies first; see README.md.")
     if arguments.command == "check":
-        run_module("ruff", "check", "app", "tests")
-        run_module("ruff", "format", "--check", "app", "tests")
+        run_module("ruff", "check", "app", "tests", "migrations")
+        run_module("ruff", "format", "--check", "app", "tests", "migrations")
         run_module("pytest", "-q")
     elif arguments.command == "format":
-        run_module("ruff", "check", "--fix", "app", "tests")
-        run_module("ruff", "format", "app", "tests")
+        run_module("ruff", "check", "--fix", "app", "tests", "migrations")
+        run_module("ruff", "format", "app", "tests", "migrations")
+    elif arguments.command == "migrate":
+        # Applies versioned migrations to CONSOLE_DATABASE_URL (or the local SQLite file).
+        run_module("app.storage", "upgrade")
+    elif arguments.command == "storage-status":
+        run_module("app.storage", "status")
     elif arguments.command == "probe":
         run_module("app.health")
     elif arguments.command == "content":

@@ -9,8 +9,10 @@ web
 ## Stack
 
 User-approved: FastAPI backend and React + TypeScript + Vite frontend.
-The full specification selects PostgreSQL for production storage. Durable storage
-and worker implementations are not yet present.
+The full specification selects PostgreSQL for production storage. Versioned
+operation storage supports PostgreSQL and local-development SQLite. A durable
+worker executes public Portal health jobs and schedules; authenticated unattended
+collection and production deployment remain future increments.
 
 ## Users
 
@@ -28,7 +30,8 @@ Portal: https://map.foe.gov.eg/portal. Target OS: Windows.
 The current increments run on localhost and provide read-only health probes,
 content search, dependency evidence, sharing prerequisites, built-in Portal
 sign-in, authenticated users/groups/custom-role inspection, and membership-aware
-sharing investigation. Browser reads use
+sharing investigation, private operation history, and public health collectors.
+Browser reads use
 anonymous visibility or the verified account's own
 in-memory session. Remote access and privileged operations require HTTPS,
 Console role controls, and the later deployment/administration increments.
@@ -51,6 +54,12 @@ organization with visible item sharing, using the operator's verified session.
 Positive matches are sharing prerequisites; absent or conflicting evidence stays
 unknown. Disabled-account observations are separate from sharing restrictions.
 
+Operation records are private to the verified exact actor and configured Portal;
+they describe Console requests rather than a user's physical network path.
+Collector completion and collected environment health are different facts.
+Public schedules persist and continue after sign-out while a worker runs; they
+save no browser credentials. Storage outages are distinct from empty history.
+
 ## Evidence on Hand
 
 The user supplied the Portal address and version; no credentials or real
@@ -61,6 +70,10 @@ The user confirmed Portal username/password sign-in. Successful live sign-in is
 unverified without credentials; isolated tests cover the implemented flow and
 directory reads. Synthetic owner/reader accounts verify visibility changes,
 membership attribution, permission denial, pagination, logout, and expiry.
+Actual local PostgreSQL verification covers migrations, restricted runtime CRUD,
+claims/admission, leases, persistence, and concurrency regressions. Synthetic UI
+workflows use real local storage and workers. This is not production PostgreSQL
+deployment, live authenticated Enterprise proof, or shared-session readiness.
 
 ## Product Principles
 

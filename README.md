@@ -7,7 +7,8 @@ The full product scope is in [the specification](docs/Data%20About%20Idea/portal
 Current implementation: a read-only Console with an API-backed overview and
 health probes, built-in Portal sign-in and local sessions, Content & Apps search
 and item details, Dependencies inspection, membership-aware Access Investigation,
-and Users & Groups with a permitted custom-role catalog. The remaining
+Users & Groups with a permitted custom-role catalog, private durable operation
+history, and public health collector jobs and schedules. The remaining
 sections are explicitly marked Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Architecture
@@ -48,7 +49,7 @@ Portal tokens stay on the backend. Passwords are not retained or renewed. Sessio
 end after 15 minutes without a content or directory read, after at most one hour, or earlier
 when Portal rejects/expires the token. Settings & security shows the verified
 account and current expiry. Switching accounts, signing out, or expiry clears
-the previous content and directory caches. **Continue with public content** explicitly returns
+the previous content, directory, and operation caches. **Continue with public content** explicitly returns
 to anonymous reads. Console sign-out does not sign out a separate Portal tab.
 
 `CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
@@ -90,6 +91,33 @@ access. See [membership evidence boundaries](docs/access-membership-contract.md)
 
 ## Run locally
 
+### Operation history and collectors
+
+After sign-in, open **Operation history** to inspect your recorded Console reads
+and their actual request steps. The **Collectors** tab runs the public Portal
+health checks, cancels work, retries as a new run, and manages schedules. Collected
+environment health is separate from whether a job completed. Enabled public
+schedules keep running after sign-out while the Console worker is running.
+Authenticated scheduled collectors remain future work.
+
+Records use `.runtime/console.sqlite3` by default and survive restart; browser
+sessions still end on restart. Unavailable storage shows Unknown queue counts and
+refuses recorded private work. For PostgreSQL, separate migration/runtime accounts,
+retention, capacity bounds, and verification requirements, see
+[operation storage and execution](docs/operations-increment.md).
+
+Check the configured store from the project root:
+
+```powershell
+python scripts/backend.py storage-status
+python scripts/backend.py migrate
+```
+
+The second command applies versioned schema changes; use the migration identity
+for PostgreSQL. Keep database credentials in backend secret configuration.
+
+### Start the development servers
+
 Use two terminals. In the project root:
 
 ```powershell
@@ -129,7 +157,9 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The backend tests use mock HTTP transports and never change the real deployment.
+The ordinary backend tests use migrated temporary SQLite storage and mock HTTP
+transports; they never change the real deployment. PostgreSQL integration tests
+are explicitly opt-in against a disposable loopback fixture.
 The probe command performs two real read-only GET requests with an eight-second
 timeout, verified TLS, and no redirects.
 The content command performs a real search and prints only the allowlisted item
@@ -177,6 +207,14 @@ restricted references. `fixture-private` exercises the disabled-account warning,
 and `fixture-missing` exercises unavailable profile evidence. Anonymous reports
 do not read profile or group membership evidence.
 
+The fixture uses a separate ignored `.runtime/fixture-operations.sqlite3` file
+with the real storage and worker. Collector probes take two seconds each: the
+first run returns valid responses, the second retries a transient HTTP 503, and
+the third reports an HTTP-200 ArcGIS error; the cycle repeats within that process.
+These timings can classify otherwise valid responses as Degraded. Queued runs,
+trace history, and paused/enabled schedule definitions survive fixture restarts;
+sign-in sessions do not. Pause test schedules when finished.
+
 ## Scope and security
 
 - Health results describe endpoint responses from the Console host. A timeout,
@@ -209,8 +247,10 @@ do not read profile or group membership evidence.
   Profiles retain at most 100 returned groups and 256 privileges with explicit
   truncation; each item's visible shares retain at most 100 unique groups. Missing
   facts remain unknown. Group bucket names describe the operator, not the subject.
-- The Console has no Portal writes, durable history, database, separate Console
-  role controls, or background scheduler. Browser sign-in uses the Portal account's
+- The Console has no Portal writes or separate Console role controls. Private
+  durable history and public collector jobs/schedules now use versioned storage;
+  authenticated unattended collection and shared deployment remain future work.
+  Browser sign-in uses the Portal account's
   read permissions. Startup helpers disable request access logs to keep investigation
   usernames out of server logs; outbound HTTP informational request logging is also
   suppressed. Usernames and search terms remain in local browser URLs.

@@ -6,6 +6,9 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 from pydantic import SecretStr
 
+from app.clients.endpoints import sharing_endpoint
+from app.clients.observer import RequestObserver, arcgis_error_code, unobserved
+
 
 class SharingError(Exception):
     """A safe failure description; external response bodies are never exposed."""
@@ -73,6 +76,7 @@ class SharingClient:
         referer: str | None = None,
         scope_name: str | None = None,
         gate: asyncio.Semaphore | None = None,
+        observer: RequestObserver | None = None,
     ):
         self._http = http
         self.portal_url = portal_url
@@ -81,6 +85,7 @@ class SharingClient:
         self._referer = referer
         self._scope_name = scope_name
         self._gate = gate or asyncio.Semaphore(4)
+        self._observer = observer
 
     @property
     def scope(self) -> str:
@@ -119,14 +124,19 @@ class SharingClient:
 
     async def read(self, path: str, params: dict | None = None, object_required: bool = True):
         """GET one Sharing API path; callers pre-encode any user-supplied path segment."""
+        endpoint, target = sharing_endpoint(path)
+        observe = self._observer.request if self._observer else unobserved
         try:
-            async with self._gate:
+            # The observer records the step before waiting for the shared request slot, so its
+            # storage writes never hold a slot; a step's duration includes any wait for one.
+            async with observe("GET", endpoint, target) as span, self._gate:
                 async with self._http.stream(
                     "GET",
                     f"{self.portal_url}/sharing/rest/{path}",
                     params={"f": "json", **(params or {})},
                     headers=self._headers(),
                 ) as response:
+                    span.http_status = response.status_code
                     if response.status_code in (401, 498, 499) and self._session:
                         self._reject_session()
                     if response.status_code in (401, 403, 404):
@@ -138,6 +148,26 @@ class SharingClient:
                     if response.status_code != 200:
                         raise SharingError("HTTP_RESPONSE", "Portal did not return the expected response.")
                     body = await read_json(response, self.MAX_RESPONSE_BYTES)
+                if isinstance(body, dict) and "error" in body:
+                    span.arcgis_code, span.failure = arcgis_error_code(body), "ARCGIS_ERROR"
+                    error = body["error"]
+                    code = error.get("code") if isinstance(error, dict) else None
+                    if self._session and code in (498, 499):
+                        self._reject_session()
+                    message = (
+                        "ArcGIS rejected the request; check the Console identity and resource visibility."
+                    )
+                    raise SharingError(
+                        "NOT_VISIBLE" if code in (400, 401, 403, 498, 499) else "ARCGIS_ERROR",
+                        message,
+                        404 if code in (400, 401, 403) else 502,
+                    )
+                if object_required and not isinstance(body, dict):
+                    raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected object structure.")
+                if not object_required and body is not None and not isinstance(body, (dict, list)):
+                    raise SharingError(
+                        "INVALID_RESPONSE", "This item does not contain inspectable JSON configuration."
+                    )
         except httpx.TimeoutException:
             raise SharingError(
                 "TIMEOUT", "The Portal request timed out. Check connectivity and retry.", 504
@@ -146,23 +176,6 @@ class SharingClient:
             raise SharingError(
                 "CONNECTION", "A verified Portal connection could not be established.", 503
             ) from None
-        if isinstance(body, dict) and "error" in body:
-            error = body["error"]
-            code = error.get("code") if isinstance(error, dict) else None
-            if self._session and code in (498, 499):
-                self._reject_session()
-            message = "ArcGIS rejected the request; check the Console identity and resource visibility."
-            raise SharingError(
-                "NOT_VISIBLE" if code in (400, 401, 403, 498, 499) else "ARCGIS_ERROR",
-                message,
-                404 if code in (400, 401, 403) else 502,
-            )
         # A response that arrives after sign-out or expiry is not returned to the browser.
         self.confirm_session()
-        if object_required and not isinstance(body, dict):
-            raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected object structure.")
-        if not object_required and body is not None and not isinstance(body, (dict, list)):
-            raise SharingError(
-                "INVALID_RESPONSE", "This item does not contain inspectable JSON configuration."
-            )
         return body

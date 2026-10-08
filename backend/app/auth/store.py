@@ -38,6 +38,10 @@ class SessionLease:
     def token(self) -> SecretStr:
         return self._store.live_token(self._key)
 
+    def confirm(self) -> None:
+        """Raise PortalAuthenticationError if the session ended after this lease was issued."""
+        self._store.live_token(self._key)
+
     def reject(self) -> None:
         self._store.expire(self._key)
 

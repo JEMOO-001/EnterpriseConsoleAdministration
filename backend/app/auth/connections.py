@@ -8,6 +8,7 @@ from app.access.service import AccessService
 from app.auth.store import SessionLease
 from app.clients.access import AccessEvidenceClient
 from app.clients.directory import DirectoryClient
+from app.clients.observer import RequestObserver
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
@@ -26,19 +27,28 @@ class ReadServices:
 class ConnectionFactory:
     """Builds read services for one identity while sharing HTTP, request, and traversal limits."""
 
-    def __init__(self, http: httpx.AsyncClient, portal_url: str, referer: str, extractor: ReferenceExtractor):
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        portal_url: str,
+        referer: str,
+        extractor: ReferenceExtractor,
+        request_gate: asyncio.Semaphore | None = None,
+    ):
         self._http = http
         self._portal_url = portal_url
         self._referer = referer
         self._extractor = extractor
-        self._request_gate = asyncio.Semaphore(4)
+        # Shared with collector jobs when supplied, so background work cannot exceed the cap.
+        self._request_gate = request_gate or asyncio.Semaphore(4)
         self._traversal_gate = asyncio.Semaphore(2)
 
     def anonymous(self) -> ReadServices:
         return self._build(SharingClient(self._http, self._portal_url, gate=self._request_gate))
 
-    def for_session(self, lease: SessionLease) -> ReadServices:
-        """Per-request services; nothing is cached, so no identity outlives its request."""
+    def for_session(self, lease: SessionLease, observer: RequestObserver | None = None) -> ReadServices:
+        """Per-request services; nothing is cached, so no identity outlives its request.
+        `observer` records each outbound Portal request in the request's trace."""
         return self._build(
             SharingClient(
                 self._http,
@@ -47,6 +57,7 @@ class ConnectionFactory:
                 referer=self._referer,
                 scope_name=f"Signed-in Portal user {lease.username}",
                 gate=self._request_gate,
+                observer=observer,
             ),
             signed_in=True,
         )
