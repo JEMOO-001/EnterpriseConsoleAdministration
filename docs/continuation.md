@@ -8,7 +8,7 @@ and handoff. Do not wait for user acceptance after each section. English respons
 
 - Prior checkpoints: `47b3f99` directory; `35d35f0` membership-aware sharing.
   Step 4 durable history/storage and public health jobs/schedules is now implemented,
-  verified, reviewed, and documented; its Git checkpoint follows these notes.
+  verified, reviewed, and documented in **`0474e90`**.
   Read operations-increment.md, operations-review.md, operations-design-comparison.md.
 - Final root checks (2026-10-08): **387 backend tests passed**, eight opt-in
   PostgreSQL skips, Ruff lint and 84-file formatting; frontend **ten tests**,
@@ -41,10 +41,10 @@ and handoff. Do not wait for user acceptance after each section. English respons
   require an explicitly owned loopback pca_ops_check_<32hex> disposable database.
 - Configured backend restarted with final code: loopback8000 PID21072, SQLite revision
   `0001_operation_records` available. Frontend5173 PID8320 remains. Fixture backend
-  stopped; frontend5174 PID36244 can be stopped using the owned-preview helper.
+  stopped; frontend5174 PID36244 and its owned descendants are now stopped too.
   Separate durable fixture still holds four jobs and a **paused** 120-second schedule.
   No .env/host-setting edits. Browser viewport override reset.
-- Latest usage: ordinary quota allowed, five-hour92%, weekly59%. No credits/reset/paid
+- Latest usage: ordinary quota flag still allowed, five-hour100%, weekly60%. No credits/reset/paid
   API/bypass used. Check availability first on scheduled runs.
 
 ## Next unfinished work
@@ -53,10 +53,24 @@ and handoff. Do not wait for user acceptance after each section. English respons
 not implemented behavior. Official Esri sources checked for Sharing federated servers,
 server-token exchange, Server Admin service folders/status, machines/certificates and
 data findItems roots. Recheck exact 11.4 resource support before coding; current docs
-can describe newer privilege/features. No inventory production code yet.
+can describe newer privilege/features. Inventory is not operational yet.
 
-First add backend-configured trusted targets (exact HTTPS origins, ports/base paths,
-safe endpoint constructors; discovery never expands trust), then real interactive
+Partial step 5: `backend/app/inventory/targets.py` now contains an immutable
+`TrustedTarget` primitive. It canonicalizes explicit HTTPS origins/ports/base paths,
+matches reported bases exactly, and appends encoded individual endpoint segments.
+It rejects user info, queries/fragments (including empty delimiters), stripped control
+characters, encoded path escapes, dot segments, invalid authorities and unbounded
+inputs. Static configured paths/hosts require ASCII (punycode can be configured);
+dynamic service/folder segments support encoded Unicode. No DNS/network request,
+configuration wiring, registry, client, route, collector or UI exists for inventory.
+Adversarial tests are in `backend/tests/test_inventory_targets.py`. Final backend gate:
+**439 passed, eight opt-in PostgreSQL skips**, Ruff lint clean, 87 files formatted.
+All 387 incumbent backend tests remain passing; 52 cases exercise this new primitive.
+The next local commit saves this partial slice; independent review
+of the inventory section is still owed once its actual workflows are implemented.
+
+Next wire a bounded backend-configured target registry (exact HTTPS origins,
+ports/base paths; discovery never expands trust), then real interactive
 inventory clients/services with session leases and traces. Preserve catalog completeness
 separately from component health. Build multi-server/folder/data-store/machine/certificate/
 gateway workflows and meaningful synthetic fixtures. Trust scaffolding alone is not
