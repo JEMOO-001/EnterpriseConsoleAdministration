@@ -42,14 +42,14 @@ then one consolidated verification and handoff. No per-section user gates. Engli
   frontend 5173 PID 8320 remains. Synthetic backend PID 23632 and frontend PID 43988,
   with owned descendants, stopped. Fixture SQLite retains five jobs and a paused
   120-second schedule. Browser viewport reset. No .env or host-setting edits.
-- Latest quota: ordinary usage allowed, five-hour 93%, weekly 75%. No reset/paid usage.
+- Latest quota: ordinary usage allowed, five-hour 99%, weekly 76%. No reset/paid usage.
   Historical goal usageLimited is not a user pause and cannot be resumed by status tool.
   Check actual usage availability first on scheduled wakeups.
 
 ## Next unfinished work
 
 Step 6: Monitoring and Logs Center is in progress. Backend readers and resolver are
-saved at `a9c663e`; a small response-unit follow-up is verified and being checkpointed.
+saved at `a9c663e`; the verified response-unit follow-up is saved at `53eeda3`.
 implemented (not yet routes/UI/collectors/storage/tail). New monitoring package has
 log_models/projection/reader, usage_models/projection/reader and sources. Registry
 exposes configured servers without expanding trust. Current full backend gate:
