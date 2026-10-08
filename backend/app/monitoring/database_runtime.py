@@ -16,6 +16,8 @@ from app.monitoring.database_models import (
     DatabaseSourceCatalog,
 )
 from app.monitoring.database_service import DatabaseMetricService, ExactDatabaseReadPolicy
+from app.monitoring.native_adapters import installed_metric_adapters
+from app.monitoring.oracle_tls import valid_server_dn
 
 
 class DatabaseMetricRuntime:
@@ -31,7 +33,8 @@ class DatabaseMetricRuntime:
             DatabaseReadGrant(DatabaseActor(grant.portal_url, grant.username), grant.source)
             for grant in settings.database_metric_read_grants
         )
-        self._native_transports = frozenset(adapters or {})
+        adapters = installed_metric_adapters() if adapters is None else adapters
+        self._native_transports = frozenset(adapters)
         self._service = DatabaseMetricService(self._policy, self.configuration, adapters, gate)
 
     @staticmethod
@@ -53,6 +56,8 @@ class DatabaseMetricRuntime:
             if source.connection is None:
                 failure = "NOT_CONFIGURED"
             elif source.engine != "postgresql" and source.engine not in self._native_transports:
+                failure = "DRIVER_NOT_CONFIGURED"
+            elif source.engine == "oracle" and not valid_server_dn(source.connection.oracle_server_cert_dn):
                 failure = "DRIVER_NOT_CONFIGURED"
             visible.append(
                 DatabaseSource(
