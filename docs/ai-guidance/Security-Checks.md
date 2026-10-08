@@ -878,6 +878,22 @@ collectors, Portal writes, and dedicated Git-history secret scanning. This repor
 does not mark unrelated production audit rows passed. No host settings, real
 Portal mutations, deployment, reset credits or paid API usage were used.
 
+### Inventory target primitive — partial step 5, 2026-10-08
+
+Scope: unconnected backend URL trust primitive; no inventory outbound request or
+browser/configuration integration exists yet. This does not approve operational SSRF
+defenses, DNS behavior or production network trust.
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3 Input and path validation for this primitive | `[x]` | Strict HTTPS authority, port and ASCII configured base path; rejects user info, control characters, delimiters, percent escapes, dot segments and oversized input. Safe errors omit supplied configuration. Endpoint segments are separately validated and encoded. |
+| Discovery matching for this primitive | `[x]` | Exact canonical origin/port/base equality; host suffix, path prefix/case, alternate port, traversal and credential URL tests reject new destinations. No resolver or HTTP client is invoked. |
+
+Verification: 52 new cases within the full backend gate, **439 passed, eight opt-in
+PostgreSQL skips**, Ruff lint and 87-file formatting clean. No dependencies or
+environment keys added. TLS verification, redirects, response bounds, secrets,
+session lifetime and real client composition remain required when wiring inventory.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary
