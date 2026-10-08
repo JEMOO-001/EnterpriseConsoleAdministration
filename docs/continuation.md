@@ -7,7 +7,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 - Prior commits: `35d35f0` access, `0474e90` operations, `bd01399` inventory trust.
   Step 5 inventory is implemented, verified, reviewed and documented; its full checkpoint
-  is being saved. Read inventory-increment.md, inventory-review.md, design comparison
+  is saved at `44bf10b`. Read inventory-increment.md, inventory-review.md, design comparison
   and acceptance contract. README, PRODUCT, roadmap, status and .env.example reconciled.
 - Actual bounded Portal/federation/service/machine/registration/certificate reads;
   configured DNS/verified TLS; private snapshots/traces; same service for interactive
@@ -42,13 +42,52 @@ then one consolidated verification and handoff. No per-section user gates. Engli
   frontend 5173 PID 8320 remains. Synthetic backend PID 23632 and frontend PID 43988,
   with owned descendants, stopped. Fixture SQLite retains five jobs and a paused
   120-second schedule. Browser viewport reset. No .env or host-setting edits.
-- Latest quota: ordinary usage allowed, five-hour 47%, weekly 68%. No reset/paid usage.
+- Latest quota: ordinary usage allowed, five-hour 93%, weekly 75%. No reset/paid usage.
   Historical goal usageLimited is not a user pause and cannot be resumed by status tool.
   Check actual usage availability first on scheduled wakeups.
 
 ## Next unfinished work
 
-Step 6: Monitoring and Logs Center. Read the specification's monitoring/log/agent
+Step 6: Monitoring and Logs Center is in progress. Backend readers and resolver are
+implemented (not yet routes/UI/collectors/storage/tail). New monitoring package has
+log_models/projection/reader, usage_models/projection/reader and sources. Registry
+exposes configured servers without expanding trust. Current full backend gate:
+**718 passed, ten optional PostgreSQL skips**, Ruff/122-file format. 99 focused new
+cases use real InventoryClient/SessionStore and only synthetic HTTP peers. No schema,
+frontend or dependency changes. This is a partial foundation checkpoint, not completion.
+
+Log details: timezone-aware <=24-hour query within last90days; three200-row pages;
+empty federatedServers prevents Portal aggregation. Native/local filters remain private.
+Server elapsed ms verified in official11.4 docs; Portal elapsed unverified. Pattern
+messages are inferred fixed symptoms, never raw log text/cause. Same-page multiplicity
+preserved; Counter-based matched page-boundary overlap explicitly uncertain; repeated
+cursor stops. Huge elapsed integers bounded before isfinite. Source/component mismatch
+rejected before contact. No IP/code-range filter, Console/agent source or tail yet.
+
+Usage details: fresh catalog resolves opaque selection; detail identity checked and
+bounded expected resource/metric pairs gate data. <=100 catalog entries/40 series,
+latest288 slice endings, null/invalid distinct from zero; requested interval not bucket
+width/rate. Six metric names only; wait metrics still need11.4 version proof. Timing
+native units unverified despite Manager display seconds; no inferred P95/averages.
+Definition bounds retain verified prefixes, missing/extra/duplicate series partial.
+Report metadata/names/resource paths withheld. No creating/editing usage reports.
+
+Source resolution: unconfigured key =>zero contacts; <=100 current registrations,
+exactly one usable ID with configured public+admin match =>Portal-only token exchange
+=>explicit Server target/token. Failures preserve actual safe codes; lease errors
+propagate. Org/sole registration identifiers require printable valid segments, invalid-ID
+duplicates still count as matching base pairs; malformed Unicode is safe unavailable.
+TrustedTarget.endpoint rejects surrogates, private aliases withhold unprintable values.
+Resolver/endpoint peer cases20 pass; independent narrow resolver corrections cleared.
+Log/usage reviewer cleared all earlier P2 findings source-only; root owns gate proof.
+Ignored .runtime/run_monitoring_checks.py runs the three fixed monitoring test files.
+
+Next: protected source-selection/query API, actual trace vocabulary and <=90-second
+total budgets, UI, live tail; private durable storage/retention/rollups/collectors;
+Windows/database/IIS/Data Store readers/agent protocol and pre-contact exact-actor
+authorization for privileged backend credentials. Then remaining steps7–13/final gate.
+Foundation review: monitoring-foundation-review.md. No routes/UI have been added yet.
+Read monitoring-acceptance.md and implementation-status. Read specification monitoring/log/agent
 sections and exact primary 11.4 API documentation before coding. Reuse explicit trust,
 session and separate collector credentials for actual statistics/log reads. Preserve
 bounded filters, privacy, source/time and scheduling. Console traces cannot substitute
