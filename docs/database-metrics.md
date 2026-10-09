@@ -100,8 +100,13 @@ explicitly unknown. [Statistics definitions](https://www.postgresql.org/docs/14/
 
 `NativeMetricAdapter` contains fixed documented SQL Server 15–17 and Oracle 19
 aggregate plans and accepts an injected `NativeConnectionFactory`. It returns
-`DRIVER_NOT_CONFIGURED`/`setup_required` by default. No native transport is installed
-or implemented in this increment. A future driver must accept only applicable
+`DRIVER_NOT_CONFIGURED`/`setup_required` when an applicable transport is absent.
+Optional isolated [Oracle](oracle-transport.md) and [SQL Server](sqlserver-transport.md)
+transports are now implemented locally; neither optional dependency is installed
+or natively verified. Installed exact Python distribution metadata composes each
+transport independently; SQL Server checks actual ODBC18 availability inside its
+supervised child. Catalog configuration is not a native-driver or health attestation.
+Every transport must accept only applicable
 `DatabaseQuery` IDs, map them to the fixed SQL, enforce a two-row response ceiling,
 verified TLS, three-second query timeout and cancellation/cleanup, use a new short
 transaction and translate denied views into `DatabaseSetupRequired` with the fixed

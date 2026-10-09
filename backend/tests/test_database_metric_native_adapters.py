@@ -131,7 +131,7 @@ def test_default_adapters_add_oracle_only_for_the_exact_pinned_distribution(
     assert oracle_driver_installed() is installed
     adapters = installed_metric_adapters()
     assert isinstance(adapters["postgresql"], PostgresMetricAdapter)
-    # SQL Server has no implemented native transport, so it is never composed.
+    # This seam reports no pyodbc distribution, so SQL Server is not composed here.
     assert set(adapters) == ({"postgresql", "oracle"} if installed else {"postgresql"})
     assert not installed or isinstance(adapters["oracle"], NativeMetricAdapter)
 

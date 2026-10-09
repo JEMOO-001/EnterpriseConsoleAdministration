@@ -1021,6 +1021,35 @@ connection, deployment, new external Claude execution, optional dependency audit
 or whole178-check security approval is established. Whole-roadmap verification
 remains owed. At320px UI no-overflow remains unverified.
 
+### Optional SQL Server and shared native startup correction — 2026-10-09
+
+Scoped checks3/5/13/14/15/19: `[x]` for inspected local source/metadata only.
+The worker admits fixed SQL auth/TLS/expected-host options and two fixed SELECT
+plans once each. Native import, ODBC18 enumeration and blocking calls occur only
+inside an owned child, pooling disabled before enumeration. SQL access mode is
+documented as a hint; least-privilege monitoring grants remain required. Bounded
+framing and exact typed scalar/UTC conversion reject malformed/native raw text;
+the SQL query selects datetimeoffset(6), with submicrosecond/offset mismatches
+rejected instead of silently truncated. Grant/case/Portal checks precede private
+configuration/contact; catalog/read failure precedence agrees.
+
+The shared startup owner corrects an actual asyncio Windows creation cleanup
+gap for both SQL Server and Oracle. Caller deadlines/cancellation never await
+unbounded creation cleanup; pending starts remain strongly owned/quarantined
+with credentials withheld. Late children are killed before bounded held-cancel
+reap; unconfirmed known handles remain retained and new starts are refused.
+Synchronous OS launch and backend/OS crashes are explicit guarantee exclusions.
+Actual synthetic Windows pipe-gate regressions verify these states and late exit;
+Oracle readiness now requires boolean True before any credentials are sent.
+
+SQL setup183passed, independent SQL gate152passed plus composition source review;
+root and independent Oracle setup178passed. Ruff/format clear. Root independently
+verified the official pyodbc5.3.0 CPython3.14 Windows x64 wheel SHA256, ABI and
+METADATA (no Python runtime dependencies). No optional install/audit, host ODBC
+installation, native TLS/query/Portal contact, new external Claude payload or
+whole178-check product security approval occurred. The earlier1460full gate
+predates this separate correction; whole-roadmap verification remains owed.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

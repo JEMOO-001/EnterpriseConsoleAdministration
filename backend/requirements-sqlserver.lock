@@ -1,0 +1,9 @@
+# Exact optional overlay after requirements-dev.lock: CPython3.14 Windows win_amd64 only.
+# Verified 2026-10-09 against official PyPI release JSON and downloaded wheel SHA256/METADATA.
+# pyodbc5.3.0 requires Python>=3.9 and has no Python runtime dependencies.
+# Microsoft ODBC Driver18 is a separate host prerequisite, not installed by this file.
+# Not installed or vulnerability-audited; this pin does not establish native compatibility.
+# Workspace-only install, wheels only, every file hash-checked:
+#   python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-sqlserver.lock
+pyodbc==5.3.0 \
+    --hash=sha256:58635a1cc859d5af3f878c85910e5d7228fe5c406d4571bffcdd281375a54b39

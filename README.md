@@ -130,8 +130,12 @@ and agent reads also require independent backend source credentials and exact
 Portal/account grants; empty default lists grant no access. PostgreSQL has an
 actual native aggregate reader. Oracle 19c has an optional isolated transport;
 its driver is not installed and live TLS/native compatibility remains unverified.
-See [Oracle setup and limits](docs/oracle-transport.md). SQL Server's default
-native transport and further Logs Center sources remain unfinished.
+See [Oracle setup and limits](docs/oracle-transport.md). SQL Server15–17 has an
+optional isolated pyodbc/ODBC18 aggregate transport, with fixed verified TLS/name
+options and explicit startup ownership. Both optional overlays remain uninstalled;
+native driver/TLS/query compatibility is unverified. See
+[SQL Server setup and limits](docs/sqlserver-transport.md). Further Logs Center
+sources and workflows remain unfinished.
 
 The collector screen schedules fixed Portal/Server log/existing-report selections
 and native

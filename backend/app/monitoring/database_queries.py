@@ -72,7 +72,7 @@ QUERY_SQL = MappingProxyType(
                 AS active_requests_over_30_seconds,
             (SELECT SUM(CAST(size AS bigint)) * 8192 FROM sys.database_files WHERE type IN (0, 1))
                 AS database_allocated_bytes,
-            TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00') AS sampled_at
+            CAST(TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00') AS datetimeoffset(6)) AS sampled_at
         FROM sys.dm_exec_sessions
         WHERE database_id = DB_ID() AND is_user_process = 1 AND session_id <> @@SPID
     """,
