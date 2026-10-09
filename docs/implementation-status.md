@@ -36,7 +36,15 @@ Independent review and the isolated 78-case performance-admission gate passed
 in20.27s, with Ruff and three-file formatting. Controlled unverified Server/service
 admission now retains `SOURCE_UNVERIFIED` and safe recovery guidance; timeout,
 session, storage and unrelated policy classifications are preserved. This narrow
-check does not cover the unfinished preview fixture or complete the roadmap.
+check does not cover the preview fixture extension or complete the roadmap.
+
+The opt-in [Server/service preview fixture](service-probe-fixture.md) is now locally
+verified: builder35 tests14.01s and independent35 tests13.94s passed, with Ruff and
+four-file formatting. The owned HTTPS peer exercises final-only native facts,
+metadata-established connection reuse, actual owner/reader results, private reload,
+cancellation cleanup and strict fixed inputs. Original inventory/usage/collector
+identities are preserved and the extension defaults off. Expiry retention relies
+on earlier production/API proof; mounted visual acceptance remains pending.
 
 Console source passed 37 focused tests, IIS projection 39, and real ASGI/runtime
 integration 34; independent reruns and backend/API review cleared these boundaries.

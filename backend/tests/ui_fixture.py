@@ -37,6 +37,7 @@ from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory
 from tests.fixture_database_metrics import DatabaseMetricsFixture
 from tests.fixture_host_metrics import fixture_host_runtime
 from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
+from tests.fixture_service_probes import SERVICE_FIXTURE_LABEL, FixtureServiceProbes
 from tests.fixture_usage_comparison import (
     COMPARISON_FIXTURE_LABEL,
     COMPARISON_REPORT_REF,
@@ -198,15 +199,22 @@ class FixtureConnections(ConnectionFactory):
         inventory_registry: TargetRegistry,
         tls_context: ssl.SSLContext,
         performance_probes: FixturePerformanceProbes,
+        service_probes: FixtureServiceProbes | None = None,
     ):
         super().__init__(http, portal_url, referer, extractor, request_gate, inventory_registry, tls_context)
         self._performance_probes = performance_probes
+        self._service_probes = service_probes
 
     def monitoring_sources(self):
-        return [
+        sources = [
             source.model_copy(update={"label": "Synthetic Portal"}) if source.key == "Portal" else source
             for source in super().monitoring_sources()
         ]
+        return [*sources, self._service_probes.source()] if self._service_probes is not None else sources
+
+    def service_probe_options(self):
+        options = super().service_probe_options()
+        return [*options, *self._service_probes.options()] if self._service_probes is not None else options
 
     def anonymous(self):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
@@ -225,6 +233,11 @@ class FixtureConnections(ConnectionFactory):
             signed_in=True,
         )
         native = super().for_session(lease, observer, probe_writer)
+        server, service = native.server_performance, native.service_performance
+        if self._service_probes is not None:
+            server, service = self._service_probes.services(
+                lease, self._referer, self._request_gate, observer, probe_writer
+            )
         return replace(
             services,
             inventory=native.inventory,
@@ -232,6 +245,8 @@ class FixtureConnections(ConnectionFactory):
             performance=self._performance_probes.service(
                 lease, self._referer, self._request_gate, observer, probe_writer
             ),
+            server_performance=server,
+            service_performance=service,
         )
 
 
@@ -309,6 +324,7 @@ def fixture_database() -> DatabaseLocation:
 
 @asynccontextmanager
 async def fixture_lifespan(application):
+    service_fixture_enabled = os.environ.get("CONSOLE_FIXTURE_SERVICE_PROBES") == "true"
     # Read at startup: CONSOLE_WORKER_ENABLED=false (as in tests) leaves jobs for an explicit pump.
     runtime_settings = Settings(
         _env_file=None,
@@ -345,8 +361,16 @@ async def fixture_lifespan(application):
         AsyncExitStack() as fixture_resources,
     ):
         gate = asyncio.Semaphore(4)
-        performance_probes = await fixture_resources.enter_async_context(FixturePerformanceProbes())
+        performance_probes = await fixture_resources.enter_async_context(
+            FixturePerformanceProbes(service_probes=service_fixture_enabled)
+        )
         application.state.performance_probe_fixture = performance_probes
+        service_probes = (
+            await fixture_resources.enter_async_context(FixtureServiceProbes(performance_probes, PORTAL))
+            if service_fixture_enabled
+            else None
+        )
+        application.state.service_probe_fixture = service_probes
         application.state.health_service = HealthService(
             PortalClient(http, PORTAL, 2000, gate=gate), settings
         )
@@ -359,6 +383,7 @@ async def fixture_lifespan(application):
             inventory_registry=TargetRegistry(runtime_settings.inventory_targets),
             tls_context=ssl.create_default_context(),
             performance_probes=performance_probes,
+            service_probes=service_probes,
         )
         anonymous = connections.anonymous()
         application.state.connections = connections
@@ -386,13 +411,18 @@ async def fixture_lifespan(application):
                 f"{LABEL} · {COMPARISON_FIXTURE_LABEL}"
                 if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true"
                 else LABEL
-            ),
+            )
+            + (f" · {SERVICE_FIXTURE_LABEL}" if service_fixture_enabled else ""),
             collector_http=probes,
             inventory_http=http,
             database_metrics=application.state.database_metrics,
             host_metrics=application.state.host_metrics,
         ) as operations:
-            application.state.operations = operations
+            application.state.operations = (
+                replace(operations, logs=service_probes.log_catalog(operations.logs))
+                if service_probes is not None
+                else operations
+            )
             if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true":
                 await FixtureUsageComparison(PORTAL, ORIGIN).seed(operations.database, connections, http)
             yield

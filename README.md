@@ -322,6 +322,12 @@ These timings can classify otherwise valid responses as Degraded. Queued runs,
 trace history, and paused/enabled schedule definitions survive fixture restarts;
 sign-in sessions do not. Pause test schedules when finished.
 
+An optional [synthetic Server/service probe preview](docs/service-probe-fixture.md)
+adds clearly labelled manual Performance selections when
+`CONSOLE_FIXTURE_SERVICE_PROBES=true`. It uses an owned localhost HTTPS peer and
+fixed synthetic admission; default fixture behavior and source identities are
+preserved. The guide includes an isolated database setup and focused test gate.
+
 ## Scope and security
 
 - Health results describe endpoint responses from the Console host. A timeout,

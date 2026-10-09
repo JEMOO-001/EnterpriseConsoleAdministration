@@ -22,6 +22,10 @@ CERTIFICATE = Path(__file__).parent / "fixtures" / "tls" / "public-localhost.pem
 CERTIFICATE_SHA256 = "7b5b8ea34c11ccb76e0b10e8ab01252d7f835a4f3e7c8bfe93d1c43b0b133fda"
 PERFORMANCE_FIXTURE_LABEL = "Performance probes target an owned local HTTPS peer"
 PRIVATE_BODY = "synthetic-local-https-probe-body-sentinel"
+SERVER_INFO_PATH = "/server/rest/info"
+SERVICE_LAYER_PATH = "/server/rest/services/Synthetic/EmptyCount/FeatureServer/0"
+SERVICE_QUERY_PATH = SERVICE_LAYER_PATH + "/query"
+SERVER_CREDENTIAL_PREFIX = "synthetic-scoped-server-"
 
 
 def trusted_probe_context() -> ssl.SSLContext:
@@ -42,7 +46,7 @@ class ProbeRequest:
 
 
 class FixturePerformanceProbes:
-    """Owns a reusable real HTTP client and a bounded loopback TLS peer for two fixed reads."""
+    """Owns a bounded loopback TLS peer; service paths are an explicit opt-in."""
 
     PROBE_SECONDS = 0.3
     MAX_HEADER_BYTES = 8192
@@ -53,12 +57,13 @@ class FixturePerformanceProbes:
     HEADER_SECONDS = 30
     IO_SECONDS = 2
 
-    def __init__(self) -> None:
+    def __init__(self, *, service_probes: bool = False) -> None:
         self._server: asyncio.Server | None = None
         self._http: httpx.AsyncClient | None = None
         self._handlers: set[asyncio.Task] = set()
         self._requests: deque[ProbeRequest] = deque(maxlen=64)
         self._port = 0
+        self._service_probes = service_probes
         self.connections = 0
         self.refusals = 0
 
@@ -67,6 +72,16 @@ class FixturePerformanceProbes:
         if self._server is None:
             raise RuntimeError("The owned HTTPS fixture is not running.")
         return f"https://localhost:{self._port}/portal"
+
+    @property
+    def server_url(self) -> str:
+        return self.portal_url.removesuffix("/portal") + "/server"
+
+    @property
+    def client(self) -> httpx.AsyncClient:
+        if self._http is None:
+            raise RuntimeError("The owned HTTPS fixture client is not running.")
+        return self._http
 
     @property
     def requests(self) -> tuple[ProbeRequest, ...]:
@@ -175,6 +190,10 @@ class FixturePerformanceProbes:
         expected = {"f": ["json"]}
         if parsed.path == "/portal/sharing/rest/search":
             expected.update(q=["*"], num=["1"], start=["1"])
+        elif self._service_probes and parsed.path == SERVICE_QUERY_PATH:
+            expected.update(where=["1=0"], returnCountOnly=["true"], returnGeometry=["false"])
+        elif self._service_probes and parsed.path in (SERVER_INFO_PATH, SERVICE_LAYER_PATH):
+            pass
         elif parsed.path != "/portal/sharing/rest":
             raise ValueError("The fixture allows only the two fixed probe paths.")
         if query != expected:
@@ -190,6 +209,28 @@ class FixturePerformanceProbes:
             raise ValueError("The fixture requires its owned local host.")
         if "transfer-encoding" in headers or headers.get("content-length", "0") != "0":
             raise ValueError("The fixture does not accept request bodies.")
+        if parsed.path in (SERVER_INFO_PATH, SERVICE_LAYER_PATH, SERVICE_QUERY_PATH):
+            if "authorization" in headers or headers.get("cookie", ""):
+                raise ValueError("The owned Server fixture refuses cookies and Authorization credentials.")
+            if parsed.path == SERVER_INFO_PATH:
+                if "x-esri-authorization" in headers:
+                    raise ValueError("The owned Server information read must be anonymous.")
+                actor = "anonymous"
+            else:
+                actor = next(
+                    (
+                        account
+                        for account in ("fixture-owner", "fixture-reader")
+                        if headers.get("x-esri-authorization")
+                        == f"Bearer {SERVER_CREDENTIAL_PREFIX}{account}"
+                    ),
+                    None,
+                )
+                if actor is None:
+                    raise ValueError("Only distinct synthetic Server-scoped credentials are accepted.")
+            return ProbeRequest(
+                parsed.path, tuple(sorted((key, value[0]) for key, value in query.items())), actor
+            )
         actors = ("fixture-owner", "fixture-reader")
         actor = next(
             (actor for actor in actors if headers.get("x-esri-authorization") == f"Bearer synthetic-{actor}"),
@@ -203,7 +244,23 @@ class FixturePerformanceProbes:
 
     @staticmethod
     def _body(request: ProbeRequest) -> bytes:
-        if request.path == "/portal/sharing/rest":
+        if request.path == SERVER_INFO_PATH:
+            body = {"currentVersion": "11.4", "privateFixtureData": PRIVATE_BODY}
+        elif request.path == SERVICE_LAYER_PATH:
+            body = {
+                "id": 0,
+                "type": "Feature Layer",
+                "capabilities": "Query",
+                "name": "Synthetic owned HTTPS empty-count layer",
+                "privateFixtureData": PRIVATE_BODY,
+            }
+        elif request.path == SERVICE_QUERY_PATH:
+            body = (
+                {"error": {"code": 400, "message": PRIVATE_BODY}}
+                if request.actor == "fixture-reader"
+                else {"count": 0, "privateFixtureData": PRIVATE_BODY}
+            )
+        elif request.path == "/portal/sharing/rest":
             body = {"currentVersion": "11.4", "privateFixtureData": PRIVATE_BODY}
         elif request.actor == "fixture-reader":
             body = {"error": {"code": 400, "message": PRIVATE_BODY}}
