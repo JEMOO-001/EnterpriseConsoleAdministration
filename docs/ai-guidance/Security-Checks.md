@@ -1244,4 +1244,24 @@ preview fixture. No live contact, schema/dependency change, external transfer,
 deployment or host-setting change occurred. Full-roadmap verification and the
 complete security audit remain unfinished.
 
+### Synthetic Server/service preview fixture — 2026-10-09
+
+Scoped checks2/3/5/6/14/15/19 passed for the inspected test-only extension. Exact
+lowercase true enables it; default behavior remains unchanged. Fixed mock Portal
+admission cannot contact a live destination. Only exact owned localhost HTTPS
+Server paths cross the isolated real transport; info is anonymous and service
+metadata/query require distinct synthetic Server-scoped credentials. Test trust
+does not modify host trust. Bounded safe request facts retain no raw headers or
+credentials. The actual signed-in catalog advertises disabled native capabilities
+for the synthetic selection; existing inventory/report/collector identities remain.
+
+Builder35 tests14.01s and independent source review/35 tests13.94s passed, Ruff and
+four-file formatting clear. Actual ASGI/TLS proof covers final-only callbacks and
+reuse, exact private retention/reopening/reader refusal, valid-session ArcGIS
+failure, cancellation without payload publication, pool/handler/client cleanup
+and fixed-input refusals. Expiry retention uses prior production/API proof; no new
+mounted browser acceptance is claimed. No live contact, preview launch, existing
+database reset, external transfer, deployment, dependency/schema or host-setting
+change occurred. Full-roadmap verification and the complete audit remain owed.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

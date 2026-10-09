@@ -145,27 +145,32 @@ approvedrunner finished2132passed13environment skips/oneknownStarletteTestClient
 warning229.99s,Ruff241-fileformatclear; finalsuccesssentinel in
 `.runtime/backend-check-all.log`. This check follows bothServer/service/sharedhelper/Settings changes
 butpredates nexttest-onlypreviewfixturechanges; it is notwhole-roadmapfinalapproval.
-Current nextowner `service_baseline_investigation` owns ONLY tests/ui_fixture.py,
-fixture_performance_probes.py, newfixture_service_probes.py andnewserviceprobesUI
-fixturetest. Opt-inCONSOLE_FIXTURE_SERVICE_PROBES=true/defaultfalse enablesowned
-loopbackTLS Serverinfo/metadata/fixedemptycountpeer andsyntheticPortaladmission;
-preserveproductionclasses/session/writer/private trace semantics andoldfixtures/
-databases. Ownerquerycount0, readerqueryHTTP200ArcGIS400/validPortalaccount; no raw
-header/credentialcapture. Rootownsrunner/docs/review/Git. Fixturegates/checkpoint
-pending. A separate root/reviewer narrow correctnessfix adds ErrorClass.SOURCE_UNVERIFIED
-andfixedrecoveryguidance onlyfor OperationsError SERVER_SOURCE_NOT_VERIFIED/
-SERVICE_PROBE_NOT_VERIFIED. Controlledadmission inability cannotbeclaimedConsole
-internalfailure. Tracefailedstatus/actualadmissionsteps/noqueryDTO remainpreserved.
-RootextendedexistingServer/serviceAPIrefusalcases withactualDBclass/privatepublic
-summary/recoverychecks, duplicateRegistrationactualoksteps, plusoneunknownpolicy
-negativeclassifiercase. Initialtestassertwrongpublicerrorfield/stepstatus corrected;
-stable667 service-probescases52.77s/Ruff22-fileformat passed. Independent source review
-and isolated78-case performance-admission gate20.27s/Ruff3-fileformat passed.
-The2132broadgatepredatesthisnarrowfix andfixture. Rootownsopcatalog/twoAPItests/
-runner/docs/Git; nofixtureoverlap. Ordinary usage is available again (latest primary3%,
-weekly16%); no reset credits, paid usage or bypass. Keepautomation
-active andwholegoalunfinished; nextindependentwork afterfixtures is lifecycle-aware
-cohortprovenance/resource-logcorrelation/investigationtimelines andremaining6/8–13.
+Source-admission diagnosis is committed at `a5ddc87` (nine files,110 insertions,
+eight deletions). Exactly two controlled OperationsError codes now retain
+SOURCE_UNVERIFIED and fixed current-admission recovery guidance. Failed operation
+status, actual admission steps and absence of final probe payload are preserved;
+timeout/session/storage and unrelated policy classifications remain unchanged.
+Root667 service-probes tests52.77s/Ruff22-fileformat and independent isolated78
+performance-admission tests20.27s/Ruff3-fileformat passed. No migration needed.
+
+The opt-in Server/service fixture is stable and locally verified. Builder owned
+only tests/ui_fixture.py, fixture_performance_probes.py, fixture_service_probes.py
+and test_service_probes_ui_fixture.py. Exact CONSOLE_FIXTURE_SERVICE_PROBES=true
+enables an owned loopback HTTPS peer and fixed synthetic admission; default-off,
+production session/writer/private trace semantics and old source identities are
+preserved. Owner zero count, reader HTTP200/ArcGIS400 with valid Portal session,
+final-only native callbacks/metadata-established reuse, private reload/reader404,
+actual cancellation/handler cleanup and fixed input refusals passed. Builder35
+tests14.01s and independent35 tests13.94s/Ruff4-fileformat passed, review clear.
+Expiry retention relies on earlier production/API proof, not a new fixture case.
+Root owns runner/docs/Git and the pending scoped fixture checkpoint. No preview
+was launched, existing database reset or blocked browser action retried.
+
+The2132-case full regression predates both the admission correction and fixture.
+Ordinary usage is available again (primary3%, weekly16%); no reset credits, paid
+usage or bypass. Keep automation active and whole goal unfinished. Next bounded
+step6 work is unattended Console/IIS log plans; a read-only investigation is active.
+Further lifecycle-aware baselines/correlation/timelines and remaining6/8–13 persist.
 Primary Esri11.4 units/endings verified. Never infer request-levelP95 from hourly
 averages or subtract independent probes to assign cause.
 A final UI wording check can proceed only after human reopens the allowed HTTP
