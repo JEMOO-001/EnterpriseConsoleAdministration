@@ -11,7 +11,8 @@ import pytest
 from sqlalchemy import select, update
 
 from app.inventory.registry import InventoryTarget
-from app.operations.catalog import ErrorClass, Operation
+from app.operations.catalog import ErrorClass, Operation, classify_operation
+from app.operations.policy import OperationsError
 from app.performance.probe_models import SERVICE_PROBE_LIMITATIONS
 from app.performance.probe_storage import ProbeStorage
 from app.performance.repository import PerformanceRepository
@@ -32,6 +33,13 @@ from tests.operations_support import (
 ENDPOINT = "/api/performance/probes/service-empty-count"
 CATALOG = "/api/performance/service-probes"
 PRIVATE = "private-service-native-response-sentinel"
+
+
+def test_source_admission_classification_does_not_relabel_unrelated_policy_errors():
+    for code in ("UNRELATED", "JOB_LIMIT", "SERVER_PROBE_ADMISSION_TIMEOUT_SUFFIX"):
+        assert classify_operation(OperationsError(503, code, "Safe refusal.")) == ErrorClass.CONSOLE_INTERNAL
+
+
 SERVER_TOKEN = "synthetic-private-exchanged-server-token"
 SERVER = InventoryTarget(
     key="gis",
@@ -327,6 +335,14 @@ def test_current_service_admission_refusal_withholds_target_facts_and_never_send
             await sign_in(client)
             response = await client.get(ENDPOINT, params={"probe": "roads-count"})
             assert response.status_code == 503 and response.json()["code"] == "SERVICE_PROBE_NOT_VERIFIED"
+            retained = (await client.get(f"/api/traces/{response.headers['x-console-trace-id']}")).json()
+            assert retained["trace"]["status"] == "failed"
+            assert "source admission could not be verified" in retained["trace"]["summary"]
+            assert any("required access/capabilities" in note for note in retained["notes"])
+            async with app.state.operations.database.transaction() as session:
+                [trace] = (await session.execute(select(traces))).all()
+                assert trace.error_class == ErrorClass.SOURCE_UNVERIFIED
+            assert_safe(retained)
             assert "network_phases" not in response.text and "returned_count" not in response.text
             assert query_calls(peer) == [] and await payload_rows(app) == []
             assert_safe(response.json())

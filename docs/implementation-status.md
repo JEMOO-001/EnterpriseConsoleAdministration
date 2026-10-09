@@ -20,15 +20,23 @@ verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest combined local verification on 2026-10-09: **1,460 backend tests passed**,
+Latest combined local verification on 2026-10-09: **2,132 backend tests passed**,
 13 environment skips and one existing Starlette TestClient deprecation warning
-in168.11 seconds; Ruff and202-file formatting passed. This includes private
-performance diagnosis and precedes the SQL/shared-startup checkpoint and fixed-probe foundation.
-Frontend **19 tests**,
-lint/format, TypeScript and production build passed; the format/build checks were
-repeated after narrow presentation corrections. The latest dependency audits belong to
+in229.99 seconds; Ruff and241-file formatting passed. This includes both configured
+Server/service probe checkpoints and the shared observation/Settings changes,
+but predates the source-admission classification correction and their opt-in preview
+fixture extension. Frontend **34 tests**,
+lint/format, TypeScript and production build passed. This is a regression check
+of current local code, not whole-roadmap completion. The latest dependency audits belong to
 the earlier `09e7b95` checkpoint and reported zero known vulnerabilities. The
 optional Oracle dependency overlay remains uninstalled and unaudited.
+
+The source-admission correction passed the 667-case service-probes gate in52.77s.
+Independent review and the isolated 78-case performance-admission gate passed
+in20.27s, with Ruff and three-file formatting. Controlled unverified Server/service
+admission now retains `SOURCE_UNVERIFIED` and safe recovery guidance; timeout,
+session, storage and unrelated policy classifications are preserved. This narrow
+check does not cover the unfinished preview fixture or complete the roadmap.
 
 Console source passed 37 focused tests, IIS projection 39, and real ASGI/runtime
 integration 34; independent reruns and backend/API review cleared these boundaries.

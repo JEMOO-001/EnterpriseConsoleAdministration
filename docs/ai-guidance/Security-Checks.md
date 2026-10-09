@@ -1227,4 +1227,21 @@ Mounted/responsive/manual visual proof remains pending. No live/native contact,
 deployment, optional installation, external Claude payload, schema or host-setting
 change. Full-roadmap verification and178-check audit remain unfinished.
 
+### Source-admission diagnosis correction — 2026-10-09
+
+Scoped checks5/14/15/19 passed for the inspected correction. Exactly two controlled
+OperationsError codes (SERVER_SOURCE_NOT_VERIFIED and SERVICE_PROBE_NOT_VERIFIED)
+now retain SOURCE_UNVERIFIED and fixed current-admission recovery guidance. A
+refused probe still records failed operation status and actual admission steps;
+it creates no invented target exchange or native payload. Timeout, session,
+storage and unrelated policy classifications are unchanged. The existing32-character
+storage column accommodates the new value; no migration is required.
+
+Root667 service-probes tests52.77s/Ruff22-fileformat passed. Independent source
+review and isolated78 performance-admission tests20.27s/Ruff3-fileformat passed.
+The earlier full2132-case regression predates this correction and unfinished
+preview fixture. No live contact, schema/dependency change, external transfer,
+deployment or host-setting change occurred. Full-roadmap verification and the
+complete security audit remain unfinished.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

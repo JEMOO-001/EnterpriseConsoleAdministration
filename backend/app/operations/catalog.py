@@ -138,6 +138,7 @@ class ErrorClass(StrEnum):
     INTERRUPTED = "INTERRUPTED"
     STORAGE = "STORAGE"
     CONSOLE_INTERNAL = "CONSOLE_INTERNAL"
+    SOURCE_UNVERIFIED = "SOURCE_UNVERIFIED"
 
 
 # (what happened, how to recover) for each class; fixed text only.
@@ -214,6 +215,10 @@ GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
         "The Console failed while handling this operation.",
         "Inspect the Console server log for this trace ID.",
     ),
+    ErrorClass.SOURCE_UNVERIFIED: (
+        "The required current source admission could not be verified; the fixed probe was not sent.",
+        "Check the configured source, current registration and required access/capabilities, then retry.",
+    ),
 }
 
 _SHARING_CODES = {
@@ -286,6 +291,11 @@ def classify_operation(error: BaseException) -> ErrorClass:
     # Policy repositories depend on this catalog through record models.
     from app.operations.policy import OperationsError
 
+    if isinstance(error, OperationsError) and error.code in (
+        "SERVER_SOURCE_NOT_VERIFIED",
+        "SERVICE_PROBE_NOT_VERIFIED",
+    ):
+        return ErrorClass.SOURCE_UNVERIFIED
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_PROBE_ADMISSION_TIMEOUT",
         "SERVICE_PROBE_ADMISSION_TIMEOUT",

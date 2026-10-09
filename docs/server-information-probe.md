@@ -11,6 +11,11 @@ one configured public/admin pair before any Server request. An unconfigured alia
 is refused with safe input guidance; an unverified registration or admission
 deadline returns a controlled error with no invented Server exchange facts.
 
+An unverified registration is retained as `SOURCE_UNVERIFIED`, with guidance to
+check the configured source, current registration and required access. The fixed
+Server read was not sent. Admission timeout remains `TIMEOUT`; neither outcome
+invents a failed target exchange or a native probe payload.
+
 The final request is anonymous `GET` to the configured public base plus
 `rest/info?f=json`. It performs no Server-token exchange or authentication retry
 and sends no Portal/Server credential or inherited upstream cookie. Returned

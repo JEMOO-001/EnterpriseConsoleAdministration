@@ -138,6 +138,34 @@ storage/privatepayload/baselinequeryskip proof passed. ActualHTTPSreusewithout
 borrowedconnectTLS/separatefinalconnection/refusal/redirect/size passed. No visual
 orproductionproxyexclusion claim. No newClaude payload. Latestordinaryusage85%fivehour/13%weekly; noassistant
 reset/paid/bypass. Preserve durable checkpoints beforelimit; laterheartbeatcontinues.
+
+Servicequerycheckpoint committed `799e1ae` (34files2700insertions75deletions), clean
+immediatelyaftercommit. Broaderbackendregression backgroundPID6256 through
+approvedrunner finished2132passed13environment skips/oneknownStarletteTestClient
+warning229.99s,Ruff241-fileformatclear; finalsuccesssentinel in
+`.runtime/backend-check-all.log`. This check follows bothServer/service/sharedhelper/Settings changes
+butpredates nexttest-onlypreviewfixturechanges; it is notwhole-roadmapfinalapproval.
+Current nextowner `service_baseline_investigation` owns ONLY tests/ui_fixture.py,
+fixture_performance_probes.py, newfixture_service_probes.py andnewserviceprobesUI
+fixturetest. Opt-inCONSOLE_FIXTURE_SERVICE_PROBES=true/defaultfalse enablesowned
+loopbackTLS Serverinfo/metadata/fixedemptycountpeer andsyntheticPortaladmission;
+preserveproductionclasses/session/writer/private trace semantics andoldfixtures/
+databases. Ownerquerycount0, readerqueryHTTP200ArcGIS400/validPortalaccount; no raw
+header/credentialcapture. Rootownsrunner/docs/review/Git. Fixturegates/checkpoint
+pending. A separate root/reviewer narrow correctnessfix adds ErrorClass.SOURCE_UNVERIFIED
+andfixedrecoveryguidance onlyfor OperationsError SERVER_SOURCE_NOT_VERIFIED/
+SERVICE_PROBE_NOT_VERIFIED. Controlledadmission inability cannotbeclaimedConsole
+internalfailure. Tracefailedstatus/actualadmissionsteps/noqueryDTO remainpreserved.
+RootextendedexistingServer/serviceAPIrefusalcases withactualDBclass/privatepublic
+summary/recoverychecks, duplicateRegistrationactualoksteps, plusoneunknownpolicy
+negativeclassifiercase. Initialtestassertwrongpublicerrorfield/stepstatus corrected;
+stable667 service-probescases52.77s/Ruff22-fileformat passed. Independent source review
+and isolated78-case performance-admission gate20.27s/Ruff3-fileformat passed.
+The2132broadgatepredatesthisnarrowfix andfixture. Rootownsopcatalog/twoAPItests/
+runner/docs/Git; nofixtureoverlap. Ordinary usage is available again (latest primary3%,
+weekly16%); no reset credits, paid usage or bypass. Keepautomation
+active andwholegoalunfinished; nextindependentwork afterfixtures is lifecycle-aware
+cohortprovenance/resource-logcorrelation/investigationtimelines andremaining6/8–13.
 Primary Esri11.4 units/endings verified. Never infer request-levelP95 from hourly
 averages or subtract independent probes to assign cause.
 A final UI wording check can proceed only after human reopens the allowed HTTP
