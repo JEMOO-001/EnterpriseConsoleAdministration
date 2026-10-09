@@ -24,9 +24,10 @@ PRIVATE_ID = re.compile(r"[a-fA-F0-9]{32}")
 TERMINAL_TRACE = frozenset(("succeeded", "failed", "cancelled", "interrupted"))
 TERMINAL_STEP = frozenset(("ok", "failed", "cancelled", "interrupted"))
 STEP_STATUSES = TERMINAL_STEP | {"pending", "running", "skipped"}
+UNKNOWN_PHASE_LIMITATION = "DNS, TCP connect, TLS, load balancer, proxy, Web Adaptor, TTFB, download, service execution and database phase durations are unknown."
 LIMITATIONS = [
     "Evidence covers this private Console operation and its recorded steps; it does not establish an end user's complete request path or browser latency.",
-    "DNS, TCP connect, TLS, load balancer, proxy, Web Adaptor, TTFB, download, service execution and database phase durations are unknown.",
+    UNKNOWN_PHASE_LIMITATION,
     "Native recorded durations measure Console spans. Wall-clock timestamps describe a separate timeline; overlapping step durations are never summed and gaps are never total duration minus step durations.",
     "Failure codes and duration concentration are observed symptoms; they do not establish an underlying cause, service saturation or a remedy.",
     "No Server report percentile, counter rate, service baseline or host/database/log correlation is inferred from these operation records.",

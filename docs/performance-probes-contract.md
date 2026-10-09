@@ -1,7 +1,8 @@
 # Fixed performance probe increment contract
 
-This is the next implementation boundary, not evidence that probes are already
-implemented. Reuse verified session admission, the configured HTTPS Portal,
+This defines the bounded fixed-probe increment. Current implementation and
+verified evidence are recorded in performance-probes.md; the contract alone is
+not acceptance proof. Reuse verified session admission, the configured HTTPS Portal,
 bounded HTTP transport, operation recording and small Performance components.
 
 Start with two explicit lightweight reads: configured Portal Sharing root information

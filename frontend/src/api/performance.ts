@@ -1,4 +1,9 @@
-import { readPortal } from './session-read'
+import { consoleResult, readPortal } from './session-read.ts'
+import type {
+  PerformanceProbeExecution,
+  PerformanceProbeKind,
+  PerformanceProbeResult,
+} from './performance-probe-types'
 import type { TraceStep, TraceSummary } from './operations-types'
 
 export interface PerformanceStep {
@@ -34,6 +39,7 @@ export interface OperationBaseline {
 }
 
 export interface PerformanceDiagnosis {
+  probe?: PerformanceProbeResult | null
   trace_id: string
   operation: string | null
   operation_title: string
@@ -70,6 +76,29 @@ export interface PerformanceDiagnosis {
 }
 
 export const performanceApi = {
+  probe: async (
+    kind: PerformanceProbeKind,
+    signal: AbortSignal,
+  ): Promise<PerformanceProbeExecution> => {
+    const path =
+      kind === 'portal-information'
+        ? '/api/performance/probes/portal-information'
+        : kind === 'portal-search'
+          ? '/api/performance/probes/portal-search'
+          : null
+    if (path === null) throw new Error('Choose one of the two fixed Portal reads.')
+    const response = await fetch(path, {
+      signal,
+      headers: { Accept: 'application/json', 'X-Console-Request': '1' },
+    })
+    const result = await consoleResult<PerformanceProbeResult>(response)
+    const traceId = response.headers.get('x-console-trace-id') ?? ''
+    if (!validPerformanceId(traceId))
+      throw new Error(
+        'The Console did not return a valid private trace reference. Check operation history before retrying.',
+      )
+    return { traceId, result }
+  },
   diagnosis: (id: string, signal: AbortSignal) =>
     readPortal<PerformanceDiagnosis>(`/api/performance/${encodeURIComponent(id)}`, signal),
 }

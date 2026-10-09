@@ -9,6 +9,7 @@ from app.auth.errors import sign_in_required
 from app.health.service import HealthService
 from app.operations.catalog import READ_OPERATIONS
 from app.operations.runtime import Operations
+from app.performance.probe_models import PROBE_OPERATIONS, PerformanceProbeResult
 
 
 def get_health_service(request: Request) -> HealthService:
@@ -37,9 +38,19 @@ async def session_services(request: Request) -> AsyncIterator[ReadServices | Non
     operation = getattr(request.scope.get("route"), "name", None)
     if operation not in READ_OPERATIONS:
         raise RuntimeError("Signed-in Portal reads must be registered trace operations.")
-    async with operations.traces.record_request(operations.actor(lease), operation) as recorder:
+    actor = operations.actor(lease)
+    async with operations.traces.record_request(actor, operation) as recorder:
         request.state.console_trace_id = recorder.trace_id
-        yield request.app.state.connections.for_session(lease, recorder)
+        if operation in PROBE_OPERATIONS.values():
+
+            async def write_probe(result: PerformanceProbeResult) -> None:
+                await operations.performance.store_probe(
+                    actor, recorder.trace_id, result, confirm=lease.confirm
+                )
+
+            yield request.app.state.connections.for_session(lease, recorder, probe_writer=write_probe)
+        else:
+            yield request.app.state.connections.for_session(lease, recorder)
     # Final durable writes can wait after the Portal response was checked. Withhold
     # that response if sign-out or expiry occurred during the storage wait as well.
     lease.confirm()

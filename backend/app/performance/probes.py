@@ -3,54 +3,35 @@
 import asyncio
 import math
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from time import perf_counter_ns
-from typing import Annotated, Literal
 
 import httpx
-from pydantic import AwareDatetime, Field
 
 from app.clients.observer import RequestObserver, RequestSpan, unobserved
 from app.clients.sharing import SharingClient, SharingError
 from app.operations.catalog import ErrorClass, classify_span
-from app.performance.models import ArcgisCode, DurationMs, HttpStatus, PerformanceModel
-from app.performance.network_phases import MAX_DURATION_MS, NetworkPhaseCollection, NetworkPhaseObserver
-
-ProbeKind = Literal["portal-information", "portal-search"]
-ProbeLabel = Literal["Portal Sharing information", "Authenticated Portal search"]
-PROBE_LABELS: dict[ProbeKind, ProbeLabel] = {
-    "portal-information": "Portal Sharing information",
-    "portal-search": "Authenticated Portal search",
-}
-ProbeLimitation = Literal[
-    "This is one fixed Console read against the configured Portal; completion does not establish component health or access for another identity.",
-    "The Console duration includes request admission, response reading and validation; network intervals are separate native transport observations.",
-    "Connection observations combine name lookup and TCP; separate DNS and TCP durations are unknown, and reused connections may omit connection and TLS events.",
-    "Response-header waiting does not establish pure time to first byte or service or database execution; body streaming does not measure browser rendering.",
-    "No overhead is attributed by subtracting separate probe round trips; native Portal compatibility remains unverified.",
-]
-PROBE_LIMITATIONS: tuple[ProbeLimitation, ...] = (
-    "This is one fixed Console read against the configured Portal; completion does not establish component health or access for another identity.",
-    "The Console duration includes request admission, response reading and validation; network intervals are separate native transport observations.",
-    "Connection observations combine name lookup and TCP; separate DNS and TCP durations are unknown, and reused connections may omit connection and TLS events.",
-    "Response-header waiting does not establish pure time to first byte or service or database execution; body streaming does not measure browser rendering.",
-    "No overhead is attributed by subtracting separate probe round trips; native Portal compatibility remains unverified.",
+from app.performance.network_phases import MAX_DURATION_MS, NetworkPhaseObserver
+from app.performance.probe_models import (
+    PROBE_LABELS as PROBE_LABELS,
 )
-
-
-class PerformanceProbeResult(PerformanceModel):
-    kind: ProbeKind
-    label: ProbeLabel
-    status: Literal["completed", "failed"]
-    checked_at: AwareDatetime
-    duration_ms: DurationMs | None
-    http_status: HttpStatus | None
-    arcgis_code: ArcgisCode | None
-    error_class: ErrorClass | None
-    network_phases: NetworkPhaseCollection
-    limitations: Annotated[list[ProbeLimitation], Field(min_length=5, max_length=5)]
+from app.performance.probe_models import (
+    PROBE_LIMITATIONS as PROBE_LIMITATIONS,
+)
+from app.performance.probe_models import (
+    PerformanceProbeResult as PerformanceProbeResult,
+)
+from app.performance.probe_models import (
+    ProbeKind as ProbeKind,
+)
+from app.performance.probe_models import (
+    ProbeLabel as ProbeLabel,
+)
+from app.performance.probe_models import (
+    ProbeLimitation as ProbeLimitation,
+)
 
 
 def _timeout_error(*, exchange_started: bool = True) -> SharingError:
@@ -158,10 +139,12 @@ class PerformanceProbeService:
         client_factory: Callable[[NetworkPhaseObserver, RequestObserver], SharingClient],
         confirm: Callable[[], None],
         observer: RequestObserver | None = None,
+        on_result: Callable[[PerformanceProbeResult], Awaitable[None]] | None = None,
     ) -> None:
         self._client_factory = client_factory
         self._confirm = confirm
         self._observer = observer
+        self._on_result = on_result
 
     async def run(self, kind: ProbeKind) -> PerformanceProbeResult:
         self._confirm()
@@ -226,4 +209,7 @@ class PerformanceProbeService:
             limitations=list(PROBE_LIMITATIONS),
         )
         self._confirm()
+        if self._on_result is not None:
+            await self._on_result(result)
+            self._confirm()
         return result

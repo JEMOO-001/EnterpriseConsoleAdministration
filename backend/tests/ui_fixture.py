@@ -1,7 +1,8 @@
 """Isolated, explicitly labeled synthetic backend for local browser verification.
 
 It uses the production composition (sessions, read services, trace engine, operation storage,
-worker, and the real public health collector); only outbound HTTP is a mock transport.
+worker, and public health collector). Portal replies are mocked; fixed performance probes use
+an owned local HTTPS peer with real transport callbacks and synthetic response bodies.
 """
 
 import asyncio
@@ -35,6 +36,7 @@ from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
 from tests.fixture_database_metrics import DatabaseMetricsFixture
 from tests.fixture_host_metrics import fixture_host_runtime
+from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
 from tests.inventory_fixture import SERVER, inventory_response
 from tests.monitoring_fixture import monitoring_response
 
@@ -136,6 +138,8 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"status": "success"})
     if path.endswith("/info"):
         return httpx.Response(200, json={"authInfo": {"isTokenBasedSecurity": True}})
+    if path == "/portal/sharing/rest":
+        return httpx.Response(200, json={"currentVersion": "11.4"})
     if path.endswith("/search"):
         query = request.url.params.get("q", "*")
         rows = [
@@ -151,6 +155,8 @@ def handler(request: httpx.Request) -> httpx.Response:
             json={
                 "results": selected,
                 "total": len(rows),
+                "start": start,
+                "num": len(selected),
                 "nextStart": start + num if start - 1 + num < len(rows) else -1,
             },
         )
@@ -172,10 +178,25 @@ def handler(request: httpx.Request) -> httpx.Response:
 class FixtureSharingClient(SharingClient):
     @property
     def scope(self) -> str:
-        return f"Local synthetic fixture — no live Portal data · {super().scope}"
+        return f"{LABEL} · {super().scope}"
 
 
 class FixtureConnections(ConnectionFactory):
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        portal_url: str,
+        referer: str,
+        extractor: ReferenceExtractor,
+        request_gate: asyncio.Semaphore,
+        *,
+        inventory_registry: TargetRegistry,
+        tls_context: ssl.SSLContext,
+        performance_probes: FixturePerformanceProbes,
+    ):
+        super().__init__(http, portal_url, referer, extractor, request_gate, inventory_registry, tls_context)
+        self._performance_probes = performance_probes
+
     def monitoring_sources(self):
         return [
             source.model_copy(update={"label": "Synthetic Portal"}) if source.key == "Portal" else source
@@ -185,7 +206,7 @@ class FixtureConnections(ConnectionFactory):
     def anonymous(self):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
 
-    def for_session(self, lease, observer=None):
+    def for_session(self, lease, observer=None, probe_writer=None):
         services = self._build(
             FixtureSharingClient(
                 self._http,
@@ -198,8 +219,15 @@ class FixtureConnections(ConnectionFactory):
             ),
             signed_in=True,
         )
-        native = super().for_session(lease, observer)
-        return replace(services, inventory=native.inventory, monitoring=FixtureMonitoring(native.monitoring))
+        native = super().for_session(lease, observer, probe_writer)
+        return replace(
+            services,
+            inventory=native.inventory,
+            monitoring=FixtureMonitoring(native.monitoring),
+            performance=self._performance_probes.service(
+                lease, self._referer, self._request_gate, observer, probe_writer
+            ),
+        )
 
 
 class FixtureMonitoring:
@@ -255,8 +283,8 @@ class ControlledProbes:
         )
 
 
-LABEL = "Local synthetic fixture — no live Portal data"
-ORIGIN = "http://127.0.0.1:5174"
+LABEL = f"Local synthetic fixture — no live Portal data · {PERFORMANCE_FIXTURE_LABEL}"
+ORIGIN = os.environ.get("CONSOLE_FIXTURE_ORIGIN", "http://127.0.0.1:5174")
 # Fixed, ignored, and separate from the Console's own .runtime/console.sqlite3, so browser checks
 # and fixture restarts observe persistence. Tests point it at a migrated temporary file instead.
 FIXTURE_DATABASE = RUNTIME_DIRECTORY / "fixture-operations.sqlite3"
@@ -310,6 +338,8 @@ async def fixture_lifespan(application):
         AsyncExitStack() as fixture_resources,
     ):
         gate = asyncio.Semaphore(4)
+        performance_probes = await fixture_resources.enter_async_context(FixturePerformanceProbes())
+        application.state.performance_probe_fixture = performance_probes
         application.state.health_service = HealthService(
             PortalClient(http, PORTAL, 2000, gate=gate), settings
         )
@@ -321,6 +351,7 @@ async def fixture_lifespan(application):
             gate,
             inventory_registry=TargetRegistry(runtime_settings.inventory_targets),
             tls_context=ssl.create_default_context(),
+            performance_probes=performance_probes,
         )
         anonymous = connections.anonymous()
         application.state.connections = connections

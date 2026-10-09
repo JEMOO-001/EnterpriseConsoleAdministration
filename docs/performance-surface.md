@@ -32,3 +32,37 @@ At most two root capture rounds; fresh independent review follows the source and
 saved captures. No detector pass, native connection or full step7 completion is
 claimed. End-to-end probes, service baselines, resource correlation and incident
 timelines remain separate implementation work.
+
+## Explicit fixed reads
+
+The same evidence workspace adds a labeled two-option selection and primary
+"Run fixed read" action before the retained-operation chooser. Only Portal
+Sharing information and authenticated search are available. No editable URL or
+query field is exposed. The selection and action are disabled during the read;
+returning focus, reconnecting, reloading or changing identity cannot execute it.
+Existing identity recovery and query cancellation/purge remain in effect.
+
+Small control, evidence and hook components reuse content filters, operation
+facts, rules and contained tables. Immediate results distinguish read outcome
+from native event coverage. A successful read with a reused connection can have
+partial coverage; omitted connection/TLS intervals remain unknown. Exact zero,
+unknown timing, safe HTTP/ArcGIS codes and fixed interpretation limits remain
+visible. Links open the associated private trace or retained diagnosis; retained
+native evidence does not require another upstream read.
+
+The native phase table has column headers, a screen-reader caption and a named
+focusable scroll region. Capture acceptance covers an initial untouched view,
+explicit/rapid action, fresh/reused native intervals, read failure, retained reload,
+identity transition and desktop/mobile keyboard access. The browser fixture must
+label its owned local HTTPS target; actual loopback timings are synthetic proof,
+not observations of the configured live Portal. Source/frontend checks and actual
+manual/no-replay/reuse/failure/private-account/retained-reload flows passed. Four
+desktop/mobile captures were independently reviewed. Native table357/750px
+containment and focused40px ArrowRight movement were observed at390px.
+
+A review correction labels Console recording status separately from the fixed
+Portal read outcome and includes HTTP/ArcGIS facts in the top report. Final source
+review/lint/format/types/build passed; post-correction text/layout and clean fresh
+browser logs remain unverified because browser security blocked the saved error
+page. Saved captures predate this wording change. The inherited320px body minimum
+plus scrollbar is a narrow-width limitation; the native table stays contained.

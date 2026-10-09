@@ -1,6 +1,6 @@
 # Fixed Portal performance reads
 
-The backend foundation exposes two explicit signed-in reads of the configured
+The backend exposes two explicit signed-in reads of the configured
 HTTPS Portal: Sharing root information and search with `q=*`, `num=1`, `start=1`.
 Each has a distinct private trace operation. Caller query parameters cannot
 override the destination, token, query, path or page size. No live target was
@@ -37,11 +37,49 @@ timeout classification defects. The localhost TLS fixture is a public PSF test
 key, trusted only by a dedicated test context; ordinary CA and wrong-hostname
 connections are refused before application HTTP credentials are received.
 
-At this checkpoint, the actual request and parent trace are durable and private;
-native phase collections are response-only. Durable native-phase payloads and
-React controls/results are the next implementation work. The contract in
-[performance-probes-contract.md](performance-probes-contract.md) still requires
-that integration and UI acceptance. The combined1460-case backend gate predates
+The actual request, parent trace and native phase collection are durable and
+private. Migration0006 adds one immutable bounded typed payload per trace, with
+deletion cascading from the existing trace retention/pruning policy. Exact
+Portal/account ownership, operation matching and retention are checked before
+reading the payload. Invalid, duplicate-field, oversized or incompatible stored
+payloads are withheld; missing evidence never becomes a zero measurement.
+Retained diagnosis includes the original collection without another Portal read.
+
+Storage/API acceptance passed103cases, including52new storage cases, and an
+independent103case rerun/source review. Migration downgrade/reupgrade preserves
+earlier rows and admission gates. Actual ASGI cancellation exposed a connection
+cleanup leak; bounded shielded completion within PerformanceService now releases
+connections for cancelled writes and retained reads. No global Database behavior
+was changed. PostgreSQL execution of this migration remains unverified.
+
+React controls, exact evidence and private retained links are implemented. The
+query is disabled until an explicit action; identity changes, focus and reconnect
+cannot start a probe automatically. Existing session cancellation/purge applies.
+Frontend22tests/lint/format/types/build and independent source review passed.
+The production-composition fixture uses an owned localhost HTTPS peer and an
+isolated certificate trust context. Its110focused cases prove native fresh/reused
+callbacks, exact retained evidence after reopening storage, private ownership,
+expiry withholding, finite input/work and bounded TLS-stream cleanup. No host
+trust setting is changed.
+
+Actual browser checks proved no initial/refresh/account-switch replay, one fixed
+operation from a double click, fresh seven-phase and reused five-phase evidence,
+measured zero, HTTP200/ArcGIS400 failure, private404 after switching identities,
+and retained reload. Four desktop/390px captures passed independent review.
+The native table is contained at357/750px with focused ArrowRight movement40px.
+At320px the inherited body minimum and15px scrollbar produce305px client width
+and320px scroll width; complete narrow-width no-overflow is not established.
+
+Review identified a misleading inherited success label for a failed read.
+The final source now labels Console recording status separately and shows the
+fixed Portal read outcome/codes beside it; the chooser also labels recording
+status explicitly. Source review, lint/format/types/build passed after correction.
+Those four captures predate the wording correction. Final text/layout and clean
+fresh browser logs remain unverified: browser security refused the saved internal
+error page after resumption, and the operator was asked to reopen the allowed
+local preview. No blocked browser action was retried. Historical logs contain one
+transient HMR error while related modules were edited; this is not a clean-log claim.
+The combined1460-case backend gate predates
 this foundation and SQL/shared-startup changes. Whole-roadmap verification and
 the broader service/time-of-week baseline, correlation and probe paths remain
 unfinished. Live Portal compatibility is unverified.

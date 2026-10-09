@@ -54,8 +54,15 @@ Fixed Portal probe backend foundation passed22phase cases plus independent22,
 connected application/session/storage cases (18new). Independent review cleared
 fixed paths/params, safe DTOs, real callback privacy, verified TLS/reuse and the
 corrections for response-shape recording and admission timeout. Actual request
-traces are durable; native phase collections are response-only at this checkpoint.
-Native phase persistence and React acceptance remain implementation work. See
+traces are durable. Native collections now have immutable typed private payloads
+and retained diagnosis:103storage/API cases plus independent103/source review,
+207probe regressions and reversible migration/cancellation-pool proof passed.
+React controls/results passed22tests/lint/format/types/build and source review;
+owned HTTPS fixture110passed. Actual manual/double-click/no-replay/account/reuse/
+failure/retained-reload browser flows and four desktop/mobile captures were reviewed.
+A source-reviewed correction now separates Console recording status from fixed
+read failure. Post-correction visual/clean-log proof remains pending after browser
+security refused the saved internal error page. See
 [fixed probe foundation](performance-probes.md); no live Portal proof is claimed.
 
 Optional SQL Server transport/setup passed183focused cases; independent transport
