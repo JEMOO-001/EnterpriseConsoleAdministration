@@ -108,7 +108,8 @@ class PerformanceService:
             # Operation names and configured aliases do not establish a stable physical target.
             candidates = (
                 []
-                if stored.summary.operation == Operation.PERFORMANCE_SERVER_INFORMATION
+                if stored.summary.operation
+                in (Operation.PERFORMANCE_SERVER_INFORMATION, Operation.PERFORMANCE_SERVICE_EMPTY_COUNT)
                 else await self._repository.baseline(session, actor, stored.summary, cutoff)
             )
             confirm()
@@ -120,7 +121,10 @@ class PerformanceService:
             )
             diagnosis = self._diagnoser.diagnose(detail, candidates, omitted_steps=stored.omitted_steps)
             limitations = list(diagnosis.limitations)
-            if stored.summary.operation == Operation.PERFORMANCE_SERVER_INFORMATION:
+            if stored.summary.operation in (
+                Operation.PERFORMANCE_SERVER_INFORMATION,
+                Operation.PERFORMANCE_SERVICE_EMPTY_COUNT,
+            ):
                 limitations.append(
                     "Configured Server probe comparisons are unavailable because retained operation history does not establish an exact physical-target cohort; aliases or operation names alone cannot supply that proof."
                 )

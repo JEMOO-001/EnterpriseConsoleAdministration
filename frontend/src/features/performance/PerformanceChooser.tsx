@@ -41,7 +41,8 @@ export function PerformanceChooser({ page }: { page: ReturnType<typeof usePerfor
                     {operationName(trace.operation)} · {operationTime(trace.started_at)} ·{' '}
                     {trace.operation === 'performance.portal_information' ||
                     trace.operation === 'performance.portal_search' ||
-                    trace.operation === 'performance.server_information'
+                    trace.operation === 'performance.server_information' ||
+                    trace.operation === 'performance.service_empty_count'
                       ? `Console recording: ${trace.status}`
                       : trace.status}
                   </option>

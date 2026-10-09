@@ -53,15 +53,33 @@ export interface PortalPerformanceProbeResult extends PerformanceProbeObservatio
   kind: PerformanceProbeKind
   label: 'Portal Sharing information' | 'Authenticated Portal search'
   source_key?: null
+  service_key?: null
+  returned_count?: null
 }
 
 export interface ServerInformationProbeResult extends PerformanceProbeObservation {
   kind: 'server-information'
   label: 'Configured Server information'
   source_key: string
+  service_key?: null
+  returned_count?: null
 }
 
-export type PerformanceProbeResult = PortalPerformanceProbeResult | ServerInformationProbeResult
+export type ServiceQueryProbeResult = PerformanceProbeObservation & {
+  kind: 'service-empty-count'
+  label: 'Configured service empty-count query'
+  source_key: string
+  service_key: string
+} & ({ status: 'completed'; returned_count: 0 } | { status: 'failed'; returned_count: null })
+
+export interface ConfiguredServiceProbe {
+  key: string
+  label: string
+  source_key: string
+}
+
+export type PerformanceProbeResult =
+  PortalPerformanceProbeResult | ServerInformationProbeResult | ServiceQueryProbeResult
 
 export interface PerformanceProbeExecution<
   Result extends PerformanceProbeResult = PerformanceProbeResult,

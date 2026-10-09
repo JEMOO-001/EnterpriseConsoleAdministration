@@ -13,7 +13,7 @@ import httpx
 from app.clients.observer import RequestObserver, RequestSpan, unobserved
 from app.clients.sharing import SharingClient, SharingError
 from app.operations.catalog import ErrorClass, classify_span
-from app.performance.network_phases import MAX_DURATION_MS, NetworkPhaseObserver
+from app.performance.network_phases import MAX_DURATION_MS, NetworkPhaseCollection, NetworkPhaseObserver
 from app.performance.probe_models import (
     PROBE_LABELS as PROBE_LABELS,
 )
@@ -132,6 +132,29 @@ def probe_duration(began: int) -> str | None:
     return str(milliseconds) if milliseconds <= MAX_DURATION_MS else None
 
 
+def finish_probe_observation(
+    network: NetworkPhaseObserver,
+    observed: ObservedProbeRequest,
+    error: BaseException | None,
+    deadline_outside_exchange: bool,
+    template: str,
+) -> tuple[RequestSpan, ErrorClass | None, NetworkPhaseCollection]:
+    """Separate logical admission/completion deadlines from actual transport failure."""
+    span = observed.span or RequestSpan("GET", template)
+    error_class = classify_span(span, observed.error or error)
+    if deadline_outside_exchange and observed.error is None:
+        error_class = ErrorClass.TIMEOUT
+    transport_error = observed.error or (None if deadline_outside_exchange else error)
+    transport_failed = isinstance(transport_error, httpx.RequestError) or (
+        isinstance(transport_error, SharingError) and transport_error.code in ("TIMEOUT", "CONNECTION")
+    )
+    phases = network.finish(
+        outcome="failed" if transport_failed else "completed",
+        error_class=error_class if transport_failed else None,
+    )
+    return span, error_class, phases
+
+
 class PerformanceProbeService:
     """One admitted request per run, using the configured client's existing trust boundary."""
 
@@ -182,22 +205,12 @@ class PerformanceProbeService:
             raise
 
         self._confirm()
-        span = observed.span or RequestSpan(
-            "GET", "sharing/rest" if kind == "portal-information" else "sharing/rest/search"
-        )
-        actual_error = observed.error or error
-        error_class = classify_span(span, actual_error)
-        if deadline_outside_exchange and observed.error is None:
-            error_class = ErrorClass.TIMEOUT
-        # An observer's admission or completion writes can exhaust the Console
-        # budget without any failed transport. Preserve that distinction.
-        transport_error = observed.error or (None if deadline_outside_exchange else error)
-        transport_failed = isinstance(transport_error, httpx.RequestError) or (
-            isinstance(transport_error, SharingError) and transport_error.code in ("TIMEOUT", "CONNECTION")
-        )
-        phases = network.finish(
-            outcome="failed" if transport_failed else "completed",
-            error_class=error_class if transport_failed else None,
+        span, error_class, phases = finish_probe_observation(
+            network,
+            observed,
+            error,
+            deadline_outside_exchange,
+            "sharing/rest" if kind == "portal-information" else "sharing/rest/search",
         )
         result = PerformanceProbeResult(
             kind=kind,

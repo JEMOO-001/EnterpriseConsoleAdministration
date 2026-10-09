@@ -503,6 +503,14 @@ color is invented. Source contracts and frontend checks passed. Mounted/manual
 and responsive visual proof remain pending under the saved-page security block.
 No new tokens or assets; see `docs/server-information-probe.md`.
 
+A separate configured service selector and manual empty-count action reuse the
+same native controls, record facts and shared evidence table. An observed integer
+zero appears only beside a completed query; admission errors and failed queries
+never become zero-count claims. Operator access, database-work and hop limits
+remain explicit. Frontend34 tests/lint/types/build and independent source review
+passed. Mounted/manual/responsive proof is pending under the browser block.
+No new tokens or assets; see `docs/service-query-probe.md`.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

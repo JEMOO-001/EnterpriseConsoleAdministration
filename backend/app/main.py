@@ -40,6 +40,7 @@ from app.monitoring.database_runtime import DatabaseMetricRuntime
 from app.monitoring.host_runtime import HostMetricRuntime
 from app.monitoring.tail import LogTail, TailAdmission, serve_tail
 from app.operations.runtime import operations_runtime
+from app.performance.service_probe_config import ServiceProbeRegistry
 
 
 async def omit_portal_cookies(request: httpx.Request) -> None:
@@ -84,6 +85,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request_gate,
                 inventory_registry=TargetRegistry(configuration.inventory_targets),
                 tls_context=tls_context,
+                service_probe_registry=ServiceProbeRegistry(
+                    configuration.service_probes, TargetRegistry(configuration.inventory_targets)
+                ),
             )
             anonymous = connections.anonymous()
             app.state.connections = connections

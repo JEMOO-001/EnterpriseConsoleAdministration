@@ -9,15 +9,20 @@ from time import perf_counter_ns
 import httpx
 
 from app.auth.errors import invalid_input
-from app.clients.observer import RequestObserver, RequestSpan
+from app.clients.observer import RequestObserver
 from app.clients.sharing import SharingError
 from app.inventory.client import InventoryClient
 from app.monitoring.sources import MonitoringSourceResolver
-from app.operations.catalog import ErrorClass, classify_span
+from app.operations.catalog import ErrorClass
 from app.operations.policy import OperationsError
 from app.performance.network_phases import NetworkPhaseObserver
 from app.performance.probe_models import PROBE_LABELS, SERVER_PROBE_LIMITATIONS, PerformanceProbeResult
-from app.performance.probes import ObservedProbeRequest, probe_duration, validate_information
+from app.performance.probes import (
+    ObservedProbeRequest,
+    finish_probe_observation,
+    probe_duration,
+    validate_information,
+)
 
 _SOURCE_KEY = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 _TEMPLATE = "server/rest/info"
@@ -113,18 +118,12 @@ class ServerInformationProbeService:
             raise
 
         self._confirm()
-        span = observed.span or RequestSpan("GET", _TEMPLATE)
-        actual_error = observed.error or error
-        error_class = classify_span(span, actual_error)
-        if deadline_outside_exchange and observed.error is None:
-            error_class = ErrorClass.TIMEOUT
-        transport_error = observed.error or (None if deadline_outside_exchange else error)
-        transport_failed = isinstance(transport_error, httpx.RequestError) or (
-            isinstance(transport_error, SharingError) and transport_error.code in ("TIMEOUT", "CONNECTION")
-        )
-        phases = network.finish(
-            outcome="failed" if transport_failed else "completed",
-            error_class=error_class if transport_failed else None,
+        span, error_class, phases = finish_probe_observation(
+            network,
+            observed,
+            error,
+            deadline_outside_exchange,
+            _TEMPLATE,
         )
         result = PerformanceProbeResult(
             kind="server-information",

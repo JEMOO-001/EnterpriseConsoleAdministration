@@ -4,6 +4,8 @@ import type {
   PerformanceProbeKind,
   PerformanceProbeResult,
   ServerInformationProbeResult,
+  ServiceQueryProbeResult,
+  ConfiguredServiceProbe,
 } from './performance-probe-types'
 import type { TraceStep, TraceSummary } from './operations-types'
 
@@ -98,8 +100,7 @@ export const performanceApi = {
     source: string,
     signal: AbortSignal,
   ): Promise<PerformanceProbeExecution<ServerInformationProbeResult>> => {
-    if (!/^[a-z][a-z0-9_-]{0,47}$/.test(source))
-      throw new Error('Choose a configured Server source alias.')
+    if (!validConfiguredAlias(source)) throw new Error('Choose a configured Server source alias.')
     const response = await fetch(
       `/api/performance/probes/server-information?${new URLSearchParams({ source })}`,
       { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
@@ -109,9 +110,37 @@ export const performanceApi = {
       throw new Error('The Console did not return evidence for the selected Server source.')
     return execution
   },
+  serviceProbes: (signal: AbortSignal) =>
+    readPortal<ConfiguredServiceProbe[]>('/api/performance/service-probes', signal),
+  serviceEmptyCount: async (
+    probe: ConfiguredServiceProbe,
+    signal: AbortSignal,
+  ): Promise<PerformanceProbeExecution<ServiceQueryProbeResult>> => {
+    if (!validConfiguredAlias(probe.key) || !validConfiguredAlias(probe.source_key))
+      throw new Error('Choose a configured service probe alias.')
+    const response = await fetch(
+      `/api/performance/probes/service-empty-count?${new URLSearchParams({ probe: probe.key })}`,
+      { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
+    )
+    const execution = await probeExecution<ServiceQueryProbeResult>(response)
+    const result = execution.result
+    if (
+      result.kind !== 'service-empty-count' ||
+      result.service_key !== probe.key ||
+      result.source_key !== probe.source_key ||
+      (result.status === 'completed'
+        ? result.returned_count !== 0
+        : result.status !== 'failed' || result.returned_count !== null)
+    )
+      throw new Error('The Console did not return valid evidence for the selected service probe.')
+    return execution
+  },
   diagnosis: (id: string, signal: AbortSignal) =>
     readPortal<PerformanceDiagnosis>(`/api/performance/${encodeURIComponent(id)}`, signal),
 }
+
+const validConfiguredAlias = (value: string) =>
+  typeof value === 'string' && /^[a-z][a-z0-9_-]{0,47}$/.test(value)
 
 async function probeExecution<Result extends PerformanceProbeResult>(
   response: Response,

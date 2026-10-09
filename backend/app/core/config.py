@@ -11,6 +11,7 @@ from app.monitoring.collector_models import CollectionPlan
 from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
 from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
 from app.monitoring.metric_collector_models import MetricCollectionPlan
+from app.performance.service_probe_config import ConfiguredServiceProbe, ServiceProbeRegistry
 from app.storage.location import DatabaseLocation
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -61,6 +62,9 @@ class Settings(BaseSettings):
     trace_retention_days: int = Field(default=30, ge=1, le=365)
     # JSON environment list, set by backend operators only. Discovery cannot modify it.
     inventory_targets: list[InventoryTarget] = Field(default_factory=list, max_length=50)
+    service_probes: list[ConfiguredServiceProbe] = Field(
+        default_factory=list, max_length=16, repr=False, exclude=True
+    )
     # A separate backend-only identity for unattended inventory. Never copied from a browser session.
     collector_username: str = Field(default="", max_length=128)
     collector_token: SecretStr | None = None
@@ -85,6 +89,11 @@ class Settings(BaseSettings):
     host_metric_read_grants: list[ConfiguredHostReadGrant] = Field(
         default_factory=list, max_length=256, repr=False, exclude=True
     )
+
+    @model_validator(mode="after")
+    def validate_service_probes(self) -> "Settings":
+        ServiceProbeRegistry(self.service_probes, TargetRegistry(self.inventory_targets))
+        return self
 
     @model_validator(mode="after")
     def validate_metric_collection_plans(self) -> "Settings":

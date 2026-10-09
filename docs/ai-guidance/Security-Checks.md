@@ -1198,4 +1198,33 @@ No live/native connection, external Claude payload, deployment, schema/dependenc
 or host-setting changes occurred. Full-roadmap verification and178-check audit
 remain unfinished.
 
+### Configured fixed service query — 2026-10-09
+
+Scoped checks2/3/4/5/6/14/15/19 passed for inspected source and local synthetic proof.
+Default-empty backend selections cap16 fixed configured paths/layers, reject model
+validation bypasses, and expose only safe catalog aliases/labels. Signed catalog
+reads create no trace or idle activity. Current registration and distinct Server
+credential exchange precede exact current layer ID/type/capability admission.
+Final GET has fixed empty-count parameters and accepts strict integer zero only.
+No caller query, URL/path/token, returned address, auth retry, redirect or inherited
+cookie expands contact. Actual Portal credential rejection ends its own session;
+Server refusal preserves a valid Portal session.
+
+Native phases and response facts describe only the final query; logical admission
+timeouts remain distinct from transport failure. Shared observation extraction
+preserves existing Portal/Server behavior. Safe failures, required typed private
+storage, exact actor/operation/retention fences, actual expiry/sign-out and ASGI
+cancellation rollback/pool cleanup are covered. Raw SQLite/WAL scans contain no
+synthetic native/private-path/Portal-token/Server-token sentinels. Baseline lookup
+is skipped for every Server/service operation without physical cohort provenance.
+
+Owner666 tests51.52s and independent666 tests51.58s passed, Ruff/22-file format clear.
+Root frontend34 tests/lint155/format/types/build and independent React source review
+passed. Actual isolated HTTPS covers query-only intervals/reuse without borrowed
+connect/TLS phases, trust/name refusal, redirects and response bounds. Dedicated
+test trust does not alter host trust or establish production proxy exclusion.
+Mounted/responsive/manual visual proof remains pending. No live/native contact,
+deployment, optional installation, external Claude payload, schema or host-setting
+change. Full-roadmap verification and178-check audit remain unfinished.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

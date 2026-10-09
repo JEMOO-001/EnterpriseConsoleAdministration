@@ -2,17 +2,18 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader, record_id
+from app.auth.errors import invalid_input
 from app.operations.catalog import Operation
 from app.performance.models import PerformanceDiagnosis
-from app.performance.probe_models import ServerProbeRequest
+from app.performance.probe_models import ServerProbeRequest, ServiceProbeOption, ServiceProbeRequest
 from app.performance.probes import PerformanceProbeResult
 
 router = APIRouter(prefix="/api/performance", tags=["performance"])
-INPUT_ERROR = "Choose a configured Server source and check the performance selection."
+INPUT_ERROR = "Check the configured performance selection and try again."
 
 
 @router.get(
@@ -44,6 +45,29 @@ async def server_information_probe(
     if services.server_performance is None:
         raise RuntimeError("Signed-in Server performance probe services are required.")
     return await services.server_performance.run(query.source)
+
+
+@router.get("/service-probes", response_model=list[ServiceProbeOption])
+def service_probe_catalog(request: Request, lease: Reader) -> list[ServiceProbeOption]:
+    lease.confirm()
+    result = request.app.state.connections.service_probe_options()
+    lease.confirm()
+    return result
+
+
+@router.get(
+    "/probes/service-empty-count",
+    response_model=PerformanceProbeResult,
+    name=Operation.PERFORMANCE_SERVICE_EMPTY_COUNT,
+)
+async def service_query_probe(
+    request: Request, services: SignedInServices, query: Annotated[ServiceProbeRequest, Query()]
+) -> PerformanceProbeResult:
+    if len(request.query_params.getlist("probe")) != 1:
+        raise invalid_input(INPUT_ERROR)
+    if services.service_performance is None:
+        raise RuntimeError("Signed-in service query probe services are required.")
+    return await services.service_performance.run(query.probe)
 
 
 @router.get("/{trace_id}", response_model=PerformanceDiagnosis)
