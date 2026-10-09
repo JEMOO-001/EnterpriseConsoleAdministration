@@ -12,7 +12,8 @@ history, Enterprise inventory with private snapshots, public health collectors,
 authenticated inventory and monitoring collectors using separate backend credentials,
 protected Portal/Server logs, private Console/IIS diagnostics and service
 statistics, private UTC usage history,
-and separately granted database/Windows/IIS metrics with saved native snapshots.
+and separately granted database/Windows/IIS metrics with saved native snapshots,
+plus private Console operation performance diagnosis.
 Monitoring remains a partial increment; later sections are explicitly marked
 Planned. See the [ordered roadmap](docs/roadmap.md).
 
@@ -96,6 +97,16 @@ when profile evidence is unavailable. No result establishes effective service
 access. See [membership evidence boundaries](docs/access-membership-contract.md).
 
 ## Run locally
+
+### Performance diagnosis
+
+After sign-in, **Performance** lets you choose a retained private Console operation
+or follow **Inspect performance evidence** from its trace. It shows recorded spans,
+ordered steps, ranked observations and up to50 strictly earlier comparable private
+operations. Native zero and missing timing remain distinct; unmeasured network,
+service and database phases remain unknown. This is a bounded first capability of
+step7; end-to-end probes, service baselines and resource correlation remain unfinished.
+See [performance evidence and limits](docs/performance-increment.md).
 
 ### Monitoring and Logs Center
 

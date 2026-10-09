@@ -15,6 +15,7 @@ from app.api import (
     inventory,
     monitoring,
     operations,
+    performance,
     usage_history,
 )
 from app.api.auth import register_auth_errors
@@ -170,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(content_router)
     app.include_router(directory.router)
     app.include_router(operations.router)
+    app.include_router(performance.router)
     app.include_router(inventory.router)
     app.include_router(monitoring.router)
     app.include_router(database_metrics.router)

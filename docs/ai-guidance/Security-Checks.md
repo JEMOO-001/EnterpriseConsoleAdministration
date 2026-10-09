@@ -1007,6 +1007,20 @@ deployment, live Portal/database connections, optional Oracle dependency audit,
 shared-use security or the whole178-check template. Earlier dated reports retain
 their own narrower scope; whole-roadmap verification remains owed.
 
+### Private Console performance diagnosis — 2026-10-09
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 3, 4, 15 Input and private storage | `[x]` for this extension | Session resolution precedes strict lowercase32hex identifiers. Actual owned lookup uses exact canonical Portal/case-sensitive account before related reads; malformed/foreign/expired traces share private404. Parameterized consistent snapshot reads enforce500steps/200prior candidates and configured completion-time retention before pruning. |
+| 5, 14 Safe evidence | `[x]` for this extension | Fixed allowlisted labels/findings exclude summaries, raw messages, actors, targets, URLs and configuration. Exact decimal-string milliseconds preserve zero/null/int64; incomplete steps and inconsistent timing withhold gap claims. Baseline is at most50 distinct strictly earlier same-operation records; no invented phases or cross-source causality. |
+| 6, 15 Session lifecycle | `[x]` for this extension | Confirmation surrounds lookup/related reads/projection/commit/return; real sign-out/idle expiry withhold responses. No upstream contact, new audit trace or idle refresh. Frontend performance queries are scoped, cancelled and purged on anonymous/account/expiry transitions; no-store responses. |
+| 19 Regression and review | `[x]` for this extension | Root42focused cases and independent rerun, full1460passed/13skipped/one known TestClientwarning168.11s, Ruff202-file format. Frontend19tests/lint/format/types/build and actual synthetic success/failure desktop/mobile flows; fresh bounded source/capture UI review clear. |
+
+This combined gate predates the separate SQL Server transport draft. No live/native
+connection, deployment, new external Claude execution, optional dependency audit
+or whole178-check security approval is established. Whole-roadmap verification
+remains owed. At320px UI no-overflow remains unverified.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

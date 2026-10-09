@@ -28,6 +28,8 @@ from app.operations.self_health import SelfHealthService
 from app.operations.trace_store import TraceRepository
 from app.operations.traces import TraceService
 from app.operations.worker import RetentionPolicy, Worker, WorkerTiming
+from app.performance.diagnosis import PerformanceDiagnoser
+from app.performance.service import PerformanceService
 from app.storage.database import Database
 from app.storage.location import DatabaseLocation
 
@@ -45,6 +47,7 @@ class Operations:
     self_health: SelfHealthService
     metric_sources: MetricSourceAccess
     logs: LogCenterRuntime
+    performance: PerformanceService
 
     def actor(self, lease: SessionLease) -> Actor:
         """The verified operator of a live session lease; never derived from request input."""
@@ -133,6 +136,9 @@ async def operations_runtime(
         worker=worker,
         self_health=SelfHealthService(database, jobs, worker, clock, retention, label),
         metric_sources=metric_sources,
+        performance=PerformanceService(
+            database, traces, PerformanceDiagnoser(clock), clock, retention_days=retention.days
+        ),
         logs=LogCenterRuntime(
             database,
             traces,

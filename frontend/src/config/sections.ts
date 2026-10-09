@@ -63,13 +63,13 @@ export const sections: ConsoleSection[] = [
     path: '/performance',
     title: 'Performance',
     group: 'Workspace',
-    description: 'Investigate slow responses across the environment.',
+    description: 'Inspect recorded Console timings and earlier comparable operations.',
     icon: Gauge,
-    status: 'planned',
+    status: 'read-only',
     capabilities: [
-      'Service response times and baselines',
-      'Gateway, service, and database evidence',
-      'Investigation timelines with recent changes',
+      'Private recorded step timing and observed failure evidence',
+      'Earlier matching Console operation comparisons',
+      'Explicit limits for unmeasured phases and causes',
     ],
   },
   {

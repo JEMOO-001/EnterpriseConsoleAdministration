@@ -44,6 +44,11 @@ export function TraceDetailPage() {
                   </button>
                 </div>
                 <OperationStatus status={query.data.trace.status} />
+                <p className="operation-actions">
+                  <Link to={`/performance?trace=${query.data.trace.id}`}>
+                    Inspect performance evidence
+                  </Link>
+                </p>
                 <p className="operation-step-message">{query.data.trace.summary}</p>
                 <dl className="operations-facts">
                   <div>

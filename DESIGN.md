@@ -442,6 +442,24 @@ Content and investigation routes wait for a verified session before displaying e
 
 Cache clearing also applies when an expired session retains its previous context identifier. Recovery must be an explicit sign-in or anonymous choice; previously authenticated content does not remain as retained evidence after a session ends. This session boundary differs from an ordinary failed evidence refresh within a verified session.
 
+## Private performance evidence extension
+
+The Performance route reuses the shared shell, ruled operation facts, ranked
+step list, status labels, expandable private evidence and contained probe table.
+It introduces no new visual tokens or raster assets. Native spans and wall-clock
+intervals are separate facts; observed evidence and historical comparisons have
+readable labels. Zero remains visible and missing measurements say Unknown.
+Coverage and timeline consistency remain separate from an underlying cause.
+
+The private chooser is paginated, refresh is explicit, and local links connect
+diagnosis, traces, steps and baseline evidence. Opaque references reuse existing
+code wrapping. The wide timeline has a named focusable region, table caption and
+shared keyboard focus. Account changes and expired sessions hide private results.
+The bounded source and four desktop/390px captures passed fresh review; contained
+mobile table movement was observed. No-overflow at320px was not established.
+See docs/performance-surface.md and docs/performance-increment.md for evidence
+scope and remaining performance capabilities.
+
 ## Do's and Don'ts
 
 ### Do:

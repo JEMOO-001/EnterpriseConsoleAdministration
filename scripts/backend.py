@@ -15,6 +15,12 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "performance":
+        return ("app/performance", "app/api/performance.py", "app/operations/runtime.py", "app/main.py", "tests/test_performance_diagnosis.py",
+                "tests/test_performance_api.py")
+    if scope == "performance-domain":
+        return ("app/performance/__init__.py", "app/performance/models.py",
+                "app/performance/diagnosis.py", "tests/test_performance_diagnosis.py")
     if scope == "sqlserver":
         helpers = tuple(str(path.relative_to(BACKEND)) for path in
                         sorted((BACKEND / "app/monitoring").glob("sqlserver_*.py")))
@@ -68,7 +74,7 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "performance", "performance-domain"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
@@ -90,6 +96,8 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "performance": ("test_performance_*.py",),
+            "performance-domain": ("test_performance_diagnosis.py",),
             "monitoring": ("test_monitoring_*.py",),
             "agent": ("test_agent_*.py",),
             "database": ("test_database_metric_*.py",),

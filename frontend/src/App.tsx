@@ -32,6 +32,7 @@ import { LogsPage } from './features/monitoring/LogsPage'
 import { DatabasePage } from './features/monitoring/DatabasePage'
 import { HostPage } from './features/monitoring/HostPage'
 import { UsageHistoryPage } from './features/monitoring/UsageHistoryPage'
+import { PerformancePage } from './features/performance/PerformancePage'
 import './styles/monitoring.css'
 
 export default function App() {
@@ -43,6 +44,9 @@ export default function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="signin" element={<SignInPage />} />
         <Route element={<ReadSessionBoundary />}>
+          <Route element={<OperationsSessionBoundary />}>
+            <Route path="performance" element={<PerformancePage />} />
+          </Route>
           <Route element={<MonitoringLayout />}>
             <Route element={<MonitoringSessionBoundary />}>
               <Route path="monitoring" element={<MonitoringPage />} />
