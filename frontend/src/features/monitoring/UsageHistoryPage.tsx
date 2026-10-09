@@ -8,6 +8,7 @@ import { metricLabels } from './metric-labels'
 import { historyWindow, utcField } from './history-window'
 import { HistoryWindowForm } from './HistoryWindowForm'
 import { HistoryResults } from './HistoryResults'
+import { UsageComparisonPanel } from './UsageComparisonPanel'
 
 export function UsageHistoryPage() {
   const [source, setSource] = useState('')
@@ -200,6 +201,19 @@ export function UsageHistoryPage() {
             hasData={Boolean(history.data)}
           />
           {history.data ? <HistoryResults key={params.toString()} result={history.data} /> : null}
+          {selected?.metric === 'RequestAvgResponseTime' && selected.unit === 'seconds' ? (
+            <UsageComparisonPanel
+              key={`${selectedSource}:${selectedReport}:${selected.resource_ref}`}
+              source={selectedSource}
+              reportRef={selectedReport}
+              resourceRef={selected.resource_ref}
+              busy={busy}
+            />
+          ) : selected ? (
+            <p className="monitoring-setup-note">
+              Select an average response time series in seconds to compare retained hourly averages.
+            </p>
+          ) : null}
         </>
       ) : !sources.isPending && !sources.error ? (
         <section className="empty-state">

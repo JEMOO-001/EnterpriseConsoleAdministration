@@ -4,7 +4,8 @@ Each row is a collection snapshot, never an event total across overlapping reads
 No filters, upstream message, report name, resource URI or credential is stored.
 """
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -19,7 +20,7 @@ from app.monitoring.models import LogInspection
 from app.monitoring.usage_models import UsageReportResult
 from app.operations.policy import OperationsError
 from app.operations.records import Actor, new_id
-from app.storage.database import Database
+from app.storage.database import Database, shielded
 from app.storage.schema import admission_gates
 from app.storage.schema import monitoring_collections as collections
 
@@ -225,6 +226,27 @@ class CollectionStorage:
     ):
         self._database, self._repository = database, repository or CollectionRepository(clock)
 
+    @asynccontextmanager
+    async def _transaction(self) -> AsyncIterator[AsyncSession]:
+        transaction = self._database.transaction()
+        session = await transaction.__aenter__()
+        error: BaseException | None = None
+        try:
+            yield session
+        except BaseException as caught:
+            error = caught
+            raise
+        finally:
+            # Only transaction completion is shielded; source reads, projection
+            # and retention work remain cancellable and cannot outlive their lease.
+            await shielded(
+                transaction.__aexit__(
+                    None if error is None else type(error),
+                    error,
+                    None if error is None else error.__traceback__,
+                )
+            )
+
     async def save(
         self,
         actor: Actor,
@@ -233,19 +255,23 @@ class CollectionStorage:
         confirm: Callable[[], None],
         persist_usage_history: bool = True,
     ) -> StoredCollection:
-        async with self._database.transaction() as session:
+        confirm()
+        async with self._transaction() as session:
             confirm()
             saved = await self._repository.save(
                 session, actor, report, persist_usage_history=persist_usage_history
             )
             confirm()
-            return saved
+        confirm()
+        return saved
 
     async def latest(
         self, actor: Actor, kind: CollectionKind, source: str, *, confirm: Callable[[], None]
     ) -> StoredCollection | None:
-        async with self._database.transaction() as session:
+        confirm()
+        async with self._transaction() as session:
             confirm()
             saved = await self._repository.latest(session, actor, kind, source)
             confirm()
-            return saved
+        confirm()
+        return saved

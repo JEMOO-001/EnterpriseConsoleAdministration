@@ -15,6 +15,13 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "comparison":
+        return ("app/monitoring/comparison_models.py", "app/monitoring/comparison.py",
+                "app/monitoring/comparison_storage.py", "app/api/usage_history.py", "app/monitoring/storage.py",
+                "tests/test_monitoring_usage_comparison.py")
+    if scope == "comparison-fixture":
+        return ("tests/fixture_usage_comparison.py", "tests/ui_fixture.py",
+                "tests/monitoring_fixture.py", "tests/test_usage_comparison_ui_fixture.py")
     if scope == "performance-fixture":
         return ("tests/ui_fixture.py", "tests/fixture_performance_probes.py",
                 "tests/test_performance_ui_fixture.py", "tests/test_ui_fixture_operations.py")
@@ -99,7 +106,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -125,6 +132,8 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "comparison": ("test_monitoring_usage_comparison.py", "test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py", "test_monitoring_api.py"),
+            "comparison-fixture": ("test_usage_comparison_ui_fixture.py", "test_performance_ui_fixture.py", "test_ui_fixture_operations.py"),
             "performance-fixture": ("test_performance_ui_fixture.py", "test_ui_fixture_operations.py", "test_access.py"),
             "performance-storage": ("test_performance_probe_storage.py", "test_storage.py", "test_performance_api.py", "test_performance_probe_api.py"),
             "performance-connected": ("test_performance_probe_api.py", "test_performance_api.py", "test_traces.py", "test_auth.py"),

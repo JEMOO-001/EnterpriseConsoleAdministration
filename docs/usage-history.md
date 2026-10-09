@@ -114,6 +114,11 @@ These rollups do not calculate percentiles, request rates, baselines, saturation
 database-counter deltas or health verdicts. Independently captured database
 counters and overlapping IIS windows must not be summed into this service history.
 
+The separate [hourly comparison](usage-comparison.md) can now compare a selected
+complete native average-response hour with the same UTC weekday/hour in the
+preceding 12 weeks. It requires five complete prior hours and leaves continuity
+unknown. The rollup itself still supplies no request distribution or health verdict.
+
 ## Local verification — 2026-10-09
 
 The focused command `python scripts/backend.py check --slice history` passed

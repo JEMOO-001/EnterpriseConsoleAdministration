@@ -37,6 +37,11 @@ from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory
 from tests.fixture_database_metrics import DatabaseMetricsFixture
 from tests.fixture_host_metrics import fixture_host_runtime
 from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
+from tests.fixture_usage_comparison import (
+    COMPARISON_FIXTURE_LABEL,
+    COMPARISON_REPORT_REF,
+    FixtureUsageComparison,
+)
 from tests.inventory_fixture import SERVER, inventory_response
 from tests.monitoring_fixture import monitoring_response
 
@@ -247,6 +252,8 @@ class FixtureMonitoring:
     async def report(self, query):
         result = await self.native.report(query)
         result.interpretation.insert(0, LABEL)
+        if query.report_ref == COMPARISON_REPORT_REF:
+            result.interpretation.insert(1, COMPARISON_FIXTURE_LABEL)
         return result
 
 
@@ -375,13 +382,19 @@ async def fixture_lifespan(application):
             http,
             gate,
             location=fixture_database(),
-            label=LABEL,
+            label=(
+                f"{LABEL} · {COMPARISON_FIXTURE_LABEL}"
+                if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true"
+                else LABEL
+            ),
             collector_http=probes,
             inventory_http=http,
             database_metrics=application.state.database_metrics,
             host_metrics=application.state.host_metrics,
         ) as operations:
             application.state.operations = operations
+            if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true":
+                await FixtureUsageComparison(PORTAL, ORIGIN).seed(operations.database, connections, http)
             yield
 
 

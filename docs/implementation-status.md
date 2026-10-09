@@ -13,7 +13,7 @@ Optional SQL Server15–17 transport/composition is now implemented locally; nat
 driver installation/TLS/query compatibility remains unverified. Further source/correlation workflows and
 governed detailed-logging writes are unfinished. Protected private Console trace
 performance diagnosis is implemented within documented evidence bounds; further
-end-to-end probes, service baselines and correlation remain unfinished. Current bounds and
+end-to-end probes, lifecycle-aware service baselines and correlation remain unfinished. Current bounds and
 verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 [usage history](usage-history.md), [metric collectors](metric-collectors.md) and
 [native Logs Center](log-center-native.md) and [performance diagnosis](performance-increment.md). Earlier sections below
@@ -64,6 +64,18 @@ A source-reviewed correction now separates Console recording status from fixed
 read failure. Post-correction visual/clean-log proof remains pending after browser
 security refused the saved internal error page. See
 [fixed probe foundation](performance-probes.md); no live Portal proof is claimed.
+
+Retained hourly native average-response comparison is now implemented locally:
+12 prior UTC weekday/hour slots, five complete-hour minimum, conventional median,
+explicit missing/partial evidence, unknown continuity and private current-source
+admission. The focused backend gate and independent rerun both passed152 cases;
+actual ASGI capture/lookup cancellation, rollback/pool release and late sign-out
+are covered. Root reproduced19 fixture checks; frontend26tests/lint/format/types/
+build and independent source review passed. Browser visual acceptance remains
+pending under the documented saved-page security block. Comparison-specific idle
+expiry/storage outage and PostgreSQL execution were not newly reproduced. See
+[hourly comparison](usage-comparison.md). The1460combined gate above predates this
+increment; whole-roadmap consolidated verification remains owed.
 
 Optional SQL Server transport/setup passed183focused cases; independent transport
 gate152 and composition source review clear. Root verified official5.3.0 Windows

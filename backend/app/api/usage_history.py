@@ -7,6 +7,10 @@ from fastapi import APIRouter, Query
 from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
 from app.auth.errors import invalid_input
+from app.core.clock import Clock
+from app.monitoring.comparison import completed_request
+from app.monitoring.comparison_models import UsageComparisonReport, UsageComparisonRequest
+from app.monitoring.comparison_storage import UsageComparisonStorage
 from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
 from app.monitoring.history_storage import UsageHistoryStorage
 from app.monitoring.models import UsageRequest
@@ -17,7 +21,7 @@ from app.operations.policy import OperationsError
 
 router = APIRouter(prefix="/api/monitoring/history", tags=["monitoring"])
 INPUT_ERROR = (
-    "Choose a current visible usage series and an aligned UTC history window of at most 4096 buckets."
+    "Choose a current visible usage series and an aligned UTC history window or completed comparison hour."
 )
 
 
@@ -53,6 +57,39 @@ async def history_series(
     return await UsageHistoryStorage(
         operations.database, history_source_ref=report.history_source_ref
     ).catalog(operations.actor(lease), report, confirm=lease.confirm)
+
+
+@router.get("/comparison", response_model=UsageComparisonReport, name=Operation.MONITORING_REPORT)
+async def comparison(
+    services: SignedInServices,
+    lease: Reader,
+    operations: Ops,
+    query: Annotated[UsageComparisonRequest, Query()],
+) -> UsageComparisonReport:
+    lease.confirm()
+    try:
+        query = completed_request(query, Clock().now())
+    except ValueError:
+        raise invalid_input(INPUT_ERROR) from None
+    report = await visible_report(
+        services, lease, operations, UsageRequest(source=query.source, report_ref=query.report_ref)
+    )
+    if not any(
+        item.resource_ref == query.resource_ref
+        and item.metric == "RequestAvgResponseTime"
+        and item.unit == "seconds"
+        for item in report.series
+    ):
+        raise OperationsError(
+            404,
+            "HISTORY_SERIES_NOT_VISIBLE",
+            "The selected average-response series is not currently visible in the native report.",
+        )
+    result = await UsageComparisonStorage(
+        operations.database, history_source_ref=report.history_source_ref
+    ).compare(operations.actor(lease), query, source_checked_at=report.checked_at, confirm=lease.confirm)
+    lease.confirm()
+    return result
 
 
 @router.get("", response_model=UsageHistoryReport, name=Operation.MONITORING_REPORT)

@@ -1148,4 +1148,28 @@ Portal contact, host trust/security change, deployment, new Claude payload, full
 
 ---
 
+### Retained hourly comparison increment — 2026-10-09
+
+Scope: fixed read-only native-hour comparison and cancellation-safe projected
+collection completion. This is focused local proof, not the full production audit.
+
+| Check | Status | Inspected and executed evidence |
+|---|---|---|
+| 3.1 / 3.2 / 3.8 Input and work bounds | `[x]` | Fixed metric/unit/resolution, aware completed UTC hour, opaque refs, 12 prior slots/min5, 13 exact SQL endpoints; datetime extremes refused before contact. |
+| 4.1 Private storage query | `[x]` | Bound SQLAlchemy criteria for exact Portal/case-sensitive actor/source fingerprint/report/resource/metric; native-age retention before lookup. |
+| 5.1 / 5.7 Safe projection and visibility | `[x]` | Current native registration/report/seconds series before retained lookup; no raw names/source hash; strict duplicate/nonfinite/Unicode/oversized JSON and independent coverage/value validation. Oversized integer overflow corrected and regression passed. |
+| 15 Account/session fences | `[x]` | Lease confirmation around work and after transaction exit; actual late sign-out withholds DTO; React context-keyed manual query abort/purge tests passed. |
+| 14 Cancellation cleanup | `[x]` | Only local CollectionStorage/ComparisonStorage transaction exit is shielded within the existing five-second deadline. Actual ASGI cancellation during capture/lookup rolls back and releases all checked-out connections. Source/projection work remains cancellable. |
+
+Backend comparison152 tests and independent152 rerun passed with Ruff/six-file
+formatting. Root19 fixture checks and frontend26 tests/lint/format/types/build
+passed. Independent backend and React source review cleared the corrected issues.
+Idle-expiry/storage-outage execution specific to this comparison, PostgreSQL query
+execution and mounted/responsive UI proof remain unverified. No dependency/schema,
+production env, live source or host security changes. Test-only opt-in synthetic
+seeding preserves earlier fixture databases and captured corrections.
+
+Whole-roadmap consolidated verification and the178-check production audit remain
+unfinished. No deployment or live mutation approval is implied.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

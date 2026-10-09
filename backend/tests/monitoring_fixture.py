@@ -5,6 +5,12 @@ import time
 
 import httpx
 
+from tests.fixture_usage_comparison import (
+    COMPARISON_REPORT_NAME,
+    comparison_data,
+    comparison_definition,
+)
+
 
 def monitoring_response(request: httpx.Request, username: str) -> httpx.Response | None:
     path = request.url.path
@@ -59,7 +65,11 @@ def monitoring_response(request: httpx.Request, username: str) -> httpx.Response
         ],
     }
     if path.endswith("/usagereports"):
-        return httpx.Response(200, json={"metrics": [definition]})
+        return httpx.Response(200, json={"metrics": [definition, comparison_definition()]})
+    if path.endswith(f"/usagereports/{COMPARISON_REPORT_NAME}"):
+        return httpx.Response(200, json=comparison_definition())
+    if path.endswith(f"/usagereports/{COMPARISON_REPORT_NAME}/data"):
+        return httpx.Response(200, json=comparison_data())
     if not path.endswith("/data"):
         return httpx.Response(200, json=definition)
     return httpx.Response(
