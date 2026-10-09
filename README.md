@@ -28,6 +28,8 @@ Planned. See the [ordered roadmap](docs/roadmap.md).
 
 ## Windows setup
 
+Quick startup and troubleshooting: [Run the development environment](RUN-DEV.md).
+
 Prerequisites: Python 3.12+ and Node.js 22.12+ or 24+. Verified locally with
 Python 3.14 and Node.js 24. Start in the project root.
 
