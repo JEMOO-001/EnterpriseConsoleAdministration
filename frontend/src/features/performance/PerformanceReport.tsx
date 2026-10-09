@@ -16,7 +16,10 @@ export function PerformanceReport({ diagnosis }: { diagnosis: PerformanceDiagnos
           <p className="operations-limits">
             Console recording: <OperationStatus status={diagnosis.status} /> ·{' '}
             <strong>
-              Fixed Portal read {diagnosis.probe.status === 'completed' ? 'completed' : 'failed'}
+              {diagnosis.probe.kind === 'server-information'
+                ? 'Configured Server read'
+                : 'Fixed Portal read'}{' '}
+              {diagnosis.probe.status === 'completed' ? 'completed' : 'failed'}
             </strong>{' '}
             (HTTP {diagnosis.probe.http_status ?? 'Unknown'} / ArcGIS{' '}
             {diagnosis.probe.arcgis_code ?? 'Unknown'}).

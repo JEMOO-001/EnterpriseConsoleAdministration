@@ -1,4 +1,4 @@
-"""Two explicit, fixed Portal reads with private native timing evidence."""
+"""Fixed Portal reads and shared admitted-probe observation helpers."""
 
 import asyncio
 import math
@@ -23,6 +23,7 @@ from app.performance.probe_models import (
 from app.performance.probe_models import (
     PerformanceProbeResult as PerformanceProbeResult,
 )
+from app.performance.probe_models import PortalProbeKind
 from app.performance.probe_models import (
     ProbeKind as ProbeKind,
 )
@@ -42,7 +43,7 @@ def _timeout_error(*, exchange_started: bool = True) -> SharingError:
     )
 
 
-class _ObservedRequest:
+class ObservedProbeRequest:
     """Keeps the actual delegated span; it never reconstructs or copies exchange facts."""
 
     def __init__(
@@ -50,12 +51,14 @@ class _ObservedRequest:
         observer: RequestObserver | None,
         confirm: Callable[[], None],
         deadline_expired: Callable[[], bool],
+        timeout_error: Callable[[bool], SharingError] | None = None,
     ) -> None:
         self.span: RequestSpan | None = None
         self.error: BaseException | None = None
         self._observer = observer
         self._confirm = confirm
         self._deadline_expired = deadline_expired
+        self._timeout_error = timeout_error or (lambda started: _timeout_error(exchange_started=started))
 
     @asynccontextmanager
     async def request(
@@ -71,7 +74,7 @@ class _ObservedRequest:
                 # Translate only our own budget cancellation while still inside the real
                 # recorder context. Caller cancellation retains its original semantics.
                 if isinstance(error, asyncio.CancelledError) and self._deadline_expired():
-                    self.error = _timeout_error(exchange_started=span.exchange_started)
+                    self.error = self._timeout_error(span.exchange_started)
                     raise self.error from None
                 self.error = error
                 raise
@@ -111,7 +114,7 @@ def _valid_search(body: dict) -> bool:
     )
 
 
-def _validate_information(body: object) -> None:
+def validate_information(body: object) -> None:
     if not isinstance(body, dict) or not _valid_information(body):
         raise SharingError("INVALID_RESPONSE", "The fixed probe response was unexpected.")
 
@@ -121,7 +124,7 @@ def _validate_search(body: object) -> None:
         raise SharingError("INVALID_RESPONSE", "The fixed probe response was unexpected.")
 
 
-def _duration(began: int) -> str | None:
+def probe_duration(began: int) -> str | None:
     finished = perf_counter_ns()
     if type(began) is not int or type(finished) is not int or began < 0 or finished < began:
         return None
@@ -146,14 +149,14 @@ class PerformanceProbeService:
         self._observer = observer
         self._on_result = on_result
 
-    async def run(self, kind: ProbeKind) -> PerformanceProbeResult:
+    async def run(self, kind: PortalProbeKind) -> PerformanceProbeResult:
         self._confirm()
-        if type(kind) is not str or kind not in PROBE_LABELS:
+        if type(kind) is not str or kind not in ("portal-information", "portal-search"):
             raise ValueError("A fixed Portal probe kind is required.")
         began = perf_counter_ns()
         network = NetworkPhaseObserver()
         deadline = asyncio.timeout(self.PROBE_TIMEOUT_SECONDS)
-        observed = _ObservedRequest(self._observer, self._confirm, deadline.expired)
+        observed = ObservedProbeRequest(self._observer, self._confirm, deadline.expired)
         error: BaseException | None = None
         deadline_outside_exchange = False
         try:
@@ -161,7 +164,7 @@ class PerformanceProbeService:
                 self._confirm()
                 client = self._client_factory(network, observed)
                 if kind == "portal-information":
-                    await client.read("", response_validator=_validate_information)
+                    await client.read("", response_validator=validate_information)
                 else:
                     await client.read(
                         "search",
@@ -201,7 +204,7 @@ class PerformanceProbeService:
             label=PROBE_LABELS[kind],
             status="completed" if error_class is None else "failed",
             checked_at=datetime.now(UTC),
-            duration_ms=_duration(began),
+            duration_ms=probe_duration(began),
             http_status=span.http_status,
             arcgis_code=span.arcgis_code,
             error_class=error_class,

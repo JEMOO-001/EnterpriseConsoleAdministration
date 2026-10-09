@@ -51,8 +51,9 @@ Root owns runner/docs/React; other production source owned by persistence agent 
 finished. No new Claude payload launched. Latest quota primary55%, weekly87%,
 ordinary allowed; no reset/paid use. Older entries below describe prior checkpoints.
 
-Current verified work awaiting scoped Git checkpoint: retained hourly native
-average-response comparison. Ordinary usage is available again (primary0%,
+Latest comparison checkpoint `5acbfc7` committed27files2253insertions15deletions,
+clean workingtree immediatelyaftercommit. Retained hourly native
+average-response comparison is locallyverified. Ordinary usage is available again (primary0%,
 weekly0%); the assistant used no reset credits, paid usage or limit bypass.
 `service_baseline_investigation` now owns monitoring/comparison_models.py,
 comparison.py, comparison_storage.py, api/usage_history.py, monitoring/storage.py
@@ -81,15 +82,46 @@ UI reviewer cleared corrected shared operations-facts class. No mounted/visual
 proof yet. Backend DTO aligned including numeric_precision_unavailable states.
 `comparison_backend_review` independently cleared source and stable152gate rerun.
 All work stays local/synthetic; no live contact, migration or external Claude payload.
-Owner/reviewerfinished. `comparison_fixture` is now read-only investigating next
-trustedconfiguredpublicServer GET rest/info fixedprobe contract; no newcodeyet.
+Next current uncommitted work: configured publicServer information nativeprobe.
+`comparison_fixture` owns inventory/client.py optionalbackendcallback/exchangestart,
+monitoring/sources.py registration-only resolve_target (resolve keeps tokenexchange),
+newperformance/server_probes.py/test_performance_server_probes.py/server_https.py.
+Rootmodels/op/API/ReadServicescomposition on disk; extraSERVERkindmustnotenter old
+Portalrun (explicittwo whitelist now). ServerProbeRequest source strictlower48alias,
+newkindlabel/source_keyrequired/perkindexactfivebounds; oldPortalJSONdefaultsNone.
+AnonymousGET configuredpublic/rest/info?f=json afterexactcurrentunique public/admin
+registration, noServertokenexchange/authretry/rawURLoverride. Admission422/503
+safeerrors returnnoDTOtargetfacts; ten-secondentireattempt, callbackonlyfinalexchange.
+Configuredpublicroute doesnotestablishdirectServer/WA/LBhop. NativeDNS/TCPcombined,
+pureTTFB/render/service/DBunknown; nosubtractions. RootPerformanceService skips
+newoperationbaselineentirely (noexactphysicaltargetcohort inlegacyhistory).
+Rootaddednullabletimeoutfactory tosharedObservedProbeRequest soServertextisaccurate.
+`service_baseline_investigation` now owns ONLY newtest_performance_server_api.py
+forrealcomposition/privatepayload/legacyguard/lease/cancellation/cohortproof.
+`server_probe_ui` owns API/typedresultunion/newmanualhook/controls plusPerformance
+page/chooser/report/evidence andnewfrontendtest; PortalProbeKindremainstwo, explicit
+Serverselector/contextsourcekey/noautomaticruns/performancecachefamily.
+Rootownsremainingbackendmodels/op/composition/API/service/probeshelpers/runner,
+frontendoperations title, docs/Git. Scoped --slice server-probes added.
+Server sources/tests are now stable and locallyverified. Owner512cases36.71s and
+independent512cases37.05s, Ruff/20-fileformat clear. Review fixed safe performance
+input validation registration and exact admissiontimeout→TIMEOUT trace labeling.
+RealASGIprivatepayload/reload, actualSignout/idleexpiry, target/persistencecancel/
+poolcleanup/storagewithholding and two-source baselinequeryskip passed. Actual
+HTTPS TLS/name/defaulttrust/reuse/redirect/sizeproof passed, notproductionproxy
+exclusion. Rootfrontend30tests193.28ms/lint152/format/types/build2092modules
+JS490.04kB/137.55gzipCSS29.04/6.21 passed. Mounted/responsive/doubleclickvisual
+proof remains pending. No newClaudepayload, livecontact, deployedpreview, schema
+orhostsettings changes. Next planned independent work: configured fixed empty-count
+service query probe, with exact registration/current layer capability checks and
+no arbitrary query/URL or causal subtractions. This is still step7 partial work.
 Primary Esri11.4 units/endings verified. Never infer request-levelP95 from hourly
 averages or subtract independent probes to assign cause.
 A final UI wording check can proceed only after human reopens the allowed HTTP
 preview; do not retry the blocked saved internal-error page or bypass browser policy.
 
-Ordinary usage naturally reset; latest five-hour0%, weekly78%. No reset credits or
-paid usage were used. The goal's historical usageLimited status does not represent
+Latest ordinary usage allowed, five-hour45%, weekly7%. No reset credits or
+paid usage were used by the assistant. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;
 the scheduled continuation stays active.
 

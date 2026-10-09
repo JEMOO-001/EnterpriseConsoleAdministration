@@ -9,7 +9,7 @@ any other target receives exactly the credential its caller supplies, or none.
 import asyncio
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from hmac import compare_digest
 from typing import NoReturn
@@ -157,6 +157,7 @@ class InventoryClient:
         observer: RequestObserver | None = None,
         *,
         wall_clock: Callable[[], float] = time.time,
+        transport_trace: Callable[[str, object], Awaitable[None]] | None = None,
     ):
         self._http = http
         self._portal = _trusted(portal)
@@ -165,6 +166,7 @@ class InventoryClient:
         self._gate = gate
         self._observer = observer
         self._wall_clock = wall_clock
+        self._transport_trace = transport_trace
 
     async def portal_read(
         self,
@@ -267,9 +269,9 @@ class InventoryClient:
                     token = self._session.token()
                 else:
                     self._session.confirm()
-                async with self._http.stream(
-                    method, url, follow_redirects=False, **self._options(token, params, form)
-                ) as response:
+                options = self._options(token, params, form)
+                span.exchange_started = True
+                async with self._http.stream(method, url, follow_redirects=False, **options) as response:
                     # Recorded first, so header facts survive a failed or oversized body.
                     status = span.http_status = response.status_code
                     if status != 200:
@@ -282,12 +284,17 @@ class InventoryClient:
         # httpx maintains a cookie jar on the shared client. Backend token reads must never
         # inherit an upstream cookie from another operator or target response.
         headers = {"Accept": "application/json", "Referer": self._referer, "Cookie": ""}
+        extensions = {"extensions": {"trace": self._transport_trace}} if self._transport_trace else {}
         if form is not None:
             # generateToken takes the Portal token in the form body only: no header, no query.
-            return {"headers": headers, "data": {"f": "json", "token": token.get_secret_value(), **form}}
+            return {
+                "headers": headers,
+                "data": {"f": "json", "token": token.get_secret_value(), **form},
+                **extensions,
+            }
         if token is not None:
             headers["X-Esri-Authorization"] = f"Bearer {token.get_secret_value()}"
-        return {"headers": headers, "params": params}
+        return {"headers": headers, "params": params, **extensions}
 
     async def _read(self, response: httpx.Response) -> object:
         try:

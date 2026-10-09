@@ -107,10 +107,12 @@ operations. Native zero and missing timing remain distinct; unmeasured network,
 service and database phases remain unknown. This is a bounded first capability of
 step7. Two explicit fixed Portal reads also retain native exchange phases. Monitoring
 **Usage history** can compare complete hourly response averages across prior UTC
-weeks. Further trusted Server/service probes, lifecycle-aware baselines and
+weeks. A manual configured Server information read verifies current registration
+before retaining final-exchange native timing. Service execution probes, lifecycle-aware baselines and
 resource correlation remain unfinished. See [performance evidence and limits](docs/performance-increment.md),
 [fixed Portal reads](docs/performance-probes.md) and
-[hourly comparison](docs/usage-comparison.md).
+[hourly comparison](docs/usage-comparison.md) and
+[configured Server read](docs/server-information-probe.md).
 
 ### Monitoring and Logs Center
 

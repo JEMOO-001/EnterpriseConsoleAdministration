@@ -31,9 +31,7 @@ export interface NetworkPhase {
   issues: string[]
 }
 
-export interface PerformanceProbeResult {
-  kind: PerformanceProbeKind
-  label: string
+interface PerformanceProbeObservation {
   status: 'completed' | 'failed'
   checked_at: string
   duration_ms: string | null
@@ -51,7 +49,23 @@ export interface PerformanceProbeResult {
   limitations: string[]
 }
 
-export interface PerformanceProbeExecution {
+export interface PortalPerformanceProbeResult extends PerformanceProbeObservation {
+  kind: PerformanceProbeKind
+  label: 'Portal Sharing information' | 'Authenticated Portal search'
+  source_key?: null
+}
+
+export interface ServerInformationProbeResult extends PerformanceProbeObservation {
+  kind: 'server-information'
+  label: 'Configured Server information'
+  source_key: string
+}
+
+export type PerformanceProbeResult = PortalPerformanceProbeResult | ServerInformationProbeResult
+
+export interface PerformanceProbeExecution<
+  Result extends PerformanceProbeResult = PerformanceProbeResult,
+> {
   traceId: string
-  result: PerformanceProbeResult
+  result: Result
 }

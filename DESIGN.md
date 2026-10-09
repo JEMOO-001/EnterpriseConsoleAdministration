@@ -494,6 +494,15 @@ continuity stay visible. Source review cleared the shared layout class correctio
 mounted/responsive visual acceptance remains pending under the browser block.
 No new tokens or assets were introduced. See `docs/usage-comparison.md`.
 
+Performance adds a separate configured Server selector and explicit information
+read action using existing native controls, primary buttons, ruled records and
+shared evidence tables. The displayed alias and actual read outcome stay beside
+the separately labeled Console recording state. Text describes the public route
+as potentially including a Web Adaptor/load balancer; no direct-hop or health
+color is invented. Source contracts and frontend checks passed. Mounted/manual
+and responsive visual proof remain pending under the saved-page security block.
+No new tokens or assets; see `docs/server-information-probe.md`.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

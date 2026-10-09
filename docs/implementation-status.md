@@ -86,6 +86,20 @@ gates are synthetic process/composition proof; optional dependencies remain
 uninstalled/unaudited and no native contact occurred. The1460combined gate above
 predates these changes; consolidated whole-roadmap verification remains owed.
 
+Configured public Server information probes are implemented locally. Strict
+configured aliases, current unique public/admin registration and one fixed
+anonymous GET precede target-only native evidence. Server operation baselines
+remain withheld because legacy history cannot establish a physical-target cohort.
+Safe input refusal and logical admission-timeout trace labels were corrected in
+review. The owner gate passed512 cases in36.71s; independent review and512-case
+rerun in37.05s cleared the source, with Ruff and20-file formatting. Root reproduced
+frontend30 tests,152-file lint, formatting, TypeScript and production build.
+Real migrated ASGI tests cover private reopening, session/cancellation/storage
+fences and legacy Portal compatibility; isolated HTTPS tests establish actual
+TLS/refusal/reuse/bounds. Mounted/responsive UI and production environment-proxy
+exclusion are not established. Service queries and whole-step completion remain
+unfinished. See [configured Server read](server-information-probe.md).
+
 Native history's final correction passed **71 focused tests** and an independent
 71-case rerun. Late/equal-time additions update protected buckets only with exact
 reconstruction from surviving previous native evidence; expired/evicted siblings

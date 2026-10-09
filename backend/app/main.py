@@ -165,6 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (database_metrics.router, database_metrics.INPUT_ERROR),
         (host_metrics.router, host_metrics.INPUT_ERROR),
         (usage_history.router, usage_history.INPUT_ERROR),
+        (performance.router, performance.INPUT_ERROR),
     )
     app.include_router(health_router)
     app.include_router(auth_router)
