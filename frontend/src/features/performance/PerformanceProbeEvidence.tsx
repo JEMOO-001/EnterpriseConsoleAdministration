@@ -18,16 +18,38 @@ export function PerformanceProbeEvidence({
       <h2 id={heading}>{retained ? 'Retained fixed probe evidence' : 'Fixed probe result'}</h2>
       <p>
         <strong>{result.label}</strong> ·{' '}
-        {result.status === 'completed' ? 'Read completed' : 'Read failed'}
+        {result.kind === 'service-empty-count'
+          ? result.status === 'completed'
+            ? 'Query completed'
+            : 'Query failed'
+          : result.status === 'completed'
+            ? 'Read completed'
+            : 'Read failed'}
       </p>
       <dl className="operations-facts">
-        {result.kind === 'server-information' ? (
+        {result.source_key ? (
           <div>
             <dt>Configured source alias</dt>
             <dd>
               <code>{result.source_key}</code>
             </dd>
           </div>
+        ) : null}
+        {result.kind === 'service-empty-count' ? (
+          <>
+            <div>
+              <dt>Configured service probe alias</dt>
+              <dd>
+                <code>{result.service_key}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Returned feature count</dt>
+              <dd>
+                {result.status === 'completed' && result.returned_count === 0 ? 0 : 'Unknown'}
+              </dd>
+            </div>
+          </>
         ) : null}
         <div>
           <dt>Console probe span</dt>

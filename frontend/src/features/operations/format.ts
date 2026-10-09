@@ -20,6 +20,7 @@ export const operationTitles: Record<string, string> = {
   'performance.portal_information': 'Portal Sharing information probe',
   'performance.portal_search': 'Authenticated Portal search probe',
   'performance.server_information': 'Configured Server information probe',
+  'performance.service_empty_count': 'Configured service empty-count probe',
   'jobs.portal_health': 'Portal health collection',
   'jobs.enterprise_inventory': 'Enterprise inventory collection',
   'jobs.monitoring_collection': 'Monitoring collection',

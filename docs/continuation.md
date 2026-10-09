@@ -115,6 +115,29 @@ proof remains pending. No newClaudepayload, livecontact, deployedpreview, schema
 orhostsettings changes. Next planned independent work: configured fixed empty-count
 service query probe, with exact registration/current layer capability checks and
 no arbitrary query/URL or causal subtractions. This is still step7 partial work.
+
+Server information checkpoint is now committed `9d0ddbe` (31files1987insertions70
+deletions), clean immediatelyaftercommit. Current uncommitted servicequeryincrement
+adds Settings.service_probes default[] backendonlyconfig registry16 boundedfixed
+paths, signedinlocalcatalogno trace/idleextension, currentregistration/scopedServer
+token/currentstrictlayerid/type/Query (MapalsoData) beforefinalfixedemptycountGET.
+DTOservice-empty-count kind requires source_key/service_key and returned_count0
+onlycompletedelseNone; legacynullablefields defaultNone. No Server/servicebaseline
+queryuntilphysicalcohortprovenanceexists. Rootsharedfinish_probe_observation reuses
+unchangedlogicalversustransport classification inPortal/Server/service. Builder
+comparison_fixture owns service_probe_config.py/service_query_probes.py+config/
+service/HTTPS tests; APIowner service_baseline_investigation owns onlynewserviceAPI
+tests. Rootowns models/operations/composition/routes/Settings/runner/env/docs/Git.
+UIowner finished smallmanualservicecontrols/API/types/hooks/test/page integration,
+34tests/lint155/format/types/buildpassed; rootreproduced34tests220.30ms/lint155/
+format/types/build2094modules JS494.88/138.20gzip CSS29.04/6.21. Firstowner666tests
+51.52s andindependent666tests51.58s passed,Ruff22fileformatclear. Independentbackend/
+Reactsourceclearedallmaterialfindings. ActualASGIcatalogidle/noactivity, Portal
+rejectionregistration/exchange, nativecredential/privacySQLiteWAL, lease/cancel/
+storage/privatepayload/baselinequeryskip proof passed. ActualHTTPSreusewithout
+borrowedconnectTLS/separatefinalconnection/refusal/redirect/size passed. No visual
+orproductionproxyexclusion claim. No newClaude payload. Latestordinaryusage85%fivehour/13%weekly; noassistant
+reset/paid/bypass. Preserve durable checkpoints beforelimit; laterheartbeatcontinues.
 Primary Esri11.4 units/endings verified. Never infer request-levelP95 from hourly
 averages or subtract independent probes to assign cause.
 A final UI wording check can proceed only after human reopens the allowed HTTP

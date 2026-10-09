@@ -100,6 +100,22 @@ TLS/refusal/reuse/bounds. Mounted/responsive UI and production environment-proxy
 exclusion are not established. Service queries and whole-step completion remain
 unfinished. See [configured Server read](server-information-probe.md).
 
+Configured service empty-count probes are implemented locally. Default-empty
+backend-only selections, exact registration, distinct scoped Server credentials
+and current strict layer capability checks precede fixed integer-zero queries.
+Only the final query contributes native/HTTP facts. The local catalog creates no
+trace or idle activity, and Server/service baselines remain unavailable without
+physical cohort provenance. Real migrated ASGI tests cover credential rejection,
+private reload, native/body/credential absence from SQLite/WAL, actual session
+expiry/sign-out, cancellation cleanup and required-storage withholding. Owned
+HTTPS verifies connection reuse without borrowed phases, TLS/redirect refusal and
+response bounds. The owner gate passed666 cases51.52s; independent source review
+and666-case rerun51.58s cleared the increment, with Ruff/22-file formatting. Root
+frontend34 tests/lint155/format/types/build passed; independent React source review
+cleared. Mounted/responsive/manual visual proof and live compatibility remain
+unverified. See [fixed service query](service-query-probe.md). Step7 and consolidated
+whole-roadmap verification remain unfinished.
+
 Native history's final correction passed **71 focused tests** and an independent
 71-case rerun. Late/equal-time additions update protected buckets only with exact
 reconstruction from surviving previous native evidence; expired/evicted siblings

@@ -24,9 +24,12 @@ from app.inventory.targets import TrustedTarget
 from app.monitoring.models import MonitoringSource
 from app.monitoring.service import MonitoringService, configured_sources
 from app.monitoring.sources import MonitoringSourceResolver
-from app.performance.probe_models import PerformanceProbeResult
+from app.performance.network_phases import NetworkPhaseObserver
+from app.performance.probe_models import PerformanceProbeResult, ServiceProbeOption
 from app.performance.probes import PerformanceProbeService
 from app.performance.server_probes import ServerInformationProbeService
+from app.performance.service_probe_config import ServiceProbeRegistry
+from app.performance.service_query_probes import ServiceQueryProbeService
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,7 @@ class ReadServices:
     monitoring: MonitoringService | None = None
     performance: PerformanceProbeService | None = None
     server_performance: ServerInformationProbeService | None = None
+    service_performance: ServiceQueryProbeService | None = None
 
 
 class ConnectionFactory:
@@ -53,6 +57,7 @@ class ConnectionFactory:
         request_gate: asyncio.Semaphore | None = None,
         inventory_registry: TargetRegistry | None = None,
         tls_context: ssl.SSLContext | None = None,
+        service_probe_registry: ServiceProbeRegistry | None = None,
     ):
         self._http = http
         self._portal_url = portal_url
@@ -62,6 +67,9 @@ class ConnectionFactory:
         self._request_gate = request_gate or asyncio.Semaphore(4)
         self._traversal_gate = asyncio.Semaphore(2)
         self._inventory_registry = inventory_registry or TargetRegistry([])
+        self._service_probe_registry = service_probe_registry or ServiceProbeRegistry(
+            [], self._inventory_registry
+        )
         self._tls_context = tls_context or ssl.create_default_context()
 
     def anonymous(self) -> ReadServices:
@@ -97,6 +105,20 @@ class ConnectionFactory:
             self._portal_url,
             lease.username,
         )
+
+        def probe_client(
+            probe_observer: RequestObserver, network: NetworkPhaseObserver | None = None
+        ) -> InventoryClient:
+            return InventoryClient(
+                self._http,
+                TrustedTarget(self._portal_url),
+                lease,
+                self._referer,
+                self._request_gate,
+                probe_observer,
+                transport_trace=network.trace if network is not None else None,
+            )
+
         return ReadServices(
             services.content,
             services.dependencies,
@@ -120,25 +142,22 @@ class ConnectionFactory:
             ),
             ServerInformationProbeService(
                 lambda admission_observer: MonitoringSourceResolver(
-                    InventoryClient(
-                        self._http,
-                        TrustedTarget(self._portal_url),
-                        lease,
-                        self._referer,
-                        self._request_gate,
-                        admission_observer,
-                    ),
+                    probe_client(admission_observer),
                     self._inventory_registry,
                 ),
-                lambda network, probe_observer: InventoryClient(
-                    self._http,
-                    TrustedTarget(self._portal_url),
-                    lease,
-                    self._referer,
-                    self._request_gate,
-                    probe_observer,
-                    transport_trace=network.trace,
+                lambda network, probe_observer: probe_client(probe_observer, network),
+                lease.confirm,
+                observer,
+                on_result=probe_writer,
+            ),
+            ServiceQueryProbeService(
+                self._service_probe_registry,
+                lambda admission_observer: MonitoringSourceResolver(
+                    probe_client(admission_observer),
+                    self._inventory_registry,
                 ),
+                probe_client,
+                lambda network, probe_observer: probe_client(probe_observer, network),
                 lease.confirm,
                 observer,
                 on_result=probe_writer,
@@ -147,6 +166,12 @@ class ConnectionFactory:
 
     def monitoring_sources(self) -> list[MonitoringSource]:
         return configured_sources(self._inventory_registry)
+
+    def service_probe_options(self) -> list[ServiceProbeOption]:
+        return [
+            ServiceProbeOption(key=probe.key, label=probe.label, source_key=probe.source)
+            for probe in self._service_probe_registry.probes
+        ]
 
     def _build(self, client: SharingClient, signed_in: bool = False) -> ReadServices:
         content = ContentService(client, self._extractor)

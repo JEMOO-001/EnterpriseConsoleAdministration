@@ -8,6 +8,7 @@ import { PerformanceChooser } from './PerformanceChooser'
 import { PerformanceReport } from './PerformanceReport'
 import { PerformanceProbeControls } from './PerformanceProbeControls'
 import { ServerInformationProbeControls } from './ServerInformationProbeControls'
+import { ServiceQueryProbeControls } from './ServiceQueryProbeControls'
 import { usePerformanceHistory } from './usePerformanceHistory'
 
 export function PerformancePage() {
@@ -25,11 +26,12 @@ export function PerformancePage() {
     <>
       <PageHeading
         title="Performance"
-        description="Run fixed Portal and configured Server reads, then inspect your private Console timings, earlier comparable runs and ranked evidence."
+        description="Run fixed Portal, Server and service probes, then inspect your private Console timings, earlier comparable runs and ranked evidence."
       />
       {history.data ? <p className="operations-limits">{history.data.scope}</p> : null}
       <PerformanceProbeControls />
       <ServerInformationProbeControls />
+      <ServiceQueryProbeControls />
       <PerformanceChooser page={history} />
       {id && !valid ? (
         <div className="error-notice" role="alert">
