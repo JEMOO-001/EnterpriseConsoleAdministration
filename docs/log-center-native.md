@@ -117,9 +117,11 @@ and scan limitations remain alongside the saved data. Collections and overlappin
 snapshots must not be summed as unique occurrences.
 
 Console and IIS advertise `live_tail=false`; their tail requests are rejected and
-the browser offers tail only for Portal/Server sources. Unattended Console/IIS
-log collector plans are not implemented. Existing log/report schedules and
-separate database/host metric schedules retain their documented scope.
+the browser offers tail only for Portal/Server sources. Fixed unattended Console/IIS
+snapshot plans now reuse these readers within the existing monitoring jobs and
+schedules. Local-only plans do not freshly verify the Portal account/token; source
+coverage remains incomplete. See [native log collectors](native-log-collectors.md).
+Separate database/host metric schedules retain their documented scope.
 
 ## Local verification — 2026-10-09
 

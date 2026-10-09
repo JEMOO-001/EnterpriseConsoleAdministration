@@ -81,11 +81,17 @@ class ConsoleLogReader:
         clock: Clock | None = None,
         retention_days: int = 30,
         traces_per_actor: int = 5000,
+        exclude_trace_id: str | None = None,
     ):
         self._database, self._traces = database, traces
         self._actor, self._confirm = actor, confirm
         self._clock = clock or Clock()
         self._retention_days, self._traces_per_actor = retention_days, traces_per_actor
+        if exclude_trace_id is not None and (
+            not isinstance(exclude_trace_id, str) or TRACE_ID.fullmatch(exclude_trace_id) is None
+        ):
+            raise ValueError("An internal Console collection exclusion requires an exact trace ID.")
+        self._exclude_trace_id = exclude_trace_id
 
     def _query(self, query: LogRequest) -> LogRequest:
         # Revalidate even an internal model_construct/model_copy before touching storage.
@@ -125,6 +131,9 @@ class ConsoleLogReader:
                 self.MAX_RECORDS + 1,
                 trace_id=query.request_id or None,
                 finished_cutoff=cutoff,
+                **(
+                    {"exclude_trace_id": self._exclude_trace_id} if self._exclude_trace_id is not None else {}
+                ),
             )
             self._confirm()
         self._confirm()

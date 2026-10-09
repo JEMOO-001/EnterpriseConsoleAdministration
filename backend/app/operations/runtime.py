@@ -83,6 +83,15 @@ async def operations_runtime(
     scope = RecordScope(database.describe(), label)
     retention = RetentionPolicy(days=settings.trace_retention_days)
     traces, jobs, schedules = TraceRepository(), JobRepository(), ScheduleRepository()
+    logs = LogCenterRuntime(
+        database,
+        traces,
+        configured_sources(TargetRegistry(settings.inventory_targets)),
+        host_metrics,
+        clock,
+        retention_days=retention.days,
+        traces_per_actor=retention.traces_per_actor,
+    )
     collector = HealthCollector(collector_http or http, settings, gate)
     inventory = InventoryCollector(
         inventory_http or collector_http or http,
@@ -104,7 +113,7 @@ async def operations_runtime(
             collector.kind: collector,
             inventory.kind: inventory,
             MonitoringCollector.kind: MonitoringCollector(
-                inventory_http or collector_http or http, settings, gate, database, traces, clock
+                inventory_http or collector_http or http, settings, gate, database, traces, clock, logs=logs
             ),
             MetricCollector.kind: MetricCollector(
                 inventory_http or collector_http or http,
@@ -139,15 +148,7 @@ async def operations_runtime(
         performance=PerformanceService(
             database, traces, PerformanceDiagnoser(clock), clock, retention_days=retention.days
         ),
-        logs=LogCenterRuntime(
-            database,
-            traces,
-            configured_sources(TargetRegistry(settings.inventory_targets)),
-            host_metrics,
-            clock,
-            retention_days=retention.days,
-            traces_per_actor=retention.traces_per_actor,
-        ),
+        logs=logs,
     )
     await worker.start()
     try:

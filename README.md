@@ -146,14 +146,15 @@ native driver/TLS/query compatibility is unverified. See
 [SQL Server setup and limits](docs/sqlserver-transport.md). Further Logs Center
 sources and workflows remain unfinished.
 
-The collector screen schedules fixed Portal/Server log/existing-report selections
-and native
+The collector screen schedules fixed Portal/Server/Console/IIS log selections,
+existing Server reports and native
 database/host selections using a separate backend identity. Database/Windows
 pages can explicitly read the latest private saved metric snapshot. See
 [log/report collector setup](docs/monitoring-collectors.md) and
 [metric collector setup](docs/metric-collectors.md).
-Unattended Console/IIS log collector plans remain unfinished; their saved warning
-collections are produced by explicit inspections.
+Fixed Console/IIS plans reuse the same private readers. Local-only runs make no
+Portal request; current Portal account/token validity remains unverified. See
+[native log collector setup and evidence bounds](docs/native-log-collectors.md).
 
 Usage history verifies the selected report/series with the current account before
 showing private five-minute/hourly UTC buckets. Raw slices retain 14 days and

@@ -160,8 +160,8 @@ GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
         "Sign in again and repeat the operation.",
     ),
     ErrorClass.PERMISSION: (
-        "Portal refused the request for this identity.",
-        "Use an identity with the required privileges, or check Web Adaptor access rules.",
+        "Required access was unavailable for this identity.",
+        "Check the identity's required privileges, current source read grants and access rules.",
     ),
     ErrorClass.NOT_FOUND: (
         "Portal reported that the requested resource was not found.",

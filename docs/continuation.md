@@ -7,6 +7,56 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
+Latest verified checkpoints: `a5ddc87` corrects source-admission diagnosis;
+`9ce3d53` adds the opt-in owned HTTPS Server/service preview (ten files,900
+insertions,30 deletions). Working tree was clean immediately after9ce3d53.
+Builder35 tests14.01s and independent35 tests13.94s/Ruff4-fileformat passed.
+No new preview/browser acceptance; original source identities remain intact.
+
+Step6 unattended Console/IIS log snapshots are locally implemented and scoped
+verification is complete; the local checkpoint is being finalized. Contract/setup:
+docs/native-log-collectors.md. Existing monitoring_collection/schema/worker/schedules
+are reused. Local-only no Portal verification explicitly leaves current account/
+token validity unknown; mixed remote verification is preserved. Exact configured
+and runtime IIS grants/selector precede lookup/contact/storage. Job acquisition
+success is distinct from incomplete coverage; unavailable stays failed. The current
+trace is excluded in SQL before the newest201 bound. Same-transaction job lease/
+owner/expiry/cancellation fences and bounded shielded exit withhold stale pending
+publication. Already committed evidence may remain historical if cancellation or
+replacement happens later; no unconditional erase claim.
+
+Collector token/expiry and transient agent-key fences are implemented; independent
+or aligned configuration/runtime replacement withholds pending evidence. Keys and
+fingerprints are not persisted. Agent-key rotation preserves physical selector
+identity; changing its canonical base invalidates the old selector. PERMISSION
+wording is now neutral required-access/grant guidance, with actual private Console
+projection regressions. Native-only logical spans include acquisition and storage;
+mixed runs retain actual HTTP steps and native IDs/coverage, without separate
+native logical durations.
+
+Owner final native-log-collector gate240 tests46.07s/Ruff13-fileformat passed.
+Independent initial239pass/1fail46.99s found the existing0.2s first-commit timing
+assumption. Root corrected only that test: real asyncio.Timeout is armed/rescheduled
+at actual second-source entry after first commit; actual expiry/retained evidence
+asserted, unrelated client/worker and production deadlines unchanged. Independent
+source review/final240tests46.19s/Ruff14-fileformat clear. Actual worker cancellation
+in blocked Console SQL/insertion rolled back, published no pending snapshot/result,
+released checked-out connections and a following job succeeded. No speculative
+Console/globalDatabase transaction change.
+
+Full backend regression PID39324 completed successfully:2206passed,13 environment
+skips and one existing Starlette/httpx TestClient warning in259.66s, Ruff and
+247-fileformat clear. The final success sentinel was observed in
+.runtime/backend-check-all.log. Do not overlap checks or delete/reset fixture
+databases. Source/guidance/env/status/roadmap/security docs are saved; exact Git
+checkpoint pending. The earlier2132-case full gate is historical.
+No new UI source/browser acceptance was claimed. Next read-only investigation is
+the narrow source/resource/log correlation contract (service_baseline_investigation);
+no correlation implementation is authorized by an invented causal assumption.
+No Claude egress launched; exact
+SQL-source permission remains pending outside the approved earlier Oracle scope.
+Whole roadmap/consolidated verification remain unfinished; automation stays active.
+
 Latest: fixed-probe foundation is committed at `e5efc06`. Durable payload/UI
 integration is committed at `6563f75` (37files2219insertions95deletions). Private immutable32768byte typed JSON
 rows, trace FK/cascade, migration0006, actor/operation/retention fences and retained

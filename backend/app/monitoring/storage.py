@@ -4,7 +4,7 @@ Each row is a collection snapshot, never an event total across overlapping reads
 No filters, upstream message, report name, resource URI or credential is stored.
 """
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from typing import Literal
@@ -254,13 +254,20 @@ class CollectionStorage:
         *,
         confirm: Callable[[], None],
         persist_usage_history: bool = True,
+        before_commit: Callable[[AsyncSession], Awaitable[None]] | None = None,
     ) -> StoredCollection:
         confirm()
         async with self._transaction() as session:
             confirm()
+            if before_commit is not None:
+                # Lock the job before the monitoring gate, using this same transaction.
+                # A nested SQLite transaction here could deadlock.
+                await before_commit(session)
             saved = await self._repository.save(
                 session, actor, report, persist_usage_history=persist_usage_history
             )
+            if before_commit is not None:
+                await before_commit(session)
             confirm()
         confirm()
         return saved

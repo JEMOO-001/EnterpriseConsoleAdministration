@@ -8,7 +8,10 @@ five-minute/hourly service usage history are implemented locally. The optional
 isolated Oracle 19c transport is committed at `9768beb`; its driver is not installed
 and native TLS/database compatibility remains unverified. Bounded Console/IIS
 Logs Center reads now use private operation traces and separately granted native
-IIS snapshots; neither source supports live tail or unattended log collector plans.
+IIS snapshots; neither source supports live tail. Fixed unattended Console/IIS
+snapshot plans now reuse the existing monitoring worker and schedules, with current
+local grants, private storage and lease/cancellation fences. Local-only runs do
+not freshly verify the Portal account/token. See [native log collectors](native-log-collectors.md).
 Optional SQL Server15–17 transport/composition is now implemented locally; native
 driver installation/TLS/query compatibility remains unverified. Further source/correlation workflows and
 governed detailed-logging writes are unfinished. Protected private Console trace
@@ -20,12 +23,20 @@ verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest combined local verification on 2026-10-09: **2,132 backend tests passed**,
+Latest combined backend verification on 2026-10-09: **2,206 tests passed**, 13
+environment skips and one existing Starlette/httpx TestClient deprecation warning
+in259.66 seconds, with Ruff and247-fileformat clear. The approved background log
+contains its final success sentinel. This includes the source-admission correction,
+owned Server/service preview and unattended Console/IIS collector extension.
+No optional native dependency, live source or mounted visual compatibility is
+established. Full-roadmap consolidated verification remains owed.
+
+Previous combined local verification on 2026-10-09: **2,132 backend tests passed**,
 13 environment skips and one existing Starlette TestClient deprecation warning
 in229.99 seconds; Ruff and241-file formatting passed. This includes both configured
 Server/service probe checkpoints and the shared observation/Settings changes,
 but predates the source-admission classification correction and their opt-in preview
-fixture extension. Frontend **34 tests**,
+fixture extension and unattended Console/IIS snapshot plans. Frontend **34 tests**,
 lint/format, TypeScript and production build passed. This is a regression check
 of current local code, not whole-roadmap completion. The latest dependency audits belong to
 the earlier `09e7b95` checkpoint and reported zero known vulnerabilities. The
@@ -45,6 +56,16 @@ metadata-established connection reuse, actual owner/reader results, private relo
 cancellation cleanup and strict fixed inputs. Original inventory/usage/collector
 identities are preserved and the extension defaults off. Expiry retention relies
 on earlier production/API proof; mounted visual acceptance remains pending.
+
+Unattended Console/IIS snapshots passed the final owner240-case gate in46.07s and
+independent source review/corrected240-case gate in46.19s, Ruff/14-fileformat clear.
+Actual native zero-Portal-contact, mixed verification, current configured/runtime
+grants and credential rotation, private rereads, self-trace exclusion, real worker
+cancellation/rollback/pool release, stale lease withholding and durable schedules
+are covered. An existing0.2s timing-dependent deadline test was corrected to expire
+a real timeout after the first commit; production deadlines remain unchanged.
+Native acquisition success stays distinct from incomplete coverage. Mounted visual
+acceptance and live/native compatibility remain unverified.
 
 Console source passed 37 focused tests, IIS projection 39, and real ASGI/runtime
 integration 34; independent reruns and backend/API review cleared these boundaries.

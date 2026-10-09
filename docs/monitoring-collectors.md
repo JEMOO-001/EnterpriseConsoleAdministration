@@ -1,7 +1,9 @@
 # Fixed monitoring jobs and schedules
 
 The collector screen supports `monitoring_collection` runs using the same native
-Portal/Server readers as interactive monitoring. The verified owning account can
+Portal/Server readers as interactive monitoring. The Console/IIS extension is
+described in [native log collectors](native-log-collectors.md), including its current
+verification state and source limits. The verified owning account can
 queue, cancel and retry jobs, or create, pause/resume and change durable schedules.
 The existing worker coalesces missed occurrences and prevents duplicate dispatch
 across workers. Collection continues after browser sign-out while the worker runs.
@@ -10,8 +12,10 @@ across workers. Collection continues after browser sign-out while the worker run
 
 Configure the existing separate collector username/token/timezone-aware expiry
 together. This identity must exactly match the owning Portal and case-sensitive
-account. Never copy a browser session token. The worker verifies `community/self`
-on every run and stops before source contact when identity or expiry is invalid.
+account. Never copy a browser session token. Remote or mixed runs verify
+`community/self` before collection. Local-only Console/IIS runs check the configured
+identity/expiry and required local grants without Portal contact; current Portal
+account/token validity remains unverified. Changed identity or expiry stops pending work.
 Collector tokens are not persisted in jobs, schedules, traces or collections.
 
 Set `CONSOLE_MONITORING_COLLECTION_PLANS` to a JSON list. Defaults are empty and
@@ -46,8 +50,8 @@ the existing2MiB collection bound and per-account/Portal caps. Retention omissio
 mark the saved selection and run incomplete. Repeated reports and log windows
 can overlap; their counts must not be summed. Collection IDs identify retained
 snapshots but the current UI links to the latest saved view, which later runs can
-replace. These jobs do not yet collect privileged database/host sources or create
-long-term metric rollups.
+replace. Separate metric jobs collect configured database/host sources; these
+monitoring plans do not create long-term metric rollups.
 
 ## Local verification
 
@@ -67,6 +71,13 @@ coverage; mobile document/scroll width390 and form right edges374 stay within th
 viewport. Fresh bounded source/capture review cleared the error-state fix. No
 native Oracle/SQL Server, live Portal credentials, production deployment or
 whole-roadmap completion is claimed. Consolidated full-product gates remain pending.
+
+The Console/IIS extension passed owner240 tests46.07s and independent corrected240
+tests46.19s with source review/Ruff/14-fileformat clear. The corrected deadline
+test uses actual timeout expiry after the first commit, without changing production
+budgets. Native zero-Portal-contact, current credential/grant and lease fences,
+real cancellation cleanup and durable schedules are covered. Its mounted visual
+and live/native acceptance remain pending; see the native collector guide.
 
 Related: [acceptance contract](monitoring-collector-acceptance.md),
 [monitoring implementation](monitoring-increment.md) and

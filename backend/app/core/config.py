@@ -10,6 +10,7 @@ from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.monitoring.collector_models import CollectionPlan
 from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
 from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
+from app.monitoring.log_source_identity import iis_source_selector
 from app.monitoring.metric_collector_models import MetricCollectionPlan
 from app.performance.service_probe_config import ConfiguredServiceProbe, ServiceProbeRegistry
 from app.storage.location import DatabaseLocation
@@ -65,7 +66,7 @@ class Settings(BaseSettings):
     service_probes: list[ConfiguredServiceProbe] = Field(
         default_factory=list, max_length=16, repr=False, exclude=True
     )
-    # A separate backend-only identity for unattended inventory. Never copied from a browser session.
+    # A separate backend-only identity for unattended collectors. Never copied from a browser session.
     collector_username: str = Field(default="", max_length=128)
     collector_token: SecretStr | None = None
     collector_token_expires_at: datetime | None = None
@@ -114,10 +115,15 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_monitoring_collection_plans(self) -> "Settings":
         servers = {target.key for target in self.inventory_targets if target.kind == "server"}
+        local_logs = {"Console"} | {
+            iis_source_selector(source.key, source.connection.base_url if source.connection else None)
+            for source in self.host_metric_sources
+        }
         selections = set()
         for plan in self.monitoring_collection_plans:
-            if plan.source != "Portal" and plan.source not in servers:
-                raise ValueError("Monitoring collection requires an explicitly configured Server source.")
+            allowed = servers | {"Portal"} | local_logs if plan.kind == "logs" else servers
+            if plan.source not in allowed:
+                raise ValueError("Monitoring collection requires a supported explicitly configured source.")
             key = (plan.kind, plan.source)
             if key in selections:
                 raise ValueError("Configure one monitoring selection per kind and source.")

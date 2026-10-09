@@ -15,6 +15,13 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "native-log-collector":
+        return ("app/monitoring/collector.py", "app/monitoring/storage.py",
+                "app/monitoring/log_center.py", "app/monitoring/console_logs.py",
+                "app/monitoring/log_source_identity.py", "app/operations/trace_store.py",
+                "app/core/config.py", "app/operations/runtime.py", "app/api/monitoring.py", "app/operations/catalog.py",
+                "tests/test_monitoring_native_log_plans.py", "tests/test_monitoring_log_storage_fence.py",
+                "tests/test_monitoring_native_log_collector.py", "tests/test_monitoring_collector.py")
     if scope == "service-fixture":
         return ("tests/ui_fixture.py", "tests/fixture_performance_probes.py",
                 "tests/fixture_service_probes.py", "tests/test_service_probes_ui_fixture.py")
@@ -122,7 +129,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -148,6 +155,7 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "native-log-collector": ("test_monitoring_native_log_plans.py", "test_monitoring_native_log_collector.py", "test_monitoring_log_storage_fence.py", "test_monitoring_collector.py", "test_monitoring_console_logs.py", "test_monitoring_iis_logs.py", "test_monitoring_log_center.py", "test_monitoring_api.py", "test_monitoring_usage_history.py", "test_traces.py", "test_service_probes_ui_fixture.py"),
             "service-fixture": ("test_service_probes_ui_fixture.py", "test_performance_ui_fixture.py", "test_ui_fixture_operations.py", "test_usage_comparison_ui_fixture.py"),
             "performance-admission": ("test_performance_server_api.py", "test_performance_service_api.py"),
             "service-probes": ("test_performance_*.py", "test_monitoring_sources.py", "test_inventory_client.py"),

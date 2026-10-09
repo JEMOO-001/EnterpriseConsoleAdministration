@@ -2,12 +2,14 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from pydantic import SecretStr, ValidationError
 
 from app.core.config import Settings
 from app.main import create_app
+from app.monitoring import collector as collector_module
 from app.monitoring.collector import MonitoringCollector
 from app.monitoring.log_projection import opaque_reference
 from tests.operations_support import browser, console, ok, persisted_text, post, settle, sign_in, sign_out
@@ -193,20 +195,35 @@ def test_monitoring_cancellation_stops_held_request_and_leaves_no_collection(por
 
 def test_monitoring_batch_deadline_retains_previous_source_without_claiming_complete(portal, monkeypatch):
     backend_identity(portal)
-    monkeypatch.setattr(MonitoringCollector, "BATCH_SECONDS", 0.2)
+    timeouts = []
+    second_started = asyncio.Event()
+
+    def batch_timeout(seconds):
+        assert seconds == MonitoringCollector.BATCH_SECONDS
+        timeout = asyncio.timeout(None)
+        timeouts.append(timeout)
+        return timeout
+
+    # Arm the real batch timeout only after the first snapshot has committed.
+    # Replace this module's reference; unrelated worker/client deadlines remain real.
+    monkeypatch.setattr(collector_module, "asyncio", SimpleNamespace(timeout=batch_timeout))
 
     async def held(request):
+        assert len(timeouts) == 1
+        second_started.set()
+        timeouts[0].reschedule(asyncio.get_running_loop().time())
         await asyncio.Event().wait()
 
     portal.overrides["/server/admin/usagereports"] = held
 
     async def run():
-        async with console(**collector_settings()) as app, browser(app) as client:
+        async with asyncio.timeout(5), console(**collector_settings()) as app, browser(app) as client:
             await sign_in(client)
             await post(client, "/api/jobs", {"kind": "monitoring_collection"})
             await app.state.operations.worker.pump()
             await settle(app)
             job = (await client.get("/api/jobs")).json()["jobs"][0]
+            assert second_started.is_set() and timeouts[0].expired()
             assert job["status"] == "failed" and not job["result"]["complete"]
             assert len(job["result"]["collections"]) == 1
             assert (
