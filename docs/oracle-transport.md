@@ -2,8 +2,8 @@
 
 Oracle uses the pinned optional `oracle` backend extra (`oracledb==26.0.0`, Thin
 asyncio) for fixed Oracle19c aggregate plans. PostgreSQL remains the
-default installed reader. SQL Server still requires a separately implemented
-native transport. Driver absence or a different installed Oracle version keeps
+default installed reader. SQL Server has its own optional isolated
+[transport](sqlserver-transport.md). Driver absence or a different installed Oracle version keeps
 the Oracle catalog at `DRIVER_NOT_CONFIGURED`.
 
 `backend/requirements-oracle.lock` is the exact, hash-pinned overlay for the
@@ -60,7 +60,16 @@ environment, files and logs. Fixed query IDs run `SET TRANSACTION READ ONLY` fir
 then read at most two rows and24columns with per-statement exact decimal handling.
 Arbitrary native text, driver exceptions and floating NUMBER conversions are refused.
 
-The supervisor bounds startup, frames, native phases and cleanup. Native cancellation
+The supervisor bounds asynchronous caller startup, frames, native phases and cleanup.
+Creation and readiness share one startup deadline. The shared `NativeWorkerStarter`
+does not cancel process creation into asyncio's untimed Windows pipe-cleanup wait.
+On a missed deadline/cancellation before ownership is delivered, it withholds
+credentials, retains the pending creation and quarantines new starts on that
+transport. A late delivered child is killed before bounded held-cancellation reap;
+an unconfirmed exit retains the owned process handle and keeps quarantine.
+Synchronous OS process creation cannot be preempted by this asynchronous deadline.
+Readiness requires the exact boolean True frame before any credential exchange.
+Native cancellation
 can enter an untimed reset in this driver, so deadline/cancellation/protocol failures
 kill the owned child and wait for confirmed exit. Graceful close attempts rollback
 and close; cancellation during graceful exit cannot skip termination. Cancellation
@@ -68,7 +77,8 @@ can be held for at most the two-second reap window after kill. Unconfirmed proce
 exit withholds success; fixed cleanup warnings contain no driver text or credentials.
 The database service has a ten-second read budget, plus bounded process cleanup.
 
-OS termination failure can leave a worker alive and is reported. A backend hard
+OS termination or unresolved creation failure can leave a worker alive and is
+reported through fixed warnings and a safe failure. A backend hard
 crash has no OS lifetime tie for a hung child. Killing the child closes its socket;
 server-side read-only session cleanup timing is unverified. No instant server
 rollback guarantee is made. Windows requires an event loop supporting subprocesses;
@@ -79,3 +89,10 @@ child processes, native reset hangs, graceful exit cancellation, repeated cancel
 failed kill, malformed IPC and DN refusal. The independent database integration gate
 passed247cases. Consolidated verification remains pending. Synthetic tests do not establish real Oracle TLS, NUMBER or timestamp
 compatibility; deployment-native verification remains a separate requirement.
+
+The2026-10-09 startup correction passed root and independent `oracle-setup` gates:
+178cases, Ruff and eleven-file format clear. Three new actual synthetic-child
+regressions cover Windows creation pipe stalls on timeout/cancellation, no
+credential writes, quarantine, confirmed late exit and integer-ready refusal.
+This preserves the earlier144transport/worker and31composition cases; it does
+not establish real Oracle installation or native compatibility.

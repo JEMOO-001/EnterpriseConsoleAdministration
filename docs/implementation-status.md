@@ -9,7 +9,8 @@ isolated Oracle 19c transport is committed at `9768beb`; its driver is not insta
 and native TLS/database compatibility remains unverified. Bounded Console/IIS
 Logs Center reads now use private operation traces and separately granted native
 IIS snapshots; neither source supports live tail or unattended log collector plans.
-SQL Server's default native transport, further source/correlation workflows and
+Optional SQL Server15–17 transport/composition is now implemented locally; native
+driver installation/TLS/query compatibility remains unverified. Further source/correlation workflows and
 governed detailed-logging writes are unfinished. Protected private Console trace
 performance diagnosis is implemented within documented evidence bounds; further
 end-to-end probes, service baselines and correlation remain unfinished. Current bounds and
@@ -47,6 +48,15 @@ flows and four desktop/390px captures passed a fresh bounded UI review. Mobile
 step overflow is contained and focused keyboard movement was observed. At320px,
 no-overflow was not established; this remains a documented narrow limitation.
 The full performance section is not complete.
+
+Optional SQL Server transport/setup passed183focused cases; independent transport
+gate152 and composition source review clear. Root verified official5.3.0 Windows
+CPython3.14 wheel hash/ABI/no-runtime-dependency metadata. The shared startup owner
+also corrects Oracle's creation-phase cancellation gap: root and independent
+Oracle setup178passed, including three actual Windows startup regressions. These
+gates are synthetic process/composition proof; optional dependencies remain
+uninstalled/unaudited and no native contact occurred. The1460combined gate above
+predates these changes; consolidated whole-roadmap verification remains owed.
 
 Native history's final correction passed **71 focused tests** and an independent
 71-case rerun. Late/equal-time additions update protected buckets only with exact

@@ -7,7 +7,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
-Ordinary usage is available; latest five-hour29%, weekly67%. No reset credits or
+Ordinary usage is available; latest five-hour68%, weekly73%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;
 the scheduled continuation stays active.
@@ -42,15 +42,22 @@ Prepared new SQL Server brief `.runtime/sqlserver-transport-brief.md` and launch
 Automatic approval review rejected that NEW source payload as outside the earlier
 explicit Oracle approval. An exact SQL scope approval question is pending; do
 not retry or bypass the rejected launch until human approval arrives. Continue
-unaffected local work. Internal local agent sqlserver_local_transport has drafted
-sqlserver_options/protocol/worker/transport, two synthetic test files and setup
-documentation. Its focused gate98passed before final narrow corrections; root
-independent sqlserver_transport_review is reviewing and rerunning now. No install,
-native contact or external SQL payload transmission. Root corrected fixed native
-sampled_at SQL to datetimeoffset(6); this separate draft is excluded from the
-performance checkpoint. Composition/optional pins/full SQL verification are owed.
+unaffected local work. SQL transport/options/protocol/worker, shared startup owner,
+composition/optional5.3.0 extra/verified WindowsCPython3.14hashoverlay and three
+synthetic test files are implemented/reviewed locally, ready for scoped checkpoint.
+Setup183passed, independentSQL152passed plus composition source review clear.
+Root fixed SQL sampled_at castdatetimeoffset6 and verified officialwheelhash/ABI/
+METADATA/no runtime closure. Optional package/hostODBC18 uninstalled/unaudited,
+no native contact or new external payload. Read sqlserver-transport.md.
 
-Performance diagnosis is implemented and verified, ready for its scoped checkpoint.
+Independent review found existingOracle also relied on untimed Windows spawn
+cancellation cleanup. Root reused shared NativeWorkerStarter, one startup budget,
+strictbooleanreadiness. Root+independent178Oracle setup cases clear, including
+three actual Windows pipe-gate/timeout/cancel/no-write/quarantine/lateexit cases.
+Creation uncertainty is explicitly retained/quarantined; no preemption guarantee
+for synchronousOSlaunch/crash. The1460fullgate below predates these changes.
+
+Performance diagnosis is implemented and verified, committed at `ddeaa73`.
 Protected /api/performance/{trace_id}, real exact-owner storage, retention-before-
 pruning, no idle activity/audit/outbound, bounded safe projection: at most500steps,
 200prior candidates,50strictly earlier same-operation samples,min5; exact decimal-
@@ -71,6 +78,15 @@ Read performance-increment.md and performance-surface.md. Full step7 still needs
 actual end-to-end probes/phases, service/time-of-week baselines, source/resource/log
 correlation and investigation timelines; then8–13 and consolidated finalhandoff.
 Do not substitute these private Console spans for complete Enterprise diagnosis.
+
+Next bounded performance work: docs/performance-probes-contract.md. Internal
+performance_network_phases owns ONLY new app/performance/network_phases.py and
+test_performance_network_phases.py, actual pinned transport callback domain.
+Root owns later fixed probe service/routes/storage/UI/composition. No phase draft
+is integrated/verified yet. Runner performance-phases slice is prepared; exclude
+phase files/contract from current SQL checkpoint. Callbackinfo is never retained;
+DNS+TCP combined connection observation cannot imply separateDNS/TCP/TTFB/DB.
+Actual callback UTC and monotonic durations required; no callbackstoragewrites.
 
 Owned synthetic preview backend45280/8001 and frontend6256/5174 last recorded;
 no backend reload. Preserve `.runtime/fixture-history-metrics.sqlite3` and older

@@ -15,22 +15,27 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "performance-phases":
+        return ("app/performance/network_phases.py", "tests/test_performance_network_phases.py")
     if scope == "performance":
         return ("app/performance", "app/api/performance.py", "app/operations/runtime.py", "app/main.py", "tests/test_performance_diagnosis.py",
                 "tests/test_performance_api.py")
     if scope == "performance-domain":
         return ("app/performance/__init__.py", "app/performance/models.py",
                 "app/performance/diagnosis.py", "tests/test_performance_diagnosis.py")
-    if scope == "sqlserver":
+    if scope in ("sqlserver", "sqlserver-setup"):
         helpers = tuple(str(path.relative_to(BACKEND)) for path in
                         sorted((BACKEND / "app/monitoring").glob("sqlserver_*.py")))
         tests = tuple(str(path.relative_to(BACKEND)) for path in
                       sorted((BACKEND / "tests").glob("test_database_metric_sqlserver_*.py")))
         if not helpers or not tests:
             raise RuntimeError("SQL Server scoped source and test files are required before checks.")
-        return (*helpers, *tests)
+        shared = ("app/monitoring/native_adapters.py", "app/monitoring/database_runtime.py",
+                  "app/monitoring/database_queries.py", "tests/test_database_metric_native_adapters.py")
+        startup = ("app/monitoring/native_worker_spawn.py",)
+        return (*helpers, *startup, *tests, *shared) if scope == "sqlserver-setup" else (*helpers, *startup, *tests)
     if scope == "oracle-setup":
-        return (*ORACLE_FILES, "app/monitoring/native_adapters.py",
+        return (*ORACLE_FILES, "tests/test_database_metric_oracle_startup.py", "app/monitoring/native_worker_spawn.py", "app/monitoring/native_adapters.py",
                 "app/monitoring/database_runtime.py", "app/monitoring/oracle_tls.py",
                 "tests/test_database_metric_native_adapters.py")
     if scope == "log-center":
@@ -47,7 +52,7 @@ def check_targets(scope: str) -> tuple[str, ...]:
     if scope == "oracle":
         helpers = tuple(str(path.relative_to(BACKEND)) for path in
                         sorted((BACKEND / "app/monitoring").glob("oracle_*.py")))
-        return tuple(dict.fromkeys((*ORACLE_FILES, *helpers)))
+        return tuple(dict.fromkeys((*ORACLE_FILES, *helpers, "app/monitoring/native_worker_spawn.py", "tests/test_database_metric_oracle_startup.py")))
     if scope == "history":
         files = ("app/monitoring/history_models.py", "app/monitoring/history_storage.py",
                  "app/api/usage_history.py", "app/monitoring/storage.py", "app/storage/schema.py",
@@ -74,7 +79,7 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "performance", "performance-domain"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
@@ -96,6 +101,7 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "performance-phases": ("test_performance_network_phases.py",),
             "performance": ("test_performance_*.py",),
             "performance-domain": ("test_performance_diagnosis.py",),
             "monitoring": ("test_monitoring_*.py",),
@@ -112,6 +118,7 @@ def main() -> None:
             "log-center": ("test_monitoring_log_center.py", "test_monitoring_api.py"),
             "oracle-setup": ("test_database_metric_native_adapters.py", "test_database_metric_oracle_*.py"),
             "sqlserver": ("test_database_metric_sqlserver_*.py",),
+            "sqlserver-setup": ("test_database_metric_sqlserver_*.py", "test_database_metric_native_adapters.py"),
         }
         tests = [str(path.relative_to(BACKEND)) for pattern in patterns.get(arguments.slice, ())
                  for path in sorted((BACKEND / "tests").glob(pattern))]

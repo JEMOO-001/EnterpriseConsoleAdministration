@@ -19,6 +19,7 @@ from app.monitoring.database_service import DatabaseMetricService, ExactDatabase
 from app.monitoring.native_adapters import installed_metric_adapters
 from app.monitoring.oracle_tls import valid_server_dn
 from app.monitoring.oracle_transport import valid_oracle_identifiers
+from app.monitoring.sqlserver_options import valid_sqlserver_settings
 
 
 class DatabaseMetricRuntime:
@@ -64,6 +65,8 @@ class DatabaseMetricRuntime:
                 failure = "NOT_CONFIGURED"
             elif source.engine == "oracle" and not valid_server_dn(source.connection.oracle_server_cert_dn):
                 failure = "DRIVER_NOT_CONFIGURED"
+            elif source.engine == "sqlserver" and not valid_sqlserver_settings(source.connection):
+                failure = "NOT_CONFIGURED"
             visible.append(
                 DatabaseSource(
                     key=key,

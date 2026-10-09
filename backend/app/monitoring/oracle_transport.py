@@ -29,6 +29,7 @@ from app.monitoring.database_driver import DatabaseSetupRequired, NativeMetricCo
 from app.monitoring.database_models import DatabaseConnectionSettings
 from app.monitoring.database_projection import InvalidDatabaseResponse
 from app.monitoring.database_queries import DatabaseQuery
+from app.monitoring.native_worker_spawn import NativeWorkerStarter
 from app.monitoring.oracle_tls import valid_server_dn
 from app.monitoring.oracle_worker import (
     FETCH_ROWS,
@@ -116,6 +117,7 @@ class OracleMetricTransport:
         if not WORKER_ENTRIES.fullmatch(worker):
             raise ValueError("A fixed Oracle worker entry is required.")
         self._worker = worker
+        self._starter = NativeWorkerStarter(self._spawn, reap_seconds=self.REAP_SECONDS)
 
     def __call__(self, settings: DatabaseConnectionSettings) -> AsyncContextManager[NativeMetricConnection]:
         return self._session(settings)
@@ -129,10 +131,13 @@ class OracleMetricTransport:
         # Without an expected subject DN the native host check is weaker than stdlib verification.
         if not valid_server_dn(settings.oracle_server_cert_dn):
             raise DatabaseSetupRequired("DRIVER_NOT_CONFIGURED")
-        # Cancellation while spawning is cleaned up by asyncio, which kills the new process.
-        session = _OracleWorkerSession(await self._spawn(), self)
+        # Caller cancellation must not await asyncio's untimed Windows creation cleanup.
+        loop = asyncio.get_running_loop()
+        startup_deadline = loop.time() + self.START_SECONDS
+        process = await self._starter.start(seconds=startup_deadline - loop.time())
+        session = _OracleWorkerSession(process, self)
         try:
-            await session.open(settings)
+            await session.open(settings, ready_timeout=max(0.0, startup_deadline - loop.time()))
             yield session
         except BaseException as error:
             # Reported errors leave the worker able to roll back and close; anything else is killed.
@@ -171,10 +176,11 @@ class _OracleWorkerSession:
         self._open = True
         self._broken = False
 
-    async def open(self, settings: DatabaseConnectionSettings) -> None:
+    async def open(self, settings: DatabaseConnectionSettings, *, ready_timeout: float | None = None) -> None:
         limits = self._limits
         # No credential is written before the isolated interpreter proves it is serving.
-        if await self._receive(limits.START_SECONDS) != {"ready": True}:
+        ready = await self._receive(limits.START_SECONDS if ready_timeout is None else ready_timeout)
+        if set(ready) != {"ready"} or ready["ready"] is not True:
             self._broken = True
             raise OracleReadFailed()
         await self._exchange(
