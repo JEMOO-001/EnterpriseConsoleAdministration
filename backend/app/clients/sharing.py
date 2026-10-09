@@ -1,5 +1,6 @@
 import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
 
@@ -77,6 +78,7 @@ class SharingClient:
         scope_name: str | None = None,
         gate: asyncio.Semaphore | None = None,
         observer: RequestObserver | None = None,
+        transport_trace: Callable[[str, object], Awaitable[None]] | None = None,
     ):
         self._http = http
         self.portal_url = portal_url
@@ -86,6 +88,7 @@ class SharingClient:
         self._scope_name = scope_name
         self._gate = gate or asyncio.Semaphore(4)
         self._observer = observer
+        self._transport_trace = transport_trace
 
     @property
     def scope(self) -> str:
@@ -122,7 +125,14 @@ class SharingClient:
         if self._session:
             self._session.token()
 
-    async def read(self, path: str, params: dict | None = None, object_required: bool = True):
+    async def read(
+        self,
+        path: str,
+        params: dict | None = None,
+        object_required: bool = True,
+        *,
+        response_validator: Callable[[object], None] | None = None,
+    ):
         """GET one Sharing API path; callers pre-encode any user-supplied path segment."""
         endpoint, target = sharing_endpoint(path)
         observe = self._observer.request if self._observer else unobserved
@@ -130,11 +140,14 @@ class SharingClient:
             # The observer records the step before waiting for the shared request slot, so its
             # storage writes never hold a slot; a step's duration includes any wait for one.
             async with observe("GET", endpoint, target) as span, self._gate:
+                headers = self._headers()
+                span.exchange_started = True
                 async with self._http.stream(
                     "GET",
-                    f"{self.portal_url}/sharing/rest/{path}",
+                    f"{self.portal_url}/sharing/rest" + (f"/{path}" if path else ""),
                     params={"f": "json", **(params or {})},
-                    headers=self._headers(),
+                    headers=headers,
+                    **({"extensions": {"trace": self._transport_trace}} if self._transport_trace else {}),
                 ) as response:
                     span.http_status = response.status_code
                     if response.status_code in (401, 498, 499) and self._session:
@@ -168,6 +181,8 @@ class SharingClient:
                     raise SharingError(
                         "INVALID_RESPONSE", "This item does not contain inspectable JSON configuration."
                     )
+                if response_validator is not None:
+                    response_validator(body)
         except httpx.TimeoutException:
             raise SharingError(
                 "TIMEOUT", "The Portal request timed out. Check connectivity and retry.", 504

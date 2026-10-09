@@ -22,6 +22,7 @@ from app.inventory.service import InventoryService
 from app.inventory.targets import TrustedTarget
 from app.monitoring.models import MonitoringSource
 from app.monitoring.service import MonitoringService, configured_sources
+from app.performance.probes import PerformanceProbeService
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class ReadServices:
     directory: DirectoryService
     inventory: InventoryService | None = None
     monitoring: MonitoringService | None = None
+    performance: PerformanceProbeService | None = None
 
 
 class ConnectionFactory:
@@ -92,6 +94,19 @@ class ConnectionFactory:
             services.directory,
             inventory,
             MonitoringService(inventory_client, self._inventory_registry, lease.confirm, lease.username),
+            PerformanceProbeService(
+                lambda network, probe_observer: SharingClient(
+                    self._http,
+                    self._portal_url,
+                    session=lease,
+                    referer=self._referer,
+                    gate=self._request_gate,
+                    observer=probe_observer,
+                    transport_trace=network.trace,
+                ),
+                lease.confirm,
+                observer,
+            ),
         )
 
     def monitoring_sources(self) -> list[MonitoringSource]:

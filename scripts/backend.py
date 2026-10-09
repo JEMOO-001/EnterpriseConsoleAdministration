@@ -15,6 +15,18 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "performance-connected":
+        return ("app/performance", "app/api/performance.py", "app/auth/connections.py",
+                "app/clients/sharing.py", "app/clients/endpoints.py", "app/operations/catalog.py",
+                "tests/test_performance_probe_api.py")
+    if scope == "performance-https":
+        return ("app/performance/probes.py", "app/performance/network_phases.py",
+                "app/clients/sharing.py", "app/clients/endpoints.py", "app/operations/catalog.py",
+                "tests/test_performance_probe_https.py")
+    if scope == "performance-probes":
+        return ("app/performance/probes.py", "app/performance/network_phases.py",
+                "app/clients/sharing.py", "tests/test_performance_probes.py",
+                "tests/test_performance_network_phases.py")
     if scope == "performance-phases":
         return ("app/performance/network_phases.py", "tests/test_performance_network_phases.py")
     if scope == "performance":
@@ -79,7 +91,7 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
@@ -101,6 +113,9 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "performance-connected": ("test_performance_probe_api.py", "test_performance_api.py", "test_traces.py", "test_auth.py"),
+            "performance-https": ("test_performance_probe_https.py",),
+            "performance-probes": ("test_performance_probes.py", "test_performance_network_phases.py", "test_content.py", "test_dependencies.py", "test_auth.py", "test_traces.py"),
             "performance-phases": ("test_performance_network_phases.py",),
             "performance": ("test_performance_*.py",),
             "performance-domain": ("test_performance_diagnosis.py",),

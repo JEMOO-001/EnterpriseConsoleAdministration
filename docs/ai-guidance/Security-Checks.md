@@ -1050,6 +1050,29 @@ installation, native TLS/query/Portal contact, new external Claude payload or
 whole178-check product security approval occurred. The earlier1460full gate
 predates this separate correction; whole-roadmap verification remains owed.
 
+### 2026-10-09 — Fixed Portal performance probe foundation
+
+Two signed-in fixed routes reuse the configured HTTPS client, shared admission,
+backend credential headers, no redirects and2MiB response bound. Submitted URL,
+token or query overrides are ignored. Current-session confirmation and existing
+private durable trace completion withhold late results. Shape validation occurs
+inside the recorded request, so failed safe DTOs agree with failed request steps.
+An admission timeout is logicalTIMEOUT, with no fabricated transport-failure
+claim. Actual attempted network failures retain their existing classification.
+
+Native callback information is never inspected/retained; allowlisted events,
+bounded64event/16cycle observations and exact native durations/UTC project only
+safe metadata. Dedicated localhost test trust uses a public PSF fixture key;
+host trust is unchanged. Actual TLS/name/default-CA refusal, no-follow redirects,
+streaming response bounds and reuse were observed. Production httpcore1.0.9 is
+directly pinned to the already-installed/dev-locked vocabulary; no new dependency.
+
+22domain + independent22,207focused probes/existing reads,5ownedHTTPS + independent5,
+85connected cases (18new) passed; Ruff/format clear. Independent review cleared
+the two corrected findings. Native phase payload persistence and UI remain pending
+at this foundation;1460full gate predates it, full final verification remains owed.
+No live contact, deployment, new Claude egress or complete178-check audit occurred.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

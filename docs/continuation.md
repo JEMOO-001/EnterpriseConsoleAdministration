@@ -7,7 +7,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
-Ordinary usage is available; latest five-hour68%, weekly73%. No reset credits or
+Ordinary usage naturally reset; latest five-hour0%, weekly78%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;
 the scheduled continuation stays active.
@@ -44,7 +44,7 @@ explicit Oracle approval. An exact SQL scope approval question is pending; do
 not retry or bypass the rejected launch until human approval arrives. Continue
 unaffected local work. SQL transport/options/protocol/worker, shared startup owner,
 composition/optional5.3.0 extra/verified WindowsCPython3.14hashoverlay and three
-synthetic test files are implemented/reviewed locally, ready for scoped checkpoint.
+synthetic test files are implemented/reviewed locally, committed at `0ff4ffa`.
 Setup183passed, independentSQL152passed plus composition source review clear.
 Root fixed SQL sampled_at castdatetimeoffset6 and verified officialwheelhash/ABI/
 METADATA/no runtime closure. Optional package/hostODBC18 uninstalled/unaudited,
@@ -64,7 +64,7 @@ pruning, no idle activity/audit/outbound, bounded safe projection: at most500ste
 string spans and nearest-rank stats, fixed observed/comparison findings only.
 Root42focused cases and independent42rerun clear; full backend PID30772 finished
 1460passed/13skipped/knownTestClientwarning168.11s/Ruff202-format. This full gate
-predates the separate SQL draft. Frontend19tests/lint/format/types/build clear;
+predates the SQL/shared-startup checkpoint and current performance probe drafts. Frontend19tests/lint/format/types/build clear;
 format repeated after final shared-style/reference-wrapping correction.
 
 Actual synthetic success8ms measured/10ms wall/0ms step retains inconsistency;
@@ -79,14 +79,47 @@ actual end-to-end probes/phases, service/time-of-week baselines, source/resource
 correlation and investigation timelines; then8–13 and consolidated finalhandoff.
 Do not substitute these private Console spans for complete Enterprise diagnosis.
 
-Next bounded performance work: docs/performance-probes-contract.md. Internal
-performance_network_phases owns ONLY new app/performance/network_phases.py and
-test_performance_network_phases.py, actual pinned transport callback domain.
-Root owns later fixed probe service/routes/storage/UI/composition. No phase draft
-is integrated/verified yet. Runner performance-phases slice is prepared; exclude
-phase files/contract from current SQL checkpoint. Callbackinfo is never retained;
-DNS+TCP combined connection observation cannot imply separateDNS/TCP/TTFB/DB.
-Actual callback UTC and monotonic durations required; no callbackstoragewrites.
+Current bounded drafts: docs/performance-probes-contract.md. Native phase domain
+network_phases.py/test_performance_network_phases.py passed22 plus independent22,
+Ruff/format; actual owned HTTP proves pinned callbacks/reuse, noTLSclaim yet.
+Service probes.py/test_performance_probes.py final focused207passed; shape validation
+runs inside actual recorded exchange, logical observer-storage deadline staysTIMEOUT.
+Independent review additionally found queueadmissiontimeout falselyNETWORK;
+RequestSpan.exchange_started fix now separates pre-exchange logicalTIMEOUT from
+attempted-exchange NETWORK; root/service207passed14.90s, independentconfirmpending.
+Two fixed reads: exact
+documented Sharing root /sharing/rest?f=json and search q* num1start1; never/info.
+Root SharingClient optionaltransport_trace seam/defaultbehavior, rootendpoint
+allowlist/STEP_NAMES and directproductionhttpcore1.0.9pin are drafted; no newpackage.
+Root ConnectionFactory optionalperformance and two fixed signed-in GET routes
+/api/performance/probes/portal-information and /portal-search draft distinct
+Operation names. Current nativephase results are RESPONSE-ONLY; actual parentHTTP
+request uses existing private durabletrace/sessiondependency and causalheader,
+API18new cases/connected85passed22.47s afteractualqueue-storage regression,
+finalservice+queuefix+HTTPS independentreviewclear.
+Native phase persistence/retainedcoverage and React probe
+controls/results/cache isolation/UIproof STILL REQUIRED; don't claim this complete.
+
+HTTPS acceptance completed: performance_https_acceptance edited ONLY test_performance_probe_https.py
+and tests/fixtures/tls/README.md; actual owned ephemerallocalhostHTTPS using PSF
+PUBLIC KNOWN TEST KEY/cert from CPythonv3.14.0, no hosttrustchanges/dependency.
+Public fixture hash7b5b8ea34c11ccb76e0b10e8ab01252d7f835a4f3e7c8bfe93d1c43b0b133fda;
+full license retained. scripts/prepare_tls_test_fixture.py fixedboundedacquisition
+ran successfully. Actual HTTPS5passed1.69s plus independent5passed; rootreviewed
+ownedpeer source. Fresh/reusednativecallbacks, defaultCA/name refusalbeforeHTTP,
+finitebody/redirect/privacy clear. OpenSSL command blocked permanently; no retry.
+performance_probe_api_acceptance owns ONLY test_performance_probe_api.py, delivered
+real synthetic ASGI/session/storage fixedrouteproof and servicesourcereview.
+Both acceptance/review agents previously errored atordinaryquota; resetresumed,
+not unfinishedworkmarkedcomplete. Runner performance-phases/probes/https/connected
+scopes prepared. Foundation reviews/gates clear, ready for scopedcheckpoint. Serviceowner
+planning private typed32768byte payload FK trace store/migration0006; HOLD edits
+until root foundationcheckpointready. Root React controls/results/types/hook drafts
+are saved, notchecked/notpartofbackendfoundationcheckpoint; manualdisabled-query
+execution uses performance sessioncachefamily. Nativephasepersistence/UIproofpending.
+Exclude
+unverifieddrafts from committedSQLcheckpoint. Callbackinfo never retained;
+DNS+TCPcombined cannot imply separateDNS/TCP/TTFB/DB; actualUTC/perfns,no callbackDB.
 
 Owned synthetic preview backend45280/8001 and frontend6256/5174 last recorded;
 no backend reload. Preserve `.runtime/fixture-history-metrics.sqlite3` and older

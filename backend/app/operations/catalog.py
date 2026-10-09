@@ -38,6 +38,8 @@ class Operation(StrEnum):
     ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
     MONITORING_COLLECTION = "jobs.monitoring_collection"
     METRIC_COLLECTION = "jobs.metric_collection"
+    PERFORMANCE_INFORMATION = "performance.portal_information"
+    PERFORMANCE_SEARCH = "performance.portal_search"
 
 
 # Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
@@ -45,6 +47,8 @@ class Operation(StrEnum):
 READ_OPERATIONS = frozenset(operation for operation in Operation if not operation.startswith("jobs."))
 
 OPERATION_TITLES = {
+    Operation.PERFORMANCE_INFORMATION: "Portal information performance probe",
+    Operation.PERFORMANCE_SEARCH: "Portal search performance probe",
     Operation.CONTENT_SEARCH: "Content search",
     Operation.CONTENT_DETAIL: "Item details",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
@@ -80,6 +84,7 @@ STEP_NAMES = {
     endpoints.OTHER: "Portal Sharing API request",
     endpoints.PORTAL_HEALTH: "Portal health endpoint",
     endpoints.SHARING_INFO: "Sharing API information",
+    endpoints.SHARING_ROOT: "Sharing API root information",
     "sharing/rest/portals/{portalId}/servers": "Discover federated servers",
     "sharing/rest/generateToken": "Exchange a server-scoped credential",
     "sharing/rest/community/self": "Verify backend collector identity",
@@ -205,6 +210,7 @@ GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
 }
 
 _SHARING_CODES = {
+    "PROBE_ADMISSION_TIMEOUT": ErrorClass.TIMEOUT,
     "NOT_VISIBLE": ErrorClass.NOT_VISIBLE,
     "TIMEOUT": ErrorClass.NETWORK,
     "CONNECTION": ErrorClass.NETWORK,

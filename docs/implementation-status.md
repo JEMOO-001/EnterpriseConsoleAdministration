@@ -23,7 +23,7 @@ full product. Whole-roadmap consolidated verification remains owed.
 Latest combined local verification on 2026-10-09: **1,460 backend tests passed**,
 13 environment skips and one existing Starlette TestClient deprecation warning
 in168.11 seconds; Ruff and202-file formatting passed. This includes private
-performance diagnosis and precedes the separate SQL Server transport draft.
+performance diagnosis and precedes the SQL/shared-startup checkpoint and fixed-probe foundation.
 Frontend **19 tests**,
 lint/format, TypeScript and production build passed; the format/build checks were
 repeated after narrow presentation corrections. The latest dependency audits belong to
@@ -48,6 +48,15 @@ flows and four desktop/390px captures passed a fresh bounded UI review. Mobile
 step overflow is contained and focused keyboard movement was observed. At320px,
 no-overflow was not established; this remains a documented narrow limitation.
 The full performance section is not complete.
+
+Fixed Portal probe backend foundation passed22phase cases plus independent22,
+207focused service/existing-read cases,5actualHTTPS plus independent5, and85
+connected application/session/storage cases (18new). Independent review cleared
+fixed paths/params, safe DTOs, real callback privacy, verified TLS/reuse and the
+corrections for response-shape recording and admission timeout. Actual request
+traces are durable; native phase collections are response-only at this checkpoint.
+Native phase persistence and React acceptance remain implementation work. See
+[fixed probe foundation](performance-probes.md); no live Portal proof is claimed.
 
 Optional SQL Server transport/setup passed183focused cases; independent transport
 gate152 and composition source review clear. Root verified official5.3.0 Windows
