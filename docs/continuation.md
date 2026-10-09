@@ -13,8 +13,8 @@ insertions,30 deletions). Working tree was clean immediately after9ce3d53.
 Builder35 tests14.01s and independent35 tests13.94s/Ruff4-fileformat passed.
 No new preview/browser acceptance; original source identities remain intact.
 
-Step6 unattended Console/IIS log snapshots are locally implemented and scoped
-verification is complete; the local checkpoint is being finalized. Contract/setup:
+Step6 unattended Console/IIS log snapshots are locally implemented and saved at
+`8d6b52e` (24 files,1731 insertions,70 deletions); scoped verification is complete. Contract/setup:
 docs/native-log-collectors.md. Existing monitoring_collection/schema/worker/schedules
 are reused. Local-only no Portal verification explicitly leaves current account/
 token validity unknown; mixed remote verification is preserved. Exact configured
@@ -48,11 +48,19 @@ Full backend regression PID39324 completed successfully:2206passed,13 environmen
 skips and one existing Starlette/httpx TestClient warning in259.66s, Ruff and
 247-fileformat clear. The final success sentinel was observed in
 .runtime/backend-check-all.log. Do not overlap checks or delete/reset fixture
-databases. Source/guidance/env/status/roadmap/security docs are saved; exact Git
-checkpoint pending. The earlier2132-case full gate is historical.
-No new UI source/browser acceptance was claimed. Next read-only investigation is
-the narrow source/resource/log correlation contract (service_baseline_investigation);
-no correlation implementation is authorized by an invented causal assumption.
+databases. Source/guidance/env/status/roadmap/security docs are committed. The
+earlier2132-case full gate is historical.
+No new UI source/browser acceptance was claimed. Next bounded implementation:
+docs/performance-log-context.md. Independent read-only investigation selected an
+explicit Server logs-for-hour panel beside the existing native hourly comparison.
+Same currently verified endpoint/registration and time context only; old saved log
+aliases have no physical provenance and log/usage resource refs use different
+namespaces. Do not join them. Endpoint equality does not prove physical machine or
+historical lifecycle continuity. No host/DB lanes without an evidenced mapping,
+clock-sync or causality claim; missing native values stay missing. Link actual
+owner-private Console operation IDs only, never native Server request_ref. The
+contract is planned, not implemented; next owner must inspect exact reuse/source
+and storage contracts before editing, then focused gates and independent review.
 No Claude egress launched; exact
 SQL-source permission remains pending outside the approved earlier Oracle scope.
 Whole roadmap/consolidated verification remain unfinished; automation stays active.
