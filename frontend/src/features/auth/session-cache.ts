@@ -27,6 +27,7 @@ const signedInFeatures = new Set([
   'metric-latest',
   'usage-history-series',
   'usage-history',
+  'usage-comparison',
   'database-sources',
   'database-metrics',
   'host-sources',

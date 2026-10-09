@@ -8,7 +8,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
 Latest: fixed-probe foundation is committed at `e5efc06`. Durable payload/UI
-integration is now drafted, not committed. Private immutable32768byte typed JSON
+integration is committed at `6563f75` (37files2219insertions95deletions). Private immutable32768byte typed JSON
 rows, trace FK/cascade, migration0006, actor/operation/retention fences and retained
 diagnosis are implemented. Service owner reproduced an ASGI cancellation pool
 leak during transaction cleanup and corrected it within PerformanceService using
@@ -50,6 +50,43 @@ Do not kill old8001/5174 processes through blocked commands.
 Root owns runner/docs/React; other production source owned by persistence agent is
 finished. No new Claude payload launched. Latest quota primary55%, weekly87%,
 ordinary allowed; no reset/paid use. Older entries below describe prior checkpoints.
+
+Current verified work awaiting scoped Git checkpoint: retained hourly native
+average-response comparison. Ordinary usage is available again (primary0%,
+weekly0%); the assistant used no reset credits, paid usage or limit bypass.
+`service_baseline_investigation` now owns monitoring/comparison_models.py,
+comparison.py, comparison_storage.py, api/usage_history.py, monitoring/storage.py
+and test_monitoring_usage_comparison.py. Owner finished,152focused cases18.08s,
+independent152cases17.71s, Ruff/sixfileformat clear. Fixed12 strictly earlier sameUTCweekday/hour slots,
+min5 complete averages, conventional median/absolute magnitude/signed percentage,
+strict13row namespace/retention/JSON/capture/coverage fences; continuity unknown.
+Root found mandatory native capture still used ordinary transaction cleanup;
+local CollectionStorage now has the bounded exit shield and post-completion lease
+confirmation. ActualASGIcapture/lookupcancellation rollback/pool0 andlateSignout
+proven; Database/schema unchanged. Numeric10**309overflow found byindependentreview
+is fixed/regressionpassed. Comparison-specificidleexpiry/storageoutage andPGquery
+execution notnewlyreproduced; sharedsource boundariesinspected.
+`comparison_fixture` owns tests/fixture_usage_comparison.py, ui_fixture.py,
+monitoring_fixture.py and test_usage_comparison_ui_fixture.py; opt-in
+CONSOLE_FIXTURE_USAGE_COMPARISON=true seeds only absent private syntheticowner
+hours through real CollectionStorage/current native source identity. Separate
+comparison report preserves old report. Agent19fixtures7.88s, root19rerun7.73s,
+Ruff/fourfileformatclear; nativeowner2.1s/tenpriorhours/median0.48/+337.5%,
+reader0priorhours, missing/partial/corrections/restart/freshhiddenreport proof.
+Preview not restarted with comparison opt-in yet.
+Root owns new React API/hour helper/manual hook/panel/results/test plus page/cache
+integration, scripts/backend.py scoped comparison/comparison-fixture gates and
+docs/usage-comparison.md. Frontend26tests/lint149/format/types/build clear; source
+UI reviewer cleared corrected shared operations-facts class. No mounted/visual
+proof yet. Backend DTO aligned including numeric_precision_unavailable states.
+`comparison_backend_review` independently cleared source and stable152gate rerun.
+All work stays local/synthetic; no live contact, migration or external Claude payload.
+Owner/reviewerfinished. `comparison_fixture` is now read-only investigating next
+trustedconfiguredpublicServer GET rest/info fixedprobe contract; no newcodeyet.
+Primary Esri11.4 units/endings verified. Never infer request-levelP95 from hourly
+averages or subtract independent probes to assign cause.
+A final UI wording check can proceed only after human reopens the allowed HTTP
+preview; do not retry the blocked saved internal-error page or bypass browser policy.
 
 Ordinary usage naturally reset; latest five-hour0%, weekly78%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent

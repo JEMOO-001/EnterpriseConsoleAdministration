@@ -486,6 +486,14 @@ the controls. Source and verification bounds are recorded in
 `docs/performance-surface.md` and `docs/performance-probes.md`; final status-wording
 visual proof remains pending. No new tokens or raster assets were introduced.
 
+Monitoring Usage history adds an explicit hourly comparison form and a separate
+results component for average-response series. It reuses the existing native
+labels, primary action, `operations-facts` grid and focusable contained table.
+UTC hour labels, eligible/missing evidence, native versus capture time and unknown
+continuity stay visible. Source review cleared the shared layout class correction;
+mounted/responsive visual acceptance remains pending under the browser block.
+No new tokens or assets were introduced. See `docs/usage-comparison.md`.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.
