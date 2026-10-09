@@ -475,6 +475,17 @@ scope and remaining performance capabilities.
 - **Do** preserve native credential labels and autocomplete, readable sign-in alerts, password-field recovery focus, and visible keyboard focus.
 - **Do** clear identity-scoped evidence when the session expires or becomes unverified, including when its context identifier has not changed.
 
+### Fixed Portal read evidence
+
+Performance reuses the ruled evidence workspace, labeled native controls, primary
+blue action, operation facts and contained tables. Manual fixed reads have no
+editable destination or query, and native coverage stays separate from read outcome.
+Console recording status is explicitly labeled beside the fixed Portal read result,
+so a completed record does not imply a successful read. History scope appears above
+the controls. Source and verification bounds are recorded in
+`docs/performance-surface.md` and `docs/performance-probes.md`; final status-wording
+visual proof remains pending. No new tokens or raster assets were introduced.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

@@ -15,6 +15,13 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "performance-fixture":
+        return ("tests/ui_fixture.py", "tests/fixture_performance_probes.py",
+                "tests/test_performance_ui_fixture.py", "tests/test_ui_fixture_operations.py")
+    if scope == "performance-storage":
+        return ("app/performance", "app/auth/connections.py", "app/api/dependencies.py",
+                "app/storage/schema.py", "migrations/versions/0006_performance_probes.py",
+                "tests/test_performance_probe_storage.py", "tests/test_storage.py")
     if scope == "performance-connected":
         return ("app/performance", "app/api/performance.py", "app/auth/connections.py",
                 "app/clients/sharing.py", "app/clients/endpoints.py", "app/operations/catalog.py",
@@ -91,9 +98,14 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected"], default="all",
+    parser.add_argument("--port", type=int, help="Override the loopback development server port.")
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
+    if arguments.port is not None and (
+        arguments.command not in ("serve", "ui-fixture") or not 1 <= arguments.port <= 65535
+    ):
+        parser.error("--port requires a server command and a port from 1 to 65535.")
     if not PYTHON.exists():
         parser.error("Create .venv and install backend dependencies first; see README.md.")
     if arguments.command == "check" and arguments.background:
@@ -113,6 +125,8 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
+            "performance-fixture": ("test_performance_ui_fixture.py", "test_ui_fixture_operations.py", "test_access.py"),
+            "performance-storage": ("test_performance_probe_storage.py", "test_storage.py", "test_performance_api.py", "test_performance_probe_api.py"),
             "performance-connected": ("test_performance_probe_api.py", "test_performance_api.py", "test_traces.py", "test_auth.py"),
             "performance-https": ("test_performance_probe_https.py",),
             "performance-probes": ("test_performance_probes.py", "test_performance_network_phases.py", "test_content.py", "test_dependencies.py", "test_auth.py", "test_traces.py"),
@@ -157,9 +171,11 @@ def main() -> None:
         run_module("pip_audit")
     else:
         fixture = arguments.command == "ui-fixture"
-        port = 8001 if fixture else 8000
+        port = arguments.port or (8001 if fixture else 8000)
         module = "tests.ui_fixture:app" if fixture else "app.main:app"
         log_name = "fixture-backend.log" if fixture else "backend.log"
+        if arguments.port is not None:
+            log_name = f"{'fixture-backend' if fixture else 'backend'}-{port}.log"
         command = [str(PYTHON), "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(port), "--no-server-header", "--no-access-log", "--ws-max-size", "8192", "--ws-max-queue", "2"]
         if arguments.background:
             runtime = ROOT / ".runtime"

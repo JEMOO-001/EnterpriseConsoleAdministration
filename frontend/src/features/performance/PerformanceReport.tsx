@@ -4,6 +4,7 @@ import { performanceDuration } from '../../api/performance'
 import { OperationStatus } from '../operations/OperationStatus'
 import { operationTime } from '../operations/format'
 import { PerformanceSteps } from './PerformanceSteps'
+import { PerformanceProbeEvidence } from './PerformanceProbeEvidence'
 
 export function PerformanceReport({ diagnosis }: { diagnosis: PerformanceDiagnosis }) {
   const baseline = diagnosis.baseline
@@ -11,7 +12,18 @@ export function PerformanceReport({ diagnosis }: { diagnosis: PerformanceDiagnos
     <>
       <section className="operations-record">
         <h2>{diagnosis.operation_title}</h2>
-        <OperationStatus status={diagnosis.status} />
+        {diagnosis.probe ? (
+          <p className="operations-limits">
+            Console recording: <OperationStatus status={diagnosis.status} /> ·{' '}
+            <strong>
+              Fixed Portal read {diagnosis.probe.status === 'completed' ? 'completed' : 'failed'}
+            </strong>{' '}
+            (HTTP {diagnosis.probe.http_status ?? 'Unknown'} / ArcGIS{' '}
+            {diagnosis.probe.arcgis_code ?? 'Unknown'}).
+          </p>
+        ) : (
+          <OperationStatus status={diagnosis.status} />
+        )}
         <dl className="operations-facts">
           <div>
             <dt>Measured Console span</dt>
@@ -35,6 +47,7 @@ export function PerformanceReport({ diagnosis }: { diagnosis: PerformanceDiagnos
           <Link to={`/traces/${diagnosis.trace_id}`}>Open private trace</Link>
         </p>
       </section>
+      {diagnosis.probe ? <PerformanceProbeEvidence result={diagnosis.probe} retained /> : null}
       <section className="operations-evidence" aria-labelledby="performance-findings-heading">
         <h2 id="performance-findings-heading">Ranked evidence</h2>
         {diagnosis.findings.length ? (

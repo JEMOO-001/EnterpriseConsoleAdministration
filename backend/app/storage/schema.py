@@ -113,6 +113,13 @@ trace_steps = Table(
     UniqueConstraint("trace_id", "number"),
 )
 
+performance_probe_results = Table(
+    "performance_probe_results",
+    metadata,
+    Column("trace_id", String(ID_LENGTH), ForeignKey("traces.id", ondelete="CASCADE"), primary_key=True),
+    Column("payload", Text, nullable=False),
+)
+
 schedules = Table(
     "schedules",
     metadata,

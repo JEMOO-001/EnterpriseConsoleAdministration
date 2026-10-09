@@ -1,17 +1,13 @@
 import { useSearchParams } from 'react-router-dom'
-import { operationsApi } from '../../api/operations'
 import { DirectoryPagination } from '../directory/DirectoryPagination'
 import { OperationsState } from '../operations/OperationsState'
-import { useOperationsQuery } from '../operations/useOperationsQuery'
 import { operationName, operationTime } from '../operations/format'
+import type { usePerformanceHistory } from './usePerformanceHistory'
 
-export function PerformanceChooser() {
+export function PerformanceChooser({ page }: { page: ReturnType<typeof usePerformanceHistory> }) {
   const [params, setParams] = useSearchParams()
   const start = params.get('start') ?? '1'
   const selected = params.get('trace') ?? ''
-  const page = useOperationsQuery('traces', ['performance', start], (signal) =>
-    operationsApi.traces(new URLSearchParams({ start }), signal),
-  )
   function move(nextStart: number) {
     const next = new URLSearchParams(params)
     next.set('start', String(nextStart))
@@ -43,7 +39,10 @@ export function PerformanceChooser() {
                 {page.data.traces.map((trace) => (
                   <option key={trace.id} value={trace.id}>
                     {operationName(trace.operation)} · {operationTime(trace.started_at)} ·{' '}
-                    {trace.status}
+                    {trace.operation === 'performance.portal_information' ||
+                    trace.operation === 'performance.portal_search'
+                      ? `Console recording: ${trace.status}`
+                      : trace.status}
                   </option>
                 ))}
               </select>

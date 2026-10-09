@@ -6,11 +6,14 @@ import { OperationsState } from '../operations/OperationsState'
 import { useOperationsQuery } from '../operations/useOperationsQuery'
 import { PerformanceChooser } from './PerformanceChooser'
 import { PerformanceReport } from './PerformanceReport'
+import { PerformanceProbeControls } from './PerformanceProbeControls'
+import { usePerformanceHistory } from './usePerformanceHistory'
 
 export function PerformancePage() {
   const [params] = useSearchParams()
   const id = params.get('trace') ?? ''
   const valid = validPerformanceId(id)
+  const history = usePerformanceHistory()
   const diagnosis = useOperationsQuery(
     'performance',
     [id],
@@ -21,9 +24,11 @@ export function PerformancePage() {
     <>
       <PageHeading
         title="Performance"
-        description="Inspect your recorded Console operation timings, earlier comparable runs and ranked evidence."
+        description="Run fixed Portal reads and inspect your private Console timings, earlier comparable runs and ranked evidence."
       />
-      <PerformanceChooser />
+      {history.data ? <p className="operations-limits">{history.data.scope}</p> : null}
+      <PerformanceProbeControls />
+      <PerformanceChooser page={history} />
       {id && !valid ? (
         <div className="error-notice" role="alert">
           Choose a valid operation from your private history.

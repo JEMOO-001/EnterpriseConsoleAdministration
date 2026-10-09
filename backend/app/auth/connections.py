@@ -1,5 +1,6 @@
 import asyncio
 import ssl
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 import httpx
@@ -22,6 +23,7 @@ from app.inventory.service import InventoryService
 from app.inventory.targets import TrustedTarget
 from app.monitoring.models import MonitoringSource
 from app.monitoring.service import MonitoringService, configured_sources
+from app.performance.probe_models import PerformanceProbeResult
 from app.performance.probes import PerformanceProbeService
 
 
@@ -62,7 +64,12 @@ class ConnectionFactory:
     def anonymous(self) -> ReadServices:
         return self._build(SharingClient(self._http, self._portal_url, gate=self._request_gate))
 
-    def for_session(self, lease: SessionLease, observer: RequestObserver | None = None) -> ReadServices:
+    def for_session(
+        self,
+        lease: SessionLease,
+        observer: RequestObserver | None = None,
+        probe_writer: Callable[[PerformanceProbeResult], Awaitable[None]] | None = None,
+    ) -> ReadServices:
         """Per-request services; nothing is cached, so no identity outlives its request.
         `observer` records each outbound Portal request in the request's trace."""
         services = self._build(
@@ -106,6 +113,7 @@ class ConnectionFactory:
                 ),
                 lease.confirm,
                 observer,
+                on_result=probe_writer,
             ),
         )
 

@@ -7,6 +7,50 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
+Latest: fixed-probe foundation is committed at `e5efc06`. Durable payload/UI
+integration is now drafted, not committed. Private immutable32768byte typed JSON
+rows, trace FK/cascade, migration0006, actor/operation/retention fences and retained
+diagnosis are implemented. Service owner reproduced an ASGI cancellation pool
+leak during transaction cleanup and corrected it within PerformanceService using
+the existing bounded shielded helper. Caller cancellation propagates after cleanup.
+Final storage103cases (52new storage tests) passed23.70s without warnings, Ruff/
+16file format clear; shared types/probe regression207passed15.74s. Independent
+persistence source review and103case rerun24.10s clear; no Database edits.
+
+Root React types/manual controls/evidence/hooks passed22tests, final lint143/
+format/types/productionbuild. Actual initial-no-probe/double-click-one-operation/
+native7fresh/5reused/zero/retainedreload/account-switch-private404/no-replay/reader
+HTTP200ArcGIS400 flows passed. Four captures in .impeccable/review/performance-probes
+were independently reviewed;390document390/390, table357/750, focusedArrowRight40px.
+At320 the inherited body minimum and15pxscrollbar yield305client/320scroll; no
+complete320no-overflow claim. Review found bare recording succeeded/greenCompleted
+misleading forfailedread. Final source now labels Console recording inchooser/report
+and reports fixed-read actual outcome/codes beside it. Source review clearedP2;
+post-correction lint/format/types/build clear. Captures predate wordingcorrection.
+Final text/layout and fresh cleanlogs proof remain pending; oldlogs include a
+transientHMRpartialmoduleupdateerror11:06:43UTC, final source reloadrenderedcorrectly.
+The savedbrowserpage was refused by toolsecurity afterResume (internalerrorprotocol).
+No retry/circumvention. Human asked to open allowed http://localhost:5175/performance;
+continue independentwork while responsepending. The disabledquery uses existing
+performance cachefamily and neverautoprobes. No whole-roadmaphandoff claim.
+
+`performance_ui_native_fixture` completed only tests/ui_fixture.py and new
+fixture_performance_probes.py/test_performance_ui_fixture.py: real owned localhost
+HTTPS peer, dedicated public-fixture test trust, explicitly synthetic performance
+target labels and production session/trace/probe_writer composition. Final110fixture
+cases18.16s/Ruff/format clear, including capacity-refused handler cleanup. Root uses
+NEW8002/5175 preview through custom loopback runner ports (explicit frontend port
+strict), CONSOLE_FIXTURE_ORIGIN=http://localhost:5175, worker false and separate
+preserved .runtime/fixture-performance-probes.sqlite3. Use browser localhost5175,
+so cookies are isolated from the older127.0.0.1 preview. AfterResume restartedlocal
+preview onlyforhumanuse: frontendPID18656/5175 Vite ready, backendlauncher41832/
+actualUvicornPID17556/8002 startupcomplete. Earlier8136/3368launcher/28812backend
+historical. Existing fixtureDB preserved; no processkill or browserpolicybypass.
+Do not kill old8001/5174 processes through blocked commands.
+Root owns runner/docs/React; other production source owned by persistence agent is
+finished. No new Claude payload launched. Latest quota primary55%, weekly87%,
+ordinary allowed; no reset/paid use. Older entries below describe prior checkpoints.
+
 Ordinary usage naturally reset; latest five-hour0%, weekly78%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;

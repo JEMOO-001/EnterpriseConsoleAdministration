@@ -1073,6 +1073,36 @@ the two corrected findings. Native phase payload persistence and UI remain pendi
 at this foundation;1460full gate predates it, full final verification remains owed.
 No live contact, deployment, new Claude egress or complete178-check audit occurred.
 
+### 2026-10-09 — Retained fixed probe evidence and manual controls
+
+Scoped checks3/4/5/6/14/15/19: source and focused local proof passed.
+Migration0006 adds one immutable typed32768UTF8-byte payload per private trace.
+Exact actor/operation and retention checks precede the bounded SQL payload lookup;
+strict allowlisted JSON rejects duplicate/nonfinite/oversized/malformed fields.
+Trace pruning cascades rows. Actual sign-out/expiry/storage failures withhold late
+responses. A reproduced ASGI cancellation cleanup leak was corrected only within
+PerformanceService using the existing bounded shielded helper; cancelled write/read
+tests show zero checked-out connections. Root103 and independent103storage/API
+cases,207probe regressions and migration preservation proof passed.
+
+The owned HTTPS fixture110case gate proves actual native callbacks/reuse, finite
+requests and stream cleanup, private result reopening, TLS refusal before receiving
+synthetic credentials and safe projection. Trust is confined to the dedicated test
+client. Frontend22tests and final143file lint/format/types/build passed. Disabled
+probe queries require an explicit action; identity changes purge/cancel private
+evidence. Actual desktop/mobile/manual/double-click/account/reuse/failure/reload
+checks and four saved captures were reviewed. Review corrected misleading inherited
+success wording: Console recording status and fixed Portal read outcome are now
+explicit. Final source review cleared the correction.
+
+Post-correction visual proof and clean fresh browser logs remain unverified after
+the saved internal error page was refused by browser security. No workaround was
+attempted. The operator was asked to reopen the allowed local preview; earlier
+captures predate the wording change. At320px the inherited body minimum plus
+scrollbar leaves a narrow overflow limit. No PostgreSQL migration execution, live
+Portal contact, host trust/security change, deployment, new Claude payload, full
+178check audit or whole-roadmap completion is established.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

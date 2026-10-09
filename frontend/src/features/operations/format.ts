@@ -17,6 +17,8 @@ export const operationTitles: Record<string, string> = {
   'directory.group': 'Group details',
   'directory.group_members': 'Group members',
   'directory.roles': 'Custom roles',
+  'performance.portal_information': 'Portal Sharing information probe',
+  'performance.portal_search': 'Authenticated Portal search probe',
   'jobs.portal_health': 'Portal health collection',
   'jobs.enterprise_inventory': 'Enterprise inventory collection',
   'jobs.monitoring_collection': 'Monitoring collection',

@@ -1,0 +1,57 @@
+export type PerformanceProbeKind = 'portal-information' | 'portal-search'
+
+export type NetworkPhaseCode =
+  | 'connection_name_lookup_tcp'
+  | 'tls_negotiation'
+  | 'http11_request_headers'
+  | 'http11_request_body'
+  | 'http11_response_headers'
+  | 'http11_response_body'
+  | 'http11_response_close'
+
+export const networkPhaseLabels: Record<NetworkPhaseCode, string> = {
+  connection_name_lookup_tcp: 'Connection (combined name lookup and TCP)',
+  tls_negotiation: 'TLS negotiation',
+  http11_request_headers: 'HTTP/1.1 request headers',
+  http11_request_body: 'HTTP/1.1 request body',
+  http11_response_headers: 'HTTP/1.1 response headers wait',
+  http11_response_body: 'HTTP/1.1 response body stream',
+  http11_response_close: 'HTTP/1.1 response close',
+}
+
+export interface NetworkPhase {
+  cycle: number
+  code: NetworkPhaseCode
+  label: string
+  status: 'complete' | 'failed' | 'cancelled' | 'incomplete'
+  started_at: string | null
+  finished_at: string | null
+  duration_ms: string | null
+  error_class: string | null
+  issues: string[]
+}
+
+export interface PerformanceProbeResult {
+  kind: PerformanceProbeKind
+  label: string
+  status: 'completed' | 'failed'
+  checked_at: string
+  duration_ms: string | null
+  http_status: number | null
+  arcgis_code: number | null
+  error_class: string | null
+  network_phases: {
+    status: 'complete' | 'partial'
+    phases: NetworkPhase[]
+    native_event_names: string[]
+    unobserved_phase_codes: NetworkPhaseCode[]
+    issues: string[]
+    error_class: string | null
+  }
+  limitations: string[]
+}
+
+export interface PerformanceProbeExecution {
+  traceId: string
+  result: PerformanceProbeResult
+}

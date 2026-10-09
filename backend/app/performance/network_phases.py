@@ -9,12 +9,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from time import perf_counter_ns
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from app.operations.catalog import ErrorClass
-from app.performance.models import DurationMs, PerformanceModel
+from app.performance.types import DurationMs, PerformanceModel
 
 MAX_EVENTS = 64
 MAX_CYCLES = 16
@@ -120,6 +120,12 @@ class NetworkPhase(PerformanceModel):
     duration_ms: DurationMs | None
     error_class: ErrorClass | None
     issues: Annotated[list[TraceIssue], Field(max_length=15)]
+
+    @model_validator(mode="after")
+    def fixed_label(self) -> Self:
+        if self.label != PHASE_LABELS[self.code]:
+            raise ValueError("A fixed native phase label is required.")
+        return self
 
 
 class NetworkPhaseCollection(PerformanceModel):

@@ -2,19 +2,12 @@
 
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, Field
 
 from app.operations.catalog import ErrorClass, Operation
 from app.operations.models import StepStatus, TraceStatus
-
-PrivateId = Annotated[str, Field(pattern=r"^[a-fA-F0-9]{32}$")]
-DurationMs = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,18})$")]
-HttpStatus = Annotated[int, Field(strict=True, ge=100, le=599)]
-ArcgisCode = Annotated[int, Field(strict=True, ge=0, le=2**31 - 1)]
-
-
-class PerformanceModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+from app.performance.probe_models import PerformanceProbeResult
+from app.performance.types import ArcgisCode, DurationMs, HttpStatus, PerformanceModel, PrivateId
 
 
 class PerformanceStep(PerformanceModel):
@@ -105,3 +98,4 @@ class PerformanceDiagnosis(PerformanceModel):
     baseline: OperationBaseline
     findings: Annotated[list[PerformanceFinding], Field(max_length=1000)]
     limitations: list[str]
+    probe: PerformanceProbeResult | None = None
