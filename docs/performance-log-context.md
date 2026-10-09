@@ -26,6 +26,13 @@ Read only that Server's WARNING/SEVERE logs for `[hour_start, hour_end)`, using
 the existing three-page/600-row bound and safe native log projection. The request
 is manual; it creates no polling loop or default background contact. No new
 destination, raw path, query language, token or host/database mapping is admitted.
+Enforce the half-open interval on typed event timestamps; do not assume the native
+API's end boundary is exclusive. Preserve scan/retention omissions and coverage
+when boundary filtering removes an event. Use one bounded overall request budget
+covering admission, both reads, retained lookup and final revalidation, rather than
+adding separate 90-second inspections indefinitely. If final admission cannot be
+established within that budget, withhold the combined payload and retain only the
+actual safe failure trace and any previously committed private evidence.
 
 ## Meaning and presentation
 
@@ -59,7 +66,8 @@ Required proof: actual migrated application/session/storage boundaries, current
 source retargeting and registration changes, absent resource visibility, complete/
 partial/empty log coverage, inclusive/exclusive UTC boundaries, foreign account,
 expiry/sign-out, cancellation during reads and persistence, storage failure and
-zero host/database contact. External peers remain synthetic. Run focused checks
+overall deadline/admission exhaustion, plus zero host/database contact. External
+peers remain synthetic. Run focused checks
 and independent review before a Git checkpoint; mounted visual acceptance and
 live compatibility remain separate verification requirements.
 

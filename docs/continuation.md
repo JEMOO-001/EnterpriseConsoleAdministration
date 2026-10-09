@@ -69,6 +69,10 @@ foundation must supply a private request-local admission witness, without raw ID
 endpoint/token projection. A before/after match is observational, not continuously
 verified external configuration. Start with transient combined context; existing
 visible_report can commit a private capture before selected resource admission.
+The planned context must enforce half-open UTC bounds on typed events while
+preserving scan omissions, and one overall admission/read/storage/revalidation
+budget. Do not concatenate independent90-second inspections. Final admission
+exhaustion withholds the combined result without inventing source/HTTP evidence.
 No Claude egress launched; exact
 SQL-source permission remains pending outside the approved earlier Oracle scope.
 Whole roadmap/consolidated verification remain unfinished; automation stays active.
