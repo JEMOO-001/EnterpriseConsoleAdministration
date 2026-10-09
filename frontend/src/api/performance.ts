@@ -3,6 +3,7 @@ import type {
   PerformanceProbeExecution,
   PerformanceProbeKind,
   PerformanceProbeResult,
+  ServerInformationProbeResult,
 } from './performance-probe-types'
 import type { TraceStep, TraceSummary } from './operations-types'
 
@@ -91,16 +92,37 @@ export const performanceApi = {
       signal,
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
-    const result = await consoleResult<PerformanceProbeResult>(response)
-    const traceId = response.headers.get('x-console-trace-id') ?? ''
-    if (!validPerformanceId(traceId))
-      throw new Error(
-        'The Console did not return a valid private trace reference. Check operation history before retrying.',
-      )
-    return { traceId, result }
+    return probeExecution<PerformanceProbeResult>(response)
+  },
+  serverInformation: async (
+    source: string,
+    signal: AbortSignal,
+  ): Promise<PerformanceProbeExecution<ServerInformationProbeResult>> => {
+    if (!/^[a-z][a-z0-9_-]{0,47}$/.test(source))
+      throw new Error('Choose a configured Server source alias.')
+    const response = await fetch(
+      `/api/performance/probes/server-information?${new URLSearchParams({ source })}`,
+      { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
+    )
+    const execution = await probeExecution<ServerInformationProbeResult>(response)
+    if (execution.result.kind !== 'server-information' || execution.result.source_key !== source)
+      throw new Error('The Console did not return evidence for the selected Server source.')
+    return execution
   },
   diagnosis: (id: string, signal: AbortSignal) =>
     readPortal<PerformanceDiagnosis>(`/api/performance/${encodeURIComponent(id)}`, signal),
+}
+
+async function probeExecution<Result extends PerformanceProbeResult>(
+  response: Response,
+): Promise<PerformanceProbeExecution<Result>> {
+  const result = await consoleResult<Result>(response)
+  const traceId = response.headers.get('x-console-trace-id') ?? ''
+  if (!validPerformanceId(traceId))
+    throw new Error(
+      'The Console did not return a valid private trace reference. Check operation history before retrying.',
+    )
+  return { traceId, result }
 }
 
 export const validPerformanceId = (value: string) => /^[a-f0-9]{32}$/.test(value)

@@ -8,6 +8,7 @@ from datetime import timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
+from app.operations.catalog import Operation
 from app.operations.models import TraceDetail
 from app.operations.policy import not_found
 from app.operations.records import Actor
@@ -104,7 +105,12 @@ class PerformanceService:
             confirm()
             steps = await self._repository.steps(session, trace_id)
             confirm()
-            candidates = await self._repository.baseline(session, actor, stored.summary, cutoff)
+            # Operation names and configured aliases do not establish a stable physical target.
+            candidates = (
+                []
+                if stored.summary.operation == Operation.PERFORMANCE_SERVER_INFORMATION
+                else await self._repository.baseline(session, actor, stored.summary, cutoff)
+            )
             confirm()
             detail = TraceDetail(
                 trace=stored.summary,
@@ -114,6 +120,10 @@ class PerformanceService:
             )
             diagnosis = self._diagnoser.diagnose(detail, candidates, omitted_steps=stored.omitted_steps)
             limitations = list(diagnosis.limitations)
+            if stored.summary.operation == Operation.PERFORMANCE_SERVER_INFORMATION:
+                limitations.append(
+                    "Configured Server probe comparisons are unavailable because retained operation history does not establish an exact physical-target cohort; aliases or operation names alone cannot supply that proof."
+                )
             if probe is not None:
                 limitations = [note for note in limitations if note != UNKNOWN_PHASE_LIMITATION]
                 limitations.append(

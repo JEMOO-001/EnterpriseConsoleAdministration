@@ -1172,4 +1172,30 @@ seeding preserves earlier fixture databases and captured corrections.
 Whole-roadmap consolidated verification and the178-check production audit remain
 unfinished. No deployment or live mutation approval is implied.
 
+### Configured public Server information probe — 2026-10-09
+
+Scoped checks2/3/4/5/6/14/15/19 passed for inspected local source and synthetic
+proof. A strict configured alias and exactly one current public/admin registration
+precede a fixed anonymous GET. No credential exchange/retry, inherited cookie,
+returned-address destination, redirects or caller URL/query is admitted. Native
+callbacks and DTO HTTP/ArcGIS facts belong only to the final target; a ten-second
+budget includes registration and shared admission. Safe422 validation withholds
+submitted values; review corrected logical admission TIMEOUT trace classification.
+
+Private immutable typed retention, operation/actor bounds, actual sign-out/idle
+expiry, cancellation cleanup and required-storage failure withholding passed in
+the real migrated ASGI composition. Legacy Portal payloads remain compatible and
+the Portal two-kind whitelist is explicit. Every new Server operation skips
+baseline lookup because legacy history lacks physical-target cohort provenance.
+Owned HTTPS tests cover actual TLS/name/default-trust refusal, reuse, no-follow
+redirects and bounded transfer. Dedicated test trust does not change host trust;
+test trust_env=False does not prove production environment-proxy exclusion.
+
+Owner512 tests36.71s and independent512 tests37.05s passed with Ruff/20-file format.
+Root frontend30 tests/lint152/format/types/build passed. Mounted/responsive/manual
+visual acceptance remains pending under the existing saved-page security block.
+No live/native connection, external Claude payload, deployment, schema/dependency
+or host-setting changes occurred. Full-roadmap verification and178-check audit
+remain unfinished.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

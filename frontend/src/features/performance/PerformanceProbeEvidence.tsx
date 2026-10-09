@@ -21,6 +21,14 @@ export function PerformanceProbeEvidence({
         {result.status === 'completed' ? 'Read completed' : 'Read failed'}
       </p>
       <dl className="operations-facts">
+        {result.kind === 'server-information' ? (
+          <div>
+            <dt>Configured source alias</dt>
+            <dd>
+              <code>{result.source_key}</code>
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Console probe span</dt>
           <dd>{performanceDuration(result.duration_ms)}</dd>

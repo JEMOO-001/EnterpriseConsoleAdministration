@@ -9,7 +9,7 @@ from app.clients.sharing import SharingError
 from app.inventory.client import Exchange, InventoryClient
 from app.inventory.models import Observation
 from app.inventory.projection import segment
-from app.inventory.registry import TargetRegistry
+from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.inventory.targets import TrustedTarget
 
 
@@ -26,6 +26,26 @@ class MonitoringSourceResolver:
         self._client, self._registry = client, registry
 
     async def resolve(self, key: str, observations: list[Observation]) -> ResolvedServer | None:
+        configured = await self.resolve_target(key, observations)
+        if configured is None:
+            return None
+        template = "sharing/rest/generateToken"
+        try:
+            token = await self._client.exchange(configured.public)
+            observations.append(
+                Observation(
+                    source=template,
+                    checked_at=datetime.now(UTC),
+                    message="A distinct Server-scoped credential was obtained for the matched configured registration.",
+                )
+            )
+            return ResolvedServer(configured.admin, token)
+        except SharingError as error:
+            self._failed(observations, template, error)
+            return None
+
+    async def resolve_target(self, key: str, observations: list[Observation]) -> InventoryTarget | None:
+        """Verify current registration without requesting or sending a Server credential."""
         configured = next((target for target in self._registry.servers if target.key == key), None)
         if configured is None:
             self._unknown(
@@ -75,30 +95,25 @@ class MonitoringSourceResolver:
                     "The configured public/admin bases did not match exactly one current registration. No Server was contacted.",
                 )
                 return None
-            template = "sharing/rest/generateToken"
-            token = await self._client.exchange(configured.public)
-            observations.append(
-                Observation(
-                    source=template,
-                    checked_at=datetime.now(UTC),
-                    message="A distinct Server-scoped credential was obtained for the matched configured registration.",
-                )
-            )
-            return ResolvedServer(configured.admin, token)
+            return configured
         except SharingError as error:
-            observations.append(
-                Observation(
-                    source=template,
-                    checked_at=datetime.now(UTC),
-                    availability="unavailable",
-                    failure=error.code,
-                    http_status=getattr(error, "http_status", None),
-                    arcgis_code=getattr(error, "arcgis_code", None),
-                    duration_ms=getattr(error, "duration_ms", 0),
-                    message="The selected Server's registration or scoped credential could not be verified.",
-                )
-            )
+            self._failed(observations, template, error)
             return None
+
+    @staticmethod
+    def _failed(observations: list[Observation], template: str, error: SharingError) -> None:
+        observations.append(
+            Observation(
+                source=template,
+                checked_at=datetime.now(UTC),
+                availability="unavailable",
+                failure=error.code,
+                http_status=getattr(error, "http_status", None),
+                arcgis_code=getattr(error, "arcgis_code", None),
+                duration_ms=getattr(error, "duration_ms", 0),
+                message="The selected Server's registration or scoped credential could not be verified.",
+            )
+        )
 
     @staticmethod
     def _unknown(observations: list[Observation], failure: str, message: str) -> None:

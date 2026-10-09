@@ -23,8 +23,10 @@ from app.inventory.service import InventoryService
 from app.inventory.targets import TrustedTarget
 from app.monitoring.models import MonitoringSource
 from app.monitoring.service import MonitoringService, configured_sources
+from app.monitoring.sources import MonitoringSourceResolver
 from app.performance.probe_models import PerformanceProbeResult
 from app.performance.probes import PerformanceProbeService
+from app.performance.server_probes import ServerInformationProbeService
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,7 @@ class ReadServices:
     inventory: InventoryService | None = None
     monitoring: MonitoringService | None = None
     performance: PerformanceProbeService | None = None
+    server_performance: ServerInformationProbeService | None = None
 
 
 class ConnectionFactory:
@@ -109,6 +112,31 @@ class ConnectionFactory:
                     referer=self._referer,
                     gate=self._request_gate,
                     observer=probe_observer,
+                    transport_trace=network.trace,
+                ),
+                lease.confirm,
+                observer,
+                on_result=probe_writer,
+            ),
+            ServerInformationProbeService(
+                lambda admission_observer: MonitoringSourceResolver(
+                    InventoryClient(
+                        self._http,
+                        TrustedTarget(self._portal_url),
+                        lease,
+                        self._referer,
+                        self._request_gate,
+                        admission_observer,
+                    ),
+                    self._inventory_registry,
+                ),
+                lambda network, probe_observer: InventoryClient(
+                    self._http,
+                    TrustedTarget(self._portal_url),
+                    lease,
+                    self._referer,
+                    self._request_gate,
+                    probe_observer,
                     transport_trace=network.trace,
                 ),
                 lease.confirm,

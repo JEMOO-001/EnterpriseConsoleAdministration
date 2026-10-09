@@ -40,6 +40,7 @@ class Operation(StrEnum):
     METRIC_COLLECTION = "jobs.metric_collection"
     PERFORMANCE_INFORMATION = "performance.portal_information"
     PERFORMANCE_SEARCH = "performance.portal_search"
+    PERFORMANCE_SERVER_INFORMATION = "performance.server_information"
 
 
 # Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
@@ -49,6 +50,7 @@ READ_OPERATIONS = frozenset(operation for operation in Operation if not operatio
 OPERATION_TITLES = {
     Operation.PERFORMANCE_INFORMATION: "Portal information performance probe",
     Operation.PERFORMANCE_SEARCH: "Portal search performance probe",
+    Operation.PERFORMANCE_SERVER_INFORMATION: "Configured Server information performance probe",
     Operation.CONTENT_SEARCH: "Content search",
     Operation.CONTENT_DETAIL: "Item details",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
@@ -93,6 +95,7 @@ STEP_NAMES = {
     "portaladmin/{certificateScope}/sslCertificates": "Read Portal certificate catalog",
     "portaladmin/{certificateScope}/sslCertificates/{alias}": "Inspect Portal certificate validity",
     "server/rest/info/healthcheck": "Inspect Server request readiness",
+    "server/rest/info": "Read configured Server information",
     "serveradmin/services": "Read Server service catalog",
     "serveradmin/services/{folder}": "Read a service folder",
     "serveradmin/services/{service}": "Read safe service settings",
@@ -276,6 +279,11 @@ def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass 
 
 def classify_operation(error: BaseException) -> ErrorClass:
     """The class of an exception that ended a recorded Console operation."""
+    # Policy repositories depend on this catalog through record models.
+    from app.operations.policy import OperationsError
+
+    if isinstance(error, OperationsError) and error.code == "SERVER_PROBE_ADMISSION_TIMEOUT":
+        return ErrorClass.TIMEOUT
     if isinstance(error, PortalAuthenticationError):
         return ErrorClass.SESSION_ENDED
     if isinstance(error, SharingError):
