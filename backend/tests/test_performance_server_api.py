@@ -276,6 +276,15 @@ def test_current_registration_refusal_never_sends_server_request_or_retains_targ
             await sign_in(client)
             response = await client.get(ENDPOINT, params={"source": "gis"})
             assert response.status_code == 503 and response.json()["code"] == "SERVER_SOURCE_NOT_VERIFIED"
+            retained = (await client.get(f"/api/traces/{response.headers['x-console-trace-id']}")).json()
+            assert retained["trace"]["status"] == "failed"
+            assert "source admission could not be verified" in retained["trace"]["summary"]
+            assert any("required access/capabilities" in note for note in retained["notes"])
+            async with app.state.operations.database.transaction() as session:
+                [trace] = (await session.execute(select(traces))).all()
+                assert trace.error_class == ErrorClass.SOURCE_UNVERIFIED
+            if case == "duplicate":
+                assert all(step["status"] == "ok" for step in retained["steps"])
             assert "network_phases" not in response.text and "source_key" not in response.text
             assert server_calls(peer) == [] and await payload_rows(app) == []
             assert_safe(response.json())

@@ -32,6 +32,11 @@ private storage completion precede the response. Retained payloads use the exist
 actor/operation/retention/JSON bounds; earlier Portal and Server payloads default
 the new nullable fields safely.
 
+An unverified registration or layer capability is retained as `SOURCE_UNVERIFIED`.
+Its fixed guidance points to current source admission and required access or
+capabilities. Actual admission steps are retained; no final query facts or probe
+payload are invented. Admission timeout remains `TIMEOUT`.
+
 Zero results do not establish zero database work, separate service/database time,
 component health or another user's access. The configured public route may include
 a Web Adaptor or load balancer. No independent round-trip subtraction establishes
