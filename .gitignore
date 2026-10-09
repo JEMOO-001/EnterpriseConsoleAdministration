@@ -11,6 +11,8 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.pem
+# CPython's known public localhost test key/certificate, never a real credential.
+!/backend/tests/fixtures/tls/public-localhost.pem
 *.key
 *.p12
 *.pfx

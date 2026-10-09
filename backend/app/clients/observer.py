@@ -27,6 +27,9 @@ class RequestSpan:
     arcgis_code: int | None = None
     # Set by clients that convert a failed exchange into a result instead of raising.
     failure: str | None = None
+    # The shared admission slot was acquired and an HTTP exchange was attempted.
+    # This does not establish a measured DNS/TCP/TLS interval or a contacted peer.
+    exchange_started: bool = False
 
 
 class RequestObserver(Protocol):

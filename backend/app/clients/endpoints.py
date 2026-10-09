@@ -20,9 +20,11 @@ ORGANIZATION = "sharing/rest/portals/self"
 OTHER = "sharing/rest/{other}"
 PORTAL_HEALTH = "portaladmin/healthCheck"
 SHARING_INFO = "sharing/rest/info"
+SHARING_ROOT = "sharing/rest"
 
 _HEX = r"([0-9a-fA-F]{32})"
 _SHARING_PATHS = (
+    (re.compile(""), SHARING_ROOT),
     (re.compile("search"), SEARCH),
     (re.compile(f"content/items/{_HEX}"), ITEM),
     (re.compile(f"content/items/{_HEX}/data"), ITEM_DATA),
