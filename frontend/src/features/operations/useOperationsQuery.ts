@@ -4,6 +4,7 @@ import { useConsoleSession } from '../auth/session-context'
 type OperationFeature =
   | 'traces'
   | 'trace'
+  | 'performance'
   | 'jobs'
   | 'schedules'
   | 'self-health'

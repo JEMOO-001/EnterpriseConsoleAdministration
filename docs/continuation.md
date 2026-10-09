@@ -7,7 +7,7 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
-Ordinary usage is available; latest five-hour73%, weekly59%. No reset credits or
+Ordinary usage is available; latest five-hour29%, weekly67%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;
 the scheduled continuation stays active.
@@ -19,7 +19,7 @@ committed at `43020bc`: root and independent175oracle-setup cases clear; five
 official wheel hashes/dependency closure verified. Driver remains uninstalled,
 unaudited and native TLS/NUMBER/timestamp compatibility unverified.
 
-Console/IIS Logs Center is integrated and reviewed, awaiting its scoped commit.
+Console/IIS Logs Center is integrated and reviewed, committed at `fc0ecc0`.
 Root37Console/39IIS/34realASGIintegration cases and independent reruns clear;
 backend/API and fresh UI reviews clear. Root full backend check PID29564 finished:
 1418passed,13environment skips,one known Starlette/httpx TestClientwarning,
@@ -42,22 +42,41 @@ Prepared new SQL Server brief `.runtime/sqlserver-transport-brief.md` and launch
 Automatic approval review rejected that NEW source payload as outside the earlier
 explicit Oracle approval. An exact SQL scope approval question is pending; do
 not retry or bypass the rejected launch until human approval arrives. Continue
-unaffected local work. No SQL source files have been delivered/verified yet.
+unaffected local work. Internal local agent sqlserver_local_transport has drafted
+sqlserver_options/protocol/worker/transport, two synthetic test files and setup
+documentation. Its focused gate98passed before final narrow corrections; root
+independent sqlserver_transport_review is reviewing and rerunning now. No install,
+native contact or external SQL payload transmission. Root corrected fixed native
+sampled_at SQL to datetimeoffset(6); this separate draft is excluded from the
+performance checkpoint. Composition/optional pins/full SQL verification are owed.
 
-Performance work is separate draft ownership: console_log_reader owns only new
-performance models/diagnosis/domain tests; history_finish_review owns new private
-service/repository/API/integration tests. Root owns router composition/UI/runner
-and gates. At most200 exactPortal/account prior candidates,50samples,min5,
-exact decimal-string durations, observed timeline and fixed findings only.
-No measured DNS/TLS/browser phases or cross-source causality may be invented.
-native_history_docs owns four scoped Logs Center documentation files; no code.
-Exclude performance and SQL drafts from the Logs Center checkpoint.
+Performance diagnosis is implemented and verified, ready for its scoped checkpoint.
+Protected /api/performance/{trace_id}, real exact-owner storage, retention-before-
+pruning, no idle activity/audit/outbound, bounded safe projection: at most500steps,
+200prior candidates,50strictly earlier same-operation samples,min5; exact decimal-
+string spans and nearest-rank stats, fixed observed/comparison findings only.
+Root42focused cases and independent42rerun clear; full backend PID30772 finished
+1460passed/13skipped/knownTestClientwarning168.11s/Ruff202-format. This full gate
+predates the separate SQL draft. Frontend19tests/lint/format/types/build clear;
+format repeated after final shared-style/reference-wrapping correction.
 
-Owned synthetic preview backend49532/8001 and frontend6256/5174 last recorded;
+Actual synthetic success8ms measured/10ms wall/0ms step retains inconsistency;
+8earlier samples median13/p9527ms. Failed48/51/0ms stepHTTP200ArcGIS400 retains
+body-error/first-failure observations; no causal remedy or invented baseline.
+Four final captures `.impeccable/review/performance-traces` passed fresh independent
+bounded UI source/capture review. Document390/390, table357/750, focusedArrowRight
+positive movement observed; 320px no-overflow unverified. Second/final root capture
+batch finished, no further root polish. Viewportreset, browserwarn/error[].
+Read performance-increment.md and performance-surface.md. Full step7 still needs
+actual end-to-end probes/phases, service/time-of-week baselines, source/resource/log
+correlation and investigation timelines; then8–13 and consolidated finalhandoff.
+Do not substitute these private Console spans for complete Enterprise diagnosis.
+
+Owned synthetic preview backend45280/8001 and frontend6256/5174 last recorded;
 no backend reload. Preserve `.runtime/fixture-history-metrics.sqlite3` and older
 fixture databases. Restart only the recorded owned process for later synthetic
 checks. Current UI ambient health page is user context, not a selected tab.
-Root verification browser2/tab4 is at a synthetic private trace; viewport reset
+Root verification browser2/tab4 is at synthetic /performance?trace=67fe9bf7ed7c4095b40952e37b3d7bf3; viewport reset
 and handoff marked. User ambient browser2/tab3 health page was left untouched.
 Configured8000/5173 were not restarted. Never delete preserved fixture databases.
 

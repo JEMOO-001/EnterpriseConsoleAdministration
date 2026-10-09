@@ -10,20 +10,22 @@ and native TLS/database compatibility remains unverified. Bounded Console/IIS
 Logs Center reads now use private operation traces and separately granted native
 IIS snapshots; neither source supports live tail or unattended log collector plans.
 SQL Server's default native transport, further source/correlation workflows and
-governed detailed-logging writes are unfinished. Private trace performance
-diagnosis is the next active implementation, not an accepted finished section. Current bounds and
+governed detailed-logging writes are unfinished. Protected private Console trace
+performance diagnosis is implemented within documented evidence bounds; further
+end-to-end probes, service baselines and correlation remain unfinished. Current bounds and
 verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 [usage history](usage-history.md), [metric collectors](metric-collectors.md) and
-[native Logs Center](log-center-native.md). Earlier sections below
+[native Logs Center](log-center-native.md) and [performance diagnosis](performance-increment.md). Earlier sections below
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest combined local verification on 2026-10-09: **1,418 backend tests passed**,
+Latest combined local verification on 2026-10-09: **1,460 backend tests passed**,
 13 environment skips and one existing Starlette TestClient deprecation warning
-in 164.99 seconds; Ruff and 194-file formatting passed. This gate precedes the
-new performance draft. Frontend **19 tests**,
+in168.11 seconds; Ruff and202-file formatting passed. This includes private
+performance diagnosis and precedes the separate SQL Server transport draft.
+Frontend **19 tests**,
 lint/format, TypeScript and production build passed; the format/build checks were
-repeated after narrow label corrections. The latest dependency audits belong to
+repeated after narrow presentation corrections. The latest dependency audits belong to
 the earlier `09e7b95` checkpoint and reported zero known vulnerabilities. The
 optional Oracle dependency overlay remains uninstalled and unaudited.
 
@@ -35,6 +37,16 @@ Desktop/mobile captures and fresh UI review cleared the extension. The mobile
 Logs Center table contains overflow and demonstrated focused ArrowRight movement;
 this does not change the separate history-table keyboard limitation below.
 No live Portal/agent/database proof or whole-product completion is claimed.
+
+Private performance diagnosis passed42 focused domain/API cases and an independent
+rerun. Exact Portal/account ownership, retention before pruning, bounded causal
+baseline selection, decimal-string native durations, safe projection and actual
+sign-out/expiry checks are covered. Reads create no new trace, extend no idle
+activity and contact no upstream peer. Actual synthetic success/failure browser
+flows and four desktop/390px captures passed a fresh bounded UI review. Mobile
+step overflow is contained and focused keyboard movement was observed. At320px,
+no-overflow was not established; this remains a documented narrow limitation.
+The full performance section is not complete.
 
 Native history's final correction passed **71 focused tests** and an independent
 71-case rerun. Late/equal-time additions update protected buckets only with exact

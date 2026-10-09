@@ -10,6 +10,7 @@ const signedInFeatures = new Set([
   'roles',
   'traces',
   'trace',
+  'performance',
   'jobs',
   'schedules',
   'self-health',

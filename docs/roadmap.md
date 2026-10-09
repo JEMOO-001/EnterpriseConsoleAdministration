@@ -9,8 +9,9 @@ with private snapshots and authenticated collectors, followed by protected
 monitoring reads (`09e7b95`), fixed log/report collectors (`890d701`), and the
 optional isolated Oracle transport (`9768beb`). Private native usage history and
 database/host metric collectors are saved at `fee8379`; Oracle setup checks and
-dependency metadata at `43020bc`. The current verified increment integrates
-private Console traces and granted IIS snapshots into Logs Center. These are
+dependency metadata at `43020bc`. Private Console traces and granted IIS snapshots
+are integrated into Logs Center at `fc0ecc0`. The next verified increment adds
+bounded private Console operation performance diagnosis. These are
 partial capabilities of the full specification, not a finished administration product.
 
 | Order | Increment | Observable result | Status |
@@ -21,7 +22,7 @@ partial capabilities of the full specification, not a finished administration pr
 | 4 | Operation records and background jobs | Persist private traces/history and run public health collectors with durable progress, cancellation, retries, and schedules. | Implemented locally; production deployment pending |
 | 5 | Enterprise inventory and health | Discover and inspect federated servers, services, data stores, machines, gateways, and certificates. | Implemented within documented bounds; trusted targets, privileges and separate collector credentials require real-environment setup |
 | 6 | Monitoring and Logs Center | Collect service statistics, Windows/database metrics, and Portal/Server/Console logs. | In progress: protected native reads/UI, retained collections, remote session-bound tail, PostgreSQL and Windows/IIS readers, fixed remote log/report and database/host jobs/schedules, private service history, optional Oracle transport, and bounded Console/IIS Logs Center reads implemented locally; SQL Server native transport, unattended Console/IIS log plans and further source/correlation/write workflows remain unfinished |
-| 7 | Performance diagnosis | Show latency breakdowns, baselines, evidence-ranked causes, and correlated investigation timelines. | In progress: bounded private trace diagnosis domain and integration are being implemented; no finished performance workflow claimed |
+| 7 | Performance diagnosis | Show latency breakdowns, baselines, evidence-ranked causes, and correlated investigation timelines. | In progress: protected private Console trace diagnosis, measured spans/ordered steps, ranked observations and strictly earlier operation comparisons implemented locally; end-to-end probes, service/time-of-week baselines, resource/log correlation and investigation timelines remain unfinished |
 | 8 | Content validation and best practices | Expand references, reverse dependencies, broken-item validation, sharing matrices, and actionable checks. | Planned |
 | 9 | Alerts and incidents | Add rules, deduplication, maintenance windows, notifications, and reports. | Planned |
 | 10 | Administration actions | Apply supported item/user/group/service changes through preview, authorization, audit, snapshots, bulk progress, and supported recovery. | Planned |

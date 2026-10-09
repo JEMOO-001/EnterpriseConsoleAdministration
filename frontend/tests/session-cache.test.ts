@@ -17,6 +17,7 @@ const features = [
   'roles',
   'traces',
   'trace',
+  'performance',
   'jobs',
   'schedules',
   'self-health',
@@ -69,6 +70,7 @@ test('polled expiry with the same context removes all private result families an
   const pending = [
     'item',
     'trace',
+    'performance',
     'inventory-run',
     'logs',
     'monitoring-report',
@@ -109,6 +111,7 @@ test('polled expiry with the same context removes all private result families an
     'metric-latest',
     'monitoring-latest',
     'monitoring-report',
+    'performance',
     'trace',
     'usage-history',
   ])
@@ -160,6 +163,7 @@ test('anonymous verification clears directory and operation evidence even with u
     'roles',
     'traces',
     'trace',
+    'performance',
     'jobs',
     'schedules',
     'self-health',
