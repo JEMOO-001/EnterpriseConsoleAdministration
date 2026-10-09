@@ -6,21 +6,35 @@ aggregates and a separately granted Windows/IIS agent integration. Fixed log/rep
 and database/host jobs and schedules, saved native metric snapshots and private
 five-minute/hourly service usage history are implemented locally. The optional
 isolated Oracle 19c transport is committed at `9768beb`; its driver is not installed
-and native TLS/database compatibility remains unverified. SQL Server's default
-native transport, Console/IIS Logs Center integration, additional source/correlation
-workflows and governed detailed-logging writes are unfinished. Current bounds and
+and native TLS/database compatibility remains unverified. Bounded Console/IIS
+Logs Center reads now use private operation traces and separately granted native
+IIS snapshots; neither source supports live tail or unattended log collector plans.
+SQL Server's default native transport, further source/correlation workflows and
+governed detailed-logging writes are unfinished. Private trace performance
+diagnosis is the next active implementation, not an accepted finished section. Current bounds and
 verification are recorded in [monitoring-increment.md](monitoring-increment.md),
-[usage history](usage-history.md) and [metric collectors](metric-collectors.md). Earlier sections below
+[usage history](usage-history.md), [metric collectors](metric-collectors.md) and
+[native Logs Center](log-center-native.md). Earlier sections below
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest combined local verification on 2026-10-09: **1,294 backend tests passed**,
+Latest combined local verification on 2026-10-09: **1,418 backend tests passed**,
 13 environment skips and one existing Starlette TestClient deprecation warning
-in 151.63 seconds; Ruff and 187-file formatting passed. Frontend **19 tests**,
+in 164.99 seconds; Ruff and 194-file formatting passed. This gate precedes the
+new performance draft. Frontend **19 tests**,
 lint/format, TypeScript and production build passed; the format/build checks were
 repeated after narrow label corrections. The latest dependency audits belong to
 the earlier `09e7b95` checkpoint and reported zero known vulnerabilities. The
 optional Oracle dependency overlay remains uninstalled and unaudited.
+
+Console source passed 37 focused tests, IIS projection 39, and real ASGI/runtime
+integration 34; independent reruns and backend/API review cleared these boundaries.
+Actual synthetic browser checks covered all four source types, source-specific
+filters, exact private trace links, three IIS events and two saved warning rows.
+Desktop/mobile captures and fresh UI review cleared the extension. The mobile
+Logs Center table contains overflow and demonstrated focused ArrowRight movement;
+this does not change the separate history-table keyboard limitation below.
+No live Portal/agent/database proof or whole-product completion is claimed.
 
 Native history's final correction passed **71 focused tests** and an independent
 71-case rerun. Late/equal-time additions update protected buckets only with exact

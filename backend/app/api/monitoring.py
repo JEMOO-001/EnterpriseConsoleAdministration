@@ -6,8 +6,9 @@ from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
-from app.auth.errors import invalid_input
+from app.auth.errors import ConsoleAuthError, invalid_input
 from app.monitoring.collector_models import MonitoringCollectorStatus
+from app.monitoring.host_runtime import HostReadDenied
 from app.monitoring.metric_collector_models import LatestMetricRequest, StoredMetricCollection
 from app.monitoring.metric_storage import MetricCollectionStorage
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, SourceRequest, UsageRequest
@@ -80,7 +81,8 @@ async def collector_status(lease: Reader, operations: Ops) -> MonitoringCollecto
 
 @router.get("/monitoring/sources", response_model=list[MonitoringSource])
 async def sources(request: Request, lease: Reader) -> list[MonitoringSource]:
-    result = request.app.state.connections.monitoring_sources()
+    operations = request.app.state.operations
+    result = operations.logs.catalog(operations.actor(lease), confirm=lease.confirm)
     lease.confirm()
     return result
 
@@ -90,12 +92,20 @@ async def logs(
     services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[LogRequest, Query()]
 ) -> LogInspection:
     try:
-        result = await services.monitoring.logs(query)
+        actor = operations.actor(lease)
+        result = await operations.logs.read(actor, query, services.monitoring, confirm=lease.confirm)
+    except HostReadDenied:
+        raise ConsoleAuthError(403, HostReadDenied.code, HostReadDenied.message) from None
     except ValueError:
         raise invalid_input(INPUT_ERROR) from None
-    saved = await CollectionStorage(operations.database).save(
-        operations.actor(lease), result, confirm=lease.confirm
-    )
+
+    def confirm() -> None:
+        operations.logs.confirm_source(actor, query.source, confirm=lease.confirm)
+
+    try:
+        saved = await CollectionStorage(operations.database).save(actor, result, confirm=confirm)
+    except HostReadDenied:
+        raise ConsoleAuthError(403, HostReadDenied.code, HostReadDenied.message) from None
     result.retained_id = saved.id
     return result
 
@@ -130,6 +140,14 @@ async def report(
 async def latest(
     lease: Reader, operations: Ops, query: Annotated[LatestRequest, Query()]
 ) -> StoredCollection | None:
-    return await CollectionStorage(operations.database).latest(
-        operations.actor(lease), query.kind, query.source, confirm=lease.confirm
-    )
+    actor = operations.actor(lease)
+
+    def confirm() -> None:
+        operations.logs.confirm_source(actor, query.source, confirm=lease.confirm)
+
+    try:
+        return await CollectionStorage(operations.database).latest(
+            actor, query.kind, query.source, confirm=confirm
+        )
+    except HostReadDenied:
+        raise ConsoleAuthError(403, HostReadDenied.code, HostReadDenied.message) from None

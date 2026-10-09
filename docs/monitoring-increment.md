@@ -9,9 +9,11 @@ tested with synthetic peers; no live Portal, database or host credentials were u
 - Protected Portal/Server log queries, existing Server report catalog/data and
   source selection use the actual session, configured federation trust resolver,
   bounded client and request observer. The complete read has a 90-second budget.
-- Logs Center offers explicit filters, fixed inferred diagnostic patterns, native
-  elapsed units, private aliases and source coverage. It withholds raw messages,
-  source paths, identities, IP addresses and request IDs.
+- Logs Center offers explicit Portal/Server, private Console and granted IIS
+  source reads, source-specific filters, fixed diagnostic patterns, native elapsed
+  units, private aliases and source coverage. It withholds raw messages, source
+  paths, identities, IP addresses and upstream request IDs. Private Console trace
+  references link to this account's recorded operation.
 - Service statistics display native slice endings, response seconds and missing
   gaps. Report creation is never invoked. The first slice width, percentiles,
   saturation and running-instance averages are not inferred.
@@ -36,6 +38,28 @@ private usage history, Logs Center and Console operations. Queries are explicit.
 Account changes and expiry cancel/remove private query families. Database counters include exact text
 for lossless signed-64-bit display; host byte values are explicitly rounded to GiB.
 
+## Console and IIS Logs Center sources
+
+Console reads the exact Portal/account's newest 200 available durable operation
+records, with fixed status/failure wording and total operation spans in native
+milliseconds. Finished history defaults to 30 days and 5000 finished records;
+expiry, caps and omitted steps remain explicit. Optional Console trace IDs are
+exact 32-hex record IDs; machine/service/user/component filters are rejected.
+
+IIS reads reuse the actual granted host runtime and configured HTTPS agent.
+Selectors bind the host alias to its canonical agent base; remaps change the
+selector and prevent old-target saved-warning access. Current session, exact
+grant and source checks surround admission, contact, projection and storage.
+The projector scans at most 600 retained snapshot records, preserves native
+HTTP/substatus/Win32 values and zero/unknown milliseconds, and conservatively
+collapses identical records with multiplicity unknown. Historical coverage is
+always incomplete. Raw paths, messages and subjects remain withheld.
+
+Both sources support explicit saved warning/error collections. A 90-day saved
+event horizon cannot recover events absent from original retained trace/file
+evidence. Console/IIS tail capabilities are false, and no unattended Console/IIS
+log collector plans exist. See [setup, contracts and proof](log-center-native.md).
+
 ## Saved collections and live tail
 
 Migration `0003_monitoring_collections` stores projected collections by exact
@@ -50,7 +74,7 @@ Portal/kind. Concurrent admission is serialized. Lease rejection after insertion
 rolls back the collection. Collections can overlap; their totals must never be
 summed as an event history. These caps can shorten the available historical view.
 
-`/api/logs/tail` requires an exact configured Origin and live cookie before
+`/api/logs/tail` supports Portal/Server only and requires an exact configured Origin and live cookie before
 acceptance. It admits at most eight connections, two per exact actor. One bounded
 selection starts repeated recent two-minute source windows, with 15 seconds after
 each read. Each frame replaces the previous window and names its actual durable
@@ -102,11 +126,12 @@ IIS windows are not summed into service history.
 
 ## Current proof and remaining work
 
-Root combined backend gate on 2026-10-09: **1,294 passed, 13 skipped** in
-151.63 seconds, Ruff lint and 187-file formatting passed. Skips are ten optional PostgreSQL checks and three
+Root combined backend gate on 2026-10-09: **1,418 passed, 13 skipped** in
+164.99 seconds, Ruff lint and 194-file formatting passed. Skips are ten optional PostgreSQL checks and three
 explicit symlink checks. One existing Starlette/httpx TestClient deprecation
 warning remains. Frontend: **19 tests**, lint, format, TypeScript and production
-build passed, with a further format/build check after narrow label changes. The
+build passed, with a further format/types/build check after the final Limited
+evidence label change. The
 last dependency audits were at checkpoint `09e7b95` and reported no known
 vulnerabilities; the optional Oracle overlay is uninstalled and unaudited.
 
@@ -132,8 +157,16 @@ movement. A fresh independent UI review cleared the source and captures in
 `.impeccable/review/monitoring-history-metrics`. The combined local gate covers this
 increment, not the eventual consolidated whole-roadmap verification.
 
-Still unfinished: Console/IIS integration into Logs Center, deeper Data Store and
-agent log sources, additional log filters/correlation, a default SQL Server
+Console/IIS focused gates passed **37/39** cases respectively, and the integrated
+Logs Center/API gate passed **34**; independent bounded backend/API reviews cleared
+all three. Four fresh synthetic desktop/mobile captures show correct IIS native
+zero/duration/status evidence, limited coverage and saved-warning filtering, and
+Console operation groups/links and supported-filter transitions. Root verified
+contained mobile table overflow and focused horizontal keyboard movement after
+frame flush. A fresh read-only UI review returned Ship for the scoped extension.
+
+Still unfinished: unattended Console/IIS log collector plans, deeper Data Store
+and agent log sources, additional log filters/correlation, a default SQL Server
 native transport, and later roadmap steps 7–13. Temporary detailed logging is a
 governed write workflow and has not been implemented/executed. Live trust, least
 privilege, native Windows handles, TLS, configuration and credentials require
@@ -142,4 +175,5 @@ real-environment verification. Whole-roadmap consolidated verification remains o
 Related boundaries: [foundation review](monitoring-foundation-review.md),
 [database metrics](database-metrics.md), [agent readers](agent-readers.md),
 [native history](usage-history.md), [metric collectors](metric-collectors.md),
+[Console/IIS logs](log-center-native.md),
 [surface contract](monitoring-surface.md) and [continuation](continuation.md).

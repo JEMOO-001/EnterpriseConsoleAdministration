@@ -10,7 +10,8 @@ and item details, Dependencies inspection, membership-aware Access Investigation
 Users & Groups with a permitted custom-role catalog, private durable operation
 history, Enterprise inventory with private snapshots, public health collectors,
 authenticated inventory and monitoring collectors using separate backend credentials,
-protected Portal/Server logs and service statistics, private UTC usage history,
+protected Portal/Server logs, private Console/IIS diagnostics and service
+statistics, private UTC usage history,
 and separately granted database/Windows/IIS metrics with saved native snapshots.
 Monitoring remains a partial increment; later sections are explicitly marked
 Planned. See the [ordered roadmap](docs/roadmap.md).
@@ -100,9 +101,18 @@ access. See [membership evidence boundaries](docs/access-membership-contract.md)
 
 After sign-in, **Monitoring** separates existing service statistics, database
 metrics, Windows/IIS telemetry and private **Usage history**. **Logs Center** reads
-bounded Portal/Server events, private saved warning collections, and explicitly started recent-window
-tails. Source completeness stays distinct from health. Native report gaps remain
+bounded Portal/Server events, your private Console operation history, explicitly
+granted IIS agent snapshots and private saved warning collections. Explicitly
+started recent-window tails support Portal/Server only. Source completeness stays
+distinct from health. Native report gaps remain
 missing; saved collections and overlapping tail windows are historical observations.
+
+Console diagnostics use fixed recorded operation classifications and native total
+operation durations; their trace links open your own operation records. IIS uses
+safe native status/substatus/Win32 wording and milliseconds, preserving unknown
+versus zero. Its bounded file snapshots always have incomplete historical
+coverage. Unsupported filters disappear when the selected source changes.
+See [Console/IIS setup, filters and limits](docs/log-center-native.md).
 
 Server reads require the existing configured federation trust boundary. Database
 and agent reads also require independent backend source credentials and exact
@@ -110,13 +120,16 @@ Portal/account grants; empty default lists grant no access. PostgreSQL has an
 actual native aggregate reader. Oracle 19c has an optional isolated transport;
 its driver is not installed and live TLS/native compatibility remains unverified.
 See [Oracle setup and limits](docs/oracle-transport.md). SQL Server's default
-native transport and additional Logs Center sources remain unfinished.
+native transport and further Logs Center sources remain unfinished.
 
-The collector screen schedules fixed log/existing-report selections and native
+The collector screen schedules fixed Portal/Server log/existing-report selections
+and native
 database/host selections using a separate backend identity. Database/Windows
 pages can explicitly read the latest private saved metric snapshot. See
 [log/report collector setup](docs/monitoring-collectors.md) and
 [metric collector setup](docs/metric-collectors.md).
+Unattended Console/IIS log collector plans remain unfinished; their saved warning
+collections are produced by explicit inspections.
 
 Usage history verifies the selected report/series with the current account before
 showing private five-minute/hourly UTC buckets. Raw slices retain 14 days and

@@ -32,9 +32,11 @@ export function SourceEvidence({
             <strong>
               {observation.availability === 'observed'
                 ? 'Observed'
-                : observation.availability === 'not_configured'
-                  ? 'Not configured'
-                  : 'Unavailable'}
+                : observation.availability === 'limited'
+                  ? 'Limited evidence'
+                  : observation.availability === 'not_configured'
+                    ? 'Not configured'
+                    : 'Unavailable'}
             </strong>
             <p>{observation.message}</p>
             <span>

@@ -30,9 +30,9 @@ export function LogsPage() {
     <>
       <h2>Logs Center</h2>
       <p className="monitoring-intro">
-        Read one source using your current account. Server registration must match backend
-        configuration before it is contacted. Diagnostic patterns summarize symptoms; raw messages
-        and private subjects are withheld.
+        Read Portal, Server, your private Console history, or an explicitly granted IIS agent. Each
+        source shows its available evidence and coverage limits. Diagnostic patterns summarize
+        symptoms; raw messages and private subjects are withheld.
       </p>
       <RequestState loading={sources.isPending} error={sources.error} />
       <LogFilters
@@ -70,12 +70,12 @@ export function LogsPage() {
         <section className="empty-state">
           <h3>Choose a source and time window</h3>
           <p>
-            Inspect logs to read projected Portal or Server events. No source query runs until you
+            Inspect logs to read the selected source's safe evidence. No source query runs until you
             submit.
           </p>
         </section>
       ) : null}
-      <LogTailPanel sources={sources.data ?? []} />
+      <LogTailPanel sources={(sources.data ?? []).filter((source) => source.live_tail)} />
     </>
   )
 }

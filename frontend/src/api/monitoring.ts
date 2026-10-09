@@ -4,8 +4,9 @@ import { readPortal } from './session-read.ts'
 export interface MonitoringSource {
   key: string
   label: string
-  kind: 'portal' | 'server'
+  kind: 'portal' | 'server' | 'console' | 'iis'
   logs: boolean
+  live_tail: boolean
   usage_reports: boolean
   trust: 'configured' | 'registration_unverified'
 }
@@ -22,6 +23,7 @@ export interface DiagnosticLog {
   service_ref: string | null
   pattern: string
   message: string
+  pattern_inferred: boolean
   elapsed_value: number | null
   elapsed_unit: 'ms' | 'unverified'
 }

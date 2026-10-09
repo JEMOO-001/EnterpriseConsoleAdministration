@@ -219,13 +219,13 @@ export const sections: ConsoleSection[] = [
     path: '/logs',
     title: 'Logs Center',
     group: 'Operations',
-    description: 'Inspect bounded Portal and Server diagnostic events.',
+    description: 'Inspect bounded Portal, Server, private Console and granted IIS evidence.',
     icon: Logs,
     status: 'read-only',
     capabilities: [
-      'Unified Portal, Server, and Console logs',
-      'Operation steps, errors, and recovery status',
-      'Audit history and backup integration',
+      'Bounded Portal, Server, private Console and granted IIS diagnostics',
+      'Private saved warnings and Console trace references',
+      'Explicit recent-window Portal/Server tail',
     ],
   },
   {
