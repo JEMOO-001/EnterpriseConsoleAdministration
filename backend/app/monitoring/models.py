@@ -8,14 +8,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.monitoring.log_models import LogPattern, LogQuery, LogSourceResult
 from app.monitoring.usage_models import UsageQuery
 
-SourceKey = Annotated[str, Field(pattern=r"^(Portal|[a-z][a-z0-9_-]{0,47})$")]
+SourceKey = Annotated[str, Field(pattern=r"^(Portal|Console|IIS:[a-f0-9]{40}|[a-z][a-z0-9_-]{0,47})$")]
 
 
 class MonitoringSource(BaseModel):
     key: str
     label: str
-    kind: Literal["portal", "server"]
+    kind: Literal["portal", "server", "console", "iis"]
     logs: bool = True
+    live_tail: bool = True
     usage_reports: bool
     trust: Literal["configured", "registration_unverified"]
 

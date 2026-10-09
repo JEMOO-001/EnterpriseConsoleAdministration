@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass
 from datetime import datetime
 
-from sqlalchemy import Row, and_, delete, func, insert, select, update
+from sqlalchemy import Row, and_, delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.operations.catalog import GUIDANCE, ErrorClass
@@ -17,6 +17,19 @@ class StoredTrace:
     summary: TraceSummary
     omitted_steps: int
     error_class: str | None
+
+
+@dataclass(frozen=True)
+class TraceLogRecord:
+    """Minimal private fields for Console diagnostics; no stored message or subject."""
+
+    id: str
+    operation: str
+    status: str
+    observed_at: datetime
+    duration_ms: int | None
+    error_class: str | None
+    omitted_steps: int
 
 
 def _summary(row: Row) -> TraceSummary:
@@ -226,6 +239,40 @@ class TraceRepository:
             query = query.with_for_update()
         row = (await session.execute(query)).first()
         return None if row is None else StoredTrace(_summary(row), row.omitted_steps, row.error_class)
+
+    async def window(
+        self,
+        session: AsyncSession,
+        actor: Actor,
+        from_time: datetime,
+        to_time: datetime,
+        limit: int,
+        *,
+        trace_id: str | None = None,
+        finished_cutoff: datetime | None = None,
+    ) -> list[TraceLogRecord]:
+        """Newest owned records by completion/start time, with one bounded omission probe."""
+        observed = func.coalesce(traces.c.finished_at, traces.c.started_at)
+        conditions = [_owned_by(actor), observed >= from_time, observed <= to_time]
+        if trace_id is not None:
+            conditions.append(traces.c.id == trace_id)
+        if finished_cutoff is not None:
+            conditions.append(or_(traces.c.status == "running", observed >= finished_cutoff))
+        rows = await session.execute(
+            select(
+                traces.c.id,
+                traces.c.operation,
+                traces.c.status,
+                observed.label("observed_at"),
+                traces.c.duration_ms,
+                traces.c.error_class,
+                traces.c.omitted_steps,
+            )
+            .where(*conditions)
+            .order_by(observed.desc(), traces.c.id.desc())
+            .limit(limit)
+        )
+        return [TraceLogRecord(**row._mapping) for row in rows]
 
     async def steps(self, session: AsyncSession, trace_id: str) -> list[TraceStep]:
         rows = await session.execute(

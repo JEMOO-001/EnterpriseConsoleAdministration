@@ -3,7 +3,7 @@
 import ssl
 from collections import namedtuple
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -75,7 +75,9 @@ def fixture_telemetry(*, partial: bool = False) -> AgentTelemetry:
     )
     windows.read()  # Baseline only; synthetic time is injected and no OS sample occurs.
     report = windows.read()
-    date, time = checked_at.strftime("%Y-%m-%d"), checked_at.strftime("%H:%M:%S")
+    # Existing file events precede the capture; bounded historical log queries can observe them.
+    event_at = checked_at - timedelta(minutes=5)
+    date, time = event_at.strftime("%Y-%m-%d"), event_at.strftime("%H:%M:%S")
     data = (
         "#Fields: date time time-taken sc-status sc-substatus sc-win32-status cs-uri-stem cs-uri-query cs-username c-ip\n"
         f"{date} {time} 0 200 0 0 /fixture-private token=fixture-private fixture-user 10.0.0.1\n"

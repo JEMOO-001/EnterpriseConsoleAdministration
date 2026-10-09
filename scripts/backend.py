@@ -15,6 +15,27 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "sqlserver":
+        helpers = tuple(str(path.relative_to(BACKEND)) for path in
+                        sorted((BACKEND / "app/monitoring").glob("sqlserver_*.py")))
+        tests = tuple(str(path.relative_to(BACKEND)) for path in
+                      sorted((BACKEND / "tests").glob("test_database_metric_sqlserver_*.py")))
+        if not helpers or not tests:
+            raise RuntimeError("SQL Server scoped source and test files are required before checks.")
+        return (*helpers, *tests)
+    if scope == "oracle-setup":
+        return (*ORACLE_FILES, "app/monitoring/native_adapters.py",
+                "app/monitoring/database_runtime.py", "app/monitoring/oracle_tls.py",
+                "tests/test_database_metric_native_adapters.py")
+    if scope == "log-center":
+        return ("app/monitoring/log_center.py", "app/monitoring/models.py",
+                "app/api/monitoring.py", "app/operations/runtime.py",
+                "tests/test_monitoring_log_center.py", "tests/test_monitoring_api.py")
+    if scope == "console-logs":
+        return ("app/monitoring/console_logs.py", "app/operations/trace_store.py",
+                "tests/test_monitoring_console_logs.py")
+    if scope == "iis-logs":
+        return ("app/monitoring/iis_logs.py", "tests/test_monitoring_iis_logs.py")
     if scope == "rollup":
         return ROLLUP_FILES
     if scope == "oracle":
@@ -47,7 +68,7 @@ def main() -> None:
         choices=["serve", "ui-fixture", "check", "format", "probe", "content", "audit", "migrate", "storage-status"],
     )
     parser.add_argument("--background", action="store_true")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if not PYTHON.exists():
@@ -78,6 +99,11 @@ def main() -> None:
             "oracle": ("test_database_metric_oracle_*.py",),
             "history": ("test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py"),
             "metric-collector": ("test_monitoring_metric_collector.py",),
+            "console-logs": ("test_monitoring_console_logs.py",),
+            "iis-logs": ("test_monitoring_iis_logs.py",),
+            "log-center": ("test_monitoring_log_center.py", "test_monitoring_api.py"),
+            "oracle-setup": ("test_database_metric_native_adapters.py", "test_database_metric_oracle_*.py"),
+            "sqlserver": ("test_database_metric_sqlserver_*.py",),
         }
         tests = [str(path.relative_to(BACKEND)) for pattern in patterns.get(arguments.slice, ())
                  for path in sorted((BACKEND / "tests").glob(pattern))]

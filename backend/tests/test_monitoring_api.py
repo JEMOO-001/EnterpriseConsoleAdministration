@@ -137,6 +137,7 @@ def test_sources_are_configuration_not_discovered_or_verified_trust(portal):
             assert [(r["key"], r["trust"]) for r in response.json()] == [
                 ("Portal", "configured"),
                 ("gis", "registration_unverified"),
+                ("Console", "configured"),
             ]
             assert len(portal.calls) == count
             assert "https://gis.example" not in response.text

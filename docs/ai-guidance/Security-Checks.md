@@ -993,6 +993,20 @@ Root and independent updated oracle-setup gates passed175cases with Ruff and
 nine-file format clear. No installation, optional-overlay vulnerability audit,
 native Oracle connection or whole-product security approval is claimed.
 
+### Console/IIS Logs Center extension — 2026-10-09
+
+| Check | Status | Inspected evidence |
+|---|---|---|
+| 2, 15 Private source admission | `[x]` for this extension | Console rows use exact Portal/case-sensitive actor scope. IIS catalog/read/retained results require current host grants before private configuration or native contact. Opaque source selectors bind the granted host reference and canonical destination; queued remaps and revoked grants/sign-out withhold responses and roll back newly inserted saved collections. |
+| 3, 5, 14 Projection and coverage | `[x]` for this extension | Console selects minimal fields and emits fixed safe wording, at most newest200 candidates. IIS projects already validated agent records with a600-record work bound and always limited snapshot coverage. Raw messages, filenames/URLs, actors/subjects and native errors are withheld; exact zero/null elapsed values remain distinct. Source-specific unsupported filters fail before agent contact. |
+| 6, 15 Lifecycle | `[x]` for this extension | Lease/source confirmation surrounds transaction admission, native reads, saved collection insertion and retained response. Console/IIS are excluded from the remote polling-tail allowlist. Their unattended log plans remain unimplemented; existing host metric schedules retain separate snapshots. |
+| 19 Regression and review | `[x]` for this extension | Root37Console/39IIS/34integration cases and independent reruns; independent backend/API and fresh bounded UI reviews clear. Combined backend1418passed/13skipped/one known TestClientwarning164.99s, Ruff194-file format. Frontend19tests/lint/format and post-label TypeScript/build clear. Actual synthetic desktop/mobile source/filter/trace/saved-warning checks, contained keyboard-scroll proof. |
+
+This gate precedes the new performance draft. It does not establish native Windows
+deployment, live Portal/database connections, optional Oracle dependency audit,
+shared-use security or the whole178-check template. Earlier dated reports retain
+their own narrower scope; whole-roadmap verification remains owed.
+
 > **Agent: Fill this section out after completing all checks.**
 
 ### Summary

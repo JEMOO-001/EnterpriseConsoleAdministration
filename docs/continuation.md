@@ -7,45 +7,59 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-09 (supersedes historical entries below)
 
-Ordinary usage is available; latest five-hour19%, weekly50%. No reset credits or
+Ordinary usage is available; latest five-hour73%, weekly59%. No reset credits or
 paid usage were used. The goal's historical usageLimited status does not represent
 a user pause. Whole roadmap and consolidated final handoff remain unfinished;
 the scheduled continuation stays active.
 
-Native history correction is final:71 focused tests and independent71 clear,
-including late older distinct endings, equal-time compatible additions and
-surviving-evidence reconstruction under eviction. Metric collector independent
-30-case review is clear. Root combined gate completed successfully:
-1294passed,13environment skips,one known Starlette/httpx TestClient warning,
-151.63seconds; Ruff and187-file format clear. Fixed background check PID19016
-has finished; `.runtime/backend-check-all.log` includes the success sentinel.
-Frontend19tests/lint/format/types/build were clear, with format/build repeated
-after the job-link copy correction. Fresh history/metric UI review was clear;
-horizontal keyboard movement remains unproven for the new history region.
-Updated roadmap/status/security/history documentation records these actual bounds.
+Native history/metric collectors are committed at `fee8379`: history71 focused
+plus independent71clear, metric collector30clear. History keyboard movement
+remains unproven as previously recorded. Oracle setup/dependency follow-up is
+committed at `43020bc`: root and independent175oracle-setup cases clear; five
+official wheel hashes/dependency closure verified. Driver remains uninstalled,
+unaudited and native TLS/NUMBER/timestamp compatibility unverified.
 
-Claude Opus5.5/xhigh subscription follow-up PID40576 completed: optional Windows
-CPython3.14 hash-pinned Oracle overlay and27composition cases. Root verified all
-five exact wheel hashes/dependencies against official PyPI metadata, added two
-catalog/read identifier-refusal regressions, and reproduced276database tests,
-Ruff/192format. Independent review is pending; driver is still uninstalled,
-unaudited and native TLS/NUMBER/timestamp behavior unverified. These Oracle paths
-remain outside the native-history/metric checkpoint.
+Console/IIS Logs Center is integrated and reviewed, awaiting its scoped commit.
+Root37Console/39IIS/34realASGIintegration cases and independent reruns clear;
+backend/API and fresh UI reviews clear. Root full backend check PID29564 finished:
+1418passed,13environment skips,one known Starlette/httpx TestClientwarning,
+164.99s; Ruff194-fileformat clear; success sentinel in backend-check-all.log.
+This collection precedes performance drafts. Frontend19tests/lint/format pass,
+post-label TypeScript/productionbuild clear. Current docs describe bounded
+private200Console/600IIS snapshots; Console/IIS live tail and unattended log
+collector plans remain unavailable. Savedwarnings retain limited native coverage.
 
-Next Console/IIS Logs Center extension is a separate draft: Console reader37cases
-independently clear, IIS projector39cases clear; bounded runtime routing/source
-aliases/API/UI integration is ongoing. Source alias includes the exact granted
-host reference plus canonical backend agent destination, so remapping cannot
-select old saved warnings. No new source is yet declared fully integrated.
-Internal docs agent finished; independent Oracle and IIS reviews active. Root
-owns composition and commits. New log readers, trace-window method, source model,
-runner slices and runtime routing remain outside the history checkpoint.
+Actual synthetic desktop/mobile checks prove source-specific filter reset,
+matching private trace links, IIS200/403/500 events including zero/unknown/1500ms,
+saved403/500warnings, tail only remote sources. Four captures are in
+`.impeccable/review/log-center-native`;375/375 mobile document,341/579table,
+focused ArrowRight scroll4 after flush. No warning/error browser logs. This
+keyboard proof applies to Logs Center, not the separate history table.
 
-Owned synthetic preview backend27784/8001 and frontend6256/5174 last recorded;
+Claude Oracle follow-up PID40576 finished; no current Claude process is launched.
+Prepared new SQL Server brief `.runtime/sqlserver-transport-brief.md` and launcher
+`.runtime/start_oracle_delegate.py` now target claude-sqlserver-transport output.
+Automatic approval review rejected that NEW source payload as outside the earlier
+explicit Oracle approval. An exact SQL scope approval question is pending; do
+not retry or bypass the rejected launch until human approval arrives. Continue
+unaffected local work. No SQL source files have been delivered/verified yet.
+
+Performance work is separate draft ownership: console_log_reader owns only new
+performance models/diagnosis/domain tests; history_finish_review owns new private
+service/repository/API/integration tests. Root owns router composition/UI/runner
+and gates. At most200 exactPortal/account prior candidates,50samples,min5,
+exact decimal-string durations, observed timeline and fixed findings only.
+No measured DNS/TLS/browser phases or cross-source causality may be invented.
+native_history_docs owns four scoped Logs Center documentation files; no code.
+Exclude performance and SQL drafts from the Logs Center checkpoint.
+
+Owned synthetic preview backend49532/8001 and frontend6256/5174 last recorded;
 no backend reload. Preserve `.runtime/fixture-history-metrics.sqlite3` and older
 fixture databases. Restart only the recorded owned process for later synthetic
 checks. Current UI ambient health page is user context, not a selected tab.
-Current captures are `.impeccable/review/monitoring-history-metrics`.
+Root verification browser2/tab4 is at a synthetic private trace; viewport reset
+and handoff marked. User ambient browser2/tab3 health page was left untouched.
+Configured8000/5173 were not restarted. Never delete preserved fixture databases.
 
 ### Latest integration — 2026-10-08 evening (supersedes process/status below)
 

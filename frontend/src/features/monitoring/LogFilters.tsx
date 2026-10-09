@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { MonitoringSource } from '../../api/monitoring'
+import { LogAdditionalFilters } from './LogAdditionalFilters'
 
 function localTime(time: number) {
   const date = new Date(time)
@@ -18,6 +19,7 @@ export function LogFilters({
   onLatest: (source: string) => void
 }) {
   const [source, setSource] = useState('Portal')
+  const selected = sources.find((item) => item.key === source) ?? sources[0]
   const [initialTimes] = useState(() => {
     const now = Date.now()
     return { from: localTime(now - 3_600_000), to: localTime(now) }
@@ -50,7 +52,11 @@ export function LogFilters({
       <fieldset disabled={busy || !sources.length}>
         <label>
           Log source
-          <select name="source" value={source} onChange={(event) => setSource(event.target.value)}>
+          <select
+            name="source"
+            value={selected?.key ?? ''}
+            onChange={(event) => setSource(event.target.value)}
+          >
             {sources.map((item) => (
               <option key={item.key} value={item.key}>
                 {item.label}
@@ -74,57 +80,25 @@ export function LogFilters({
             ))}
           </select>
         </label>
-        <details className="monitoring-filter-details">
-          <summary>Additional filters</summary>
-          <div>
-            <label>
-              Machine
-              <input name="machine" maxLength={128} />
-            </label>
-            <label>
-              Service
-              <input name="service" maxLength={256} />
-            </label>
-            <label>
-              Portal username
-              <input name="user" maxLength={128} />
-            </label>
-            <label>
-              Request ID
-              <input name="request_id" maxLength={64} pattern="[a-zA-Z0-9_-]*" />
-            </label>
-            <label>
-              Component
-              <select key={source} name="component" defaultValue="">
-                <option value="">Any supported component</option>
-                {(source === 'Portal'
-                  ? ['SHARING', 'PORTAL ADMIN', 'PORTAL']
-                  : ['ADMIN', 'REST', 'SERVER', 'SOAP', 'DATA STORE']
-                ).map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Diagnostic text
-              <input name="text" maxLength={120} aria-describedby="log-text-help" />
-            </label>
-          </div>
-          <p id="log-text-help">
-            Text searches match projected diagnostic summaries and codes. Original messages are
-            withheld.
-          </p>
-        </details>
+        {selected ? <LogAdditionalFilters key={selected.key} kind={selected.kind} /> : null}
         <button className="button button-primary" type="submit">
           {busy ? 'Inspecting logs…' : 'Inspect logs'}
         </button>
-        <button className="button button-secondary" type="button" onClick={() => onLatest(source)}>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() => selected && onLatest(selected.key)}
+        >
           Read saved warnings
         </button>
       </fieldset>
       <p className="monitoring-filter-help">
-        Within the last 90 days, up to 24 hours per query and 600 scanned records. Times are sent
-        with their timezone. Allow up to 90 seconds.
+        Within the last 90 days, up to 24 hours per query. Times are sent with their timezone.
+        {selected?.kind === 'console'
+          ? ' Console scans up to 200 available private operations; history retention can shorten coverage.'
+          : selected?.kind === 'iis'
+            ? ' IIS scans up to 600 retained snapshot records; complete historical coverage is unknown.'
+            : ' Portal and Server scan up to 600 records. Allow up to 90 seconds.'}
       </p>
       {error ? <p role="alert">{error}</p> : null}
     </form>

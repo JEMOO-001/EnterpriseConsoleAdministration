@@ -1,6 +1,7 @@
 import type { LogInspection } from '../../api/monitoring'
 import { operationTime } from '../operations/format'
 import { SourceEvidence } from './SourceEvidence'
+import { LogReferences } from './LogReferences'
 
 export function LogResults({ inspection }: { inspection: LogInspection }) {
   const { result } = inspection
@@ -61,15 +62,13 @@ export function LogResults({ inspection }: { inspection: LogInspection }) {
                     </td>
                     <td>
                       {log.message}
-                      <p className="muted">Pattern inference; cause unverified.</p>
+                      <p className="muted">
+                        {log.pattern_inferred ? 'Pattern inference' : 'Recorded classification'};
+                        cause unverified.
+                      </p>
                     </td>
                     <td>
-                      {log.source}
-                      {[log.service_ref, log.machine_ref, log.request_ref]
-                        .filter(Boolean)
-                        .map((ref) => (
-                          <code key={ref}>{ref}</code>
-                        ))}
+                      <LogReferences log={log} />
                     </td>
                     <td>
                       {log.elapsed_value === null

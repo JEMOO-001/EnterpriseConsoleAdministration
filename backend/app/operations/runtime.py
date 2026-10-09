@@ -11,12 +11,15 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.health.collector import HealthCollector
 from app.inventory.collector import InventoryCollector
+from app.inventory.registry import TargetRegistry
 from app.inventory.snapshots import SnapshotRepository
 from app.monitoring.collector import MonitoringCollector
 from app.monitoring.database_runtime import DatabaseMetricRuntime
 from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.log_center import LogCenterRuntime
 from app.monitoring.metric_collector import MetricCollector, MetricSourceAccess
 from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.service import configured_sources
 from app.monitoring.storage import CollectionRepository
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
 from app.operations.jobs import JobService, ScheduleService
@@ -41,6 +44,7 @@ class Operations:
     worker: Worker
     self_health: SelfHealthService
     metric_sources: MetricSourceAccess
+    logs: LogCenterRuntime
 
     def actor(self, lease: SessionLease) -> Actor:
         """The verified operator of a live session lease; never derived from request input."""
@@ -129,6 +133,15 @@ async def operations_runtime(
         worker=worker,
         self_health=SelfHealthService(database, jobs, worker, clock, retention, label),
         metric_sources=metric_sources,
+        logs=LogCenterRuntime(
+            database,
+            traces,
+            configured_sources(TargetRegistry(settings.inventory_targets)),
+            host_metrics,
+            clock,
+            retention_days=retention.days,
+            traces_per_actor=retention.traces_per_actor,
+        ),
     )
     await worker.start()
     try:
