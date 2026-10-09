@@ -250,12 +250,15 @@ class TraceRepository:
         *,
         trace_id: str | None = None,
         finished_cutoff: datetime | None = None,
+        exclude_trace_id: str | None = None,
     ) -> list[TraceLogRecord]:
         """Newest owned records by completion/start time, with one bounded omission probe."""
         observed = func.coalesce(traces.c.finished_at, traces.c.started_at)
         conditions = [_owned_by(actor), observed >= from_time, observed <= to_time]
         if trace_id is not None:
             conditions.append(traces.c.id == trace_id)
+        if exclude_trace_id is not None:
+            conditions.append(traces.c.id != exclude_trace_id)
         if finished_cutoff is not None:
             conditions.append(or_(traces.c.status == "running", observed >= finished_cutoff))
         rows = await session.execute(

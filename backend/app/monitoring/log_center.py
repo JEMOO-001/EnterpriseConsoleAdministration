@@ -1,14 +1,15 @@
 """Route fixed log sources while preserving exact grants and current source identity."""
 
-import hashlib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
+
+from pydantic import SecretStr
 
 from app.core.clock import Clock
-from app.inventory.targets import TrustedTarget
 from app.monitoring.console_logs import ConsoleLogReader
 from app.monitoring.host_runtime import HostMetricRuntime, HostReadDenied
 from app.monitoring.iis_logs import IisLogProjector
 from app.monitoring.log_projection import group_logs
+from app.monitoring.log_source_identity import iis_source_selector
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource
 from app.monitoring.service import MonitoringService
 from app.operations.records import Actor
@@ -32,7 +33,12 @@ class LogCenterRuntime:
         self._remote_sources, self._hosts, self._clock = tuple(remote_sources), hosts, clock
         self._retention_days, self._traces_per_actor = retention_days, traces_per_actor
 
-    def _iis_sources(self, actor: Actor, confirm: Callable[[], None]) -> dict[str, str]:
+    def _iis_sources(
+        self,
+        actor: Actor,
+        confirm: Callable[[], None],
+        permitted_sources: Collection[str] | None = None,
+    ) -> dict[str, str]:
         confirm()
         if self._hosts is None:
             return {}
@@ -40,11 +46,13 @@ class LogCenterRuntime:
         visible = self._hosts.catalog(native_actor, confirm=confirm)
         selectors = {}
         for source in visible.sources:
+            if permitted_sources is not None and source.key not in permitted_sources:
+                continue
             # The exact runtime grant precedes this credential-bearing configuration lookup.
             connection = self._hosts.configuration(source.key)
-            identity = TrustedTarget(connection.base_url).base_url if connection else "not-configured"
-            digest = hashlib.sha256(f"iis-log-source-v1\0{source.key}\0{identity}".encode()).hexdigest()[:40]
-            selectors[f"IIS:{digest}"] = source.key
+            selectors[iis_source_selector(source.key, connection.base_url if connection else None)] = (
+                source.key
+            )
         confirm()
         return selectors
 
@@ -74,11 +82,45 @@ class LogCenterRuntime:
         confirm()
         return result
 
-    def confirm_source(self, actor: Actor, source: str, *, confirm: Callable[[], None]) -> None:
+    def iis_source(
+        self,
+        actor: Actor,
+        selector: str,
+        *,
+        confirm: Callable[[], None],
+        permitted_sources: Collection[str] | None = None,
+    ) -> str:
+        source = self._iis_sources(actor, confirm, permitted_sources).get(selector)
+        if source is None:
+            raise HostReadDenied(HostReadDenied.message)
+        return source
+
+    def confirm_source(
+        self,
+        actor: Actor,
+        source: str,
+        *,
+        confirm: Callable[[], None],
+        permitted_sources: Collection[str] | None = None,
+    ) -> None:
         confirm()
-        if source.startswith("IIS:") and source not in self._iis_sources(actor, confirm):
+        if source.startswith("IIS:") and source not in self._iis_sources(actor, confirm, permitted_sources):
             raise HostReadDenied(HostReadDenied.message)
         confirm()
+
+    def iis_read_key(
+        self,
+        actor: Actor,
+        selector: str,
+        *,
+        confirm: Callable[[], None],
+        permitted_sources: Collection[str],
+    ) -> SecretStr | None:
+        """Transient collector fence, after both caller and runtime grants; never projected."""
+        source = self.iis_source(actor, selector, confirm=confirm, permitted_sources=permitted_sources)
+        connection = self._hosts.configuration(source)
+        confirm()
+        return connection.read_key if connection else None
 
     async def read(
         self,
@@ -87,6 +129,8 @@ class LogCenterRuntime:
         remote: MonitoringService,
         *,
         confirm: Callable[[], None],
+        exclude_trace_id: str | None = None,
+        iis_source: str | None = None,
     ) -> LogInspection:
         confirm()
         if query.source == "Console":
@@ -98,22 +142,24 @@ class LogCenterRuntime:
                 clock=self._clock,
                 retention_days=self._retention_days,
                 traces_per_actor=self._traces_per_actor,
+                exclude_trace_id=exclude_trace_id,
             ).read(query)
         if not query.source.startswith("IIS:"):
             return await remote.logs(query)
         IisLogProjector.validate_query(query)
-        source = self._iis_sources(actor, confirm).get(query.source)
+        permitted = {iis_source} if iis_source is not None else None
+        source = self._iis_sources(actor, confirm, permitted).get(query.source)
         if source is None:
             raise HostReadDenied(HostReadDenied.message)
 
         def current_source() -> None:
             # Recheck after host admission waits and before each native contact/storage step.
-            self.confirm_source(actor, query.source, confirm=confirm)
+            self.confirm_source(actor, query.source, confirm=confirm, permitted_sources=permitted)
 
         report = await self._hosts.read(
             source, self._hosts.actor(actor.portal, actor.username), confirm=current_source
         )
-        self.confirm_source(actor, query.source, confirm=confirm)
+        self.confirm_source(actor, query.source, confirm=confirm, permitted_sources=permitted)
         result = IisLogProjector.project(report, query, query.source)
         inspection = LogInspection(
             checked_at=report.checked_at,
@@ -129,5 +175,5 @@ class LogCenterRuntime:
                 "This snapshot does not establish complete window coverage, unique request totals or source health.",
             ],
         )
-        self.confirm_source(actor, query.source, confirm=confirm)
+        self.confirm_source(actor, query.source, confirm=confirm, permitted_sources=permitted)
         return inspection

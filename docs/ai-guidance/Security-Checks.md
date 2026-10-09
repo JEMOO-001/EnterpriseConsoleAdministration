@@ -1264,4 +1264,34 @@ mounted browser acceptance is claimed. No live contact, preview launch, existing
 database reset, external transfer, deployment, dependency/schema or host-setting
 change occurred. Full-roadmap verification and the complete audit remain owed.
 
+### Unattended Console/IIS log snapshots — 2026-10-09
+
+This is scoped local proof for the existing monitoring job/schedule system, not
+completion of the full production audit.
+
+| Check | Status | Inspected and executed evidence |
+|---|---|---|
+| 3.1 / 3.2 / 3.3 Fixed inputs and work bounds | `[x]` | Existing typed fixed backend plans, eight selections, exact current opaque IIS selector, bounded warning windows and native readers; no caller URL/path/SQL. |
+| 4.1 / 4.3 Private storage | `[x]` | Bound SQLAlchemy owner/current-job criteria; the running lease, owner, expiry and cancellation state are checked before and after insertion in the same transaction. Job locking precedes collection admission. Current trace exclusion occurs in SQL before the newest201 limit. |
+| 5.1 / 5.7 / 14.1 Safe evidence and diagnostics | `[x]` | Existing safe private projections and retention/payload/caps are reused. Native readable-empty/partial acquisition remains distinct from unavailable history and complete coverage. PERMISSION guidance now describes required access without inventing a Portal refusal for local grant/rotation failures; actual private Console projection regressions passed. |
+| 15.2.1 / 15.2.2 / 15.2.3 Current authorization | `[x]` | Exact configured backend identity and case-sensitive durable owner; both configuration/runtime IIS grants precede credential-bearing lookup. Physical selector/current source, captured collector credential/expiry and transient agent key are rechecked through admission/read/storage. No credential fingerprint is persisted. Remote/mixed Portal verification is preserved; local-only current Portal validity explicitly remains unverified. |
+| 14 / 19 Cancellation and regression proof | `[x]` | Actual worker cancellation during Console SQL and insertion rolls back/releases the pool; subsequent collection succeeds. Expired/replaced credentials, grant/source replacement, stale competing leases and schedule restart/coalescing are exercised. Existing remote/read/trace/storage/history and owned preview regressions pass. |
+
+Owner240 tests46.07s and independent source review/corrected240 tests46.19s passed,
+with Ruff and14-fileformat clear. The initial independent run failed an existing
+0.2s first-commit assumption; the corrected regression expires a real timeout at
+the second source after the first commit. Production deadlines are unchanged.
+Already committed historical evidence can remain if cancellation or replacement
+occurs later; no unconditional postcommit erasure is promised. Only bounded local
+transaction completion is shielded. No speculative global database change was made.
+
+Environment example comments and runtime/status composition were updated; no new
+environment variable, schema/dependency, live Portal/agent contact, external
+transfer, deployment, native file or host-setting change occurred. Mounted UI/live
+compatibility and full-roadmap consolidated verification remain unfinished. The
+broader backend run passed2,206 tests259.66s with13 environment skips and one
+existing Starlette/httpx TestClient warning, Ruff/247-fileformat clear. The final
+success sentinel was observed in .runtime/backend-check-all.log. This is local
+regression proof and does not complete the178-check production audit.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

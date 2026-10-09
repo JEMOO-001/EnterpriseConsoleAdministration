@@ -68,12 +68,12 @@ async def collector_status(lease: Reader, operations: Ops) -> MonitoringCollecto
         operations.worker.authorize(operations.actor(lease), "monitoring_collection")
         available, message = (
             True,
-            "Fixed backend monitoring selections and a separate collector identity are configured. Each run verifies its exact Portal account again.",
+            "Fixed monitoring selections and a separate unexpired collector identity are configured. Remote or mixed runs verify the Portal account. Local-only Console/IIS runs check configured identity and required source grants; current Portal account validity remains unverified.",
         )
     except OperationsError:
         available, message = (
             False,
-            "Monitoring collection requires fixed backend selections and a separate unexpired identity owned by this account.",
+            "Monitoring collection requires fixed backend selections, a separate unexpired identity owned by this account and any required current source read grants.",
         )
     lease.confirm()
     return MonitoringCollectorStatus(available=available, message=message)
