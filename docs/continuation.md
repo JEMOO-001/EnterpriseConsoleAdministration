@@ -61,6 +61,14 @@ clock-sync or causality claim; missing native values stay missing. Link actual
 owner-private Console operation IDs only, never native Server request_ref. The
 contract is planned, not implemented; next owner must inspect exact reuse/source
 and storage contracts before editing, then focused gates and independent review.
+Root inspected API usage_history.py, monitoring sources.py/service.py/models and
+monitoring route composition after the proposal. Resolver validates organization/
+registration IDs but discards them, returning InventoryTarget only; usage history
+fingerprint hashes endpoints only and logs carry no matching witness. The next
+foundation must supply a private request-local admission witness, without raw ID/
+endpoint/token projection. A before/after match is observational, not continuously
+verified external configuration. Start with transient combined context; existing
+visible_report can commit a private capture before selected resource admission.
 No Claude egress launched; exact
 SQL-source permission remains pending outside the approved earlier Oracle scope.
 Whole roadmap/consolidated verification remain unfinished; automation stays active.

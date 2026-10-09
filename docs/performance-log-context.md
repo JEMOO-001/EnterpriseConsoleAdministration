@@ -63,6 +63,22 @@ zero host/database contact. External peers remain synthetic. Run focused checks
 and independent review before a Git checkpoint; mounted visual acceptance and
 live compatibility remain separate verification requirements.
 
+Source inspection established an additional prerequisite: current
+`MonitoringSourceResolver.resolve_target` validates the Portal organization and
+unique registration ID but returns only `InventoryTarget`. The usage
+`history_source_ref` hashes configured public/admin endpoints, and `logs()` returns
+no corresponding source witness. Introduce a private request-local admission
+witness through these boundaries before comparing them; do not treat the existing
+endpoint hash as a registration or lifecycle identity. Keep raw IDs, endpoints,
+tokens and the witness out of public DTOs and diagnostic messages. A before/after
+match describes observations at those instants, not continuously observed external
+configuration or proof that no intermediate change occurred.
+
+The existing `visible_report` also captures a private report before selected
+resource admission. Preserve its existing behavior without promising an atomic
+combined artifact. The initial context result should be transient unless verified
+provenance and private combined retention are deliberately implemented and tested.
+
 Likely reuse boundaries: monitoring source resolution, service/log readers,
 comparison storage, collection storage and API visible-report admission. Introduce
 only a small context model/service/route and corresponding manual UI composition.
