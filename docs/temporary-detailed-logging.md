@@ -1,9 +1,9 @@
 # Temporary detailed logging: next acceptance contract
 
-Status: researched implementation contract; not implemented or verified. This is
-the next monitoring slice under specification8.3. Existing current-settings reads
-are implemented separately; no detailed-logging button should promise restoration
-until the following native and durable workflow is complete.
+Status: internal authority and settings-preservation foundation implemented and
+verified locally; the governed workflow below remains unfinished. This is the next
+monitoring slice under specification8.3. No mutation endpoint, button, worker or
+automatic restoration is enabled by this foundation.
 
 ## Native operations and limits
 
@@ -32,8 +32,11 @@ arbitrary body, duration, directory or credential.
    restoration setup must refuse apply. Private paths/raw credentials stay outside
    responses, traces and browser caches.
 3. Persist the private snapshot, actor, action, source witness, deadline, audit record
-   and restoration obligation before any native POST. One source cannot have two
-   overlapping windows. A single-use, short-lived preview must refuse drift, replay,
+   and restoration obligation before any native POST. One physical native target
+   cannot have two overlapping windows, including different configured aliases or
+   operators addressing the same native admin base. Lock by canonical Portal,
+   target kind and native admin base; separately retain and recheck organization
+   and registration witnesses. A single-use, short-lived preview must refuse drift, replay,
    another actor, changed session/source/grants and unavailable storage.
 4. Use a fixed native write transport with no blind retry. Ambiguous response,
    timeout, cancellation or process death after dispatch must leave a durable
@@ -52,6 +55,34 @@ arbitrary body, duration, directory or credential.
 7. Recheck exposes captured source/time, previous/applied/current level, restoration
    deadline and actual evidence. Keep the UI small: choose source, preview, explicit
    apply, status/recheck and recovery. No success toast should imply native proof.
+
+## Implemented foundation and proof — 2026-10-10
+
+`CONSOLE_LOG_DEBUG_ENABLED` defaults false and grants default empty. Exact grants
+bind canonical configured Portal, case-sensitive verified username and Portal or
+configured Server alias; duplicates, unknown sources and another tenant are
+refused. This Console permission is independent of native authority and must be
+constructed from current configuration for each admission. A flag or grant does
+not expose any native write capability.
+
+Private `LogDebugBaseline` validates complete native level, absolute Windows log
+directory, integer retention and Server error-report count; OFF and zero remain
+explicit. Its serialized recovery snapshot contains a directory digest, never the
+path. Comparisons detect source, level and preserved-setting drift. Internal native
+fields explicitly preserve supported settings when changing only a recognized
+level. These pure models perform no network or filesystem access and confer no
+session, source-identity or native authorization.
+
+Full backend: **2580 passed,13 environment skips,one existing TestClient warning
+/307.13s**, Ruff/273-file formatting clear. The focused authority/baseline gate
+passed132 tests /21.02s before a final defensive count guard; the full gate covers
+the final source. Independent local production/test review is clear. No frontend,
+dependency, schema, real environment configuration or native system changed.
+
+Next: admitted private native baseline transport; durable single-use preview,
+physical-target overlap lock, action/audit/restoration obligation and restart-safe
+worker; separately configured restoration identity; preview/apply/recheck API/UI.
+The seven requirements above remain acceptance conditions, not completed features.
 
 ## Proof and continuation
 

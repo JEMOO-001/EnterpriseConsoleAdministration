@@ -1,5 +1,20 @@
 # Implementation status
 
+## Temporary detailed logging foundation — 2026-10-10
+
+Disabled-by-default exact Console grants and private native settings preservation
+are implemented locally. Grants bind the configured Portal, exact operator and
+Portal/configured Server source. A private baseline validates complete settings,
+retains OFF/zero, projects a path-free recovery snapshot and detects preserved-field
+drift. No native mutation endpoint, durable preview/apply, recovery worker or UI is
+implemented by this foundation. See [remaining acceptance](temporary-detailed-logging.md).
+
+Latest full backend: **2580 passed,13 environment skips,one existing TestClient
+warning /307.13s**, Ruff/273-file formatting clear. Independent local production/test
+review is clear. Frontend remains the previously verified66 tests/lint/format/types/
+build; no frontend source changed. Full-roadmap and mounted/live/deployment acceptance
+remain pending. The earlier native settings checkpoint is `f89f8a5`.
+
 ## Current native logging settings — 2026-10-10
 
 Logs Center now manually reads current Portal/configured Server logging settings
@@ -15,7 +30,7 @@ rollback, subsequent healthy storage and disposal regressions pass. Independent
 source review is clear. Approved scoped Claude review found a stale-refetch issue;
 that issue is fixed and covered with a real QueryObserver regression.
 
-Latest full backend verification: **2,519 passed, 13 environment skips and one
+Native settings checkpoint backend verification: **2,519 passed, 13 environment skips and one
 existing TestClient deprecation warning in 312.35s**, Ruff/268-file formatting clear.
 Settings gate535 /76.83s, cancellation gate73 /24.21s, and synthetic fixture gate12
 /5.60s passed. Current-tree frontend66 tests, lint/format/types/build passed.

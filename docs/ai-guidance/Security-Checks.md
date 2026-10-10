@@ -1429,4 +1429,26 @@ fresh dependency audits, production infrastructure and whole-roadmap security
 acceptance remain pending. No live contact/mutation, deployment, host setting,
 credential transfer or dependency/schema change occurred in this increment.
 
+### Temporary detailed logging foundation — 2026-10-10
+
+Scoped source review: disabled-by-default exact Console grants bind canonical
+configured Portal, exact case-sensitive verified operator and Portal/configured
+Server alias. Unknown/gateway sources, another tenant and duplicate grants are
+refused. No role or successful native read implies this Console permission. Grant
+configuration must be recreated for each admission and still confers no native
+mutation authority, endpoint, session or restoration capability.
+
+The pure private native baseline refuses incomplete/invalid settings, preserves
+OFF/zero and explicit supported fields, excludes raw directory from serialization/
+repr; serialized recovery facts contain only its directory digest. Snapshot matching detects source/level/path/
+retention/count drift. No network, filesystem access or public response is added.
+Durable storage, actual native authority/identity/session fences, CSRF/origin,
+preview/replay/physical-target overlap, apply/audit/recovery and API/UI are unfinished.
+
+Independent local production/test review is clear. Full backend2580 passed/13
+existing environment skips/one existing TestClient warning307.13s; Ruff/273-file
+formatting clear. No frontend/dependency/schema, real configuration, live contact,
+mutation, deployment, host setting or new external transfer occurred. These scoped
+foundation checks do not accept the eventual governed workflow or full product.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*
