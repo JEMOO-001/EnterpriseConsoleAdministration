@@ -1342,4 +1342,26 @@ passed; final production/test/frontend source review is clear. Mounted/live proo
 the complete production audit and whole-roadmap verification remain unfinished.
 No schema/dependency, live contact, external source transfer or host-setting change.
 
+### User-selected browsing and investigation controls — 2026-10-10
+
+Scoped checks 3/5/14/15/19 for the changed source are clear. Typed, source-specific
+sort/order allowlists preserve literal bounded queries and fixed Portal origin;
+invalid and repeated selectors are refused before contact. Authentication is
+checked before private directory reads. Frontend API methods forward only known
+parameters and fixed page size. Card metadata is escaped React text, usernames
+are encoded in local links, and no discovered destination becomes a request.
+
+Expanded privileges and choosers reuse verified account/context query families,
+consume AbortSignal and are removed/cancelled on account change. Actual pending
+profile cancellation is tested. Selecting a subject never impersonates the user;
+privileges/sharing matches do not claim effective access. No Portal write control,
+credential transfer or source trust expansion is introduced.
+
+Backend directory-browse 152 tests37.54s/Ruff/five-file formatting passed; root
+reviewed the backend. Separate local frontend source review cleared after both
+Clear controls reset same-key form drafts. Final frontend53 tests, lint179 files,
+format check, TypeScript and Vite build passed. Mounted/manual/responsive and
+live source proof remain pending. This is not the complete production audit or
+whole-roadmap verification; parked logging-settings work is outside this check.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

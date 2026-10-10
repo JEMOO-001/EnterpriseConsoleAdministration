@@ -18,10 +18,13 @@ from app.directory.mapping import (
 from app.directory.models import (
     GroupDetail,
     GroupMembersPage,
+    GroupSort,
     GroupsPage,
     RolesPage,
+    SortOrder,
     UserDetail,
     UserMembership,
+    UserSort,
     UsersPage,
 )
 from app.directory.query import literal_query
@@ -46,8 +49,10 @@ class DirectoryService:
             "checked_at": datetime.now(UTC),
         }
 
-    async def users(self, query: str, start: int, num: int) -> UsersPage:
-        body = await self._client.search_users(literal_query(query), start, num)
+    async def users(
+        self, query: str, start: int, num: int, sort: UserSort = "username", order: SortOrder = "asc"
+    ) -> UsersPage:
+        body = await self._client.search_users(literal_query(query), start, num, sort, order)
         # Documented examples return "results"; the operation table names "users". Either is validated.
         key = "results" if "results" in body else "users"
         rows, total, next_start = page_rows(body, key, start, num, "user search results")
@@ -97,8 +102,10 @@ class DirectoryService:
             notes=notes,
         )
 
-    async def groups(self, query: str, start: int, num: int) -> GroupsPage:
-        body = await self._client.search_groups(literal_query(query), start, num)
+    async def groups(
+        self, query: str, start: int, num: int, sort: GroupSort = "title", order: SortOrder = "asc"
+    ) -> GroupsPage:
+        body = await self._client.search_groups(literal_query(query), start, num, sort, order)
         rows, total, next_start = page_rows(body, "results", start, num, "group search results")
         return GroupsPage(groups=[parse_group(row) for row in rows], **self._paging(start, total, next_start))
 

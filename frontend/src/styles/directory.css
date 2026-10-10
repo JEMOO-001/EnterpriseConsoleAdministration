@@ -18,6 +18,18 @@
 .directory-search label {
   flex: 1 1 240px;
 }
+.directory-search label:has(select) {
+  flex: 0 1 160px;
+}
+.directory-advanced {
+  flex-basis: 100%;
+}
+.directory-advanced summary,
+.browse-card-expansion summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
 .directory-heading {
   flex-wrap: wrap;
   gap: 12px;
