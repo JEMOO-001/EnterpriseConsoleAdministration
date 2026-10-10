@@ -1,4 +1,5 @@
 import type { MonitoringSource } from '../../api/monitoring'
+import { LogCodeFilter } from './LogCodeFilter'
 
 export function LogAdditionalFilters({ kind }: { kind: MonitoringSource['kind'] }) {
   const remote = kind === 'portal' || kind === 'server'
@@ -6,6 +7,7 @@ export function LogAdditionalFilters({ kind }: { kind: MonitoringSource['kind'] 
     <details className="monitoring-filter-details">
       <summary>Additional filters</summary>
       <div>
+        {kind === 'portal' || kind === 'server' ? <LogCodeFilter kind={kind} /> : null}
         {remote ? (
           <>
             <label>

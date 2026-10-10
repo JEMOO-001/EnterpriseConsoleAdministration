@@ -3,8 +3,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import LogPattern, LogQuery, LogSourceResult
 from app.monitoring.usage_models import UsageQuery
 
@@ -36,6 +37,7 @@ class SourceRequest(BaseModel):
 
 class LogInspection(BaseModel):
     retained_id: str | None = None
+    applied_codes: Annotated[str, Field(strict=True, max_length=256)] = ""
     checked_at: datetime
     from_time: datetime
     to_time: datetime
@@ -50,3 +52,8 @@ class LogInspection(BaseModel):
             "No logging settings or existing usage reports were changed.",
         ]
     )
+
+    @field_validator("applied_codes", mode="before")
+    @classmethod
+    def canonical_codes(cls, value: object) -> str:
+        return parse_log_codes(value).canonical

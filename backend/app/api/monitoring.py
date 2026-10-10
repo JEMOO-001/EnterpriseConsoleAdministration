@@ -89,8 +89,14 @@ async def sources(request: Request, lease: Reader) -> list[MonitoringSource]:
 
 @router.get("/logs", response_model=LogInspection, name=Operation.LOGS_QUERY)
 async def logs(
-    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[LogRequest, Query()]
+    request: Request,
+    services: SignedInServices,
+    lease: Reader,
+    operations: Ops,
+    query: Annotated[LogRequest, Query()],
 ) -> LogInspection:
+    if any(len(request.query_params.getlist(field)) > 1 for field in LogRequest.model_fields):
+        raise invalid_input(INPUT_ERROR)
     try:
         actor = operations.actor(lease)
         result = await operations.logs.read(actor, query, services.monitoring, confirm=lease.confirm)

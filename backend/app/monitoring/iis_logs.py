@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from app.agent.models import IisRecord
 from app.inventory.models import Observation
 from app.monitoring.host_models import HostMetricResult
+from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import DiagnosticLog, LogLevel, LogQuery, LogSourceResult
 from app.monitoring.log_projection import LEVELS
 
@@ -28,6 +29,8 @@ class IisLogProjector:
 
     @staticmethod
     def validate_query(query: LogQuery) -> None:
+        if parse_log_codes(query.codes).canonical:
+            raise ValueError("IIS snapshot logs do not support native log code filters.")
         if any((query.machine, query.service, query.user, query.request_id, query.component)):
             raise ValueError("IIS snapshot logs support only level, safe text and UTC time filters.")
         start, end = query.from_time, query.to_time

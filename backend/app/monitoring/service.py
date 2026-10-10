@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from app.inventory.client import InventoryClient
 from app.inventory.models import Observation
 from app.inventory.registry import TargetRegistry
+from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import LogSourceResult
 from app.monitoring.log_projection import group_logs
 from app.monitoring.log_reader import ArcGISLogReader
@@ -76,6 +77,7 @@ class MonitoringService:
 
     def _inspection(self, query: LogRequest, checked_at: datetime, result: LogSourceResult) -> LogInspection:
         return LogInspection(
+            applied_codes=parse_log_codes(query.codes).canonical,
             checked_at=checked_at,
             from_time=query.from_time,
             to_time=query.to_time,

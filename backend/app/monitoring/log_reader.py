@@ -10,6 +10,7 @@ from app.clients.sharing import SharingError
 from app.inventory.client import InventoryClient
 from app.inventory.models import Observation
 from app.inventory.targets import TrustedTarget
+from app.monitoring.log_codes import LogCodeSelection, parse_log_codes
 from app.monitoring.log_models import LogQuery, LogSourceResult
 from app.monitoring.log_projection import log_time, project_log, row_fingerprint
 
@@ -23,7 +24,9 @@ class ArcGISLogReader:
         self._client = client
 
     @staticmethod
-    def validate_query(query: LogQuery, portal: bool) -> None:
+    def validate_query(query: LogQuery, portal: bool) -> LogCodeSelection:
+        selection = parse_log_codes(query.codes)
+        selection.native_codes(portal=portal)
         now = datetime.now(UTC)
         if query.to_time > now + timedelta(minutes=1) or query.from_time < now - timedelta(days=90):
             raise ValueError("Log queries must fall within the last 90 days and cannot be in the future.")
@@ -34,6 +37,7 @@ class ArcGISLogReader:
         )
         if query.component and query.component not in components:
             raise ValueError("The selected component is not supported by this log source.")
+        return selection
 
     async def read(
         self,
@@ -45,11 +49,13 @@ class ArcGISLogReader:
         result: LogSourceResult | None = None,
     ) -> LogSourceResult:
         portal = target is None
-        self.validate_query(query, portal)
+        selection = self.validate_query(query, portal)
         # The owner retains this accumulator if its overall deadline expires.
         result = result if result is not None else LogSourceResult(target=target_key)
         template = "portaladmin/logs/query" if portal else "serveradmin/logs/query"
         filters: dict = {}
+        if selection.canonical:
+            filters["codes"] = selection.native_codes(portal=portal)
         if query.request_id:
             filters["requestIds"] = [query.request_id]
         if portal and query.user:
@@ -127,6 +133,14 @@ class ArcGISLogReader:
                     or row.get("type") not in ("SEVERE", "WARNING", "INFO", "FINE", "VERBOSE", "DEBUG")
                 ):
                     malformed = True
+                    continue
+                if selection.canonical and not selection.matches(row.get("code")):
+                    limitation = (
+                        "Events with missing, invalid or nonmatching native codes were omitted; "
+                        "code-filter coverage is incomplete."
+                    )
+                    if limitation not in result.limitations:
+                        result.limitations.append(limitation)
                     continue
                 fingerprint = row_fingerprint(row)
                 if type(cursor) is int and row["time"] == cursor:

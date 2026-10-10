@@ -12,6 +12,10 @@ export function LogResults({ inspection }: { inspection: LogInspection }) {
         {operationTime(inspection.to_time)} · {result.scanned} scanned · {result.logs.length}{' '}
         matched · {inspection.scope}
       </p>
+      <p className="monitoring-meta">
+        Captured code selection: {inspection.applied_codes || 'none'}. Native codes are specific to
+        their source; matching numbers do not establish a relationship or cause.
+      </p>
       <SourceEvidence
         complete={result.complete}
         observations={result.observations}

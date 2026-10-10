@@ -1319,4 +1319,27 @@ compatibility and optional PostgreSQL execution remain unverified. No schema,
 dependency, source trust, live contact, external transfer, deployment or host-setting
 change occurred in this production increment.
 
+### Manual native log-code filters — 2026-10-10
+
+Scoped checks 3/4/5/6/14/15/19 passed for this inspected local increment. Original
+inputs are bounded before normalization; source-specific exact codes/ranges never
+expand into unbounded arrays. Manual repeated singleton fields and unsupported
+Console/IIS selectors are refused before source grants, configuration, history or
+agent contact; direct readers and tail rejection are covered. Native returned
+codes must be strict matching integers. Omitted malformed/contradictory rows retain
+scanned counts and force incomplete coverage; only kept events form groups.
+
+Canonical `applied_codes` is bounded/revalidated in private retained payloads;
+legacy absence stays empty and is never inferred from events. Existing actor/source
+SQL boundaries and session fences remain. Actual expiry/sign-out, cancelled reads
+and insertion, storage rollback and zero checked-out connections are tested.
+Raw messages, subject/free-text filters and credentials remain withheld. React
+labels captured selectors as plain text and preserves source/account cache scope.
+
+Owner 378 tests in 60.53s and independent 378 in 60.79s passed, with Ruff and
+13-file formatting clear. Frontend 43 tests, lint, format, TypeScript and build
+passed; final production/test/frontend source review is clear. Mounted/live proof,
+the complete production audit and whole-roadmap verification remain unfinished.
+No schema/dependency, live contact, external source transfer or host-setting change.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*
