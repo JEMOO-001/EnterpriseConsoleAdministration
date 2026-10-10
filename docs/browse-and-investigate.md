@@ -1,5 +1,27 @@
 # Browse and investigate visible Portal data
 
+## Named-user default and resumed roadmap — 2026-10-10
+
+Access Investigation now defaults to the verified signed-in username. Selecting
+another user keeps that subject when choosing another item; leaving the advanced
+username input blank preserves the selection. An unverified or expired account
+cannot trigger an implicit anonymous investigation. Public-audience checks require
+**Advanced: check the public audience**. Conflicting or duplicate audience
+parameters are refused locally before a request.
+
+The report compares observed sharing and reported memberships for the selected
+user. It does not impersonate that user or prove their feature-service operations.
+Unknown evidence remains unknown. Group sharing still needs the supported
+choose-group/preview/apply/recheck administration workflow at roadmap step 10.
+No live sharing or membership change was performed.
+
+Verification: 66 frontend tests passed, including eight audience/API cancellation
+regressions; lint, formatting, TypeScript and production build passed. Independent
+local source review found no actionable issues. These totals include separately
+unaccepted logging-settings work in the current tree. Mounted keyboard/responsive
+and live Portal checks remain pending. The newest human continue instruction
+resumes the full roadmap and scheduled follow-up; older hold notes are historical.
+
 ## Opening browse correction and simpler controls — 2026-10-10
 
 This correction supersedes the control labels and verification totals below.
@@ -47,8 +69,8 @@ Mounted keyboard/responsive acceptance and native authenticated Portal
 compatibility remain pending. Restart the existing backend once using RUN-DEV.md
 and refresh the browser before checking this behavior: the development backend
 does not reload changed Python code automatically. No live Portal request,
-mutation, credential transfer or host configuration change occurred. The original
-roadmap goal and heartbeat remain paused while the selected enhancements proceed.
+mutation, credential transfer or host configuration change occurred. That increment was completed during the earlier hold; the newer continue
+instruction above resumes the roadmap and follow-up.
 
 The selected earlier-section enhancement on 2026-10-10 makes Users, Groups and
 Content & Apps open with cards and a first page of visible data. No search term or
@@ -136,6 +158,5 @@ checkpoint excludes its production changes.
 Mounted, responsive and live authenticated verification remain pending. The
 browser inventory had no open tabs, and the prior local preview attempt was
 blocked by its access rules. The user was asked to open the synthetic preview.
-No live Portal change or credential transfer occurred. The whole-roadmap goal
-and its scheduled follow-up remain paused while earlier-section enhancements
-are selected; parked logging-settings work is separate and not accepted here.
+No live Portal change or credential transfer occurred. The newer continue instruction above supersedes the earlier hold. Logging-
+settings work remains separate and is not accepted by the browsing checkpoint.

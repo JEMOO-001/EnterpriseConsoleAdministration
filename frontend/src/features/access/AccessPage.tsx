@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
-import { contentApi, validItemId } from '../../api/content'
+import { Link, useSearchParams } from 'react-router-dom'
+import { validItemId } from '../../api/content'
 import { PageHeading } from '../../components/PageHeading'
 import { RequestState } from '../../components/RequestState'
 import { ScopeNotice } from '../content/ScopeNotice'
@@ -12,24 +12,35 @@ import { ItemPicker } from '../content/ItemPicker'
 import { UserPicker } from './UserPicker'
 import { AccessGuidance } from './AccessGuidance'
 import { AccessOverview } from './AccessOverview'
+import {
+  accessSelection,
+  canInvestigateAudience,
+  publicAccessSelection,
+  readAccessForAudience,
+  resolveAccessAudience,
+} from './audience'
 
 export function AccessPage() {
   const session = useConsoleSession()
   const [params, setParams] = useSearchParams()
   const id = (params.get('item') ?? '').toLowerCase()
-  const username = params.get('username') ?? ''
+  const audience = resolveAccessAudience(params, session.status)
+  const username = audience.username
+  const ready = canInvestigateAudience(audience)
   const valid = validItemId(id)
   const query = useQuery({
-    queryKey: ['access', session.status?.context_id, id, username],
-    queryFn: ({ signal }) => contentApi.access(id, username, signal),
-    enabled: valid && session.canRead,
+    queryKey: ['access', session.status?.context_id, id, audience.kind, username],
+    queryFn: ({ signal }) => readAccessForAudience(id, audience, signal),
+    enabled: valid && ready && session.canRead,
     retry: false,
     staleTime: 0,
   })
   function inspect(item: string, user: string) {
-    if (item === id && user === username) {
-      if (validItemId(item)) void query.refetch()
-    } else setParams(user ? { item, username: user } : { item })
+    const next = accessSelection(item, user, audience)
+    const selected = resolveAccessAudience(next, session.status)
+    if (item === id && selected.kind === audience.kind && selected.username === username) {
+      if (validItemId(item) && ready && session.canRead) void query.refetch()
+    } else setParams(next)
   }
   return (
     <>
@@ -37,14 +48,21 @@ export function AccessPage() {
         title="Access investigation"
         description="Choose a user and an item to see where access needs attention."
       />
-      <details className="picker-disclosure" open={!valid && !username ? true : undefined}>
+      <details className="picker-disclosure" open={!ready ? true : undefined}>
         <summary>
-          User: <bdi>{username || 'Public audience'}</bdi> · Change audience
+          User:{' '}
+          <bdi>
+            {username ||
+              (audience.kind === 'public' ? 'Public audience (advanced)' : 'Choose a user')}
+          </bdi>{' '}
+          · Change audience
         </summary>
         <UserPicker
           username={username}
+          publicSelected={audience.kind === 'public'}
           busy={query.isFetching}
           onSelect={(user) => inspect(id, user)}
+          onSelectPublic={() => setParams(publicAccessSelection(id))}
         />
       </details>
       <details className="picker-disclosure" open={!valid ? true : undefined}>
@@ -70,16 +88,30 @@ export function AccessPage() {
         <div className="empty-state">
           <h2>Trace the intended audience</h2>
           <p>
-            Choose an audience above, then select an item card to trace its sharing and visible
+            Choose a user above, then select an item card to trace their sharing and visible
             dependencies.
           </p>
         </div>
       ) : !valid ? (
         <p role="alert">Enter a valid 32-character item ID.</p>
+      ) : audience.kind === 'invalid' ? (
+        <p role="alert">{audience.message}</p>
+      ) : !ready ? (
+        <p role="status">
+          {username ? (
+            <>
+              <bdi>{username}</bdi> is selected.{' '}
+            </>
+          ) : (
+            'Choose a named user to inspect this item. '
+          )}
+          <Link to="/signin">Sign in</Link> to choose a Portal user and compare reported
+          memberships.
+        </p>
       ) : (
         <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
       )}
-      {query.data ? (
+      {query.data && ready && session.canRead ? (
         <>
           <ScopeNotice scope={query.data.scope} compact />
           <AccessOverview report={query.data} />

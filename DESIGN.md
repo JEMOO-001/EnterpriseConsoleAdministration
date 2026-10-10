@@ -464,6 +464,15 @@ scope and remaining performance capabilities.
 
 ### Browsing and named investigation selection
 
+Access Investigation defaults to a verified signed-in username and displays the
+chosen subject in the audience summary. Item changes and blank advanced username
+inputs retain that choice. Public checks require the explicit advanced audience
+button; an unverified or expired identity never silently selects anonymous access.
+Keep the operator identity distinct from the investigated subject. Conflicting
+URL audience choices are an alert and cannot start a read. Independent source
+review and 66 frontend tests/lint/format/types/build passed; mounted and live proof
+remain pending. Group-sharing write controls are still an unfinished workflow.
+
 The selected 2026-10-10 correction prioritizes opening data and a short operator
 flow. Search stays on the main row; optional Filters/Sort use native disclosures.
 Selectors apply immediately without remounting the form or disabling the focused

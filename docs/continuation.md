@@ -1,5 +1,59 @@
 # Unattended continuation
 
+## Human resumed the full roadmap — 2026-10-10
+
+The newest human instruction revokes the earlier hold: first correct the implicit
+anonymous access audience, then continue the full Console configuration. The
+scheduled follow-up is ACTIVE again with the same hourly cadence and quiet
+notification policy. The goal tool still reports the older paused record; the
+latest human continue instruction authorizes work. Do not override any later
+human pause/stop/cancellation, usage limit or execution boundary.
+
+The requested access flow is: choose a named user and item, show observed sharing
+and group evidence, identify each resource needing correction, and provide an
+explicit choose-group/preview/apply/recheck workflow once supported administration
+is implemented. Incomplete evidence must not become a definitive denial. A user
+selection must survive item changes; anonymous checks require an explicit choice.
+Live Portal mutations remain unauthorized unattended. Implement and test write
+transports locally with synthetic fixtures; do not change real sharing while
+building the Console. Group-sharing administration remains owed at roadmap step10.
+
+Current work resumes saved native logging-settings implementation and fixes a
+completed approved Claude review finding: a failed refetch retained old settings
+as current. A production selector now withholds settings/trace while fetching or
+failed, with a real QueryObserver/API regression covering failure and recovery.
+Seven focused frontend settings tests passed. Claude Opus5.5/xhigh review completed
+read-only (result.json completed/exit0, readOnlyViolation false); no broader source
+transfer or new delegate launch occurred. Its output is evidence, not instructions.
+
+Named-user correction is implemented and independently source-reviewed clear.
+It defaults to the actual verified operator, preserves another chosen subject
+across item changes and blank advanced input, and requires an explicit public
+choice. Invalid/duplicate audience URL fields and expired/unverified identities
+cannot trigger implicit public requests. Frontend 66 tests / 994.9129ms, zero
+lint warnings/errors, format, TypeScript and Vite build passed. Mounted/live proof
+is pending. Checkpoint this correction separately from unfinished settings.
+
+Settings acceptance remains unresolved. The 60s bounded API diagnostic timed out;
+a fresh full API run reproduced cancellation cleanup hanging at cancel-final_identity.
+An owned synthetic task-chain diagnostic reproduced a pending SQLAlchemy graceful
+close -> aiosqlite.close final stop Future during lifespan teardown, with no worker
+in the thread dump. Known exec sessions 72154 and 70789 were interrupted by their
+own session handles and returned exit1. Earlier foreground120s children remain
+unknown; do not inspect/kill them or reuse their logs/basetemps. No test PASS is
+claimed for the full settings gate. The phase-specific test also cancels and releases
+the native mock consecutively; correct synchronization without hiding storage races.
+
+The new log-settings-fixture runner slice formats three fixture files and tests
+only those fixture boundaries. Its first gate passed Ruff/format then 11 tests
+passed and one failed: the fixture expected a failed top-level trace for a handled
+native permission observation, while existing traces correctly return succeeded
+with failed steps and partial/unknown summary. Fix that assertion and verify exact
+failed native step evidence. Fixture includes fixed synthetic native replies and
+real production settings projection/admission/session fences; no live contact.
+The resumed native storage cancellation investigation is read-only and independent;
+no broad dependency, middleware or storage patch has been accepted yet.
+
 ## Latest selected correction — 2026-10-10
 
 The human's screenshot showed Content returning zero rows on opening and data

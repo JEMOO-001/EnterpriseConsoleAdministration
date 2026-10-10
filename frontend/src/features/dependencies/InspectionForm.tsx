@@ -41,12 +41,12 @@ export function InspectionForm({
       </label>
       {includeUser ? (
         <label>
-          Username (optional)
+          Username (leave blank to keep the selected user)
           <input
             name="username"
             defaultValue={username}
             maxLength={128}
-            placeholder="Leave blank for public audience"
+            placeholder="Keep the selected user"
             aria-describedby="username-help"
           />
         </label>
@@ -61,7 +61,8 @@ export function InspectionForm({
       {includeUser ? (
         <p id="username-help">
           Sign in to compare reported memberships for this username. This inspection does not sign
-          in as the selected user or test their session.
+          in as the selected user or test their session. Choose the public audience explicitly in
+          the advanced audience options.
         </p>
       ) : null}
     </form>

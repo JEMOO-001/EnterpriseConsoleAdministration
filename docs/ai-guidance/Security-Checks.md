@@ -1377,4 +1377,23 @@ format check, TypeScript and Vite build passed. Mounted/manual/responsive and
 live source proof remain pending. This is not the complete production audit or
 whole-roadmap verification; parked logging-settings work is outside this check.
 
+### Explicit named investigation audience — 2026-10-10
+
+Scoped checks 3/5/14/15/19 are clear for the inspected frontend correction. The
+verified identity supplies the default subject; invalid/duplicate URL choices,
+missing identity and expiry cannot fall back to anonymous reads. Public checks
+require an explicit advanced selection. Item changes and blank advanced inputs
+preserve a selected named subject. Existing context keys, no-store API requests,
+AbortSignal and account-switch/expiry cache purging remain intact. Eight actual
+API/audience tests cover refusal, encoded usernames, navigation and cancellation.
+Names render as React text with bidirectional isolation. Selecting another user
+does not impersonate them or infer effective feature access or write authority.
+
+Independent local source review is clear. Current-tree frontend 66 tests passed,
+with lint, formatting, TypeScript and production build clear. These include parked
+logging-settings tests, whose backend is not accepted here. No backend security
+boundary changed for this correction. Full suite/security acceptance and mounted,
+responsive and live compatibility checks remain unfinished. No live Portal writes,
+external source transfer, host change or dependency change occurred in this slice.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

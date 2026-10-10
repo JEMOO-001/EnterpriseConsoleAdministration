@@ -1,5 +1,27 @@
 # Implementation status
 
+## Named-user default and resumed roadmap — 2026-10-10
+
+Access Investigation now defaults to the verified signed-in username. Selecting
+another user keeps that subject when choosing another item; leaving the advanced
+username input blank preserves the selection. An unverified or expired account
+cannot trigger an implicit anonymous investigation. Public-audience checks require
+**Advanced: check the public audience**. Conflicting or duplicate audience
+parameters are refused locally before a request.
+
+The report compares observed sharing and reported memberships for the selected
+user. It does not impersonate that user or prove their feature-service operations.
+Unknown evidence remains unknown. Group sharing still needs the supported
+choose-group/preview/apply/recheck administration workflow at roadmap step 10.
+No live sharing or membership change was performed.
+
+Verification: 66 frontend tests passed, including eight audience/API cancellation
+regressions; lint, formatting, TypeScript and production build passed. Independent
+local source review found no actionable issues. These totals include separately
+unaccepted logging-settings work in the current tree. Mounted keyboard/responsive
+and live Portal checks remain pending. The newest human continue instruction
+resumes the full roadmap and scheduled follow-up; older hold notes are historical.
+
 Latest selected enhancement, 2026-10-10: corrected the default Content browse
 request and simplified browsing/access controls after the user's live screenshot
 showed an empty opening page. The opening request uses a fixed inclusive creation
@@ -12,8 +34,8 @@ Ruff/formatting passed; frontend: 57 tests, lint/format/types/build passed.
 Independent frontend source review is clear after its focus/error-reset findings.
 Mounted keyboard/responsive and live Portal compatibility are still pending;
 restart the development backend before checking changed Python behavior.
-No Portal write capability or roadmap advancement is claimed. The original goal
-and heartbeat remain paused. Parked logging-settings changes remain unfinished
+No Portal write capability or roadmap advancement is claimed. This browsing increment was completed during the earlier hold; the newest
+human instruction above resumes the roadmap and scheduled follow-up. Parked logging-settings changes remain unfinished
 and excluded from this browsing checkpoint. See
 [the corrected browsing handoff](browse-and-investigate.md).
 
@@ -23,8 +45,8 @@ user/group sorting is native across pages. Privileges load on expansion, and
 Access/Dependencies have named item choosers. Portal administration actions and
 effective-user operation tests remain unfinished. Backend 152 tests and frontend
 53 tests/lint/format/types/build passed; independent frontend source review is
-clear. Mounted/responsive/live proof remains pending. The whole-roadmap goal and
-scheduled follow-up remain paused; parked logging-settings work is not accepted.
+clear. Mounted/responsive/live proof remains pending. The newest continue instruction above supersedes the hold; logging-settings
+work is still not accepted by this browsing increment.
 
 Latest active work: roadmap step 6 now has protected Portal/Server monitoring
 screens, private retained collections, session-bound polling tail, PostgreSQL

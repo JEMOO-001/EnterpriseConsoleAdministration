@@ -8,15 +8,23 @@ import { useDirectoryQuery } from '../directory/useDirectoryQuery'
 
 export function UserPicker({
   username,
+  publicSelected,
   onSelect,
+  onSelectPublic,
   busy,
 }: {
   username: string
+  publicSelected: boolean
   onSelect: (username: string) => void
+  onSelectPublic: () => void
   busy: boolean
 }) {
   const heading = useId()
   const session = useConsoleSession()
+  const ownUsername =
+    session.status?.state === 'authenticated'
+      ? (session.status.identity?.username.trim() ?? '')
+      : ''
   const [params, setParams] = useState(() => new URLSearchParams())
   const query = useDirectoryQuery('users', [params.toString()], (signal) =>
     directoryApi.users(params, signal),
@@ -28,21 +36,28 @@ export function UserPicker({
   }
   return (
     <section className="resource-picker" aria-labelledby={heading}>
-      <h2 id={heading}>Choose the audience</h2>
+      <h2 id={heading}>Choose a user</h2>
       <p className="browse-help">
-        Selected: <strong>{username || 'Public / anonymous'}</strong>
+        Selected user:{' '}
+        <strong>
+          <bdi>
+            {username || (publicSelected ? 'Public audience (advanced)' : 'No user selected')}
+          </bdi>
+        </strong>
       </p>
-      <button
-        type="button"
-        className="button button-secondary"
-        aria-pressed={!username}
-        disabled={busy}
-        onClick={() => onSelect('')}
-      >
-        Public audience
-      </button>
       {session.status?.state === 'authenticated' ? (
         <>
+          {ownUsername ? (
+            <button
+              type="button"
+              className="button button-secondary"
+              aria-pressed={username === ownUsername}
+              disabled={busy}
+              onClick={() => onSelect(ownUsername)}
+            >
+              Use my account: <bdi>{ownUsername}</bdi>
+            </button>
+          ) : null}
           <DirectorySearch
             query={params.get('q') ?? ''}
             label="Filter users by name"
@@ -91,6 +106,22 @@ export function UserPicker({
       ) : (
         <p className="muted browse-help">Sign in to choose a named Portal user.</p>
       )}
+      <details className="picker-disclosure">
+        <summary>Advanced: check the public audience</summary>
+        <p className="browse-help">
+          Inspect sharing for an anonymous audience instead of a named user. This does not test a
+          visitor’s session or service access.
+        </p>
+        <button
+          type="button"
+          className="button button-secondary"
+          aria-pressed={publicSelected}
+          disabled={busy}
+          onClick={onSelectPublic}
+        >
+          Check public audience
+        </button>
+      </details>
     </section>
   )
 }

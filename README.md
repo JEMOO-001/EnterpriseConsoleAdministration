@@ -51,6 +51,9 @@ to narrow it; optional owner/type/sharing choices are under Filters. Type and
 sharing selections apply immediately. **Show all** resets the filters and draft.
 Cards lead with name, type, owner and sharing. **Check access** starts a named
 investigation; **More** has item details, dependencies and Open in Portal.
+Access Investigation defaults to your verified signed-in username. Choosing
+another item preserves the selected user. Public-audience investigations require
+an explicit advanced choice; choosing a username does not sign in as that user.
 Restart the development backend after Python changes; the launcher has no reload.
 
 The browser starts anonymously. A successful search with zero results means no
