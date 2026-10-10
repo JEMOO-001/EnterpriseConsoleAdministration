@@ -1294,4 +1294,29 @@ existing Starlette/httpx TestClient warning, Ruff/247-fileformat clear. The fina
 success sentinel was observed in .runtime/backend-check-all.log. This is local
 regression proof and does not complete the178-check production audit.
 
+### Fresh Server logs for a native usage hour — 2026-10-10
+
+This is scoped local source/API/test proof for a transient manual context view;
+the full production audit and whole-roadmap verification remain unfinished.
+
+| Check | Status | Inspected and executed evidence |
+|---|---|---|
+| 3.1 / 3.2 / 3.3 Fixed inputs and bounded work | `[x]` | Typed configured Server alias, opaque report/resource and one completed aligned UTC hour within90days; fixed WARNING/SEVERE query, three pages/600 scanned rows, typed half-open filtering, one90-second admission/read/storage/revalidation budget. No URL/path/SQL input or host/database inference. |
+| 4.1 / 4.3 Private transaction boundaries | `[x]` | Existing bound owner/source/retention queries and collection storage; actual ASGI cancellation in native reads, retained lookup and insertion proves rollback and zero checked-out connections. Previously committed snapshots may remain; no atomic composite or unconditional erase claim. |
+| 5.1 / 5.2 / 5.5 Safe evidence | `[x]` | Raw organization/registration IDs, canonical endpoints, token and private witness stay out of DTOs, saved collections and diagnostics. Existing safe log projection/pattern grouping and missing native values are preserved. React uses plain text, validates returned selection/half-open events and links only valid actual Console trace headers. |
+| 6 / 15.2.1 / 15.2.2 Current authorization | `[x]` | The current factory registry and original session/credential are confirmed after shared admission before lookup/contact. Actual unchanged-endpoint org/reg changes, retargeting while queued, final native resource visibility, registration-only recheck and late expiry/sign-out withhold combined results. Account purge aborts private requests. |
+| 14 / 19 Safe failure and independent proof | `[x]` | Exact source/timeout/not-visible codes retain fixed guidance. Guarded no-contact source refusal now classifies both operation and step SOURCE_UNVERIFIED; actual recorder has no exchange/HTTP/ArcGIS facts. Unrelated policy retains CONSOLE_INTERNAL. Owner517 tests58.81s and independent517 tests62.75s passed, Ruff/eleven-fileformat clear. |
+
+Frontend40 tests, lint161 files, format check, TypeScript and production build
+passed. The composite is transient; legacy endpoint history is not a lifecycle or
+physical identity. Service association, causality and clock synchronization remain
+unknown. Source/test/UI review cleared the corrected classification. The test-only
+fixture passed 40 owner tests in 17.40 seconds and 40 independent tests in 17.61
+seconds. The consolidated backend gate passed 2,267 tests with 13 environment
+skips and the existing warning in 280.40 seconds; Ruff and 254-file formatting
+passed and the background runner recorded its success sentinel. Mounted/live
+compatibility and optional PostgreSQL execution remain unverified. No schema,
+dependency, source trust, live contact, external transfer, deployment or host-setting
+change occurred in this production increment.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

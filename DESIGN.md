@@ -511,6 +511,16 @@ remain explicit. Frontend34 tests/lint/types/build and independent source review
 passed. Mounted/manual/responsive proof is pending under the browser block.
 No new tokens or assets; see `docs/service-query-probe.md`.
 
+The native hourly comparison also offers an explicit **Server logs for this hour**
+action using its shared UTC hour, primary button and existing request-state cues.
+The connected comparison is expandable and timestamped log evidence reuses Logs
+Center components. Same-Server/time context, unknown service association and cause,
+partial coverage and transient storage bounds stay readable. Links use only the
+actual Console trace header. The verified-context rule includes this query family
+and requests abort when its account/selection changes. Frontend40 tests/lint/types/
+build passed; mounted/manual/responsive proof remains pending under the browser
+block. No new tokens or assets; see `docs/performance-log-context.md`.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

@@ -11,12 +11,39 @@ from app.inventory.models import Observation
 from app.inventory.projection import segment
 from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.inventory.targets import TrustedTarget
+from app.operations.policy import OperationsError
+
+
+def context_source_refusal() -> OperationsError:
+    return OperationsError(
+        503,
+        "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
+        "Current Server registration and source context could not be verified; the combined result was withheld.",
+    )
+
+
+@dataclass(frozen=True, repr=False)
+class ServerAdmissionWitness:
+    """Request-local admission facts, never a public or retained identity."""
+
+    source: str
+    organization_id: str
+    registration_id: str
+    public_url: str
+    admin_url: str
+
+
+@dataclass(frozen=True, repr=False)
+class RegisteredServer:
+    target: InventoryTarget
+    witness: ServerAdmissionWitness
 
 
 @dataclass(frozen=True)
 class ResolvedServer:
     target: TrustedTarget
     token: SecretStr
+    witness: ServerAdmissionWitness | None = None
 
 
 class MonitoringSourceResolver:
@@ -25,10 +52,19 @@ class MonitoringSourceResolver:
     def __init__(self, client: InventoryClient, registry: TargetRegistry):
         self._client, self._registry = client, registry
 
-    async def resolve(self, key: str, observations: list[Observation]) -> ResolvedServer | None:
-        configured = await self.resolve_target(key, observations)
-        if configured is None:
+    async def resolve(
+        self,
+        key: str,
+        observations: list[Observation],
+        *,
+        expected_witness: ServerAdmissionWitness | None = None,
+    ) -> ResolvedServer | None:
+        registered = await self.resolve_registration(key, observations)
+        if registered is None:
             return None
+        if expected_witness is not None and registered.witness != expected_witness:
+            raise context_source_refusal()
+        configured = registered.target
         template = "sharing/rest/generateToken"
         try:
             token = await self._client.exchange(configured.public)
@@ -39,13 +75,20 @@ class MonitoringSourceResolver:
                     message="A distinct Server-scoped credential was obtained for the matched configured registration.",
                 )
             )
-            return ResolvedServer(configured.admin, token)
+            return ResolvedServer(configured.admin, token, registered.witness)
         except SharingError as error:
             self._failed(observations, template, error)
             return None
 
     async def resolve_target(self, key: str, observations: list[Observation]) -> InventoryTarget | None:
         """Verify current registration without requesting or sending a Server credential."""
+        registered = await self.resolve_registration(key, observations)
+        return registered.target if registered is not None else None
+
+    async def resolve_registration(
+        self, key: str, observations: list[Observation]
+    ) -> RegisteredServer | None:
+        """Keep the exact private cohort witness of this successful admission."""
         configured = next((target for target in self._registry.servers if target.key == key), None)
         if configured is None:
             self._unknown(
@@ -95,7 +138,16 @@ class MonitoringSourceResolver:
                     "The configured public/admin bases did not match exactly one current registration. No Server was contacted.",
                 )
                 return None
-            return configured
+            return RegisteredServer(
+                configured,
+                ServerAdmissionWitness(
+                    source=key,
+                    organization_id=organization_id,
+                    registration_id=identifier,
+                    public_url=configured.public_url,
+                    admin_url=configured.admin_url,
+                ),
+            )
         except SharingError as error:
             self._failed(observations, template, error)
             return None

@@ -28,6 +28,7 @@ const signedInFeatures = new Set([
   'usage-history-series',
   'usage-history',
   'usage-comparison',
+  'usage-log-context',
   'database-sources',
   'database-metrics',
   'host-sources',

@@ -125,7 +125,13 @@ class ConnectionFactory:
             services.access,
             services.directory,
             inventory,
-            MonitoringService(inventory_client, self._inventory_registry, lease.confirm, lease.username),
+            MonitoringService(
+                inventory_client,
+                self._inventory_registry,
+                lease.confirm,
+                lease.username,
+                current_registry=lambda: self._inventory_registry,
+            ),
             PerformanceProbeService(
                 lambda network, probe_observer: SharingClient(
                     self._http,

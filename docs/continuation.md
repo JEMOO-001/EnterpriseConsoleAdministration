@@ -5,7 +5,65 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ## Current checkpoint
 
-### Current work — 2026-10-09 (supersedes historical entries below)
+### Current work — 2026-10-10 (supersedes historical entries below)
+
+HEAD33357e4 adds RUN-DEV.md and the README link requested by the human; the guide
+documents actual Windows backend/frontend commands and matching alternate ports.
+The earlier aa7ae48/c17076c/b14c725 context contracts follow the native collector
+checkpoint; the new connected context implementation is locally verified below.
+
+The Server logs-for-hour context backend and manual React panel are implemented.
+Actual request-local organization/unique-registration/configured-endpoint witnesses
+bind fresh usage and logs, with current factory registry confirmation after shared
+admission before credential/contact. One overall90-second budget includes storage,
+retained lookup and final fresh report/resource plus registration-only revalidation.
+Half-open typed events preserve scanned counts/coverage and rebuilt patterns. The
+combined result is transient; independently committed private snapshots may remain
+after later refusal/cancellation. No raw witness or historical physical identity
+is persisted. Service association, clock synchronization and causality stay unknown.
+
+Owner corrected log-context gate517 passed58.81s, Ruff/eleven-fileformat clear.
+The original independent516 gate58.66s found guarded pre-contact span classification
+still CONSOLE_INTERNAL; root added exact LOG_CONTEXT_SOURCE_NOT_VERIFIED mapping.
+Actual original RequestRecorder span plus owner trace API now prove SOURCE_UNVERIFIED,
+no exchange/HTTP/ArcGIS facts and zero contacts; unrelated policy retains INTERNAL.
+Independent corrected517-case rerun62.75s and source/test/UI review are clear.
+Actual migrated ASGI session/retention/
+retarget/org/reg/resource/cancel/read/lookup/insertion/storage/deadline proofs pass.
+Frontend40 tests213.7339ms, lint161 files, format check, TypeScript and Vite build
+clear; response selection/half-open guards and only actual Console header links
+are implemented. No mounted/keyboard/responsive or live compatibility claim.
+
+Builder comparison_fixture owns test-only fixture_log_context.py, minimal
+ui_fixture.py delegation and test_log_context_ui_fixture.py. Exact-true context
+flag implies existing private comparison seed without reset/overwrite. First
+fixture gate38pass/2fail found acquired logs unavailable because the mock refused
+the production empty Cookie suppression header. Only the fixture check changed
+to reject content rather than header presence; native assertions were preserved.
+Owner40 tests17.40s and independent40 tests17.61s/Ruff3-fileformat passed and source
+review is clear. Root owns docs/runner and log-context-fixture slice.
+
+Full background backend PID42144 completed:2267passed,13 environment skips and
+one existing Starlette/httpx TestClient warning in280.40s, Ruff254-fileformat clear.
+The final success sentinel was observed in .runtime/backend-check-all.log.
+Do not overlap same slice/basetemp gates or delete/reset databases.
+
+Root docs/performance-log-context.md/status/roadmap/DESIGN and new
+docs/log-context-fixture.md and source-review record reflect the final gate proof.
+No new preview was launched; the saved-browser block and unanswered human request
+to open localhost5175/performance remain. No external Claude payload was launched;
+new source remains outside the exact approved earlier Oracle scope. Goal remains
+unfinished and scheduled continuation stays active. Ordinary quota reset naturally
+and currently permits work; no reset credits/paid usage/bypass used.
+
+service_baseline_investigation identified the next supported step6 work.
+Root verified primary Esri Portal11.4 code-range and Server explicit-code docs;
+negative exclusion codes are12.0-only. Native bounded source-specific code filters
+are accepted next work, not implemented; docs/log-code-filters.md defines the
+reviewed contract. Remaining all steps6–13/final consolidated
+handoff are still owed.
+
+### Historical 2026-10-09 checkpoints and context planning
 
 Latest verified checkpoints: `a5ddc87` corrects source-admission diagnosis;
 `9ce3d53` adds the opt-in owned HTTPS Server/service preview (ten files,900

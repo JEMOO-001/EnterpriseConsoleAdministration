@@ -11,6 +11,8 @@ from app.core.clock import Clock
 from app.monitoring.comparison import completed_request
 from app.monitoring.comparison_models import UsageComparisonReport, UsageComparisonRequest
 from app.monitoring.comparison_storage import UsageComparisonStorage
+from app.monitoring.context import UsageLogContextService
+from app.monitoring.context_models import UsageLogContextReport, UsageLogContextRequest
 from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
 from app.monitoring.history_storage import UsageHistoryStorage
 from app.monitoring.models import UsageRequest
@@ -47,6 +49,25 @@ async def visible_report(services, lease, operations, query: UsageRequest) -> Us
         )
     await CollectionStorage(operations.database).save(operations.actor(lease), report, confirm=lease.confirm)
     return report
+
+
+@router.get("/log-context", response_model=UsageLogContextReport, name=Operation.MONITORING_REPORT)
+async def log_context(
+    services: SignedInServices,
+    lease: Reader,
+    operations: Ops,
+    query: Annotated[UsageLogContextRequest, Query()],
+) -> UsageLogContextReport:
+    try:
+        result = await UsageLogContextService(
+            services.monitoring, operations.database, operations.actor(lease), lease.confirm
+        ).read(query)
+    except ValueError:
+        raise invalid_input(
+            "Choose a visible Server series and a completed aligned UTC hour within the last 90 days."
+        ) from None
+    lease.confirm()
+    return result
 
 
 @router.get("/series", response_model=UsageHistoryCatalog, name=Operation.MONITORING_REPORT)

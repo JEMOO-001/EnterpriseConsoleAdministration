@@ -1,6 +1,7 @@
 import { RequestState } from '../../components/RequestState'
 import { useUsageComparison } from './useUsageComparison'
 import { UsageComparisonResults } from './UsageComparisonResults'
+import { UsageLogContextPanel } from './UsageLogContextPanel'
 
 export function UsageComparisonPanel({
   source,
@@ -57,6 +58,13 @@ export function UsageComparisonPanel({
         hasData={Boolean(comparison.data)}
       />
       {comparison.data ? <UsageComparisonResults result={comparison.data} /> : null}
+      <UsageLogContextPanel
+        source={source}
+        reportRef={reportRef}
+        resourceRef={resourceRef}
+        hourField={comparison.hourField}
+        busy={busy || comparison.busy}
+      />
     </section>
   )
 }
