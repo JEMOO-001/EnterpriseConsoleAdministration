@@ -18,6 +18,7 @@ const signedInFeatures = new Set([
   'inventory-run',
   'inventory-collector',
   'logs',
+  'log-settings',
   'monitoring-sources',
   'monitoring-reports',
   'monitoring-report',

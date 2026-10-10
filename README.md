@@ -156,6 +156,13 @@ versus zero. Its bounded file snapshots always have incomplete historical
 coverage. Unsupported filters disappear when the selected source changes.
 See [Console/IIS setup, filters and limits](docs/log-center-native.md).
 
+**Current logging settings** manually reads the selected Portal/configured Server's
+native log level, retention and Server error-report limit. Missing/invalid values
+stay unknown; OFF and zero are preserved. Failed rereads and account/source changes
+withhold old results. Settings are not modified. See
+[current settings setup and evidence](docs/log-settings-read.md). Temporary detailed
+logging with automatic restoration remains unfinished.
+
 Server reads require the existing configured federation trust boundary. Database
 and agent reads also require independent backend source credentials and exact
 Portal/account grants; empty default lists grant no access. PostgreSQL has an

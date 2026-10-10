@@ -13,6 +13,7 @@ from app.api import (
     directory,
     host_metrics,
     inventory,
+    log_settings,
     monitoring,
     operations,
     performance,
@@ -166,6 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (directory.router, directory.INPUT_ERROR),
         (operations.router, operations.INPUT_ERROR),
         (monitoring.router, monitoring.INPUT_ERROR),
+        (log_settings.router, log_settings.INPUT_ERROR),
         (database_metrics.router, database_metrics.INPUT_ERROR),
         (host_metrics.router, host_metrics.INPUT_ERROR),
         (usage_history.router, usage_history.INPUT_ERROR),
@@ -179,6 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(performance.router)
     app.include_router(inventory.router)
     app.include_router(monitoring.router)
+    app.include_router(log_settings.router)
     app.include_router(database_metrics.router)
     app.include_router(host_metrics.router)
     app.include_router(usage_history.router)

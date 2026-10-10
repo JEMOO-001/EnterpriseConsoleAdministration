@@ -1396,4 +1396,37 @@ boundary changed for this correction. Full suite/security acceptance and mounted
 responsive and live compatibility checks remain unfinished. No live Portal writes,
 external source transfer, host change or dependency change occurred in this slice.
 
+### Current native logging settings and owned storage cancellation — 2026-10-10
+
+Scoped inspected checks [x]3.1/3.2/3.3/3.8/3.9, [x]5.1/5.2/5.5/5.8,
+[x]14.1/14.5, [x]15.2.1/15.2.2/15.2.3/15.2.5/15.2.6 and [x]19.5 are clear
+for this increment. Exact source alias and duplicate/extra-field refusal precede
+native contact. Fixed paths, verified TLS transport/shared admission and original
+session confirmation remain effective. Portal organization and unique Server
+registration witnesses are checked around the read; current configuration changes
+or ended sessions withhold results. No browser-supplied destination, native setting
+or raw payload becomes a public response or storage row. Portal credential rejection
+ends only its owning session; separate Server-token rejection cannot expire it.
+
+Frontend current-result selection withholds stale values/trace links while rereading,
+after errors or on account/source changes. AbortSignal and private context/source
+keys are retained; values render as React text and trace IDs must match their format.
+The scoped approved Claude finding is fixed with an actual QueryObserver regression.
+No write control or new administration authority is added.
+
+Short durable trace writes drain an owned deadline-bound task before caller
+cancellation exits. Ordinary transactions and native requests remain cancellable.
+Only deliberately discarded expired-deadline traceback frames are cleared after
+session unwind, releasing retained driver resources without logging sensitive SQL,
+changing drivers or suppressing global exception handling. Actual held-SQLite
+rollback/healthy-next-transaction/disposal and real ASGI trace cancellation are
+covered. Independent final production/test review is clear.
+
+Full backend2519 passed/13 environment skips/one existing TestClient warning312.35s,
+Ruff/268-file formatting clear. Settings535/76.83s; cancellation73/24.21s;
+fixture12/5.60s passed. Frontend66 tests/lint/format/types/build passed. Mounted/live,
+fresh dependency audits, production infrastructure and whole-roadmap security
+acceptance remain pending. No live contact/mutation, deployment, host setting,
+credential transfer or dependency/schema change occurred in this increment.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

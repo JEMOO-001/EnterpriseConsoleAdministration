@@ -3,7 +3,8 @@ import logging
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import TypeVar
+from traceback import clear_frames
+from typing import TypeVar, cast
 
 import anyio
 from sqlalchemy import event, text
@@ -38,15 +39,64 @@ class SchemaProblem(Exception):
 
 
 async def shielded(operation: Awaitable[T], seconds: float = 5) -> T:
-    """Finish a short record write while the calling task is being cancelled, within a deadline.
+    """Drain one owned, short storage unit before propagating caller cancellation.
 
-    An anyio cancellation or a single native task cancellation is deferred until the write
-    completes; the deadline bounds the wait, and an expired deadline is reported as unavailable
-    storage. A second native cancellation still interrupts the write.
+    Parent AnyIO and native asyncio cancellation must not repeatedly interrupt
+    the same database connection cleanup. The operation has its own deadline;
+    caller cancellation is remembered and re-raised after its task is drained.
+    This helper is for record writes, never outbound requests or ordinary work.
     """
-    with anyio.CancelScope(shield=True, deadline=anyio.current_time() + seconds):
-        return await operation
-    raise StorageUnavailable()
+
+    async def bounded() -> tuple[T | None, BaseException | None]:
+        deadline = asyncio.timeout(seconds)
+        try:
+            async with deadline:
+                return await operation, None
+        except BaseException as error:
+            if isinstance(error, TimeoutError) and deadline.expired():
+                # The owned operation and session have fully unwound. Discarded
+                # cancellation tracebacks can still retain a driver cursor and
+                # its transaction lock after connection invalidation.
+                _discard_exception_frames(error)
+                error = StorageUnavailable()
+            # A cancelled asyncio.shield can log a later child failure even when
+            # another await drains it. Carry the outcome privately as data instead.
+            return None, error
+
+    cancelled: asyncio.CancelledError | None = None
+    with anyio.CancelScope(shield=True):
+        task = asyncio.create_task(bounded())
+        while True:
+            try:
+                result, error = await asyncio.shield(task)
+            except asyncio.CancelledError as cancellation:
+                if task.done():
+                    if not task.cancelled():
+                        task.result()
+                    raise cancelled or cancellation
+                cancelled = cancellation
+            else:
+                break
+    if cancelled is not None:
+        raise cancelled
+    if error is not None:
+        raise error
+    return cast(T, result)
+
+
+def _discard_exception_frames(error: BaseException) -> None:
+    """Release locals only from the deadline exception we deliberately discard."""
+    pending, seen = [error], set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        if current.__traceback__ is not None:
+            clear_frames(current.__traceback__)
+        for linked in (current.__cause__, current.__context__):
+            if linked is not None:
+                pending.append(linked)
 
 
 @dataclass(frozen=True)

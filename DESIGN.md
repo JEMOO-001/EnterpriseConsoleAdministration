@@ -569,6 +569,15 @@ than the current form. The existing layout, buttons, focus and evidence componen
 are reused; no new tokens or assets. Frontend 43 tests/lint/types/format/build passed;
 Independent source review is clear; mounted/manual/responsive proof is pending.
 
+Logs Center now adds a small manual **Current logging settings** section. Its
+remote-only source selector and Read current settings action reuse existing form,
+button, facts, request-state, evidence and trace-link components. Native values
+include OFF/zero and explicit missing/invalid/not-applicable states. Old settings
+and links are hidden during reread/error or account/source changes. There is no
+polling or settings-edit control. Frontend66 tests/lint/format/types/build and
+scoped Claude/root review passed; mounted/responsive proof remains pending under
+the existing browser block. No tokens or assets changed. See docs/log-settings-read.md.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

@@ -34,6 +34,7 @@ class Operation(StrEnum):
     LOGS_QUERY = "logs.query"
     MONITORING_REPORTS = "monitoring.reports"
     MONITORING_REPORT = "monitoring.report"
+    MONITORING_LOG_SETTINGS = "monitoring.log_settings"
     PORTAL_HEALTH = "jobs.portal_health"
     ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
     MONITORING_COLLECTION = "jobs.monitoring_collection"
@@ -71,6 +72,7 @@ OPERATION_TITLES = {
     Operation.LOGS_QUERY: "Log inspection",
     Operation.MONITORING_REPORTS: "Existing usage report catalog",
     Operation.MONITORING_REPORT: "Existing usage report inspection",
+    Operation.MONITORING_LOG_SETTINGS: "Current native logging settings",
 }
 
 STEP_NAMES = {
@@ -91,6 +93,8 @@ STEP_NAMES = {
     endpoints.SHARING_ROOT: "Sharing API root information",
     "sharing/rest/portals/{portalId}/servers": "Discover federated servers",
     "sharing/rest/generateToken": "Exchange a server-scoped credential",
+    "portaladmin/logs/settings": "Read current Portal logging settings",
+    "serveradmin/logs/settings": "Read current Server logging settings",
     "sharing/rest/community/self": "Verify backend collector identity",
     "portaladmin/machines": "Read Portal machine catalog",
     "portaladmin/machines/status/{machine}": "Inspect Portal machine readiness",
@@ -262,7 +266,10 @@ def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass 
     """None when the exchange succeeded; otherwise the class of its failure."""
     from app.operations.policy import OperationsError
 
-    if isinstance(error, OperationsError) and error.code == "LOG_CONTEXT_SOURCE_NOT_VERIFIED":
+    if isinstance(error, OperationsError) and error.code in (
+        "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
+        "LOG_SETTINGS_SOURCE_NOT_VERIFIED",
+    ):
         return ErrorClass.SOURCE_UNVERIFIED
     if span.failure == "ARCGIS_ERROR":
         return ErrorClass.AUTH_TOKEN if span.arcgis_code in (498, 499) else ErrorClass.PORTAL_API_ERROR
@@ -299,12 +306,14 @@ def classify_operation(error: BaseException) -> ErrorClass:
         "SERVER_SOURCE_NOT_VERIFIED",
         "SERVICE_PROBE_NOT_VERIFIED",
         "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
+        "LOG_SETTINGS_SOURCE_NOT_VERIFIED",
     ):
         return ErrorClass.SOURCE_UNVERIFIED
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_PROBE_ADMISSION_TIMEOUT",
         "SERVICE_PROBE_ADMISSION_TIMEOUT",
         "LOG_CONTEXT_TIMEOUT",
+        "LOG_SETTINGS_TIMEOUT",
     ):
         return ErrorClass.TIMEOUT
     if isinstance(error, OperationsError) and error.code in (

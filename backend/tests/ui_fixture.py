@@ -42,6 +42,7 @@ from tests.fixture_log_context import (
     log_context_enabled,
     log_context_response,
 )
+from tests.fixture_log_settings import LOG_SETTINGS_FIXTURE_LABEL, log_settings_response
 from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
 from tests.fixture_service_probes import SERVICE_FIXTURE_LABEL, FixtureServiceProbes
 from tests.fixture_usage_comparison import (
@@ -116,7 +117,11 @@ def handler(request: httpx.Request) -> httpx.Response:
     username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
     if bearer == "Bearer backend-fixture-owner":
         username = "fixture-owner"
-    monitoring = log_context_response(request) or monitoring_response(request, username)
+    monitoring = (
+        log_settings_response(request)
+        or log_context_response(request)
+        or monitoring_response(request, username)
+    )
     if monitoring is not None:
         return monitoring
     inventory = inventory_response(request, username)
@@ -272,6 +277,11 @@ class FixtureMonitoring:
 
     async def catalog(self, source):
         return await self.native.catalog(source)
+
+    async def log_settings(self, source):
+        result = await self.native.log_settings(source)
+        result.limitations.insert(0, LOG_SETTINGS_FIXTURE_LABEL)
+        return result
 
     async def report(self, query):
         result = await self.native.report(query)
