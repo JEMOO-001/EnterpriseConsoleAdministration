@@ -10,6 +10,7 @@ from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.monitoring.collector_models import CollectionPlan
 from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
 from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
+from app.monitoring.log_debug_models import ConfiguredLogDebugGrant
 from app.monitoring.log_source_identity import iis_source_selector
 from app.monitoring.metric_collector_models import MetricCollectionPlan
 from app.performance.service_probe_config import ConfiguredServiceProbe, ServiceProbeRegistry
@@ -66,6 +67,12 @@ class Settings(BaseSettings):
     service_probes: list[ConfiguredServiceProbe] = Field(
         default_factory=list, max_length=16, repr=False, exclude=True
     )
+    # Future governed FINE/15-minute logging only; this does not enable a native write endpoint.
+    # Empty grants and the disabled default refuse all operators, independently of Portal roles.
+    log_debug_enabled: bool = False
+    log_debug_grants: list[ConfiguredLogDebugGrant] = Field(
+        default_factory=list, max_length=256, repr=False, exclude=True
+    )
     # A separate backend-only identity for unattended collectors. Never copied from a browser session.
     collector_username: str = Field(default="", max_length=128)
     collector_token: SecretStr | None = None
@@ -90,6 +97,21 @@ class Settings(BaseSettings):
     host_metric_read_grants: list[ConfiguredHostReadGrant] = Field(
         default_factory=list, max_length=256, repr=False, exclude=True
     )
+
+    @model_validator(mode="after")
+    def validate_log_debug_grants(self) -> "Settings":
+        from app.inventory.targets import TrustedTarget
+
+        if not self.log_debug_grants:
+            return self
+        portal = TrustedTarget(self.portal_url).base_url
+        sources = {"Portal"} | {target.key for target in self.inventory_targets if target.kind == "server"}
+        keys = {(grant.portal_url, grant.username, grant.source) for grant in self.log_debug_grants}
+        if len(keys) != len(self.log_debug_grants):
+            raise ValueError("Temporary logging requires unique exact Console source grants.")
+        if any(grant.portal_url != portal or grant.source not in sources for grant in self.log_debug_grants):
+            raise ValueError("Temporary logging grants require this configured Portal and a remote source.")
+        return self
 
     @model_validator(mode="after")
     def validate_service_probes(self) -> "Settings":

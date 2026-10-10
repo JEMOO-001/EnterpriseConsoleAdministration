@@ -23,6 +23,10 @@ def check_targets(scope: str) -> tuple[str, ...]:
     if scope == "directory-browse":
         return ("app/clients/directory.py", "app/directory/models.py", "app/directory/service.py",
                 "app/api/directory.py", "tests/test_directory_sorting.py")
+    if scope == "log-debug-authority":
+        return ("app/monitoring/log_debug_models.py", "app/monitoring/log_debug_authority.py",
+                "app/monitoring/log_debug_baseline.py", "app/core/config.py",
+                "tests/test_log_debug_authority.py", "tests/test_log_debug_baseline.py")
     if scope == "storage-cancellation":
         return ("app/storage/database.py", "app/operations/traces.py",
                 "tests/test_storage_shielding.py", "tests/test_trace_cancellation.py")
@@ -164,7 +168,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "directory-browse", "content-browse"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "log-debug-authority", "directory-browse", "content-browse"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -192,6 +196,7 @@ def main() -> None:
         patterns = {
             "content-browse": ("test_content.py", "test_content_browsing.py", "test_access.py", "test_auth.py", "test_ui_fixture_operations.py"),
             "directory-browse": ("test_directory.py", "test_directory_sorting.py"),
+            "log-debug-authority": ("test_log_debug_authority.py", "test_log_debug_baseline.py", "test_auth.py", "test_monitoring_log_settings_api.py"),
             "storage-cancellation": ("test_storage_shielding.py", "test_trace_cancellation.py", "test_storage.py", "test_traces.py", "test_jobs.py"),
             "log-settings-fixture": ("test_log_settings_ui_fixture.py", "test_log_context_ui_fixture.py", "test_ui_fixture_operations.py"),
             "log-settings": ("test_monitoring_log_settings.py", "test_monitoring_log_settings_api.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_api.py", "test_monitoring_logs.py", "test_monitoring_source_witness.py", "test_monitoring_log_context_api.py", "test_monitoring_log_code_api.py", "test_performance_server_api.py", "test_performance_service_api.py", "test_auth.py", "test_traces.py"),

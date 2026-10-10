@@ -37,7 +37,7 @@ ordinary exceptions and Database.transaction cancellation remain unchanged.
 Independent final production/test source review is clear. The held native SQLite
 statement deadline regression proves rollback, healthy later storage and disposal.
 
-Current gates: storage-cancellation73 /24.21s; log-settings535 /76.83s; synthetic
+Native settings checkpoint f89f8a5 gates: storage-cancellation73 /24.21s; log-settings535 /76.83s; synthetic
 settings/context/operation fixtures12 /5.60s. Full backend **2519 passed,13 skipped,
 one existing TestClient warning /312.35s**, Ruff/268-file formatting clear, completed
 owned exec session79727 exit0. Session73968 (settings) and21409 (storage) also
@@ -53,10 +53,20 @@ or bypass allowlists/security settings. Existing approved normal backend runner
 gates remain available for changed-source verification. The browser preview block
 remains; do not bypass it through another browser or automation path.
 
-Next implementation: docs/temporary-detailed-logging.md acceptance contract for
-spec8.3, starting with explicit native-authority/Console grants, private snapshot
-and durable apply/restoration state. It is not implemented yet. Preserve the full
-roadmap and later group-sharing choose-group/preview/apply/recheck requirement.
+Latest monitoring foundation: exact current Console grants (default disabled/empty)
+and private complete native baseline/path-free snapshot are implemented. Native
+write authority, admitted transport, durable single-use preview/apply/audit/physical
+native-target overlap lock, restoration identity/worker and API/UI remain unfinished.
+See docs/temporary-detailed-logging.md; two aliases for the same native admin base
+must share the overlap lock. Grants/flag alone enable no endpoint or mutation.
+
+Latest full backend2580 passed/13 environment skips/one existing TestClient warning
+307.13s, Ruff/273-file formatting clear; owned exec21773 completed exit0. Focused
+foundation132/21.02s passed before the final defensive guard; full check includes
+final source. Independent local production/test review is clear. No frontend/schema/
+dependency or real configuration changed. Next: admitted private native baseline
+transport and durable apply/restoration state; preserve the full roadmap and later
+group-sharing choose-group/preview/apply/recheck requirement.
 No live Portal mutation or host change is authorized unattended. Missing live setup
 must remain distinct from unfinished local product features.
 
