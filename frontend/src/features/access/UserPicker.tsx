@@ -44,7 +44,6 @@ export function UserPicker({
       {session.status?.state === 'authenticated' ? (
         <>
           <DirectorySearch
-            key={params.toString()}
             query={params.get('q') ?? ''}
             label="Filter users by name"
             help="Select a visible account. This compares observed sharing and memberships; it does not sign in as that user."

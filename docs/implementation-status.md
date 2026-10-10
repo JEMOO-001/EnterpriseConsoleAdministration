@@ -1,5 +1,22 @@
 # Implementation status
 
+Latest selected enhancement, 2026-10-10: corrected the default Content browse
+request and simplified browsing/access controls after the user's live screenshot
+showed an empty opening page. The opening request uses a fixed inclusive creation
+range instead of a bare wildcard; filters retain native clauses. Search is primary,
+Filters/Sort are optional disclosures, cards emphasize names and Check access,
+and access findings use short structured sharing explanations with full evidence
+available below. Stable forms preserve focus across selection changes and reset
+draft/error state on URL navigation. Backend content-browse: 187 tests plus
+Ruff/formatting passed; frontend: 57 tests, lint/format/types/build passed.
+Independent frontend source review is clear after its focus/error-reset findings.
+Mounted keyboard/responsive and live Portal compatibility are still pending;
+restart the development backend before checking changed Python behavior.
+No Portal write capability or roadmap advancement is claimed. The original goal
+and heartbeat remain paused. Parked logging-settings changes remain unfinished
+and excluded from this browsing checkpoint. See
+[the corrected browsing handoff](browse-and-investigate.md).
+
 Latest user-selected enhancement: [browse and investigate](browse-and-investigate.md).
 Users, Groups and Content now open as cards with filters and bounded paging;
 user/group sorting is native across pages. Privileges load on expansion, and

@@ -11,11 +11,7 @@ import { useConsoleSession } from '../auth/session-context'
 import { ItemPicker } from '../content/ItemPicker'
 import { UserPicker } from './UserPicker'
 import { AccessGuidance } from './AccessGuidance'
-const verdicts = {
-  blocked_by_sharing: 'Observed sharing restricts the audience',
-  incomplete: 'Access prerequisites are not fully established',
-  sharing_consistent: 'Observed sharing prerequisites are consistent',
-}
+import { AccessOverview } from './AccessOverview'
 
 export function AccessPage() {
   const session = useConsoleSession()
@@ -39,13 +35,18 @@ export function AccessPage() {
     <>
       <PageHeading
         title="Access investigation"
-        description="Locate sharing restrictions and missing evidence along application dependencies."
+        description="Choose a user and an item to see where access needs attention."
       />
-      <UserPicker
-        username={username}
-        busy={query.isFetching}
-        onSelect={(user) => inspect(id, user)}
-      />
+      <details className="picker-disclosure" open={!valid && !username ? true : undefined}>
+        <summary>
+          User: <bdi>{username || 'Public audience'}</bdi> · Change audience
+        </summary>
+        <UserPicker
+          username={username}
+          busy={query.isFetching}
+          onSelect={(user) => inspect(id, user)}
+        />
+      </details>
       <details className="picker-disclosure" open={!valid ? true : undefined}>
         <summary>{valid ? 'Browse another item' : 'Browse items to investigate'}</summary>
         <ItemPicker
@@ -78,34 +79,35 @@ export function AccessPage() {
       ) : (
         <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
       )}
-      <AccessGuidance />
       {query.data ? (
         <>
-          <ScopeNotice scope={query.data.scope} />
-          <section className="access-verdict" aria-labelledby="access-verdict">
-            <h2 id="access-verdict">{verdicts[query.data.verdict]}</h2>
-            <p>
-              Audience:{' '}
-              {query.data.audience === 'public' ? 'Public / anonymous' : query.data.username} ·
-              Effective user access has not been tested.
-            </p>
-          </section>
-          {query.data.subject ? <AccessSubjectEvidence subject={query.data.subject} /> : null}
+          <ScopeNotice scope={query.data.scope} compact />
+          <AccessOverview report={query.data} />
           <AccessTrace report={query.data} />
-          <section className="inspection-limitations">
-            <h2>What this report cannot establish</h2>
+          {query.data.subject ? (
+            <details className="picker-disclosure">
+              <summary>User details & memberships</summary>
+              <AccessSubjectEvidence subject={query.data.subject} />
+            </details>
+          ) : null}
+          <details className="picker-disclosure">
+            <summary>What this check covers</summary>
             <ul>
               {query.data.limitations.map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
-          </section>
+          </details>
           <p className="check-meta">
             Inspected {new Date(query.data.checked_at).toLocaleString()} · No sharing or permissions
             were changed.
           </p>
         </>
       ) : null}
+      <details className="picker-disclosure">
+        <summary>Help with viewing, editing and changing access</summary>
+        <AccessGuidance />
+      </details>
     </>
   )
 }

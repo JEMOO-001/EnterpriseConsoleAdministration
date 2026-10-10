@@ -23,6 +23,22 @@ export function DirectorySearch({
 }) {
   const helpId = useId()
   const [error, setError] = useState<string | null>(null)
+  const defaultSort = sortOptions?.[0]?.value ?? ''
+  const appliedSort = sort ?? defaultSort
+  const [draft, setDraft] = useState({ query, sort: appliedSort, order })
+  const appliedKey = JSON.stringify([query, appliedSort, order])
+  const [previousApplied, setPreviousApplied] = useState(appliedKey)
+  if (previousApplied !== appliedKey) {
+    setPreviousApplied(appliedKey)
+    setDraft({ query, sort: appliedSort, order })
+    setError(null)
+  }
+  function changeSort(field: 'sort' | 'order', value: string) {
+    const next = { ...draft, [field]: value }
+    setDraft(next)
+    setError(null)
+    onSearch(next.query.trim(), next.sort, next.order)
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -41,43 +57,62 @@ export function DirectorySearch({
     <form className="inspection-form directory-search" onSubmit={submit}>
       <label>
         {label}
-        <input name="q" maxLength={200} defaultValue={query} aria-describedby={helpId} />
+        <input
+          name="q"
+          maxLength={200}
+          value={draft.query}
+          onChange={(event) => setDraft({ ...draft, query: event.currentTarget.value })}
+          aria-describedby={helpId}
+        />
       </label>
       {sortOptions ? (
         <>
-          <label>
-            Sort by
-            <select name="sort" defaultValue={sort ?? sortOptions[0]?.value}>
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Order
-            <select name="order" defaultValue={order}>
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
-            </select>
-          </label>
+          <details className="browse-filters directory-sort">
+            <summary>Sort</summary>
+            <div className="browse-filter-fields">
+              <label>
+                Sort by
+                <select
+                  name="sort"
+                  value={draft.sort}
+                  onChange={(event) => changeSort('sort', event.currentTarget.value)}
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Order
+                <select
+                  name="order"
+                  value={draft.order}
+                  onChange={(event) => changeSort('order', event.currentTarget.value)}
+                >
+                  <option value="asc">Ascending</option>
+                  <option value="desc">Descending</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </>
       ) : null}
       <button className="button button-primary" name="action" value="search" disabled={busy}>
-        Apply filters
+        Search
       </button>
       <button
         type="button"
         className="button button-secondary"
         disabled={busy}
-        onClick={(event) => {
-          event.currentTarget.form?.reset()
+        onClick={() => {
+          setDraft({ query: '', sort: defaultSort, order: 'asc' })
           setError(null)
-          onSearch('', sortOptions?.[0]?.value ?? '', 'asc')
+          onSearch('', defaultSort, 'asc')
         }}
       >
-        Clear filters
+        Show all
       </button>
       {onInspect ? (
         <details className="directory-advanced">

@@ -25,6 +25,7 @@ from app.clients.portal import PortalClient
 from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
+from app.content.service import BROWSE_QUERY
 from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
 from app.inventory.registry import TargetRegistry
@@ -152,12 +153,15 @@ def handler(request: httpx.Request) -> httpx.Response:
     if path == "/portal/sharing/rest":
         return httpx.Response(200, json={"currentVersion": "11.4"})
     if path.endswith("/search"):
-        query = request.url.params.get("q", "*")
+        query = request.url.params.get("q", "")
         rows = [
             {"id": key, "owner": "fixture-owner", "modified": 1791380000000, "tags": ["synthetic"], **value}
             for key, value in ITEMS.items()
             if visible(key, username)
-            and (query == "*" or value["title"].lower().find(query.strip("()").lower()) >= 0)
+            and (
+                query == BROWSE_QUERY
+                or (query not in ("", "*") and query.strip("()").lower() in value["title"].lower())
+            )
         ]
         start, num = int(request.url.params.get("start", 1)), int(request.url.params.get("num", 20))
         selected = rows[start - 1 : start - 1 + num]

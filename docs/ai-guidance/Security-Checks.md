@@ -1,4 +1,17 @@
 # Web Application Security Checks
+
+Selected browsing correction execution report — 2026-10-10: default Content
+queries use a fixed native creation range and existing fixed-origin/session
+boundaries. Existing escaped owner/type/sharing clauses, bounded paging, no-store
+responses, account switching and cancellation remain intact. Access adds optional
+safe sharing/type metadata; absent/unavailable evidence stays unknown. Frontend
+renders plain React text, isolates mixed-direction names, and uses only validated
+local item/account inspection links plus the existing Portal item URL. No hidden
+ACL completeness, impersonation, effective service access or mutation authority
+is inferred. Backend scoped gate: 187 tests, Ruff/format passed; frontend 57 tests,
+lint/format/types/build and independent source review passed. Mounted/live proof
+is pending. This is a scoped report, not a full deployment/security acceptance;
+parked logging-settings changes are excluded. No live Portal or host changes.
 **Version 2.0 — Agent-Ready Edition**
 
 > **Authoritative References:**

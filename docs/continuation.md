@@ -1,5 +1,44 @@
 # Unattended continuation
 
+## Latest selected correction — 2026-10-10
+
+The human's screenshot showed Content returning zero rows on opening and data
+after Apply filters, with an overly complex investigation UI. This scoped task
+corrects the default query and simplifies those earlier pages. It does not resume
+the explicitly paused whole-roadmap goal or scheduled follow-up.
+
+Default Content uses `created:[0 TO 4102444800000]` rather than `*`; filter-only
+requests do not carry a wildcard prefix. This is permission-visible indexed
+content within 1970–2100-01-01 UTC, not a complete Enterprise roster. Synthetic
+production-route regression covers old wildcard-empty versus new opening-visible,
+paging/filter forwarding and account isolation. Backend AccessStep now carries
+optional observed_sharing/item_type; unavailable references retain None. Compact
+frontend findings use those fields and never turn unknown sharing into denied
+effective user access. Detailed evidence and limitations remain expandable.
+
+Search is primary; Filters/Sort optional, selectors apply immediately, Show all
+resets draft/applied values. Stable forms synchronize URL changes with a guarded
+same-component state adjustment, preserving native control DOM/focus and clearing
+old exact-lookup errors. Content cards emphasize Check access and put secondary
+facts/actions under More. Existing identity/cancellation boundaries remain.
+
+Verification: backend content-browse gate 187 passed / 26.24s, Ruff and seven-file
+formatting clear. Frontend 57 tests / 288.4211ms, lint zero warnings/errors,
+format/types/build passed. Root backend review and independent local frontend
+review completed; the focus/error-reset findings are resolved. No mounted form,
+keyboard or responsive proof: browser inventory has no open tabs and the prior
+preview access block must not be bypassed. No live native Portal verification.
+The backend launcher has no autoreload: restart it using RUN-DEV.md, refresh the
+browser, then open Content with no filters and check named-user investigations.
+No live Portal request/write, deployment, host setting change or external transfer.
+
+Keep parked logging-settings source/tests and its separate approved Claude review
+out of the selected checkpoint. Its backend gate had three auth failures and a
+timed-out foreground retry; do not overlap/reuse its process, log or pytest area
+without establishing completion. The 57 frontend tests include its parked six
+tests but do not accept that backend workflow. Current task uses only native local
+review for UI; the external Claude scope remains logging-settings only.
+
 Finish the remaining roadmap autonomously. Run focused developer checks while building,
 then one consolidated verification and handoff. No per-section user gates. English only.
 

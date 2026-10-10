@@ -16,7 +16,7 @@ export function ContentCards({
     return (
       <div className="empty-state">
         <h2>No visible items match</h2>
-        <p>Clear the filters or check this account’s Portal visibility.</p>
+        <p>Try another search. Your account determines which items are visible.</p>
       </div>
     )
   return (
@@ -24,20 +24,30 @@ export function ContentCards({
       {items.map((item) => (
         <BrowseCard
           key={item.id}
-          title={<Link to={`/content/${item.id}`}>{item.title}</Link>}
+          title={
+            <Link to={`/content/${item.id}`}>
+              <bdi>{item.title}</bdi>
+            </Link>
+          }
           subtitle={item.item_type}
           actions={
             action ? (
               action(item)
             ) : (
               <>
-                <Link to={`/content/${item.id}`}>Details</Link>
-                <Link to={`/dependencies?${new URLSearchParams({ item: item.id })}`}>
-                  Dependencies
-                </Link>
-                <Link to={`/access?${new URLSearchParams({ item: item.id })}`}>
-                  Investigate access
-                </Link>
+                <Link to={`/access?${new URLSearchParams({ item: item.id })}`}>Check access</Link>
+                <details className="card-more">
+                  <summary>More</summary>
+                  <Link to={`/content/${item.id}`}>Item details</Link>
+                  <Link to={`/dependencies?${new URLSearchParams({ item: item.id })}`}>
+                    Dependencies
+                  </Link>
+                  <a href={item.portal_item_url} target="_blank" rel="noreferrer">
+                    Open in Portal
+                  </a>
+                  <span>Updated {reportedDate(item.modified_ms)}</span>
+                  {item.tags.length ? <span>{item.tags.join(' · ')}</span> : null}
+                </details>
               </>
             )
           }
@@ -53,14 +63,7 @@ export function ContentCards({
                 <SharingBadge sharing={item.sharing} />
               </dd>
             </div>
-            <div>
-              <dt>Modified</dt>
-              <dd>{reportedDate(item.modified_ms)}</dd>
-            </div>
           </dl>
-          {item.tags.length ? (
-            <p className="browse-card-description">{item.tags.join(' · ')}</p>
-          ) : null}
         </BrowseCard>
       ))}
     </ul>
