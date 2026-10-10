@@ -54,18 +54,29 @@ gates remain available for changed-source verification. The browser preview bloc
 remains; do not bypass it through another browser or automation path.
 
 Latest monitoring foundation: exact current Console grants (default disabled/empty)
-and private complete native baseline/path-free snapshot are implemented. Native
-write authority, admitted transport, durable single-use preview/apply/audit/physical
-native-target overlap lock, restoration identity/worker and API/UI remain unfinished.
+and private complete native baseline/path-free snapshot are implemented. The
+admitted private read now reuses fixed native transport and final original-session/
+configuration/organization/Server-registration fences. It returns request-local
+complete baseline and safe source fingerprints only after those fences pass. Native
+write authority/transport, durable single-use preview/apply/audit/physical native-
+target overlap lock, restoration identity/worker and API/UI remain unfinished.
 See docs/temporary-detailed-logging.md; two aliases for the same native admin base
 must share the overlap lock. Grants/flag alone enable no endpoint or mutation.
 
-Latest full backend2580 passed/13 environment skips/one existing TestClient warning
+Foundation checkpoint5f9e948 full backend2580 passed/13 environment skips/one existing TestClient warning
 307.13s, Ruff/273-file formatting clear; owned exec21773 completed exit0. Focused
 foundation132/21.02s passed before the final defensive guard; full check includes
-final source. Independent local production/test review is clear. No frontend/schema/
-dependency or real configuration changed. Next: admitted private native baseline
-transport and durable apply/restoration state; preserve the full roadmap and later
+final source. Independent local production/test review is clear.
+
+Latest private read verification: all backend2619 passed/13 environment skips/one
+existing TestClient warning308.46s; changed-source Ruff/eight-file format clear.
+Owned exec39227 completed exit0. The initial inspection slice selected all tests;
+its test-pattern mapping is corrected and CLI parsing passed. Independent local
+production/test review is clear, including privacy, final fences and concurrent
+capture isolation. No new external Claude transfer; the prior scope is consumed.
+No frontend/schema/dependency or real configuration changed. Next: durable
+single-use preview/reservation/physical-target lock, audit/restoration state and
+fixed native write transport; preserve the full roadmap and later
 group-sharing choose-group/preview/apply/recheck requirement.
 No live Portal mutation or host change is authorized unattended. Missing live setup
 must remain distinct from unfinished local product features.

@@ -1451,4 +1451,25 @@ formatting clear. No frontend/dependency/schema, real configuration, live contac
 mutation, deployment, host setting or new external transfer occurred. These scoped
 foundation checks do not accept the eventual governed workflow or full product.
 
+### Admitted private native logging baseline — 2026-10-10
+
+Internal complete baseline capture reuses fixed native paths, configured trusted
+TLS client, credential separation, cookie suppression, shared admission and original
+session confirmation. Current configuration and final organization/unique Server
+registration fences withhold captured settings on drift, expiry, timeout or
+cancellation. Invalid/incomplete/unavailable native settings refuse a baseline
+without exposing raw text. Request-local state isolates concurrent captures.
+
+Physical native admin base and separate registration identity are hashed into safe
+snapshots. Aliases for one base share a physical key; hashing provides neither a
+storage lock nor native write authorization. Existing public settings projection
+and unavailable/missing evidence behavior are preserved. No new API or mutation
+transport, schema, dependency, real setting, live contact or external transfer.
+
+Independent local production/test review clear; all backend2619 passed/13 environment
+skips/one existing TestClient warning308.46s; Ruff/eight-file formatting clear for
+changed source/tests. Frontend unchanged at prior66-test proof. Durable preview/
+replay/overlap/action audit/restoration, grants at admission, actual native write
+authority, CSRF/origin and API/UI remain unfinished; full security acceptance pending.
+
 *Last Updated: 2025 — Built on OWASP Top 10 (2021), OWASP ASVS 4.0, NIST SP 800-63B, Mozilla Web Security Guidelines, CIS Benchmarks*

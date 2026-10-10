@@ -186,6 +186,11 @@ class InventoryClient:
         self._wall_clock = wall_clock
         self._transport_trace = transport_trace
 
+    @property
+    def portal_target(self) -> TrustedTarget:
+        """Immutable configured Portal identity for private admission fingerprints."""
+        return self._portal
+
     def with_confirmation(self, confirm: Callable[[], None]) -> "InventoryClient":
         """A request-local guard checked by the same transport before/after admission."""
         return InventoryClient(

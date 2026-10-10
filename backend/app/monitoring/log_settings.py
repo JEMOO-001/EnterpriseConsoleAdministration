@@ -12,6 +12,8 @@ from app.inventory.models import Observation
 from app.inventory.projection import segment
 from app.inventory.registry import TargetRegistry
 from app.inventory.targets import TrustedTarget
+from app.monitoring.log_debug_baseline import LogDebugBaseline
+from app.monitoring.log_debug_identity import LogDebugInspection, LogDebugSourceSnapshot
 from app.monitoring.log_settings_models import (
     ErrorReportCountEvidence,
     IntegerSettingEvidence,
@@ -94,19 +96,37 @@ class NativeLogSettingsService:
         self._confirm()
 
     async def read(self, source: str) -> LogSettingsSnapshot:
+        result, _ = await self._inspect(source, capture_private=False)
+        return result
+
+    async def read_baseline(self, source: str) -> LogDebugInspection:
+        """Internal complete baseline; no write authority or public API is conferred."""
+        _, inspection = await self._inspect(source, capture_private=True)
+        if inspection is None:
+            raise OperationsError(
+                503,
+                "LOG_DEBUG_BASELINE_UNAVAILABLE",
+                "Complete valid native logging settings are required before preview or recovery.",
+            )
+        return inspection
+
+    async def _inspect(
+        self, source: str, *, capture_private: bool
+    ) -> tuple[LogSettingsSnapshot, LogDebugInspection | None]:
         # Refuse unsupported aliases before credentials, source catalogs, grants or history reads.
         if source != "Portal" and not any(item.key == source for item in self._registry.servers):
             raise ValueError("Choose a configured Portal or Server source.")
         result = LogSettingsSnapshot(source=source, checked_at=self._clock())
         if source == "Portal":
             result.max_error_reports_count = ErrorReportCountEvidence(state="not_applicable")
+        inspection = None
         try:
             async with asyncio.timeout(self.DEADLINE_SECONDS):
                 self._guard(source)
                 if source == "Portal":
-                    await self._portal(result)
+                    inspection = await self._portal(result, capture_private)
                 else:
-                    await self._server(result)
+                    inspection = await self._server(result, capture_private)
                 self._guard(source)
         except TimeoutError:
             self._confirm()
@@ -115,7 +135,7 @@ class NativeLogSettingsService:
                 "LOG_SETTINGS_TIMEOUT",
                 "The settings inspection exceeded its overall time limit; the result was withheld.",
             ) from None
-        return result
+        return result, inspection
 
     async def _organization(self, client: InventoryClient, result: LogSettingsSnapshot) -> str:
         def validate(body: dict) -> None:
@@ -132,14 +152,21 @@ class NativeLogSettingsService:
         self._observed(result, PORTAL_ORGANIZATION, response, "Current Portal identity was verified.")
         return response.body["id"]
 
-    async def _portal(self, result: LogSettingsSnapshot) -> None:
+    async def _portal(self, result: LogSettingsSnapshot, capture_private: bool) -> LogDebugInspection | None:
         client = self._client.with_confirmation(lambda: self._guard("Portal"))
         organization = await self._organization(client, result)
-        await self._read_settings(client, result)
+        baseline = await self._read_settings(client, result, capture_private=capture_private)
         if await self._organization(client, result) != organization:
             raise source_refusal()
+        if baseline is not None:
+            return LogDebugInspection(
+                baseline,
+                LogDebugSourceSnapshot.for_portal(client.portal_target, organization),
+                result.checked_at,
+            )
+        return None
 
-    async def _server(self, result: LogSettingsSnapshot) -> None:
+    async def _server(self, result: LogSettingsSnapshot, capture_private: bool) -> LogDebugInspection | None:
         source = result.source
         client = self._client.with_confirmation(lambda: self._guard(source))
         resolver = MonitoringSourceResolver(client, self._registry)
@@ -148,12 +175,15 @@ class NativeLogSettingsService:
             raise source_refusal()
         witness = registered.witness
         client = self._client.with_confirmation(lambda: self._guard(source, witness))
+        baseline = None
         try:
             token = await client.exchange(registered.target.public)
         except SharingError as error:
             self._failed(result, "sharing/rest/generateToken", error)
         else:
-            await self._read_settings(client, result, target=registered.target.admin, token=token)
+            baseline = await self._read_settings(
+                client, result, capture_private=capture_private, target=registered.target.admin, token=token
+            )
         # Registration revalidation never exchanges another credential or contacts Server.
         final = await MonitoringSourceResolver(client, self._registry).resolve_registration(
             source, result.observations
@@ -161,16 +191,25 @@ class NativeLogSettingsService:
         if final is None or final.witness != witness:
             raise source_refusal()
         self._guard(source, witness)
+        if baseline is not None:
+            return LogDebugInspection(
+                baseline,
+                LogDebugSourceSnapshot.for_server(client.portal_target, witness),
+                result.checked_at,
+            )
+        return None
 
     async def _read_settings(
         self,
         client: InventoryClient,
         result: LogSettingsSnapshot,
         *,
+        capture_private: bool,
         target: TrustedTarget | None = None,
         token: SecretStr | None = None,
-    ) -> None:
+    ) -> LogDebugBaseline | None:
         template = PORTAL_SETTINGS if result.source == "Portal" else SERVER_SETTINGS
+        baseline = None
 
         def validate(body: dict) -> None:
             if not isinstance(body.get("settings"), dict):
@@ -190,7 +229,10 @@ class NativeLogSettingsService:
         else:
             project_settings(response.body["settings"], result)
             self._observed(result, template, response, "Current native logging settings were read.")
+            if capture_private:
+                baseline = LogDebugBaseline.from_native(result.source, response.body["settings"])
         result.checked_at = self._clock()
+        return baseline
 
     def _observed(self, result: LogSettingsSnapshot, template: str, response: Exchange, message: str) -> None:
         result.observations.append(
