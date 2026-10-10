@@ -462,6 +462,23 @@ scope and remaining performance capabilities.
 
 ## Do's and Don'ts
 
+### Browsing and named investigation selection
+
+Users, Groups and Content default to a bounded card grid, with a labeled native
+Cards/Table view group and explicit filter/paging controls. Cards reuse existing
+white surfaces, thin rules, spacing, blue links/actions and focus tokens. Titles
+and long metadata wrap; definition lists identify reported facts. User/group
+cards load lazily within the verified directory boundary. Privilege inspection
+uses native details/summary and fetches only the expanded account.
+
+Access and Dependencies reuse item cards as named selection controls. Audience
+choices have readable names and native pressed state; the selected username stays
+visible. Known-ID entry is an advanced disclosure. Sharing guidance distinguishes
+reported prerequisites, effective user operations and unavailable Portal writes.
+No new design tokens or assets were introduced. Source review, 53 frontend tests,
+lint/format/types/build passed. Mounted/responsive/keyboard proof is pending under
+the browser access block; source constraints are not visual acceptance.
+
 ### Do:
 
 - **Do** pair every health color with its readable status label.

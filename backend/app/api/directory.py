@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.dependencies import SignedInServices
 from app.auth.errors import invalid_input
@@ -8,9 +8,12 @@ from app.directory.models import (
     GroupDetail,
     GroupId,
     GroupMembersPage,
+    GroupSort,
     GroupsPage,
     RolesPage,
+    SortOrder,
     UserDetail,
+    UserSort,
     UsersPage,
 )
 from app.directory.query import normalize_username
@@ -40,9 +43,23 @@ Start = Annotated[int, Query(ge=1, le=10000)]
 Num = Annotated[int, Query(ge=1, le=50)]
 
 
+def _single_sort_parameters(request: Request) -> None:
+    if any(len(request.query_params.getlist(name)) > 1 for name in ("sort", "order")):
+        raise invalid_input(INPUT_ERROR)
+
+
 @router.get("/users", response_model=UsersPage, name=Operation.DIRECTORY_USERS)
-async def users(directory: Directory, q: SearchText = "", start: Start = 1, num: Num = 20) -> UsersPage:
-    return await directory.users(q, start, num)
+async def users(
+    request: Request,
+    directory: Directory,
+    q: SearchText = "",
+    start: Start = 1,
+    num: Num = 20,
+    sort: Annotated[UserSort, Query()] = "username",
+    order: Annotated[SortOrder, Query()] = "asc",
+) -> UsersPage:
+    _single_sort_parameters(request)
+    return await directory.users(q, start, num, sort, order)
 
 
 @router.get("/users/detail", response_model=UserDetail, name=Operation.DIRECTORY_USER)
@@ -51,8 +68,17 @@ async def user_detail(directory: Directory, username: Username) -> UserDetail:
 
 
 @router.get("/groups", response_model=GroupsPage, name=Operation.DIRECTORY_GROUPS)
-async def groups(directory: Directory, q: SearchText = "", start: Start = 1, num: Num = 20) -> GroupsPage:
-    return await directory.groups(q, start, num)
+async def groups(
+    request: Request,
+    directory: Directory,
+    q: SearchText = "",
+    start: Start = 1,
+    num: Num = 20,
+    sort: Annotated[GroupSort, Query()] = "title",
+    order: Annotated[SortOrder, Query()] = "asc",
+) -> GroupsPage:
+    _single_sort_parameters(request)
+    return await directory.groups(q, start, num, sort, order)
 
 
 @router.get("/groups/{group_id}", response_model=GroupDetail, name=Operation.DIRECTORY_GROUP)
@@ -75,4 +101,4 @@ async def roles(directory: Directory, start: Start = 1, num: Num = 20) -> RolesP
 
 
 # Search text, usernames, and group IDs are never echoed, nor are validator messages.
-INPUT_ERROR = "Check the search text, page position, username, or group ID and try again."
+INPUT_ERROR = "Check the search text, page position, sort selection, username, or group ID and try again."

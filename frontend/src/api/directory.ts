@@ -6,11 +6,11 @@ import type {
   UserDetail,
   UsersPage,
 } from './directory-types'
-import { readPortal } from './session-read'
+import { readPortal } from './session-read.ts'
 
-function pageParams(params: URLSearchParams) {
+function pageParams(params: URLSearchParams, names = ['q', 'start']) {
   const page = new URLSearchParams()
-  for (const name of ['q', 'start']) {
+  for (const name of names) {
     const value = params.get(name)
     if (value) page.set(name, value)
   }
@@ -20,11 +20,17 @@ function pageParams(params: URLSearchParams) {
 
 export const directoryApi = {
   users: (params: URLSearchParams, signal: AbortSignal) =>
-    readPortal<UsersPage>(`/api/users?${pageParams(params)}`, signal),
+    readPortal<UsersPage>(
+      `/api/users?${pageParams(params, ['q', 'start', 'sort', 'order'])}`,
+      signal,
+    ),
   user: (username: string, signal: AbortSignal) =>
     readPortal<UserDetail>(`/api/users/detail?${new URLSearchParams({ username })}`, signal),
   groups: (params: URLSearchParams, signal: AbortSignal) =>
-    readPortal<GroupsPage>(`/api/groups?${pageParams(params)}`, signal),
+    readPortal<GroupsPage>(
+      `/api/groups?${pageParams(params, ['q', 'start', 'sort', 'order'])}`,
+      signal,
+    ),
   group: (id: string, signal: AbortSignal) => readPortal<GroupDetail>(`/api/groups/${id}`, signal),
   members: (id: string, params: URLSearchParams, signal: AbortSignal) =>
     readPortal<GroupMembersPage>(`/api/groups/${id}/members?${pageParams(params)}`, signal),

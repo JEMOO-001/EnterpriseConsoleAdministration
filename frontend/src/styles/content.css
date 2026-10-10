@@ -1,3 +1,138 @@
+.browse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.browse-card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.browse-card article {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+}
+.browse-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.browse-card-subtitle,
+.browse-card-description,
+.browse-help,
+.browse-privileges {
+  font-size: 12px;
+  color: var(--muted);
+}
+.browse-card-subtitle {
+  margin: 5px 0 12px;
+}
+.browse-card-description {
+  margin: 0 0 12px;
+}
+.browse-card-facts {
+  font-size: 12px;
+  margin: 0 0 16px;
+}
+.browse-card-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.browse-card-facts dt {
+  color: var(--muted);
+}
+.browse-card-facts dd {
+  margin: 0;
+  text-align: right;
+  min-width: 0;
+}
+.browse-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.browse-card-expansion {
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.browse-privileges ul {
+  padding-left: 16px;
+}
+.browse-view {
+  display: flex;
+  gap: 6px;
+}
+.browse-view button[aria-pressed='true'],
+.audience-options button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--canvas);
+}
+.resource-picker {
+  margin: 20px 0 28px;
+  min-width: 0;
+}
+.resource-picker .directory-search {
+  margin-top: 16px;
+}
+.audience-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 8px;
+}
+.audience-options .button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.audience-options small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  font-weight: 400;
+}
+.picker-disclosure {
+  margin: 20px 0;
+}
+.picker-disclosure > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.picker-disclosure .inspection-form {
+  margin-top: 16px;
+}
+.access-guidance {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  font-size: 13px;
+}
+.access-guidance p {
+  margin: 12px 0;
+  max-width: 85ch;
+}
 .content-filters,
 .inspection-form {
   display: flex;
@@ -23,7 +158,8 @@
 }
 .content-filters input,
 .content-filters select,
-.inspection-form input {
+.inspection-form input,
+.inspection-form select {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;

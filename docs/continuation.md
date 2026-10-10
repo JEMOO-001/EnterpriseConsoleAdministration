@@ -5,6 +5,77 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ## Current checkpoint
 
+### Selected earlier-section enhancement — 2026-10-10
+
+The human selected cards/browsing for Users, Groups and investigative data, with
+visible privileges/controls and help on feature access and sharing corrections.
+This authorized enhancement is implemented under docs/browse-and-investigate.md.
+Do not resume the full roadmap goal or heartbeat: both remain paused. The logging-
+settings working tree and approved Claude review below remain parked separately.
+
+Users/Groups/Content default to cards, with table view, bounded filters/paging and
+native directory sorting across pages. Privilege reads mount only on expansion;
+Access/Dependencies use named user/item selectors. Advanced ID lookup remains.
+The Console still has no Portal mutation or effective-user operation probe.
+The independent local frontend reviewer found a same-key form-draft Clear bug;
+root corrected both form resets, and final source review is clear.
+
+Backend directory-browse passed152 tests37.54s/Ruff/five-file formatting; root
+reviewed backend source/tests. Final frontend53 tests746.2366ms, lint179 files,
+format check, TypeScript/Vite2114 modules passed. Lazy user/group cards leave main
+449.71kB/122.16gzip with no chunk warning. Browser inventory has no open tabs;
+the prior preview access block was not bypassed. Mounted/responsive/live proof is
+pending, and a request to open the local synthetic preview is outstanding.
+
+Save only the browsing changes in its checkpoint. scripts/backend.py has both
+parked log-settings and directory-browse slices: stage the latter selectively.
+Do not stage parked main/monitoring/catalog, App/session-cache/LogsPage, settings
+modules/tests or the Claude review brief. Documentation retains both work records.
+
+### User hold — 2026-10-10 (supersedes the work instructions below)
+
+The human said: "Resume This Point and Wait i want to Enhance Some Old Points First."
+Hold further roadmap implementation and gates until the human specifies the earlier
+enhancements. Preserve the current working tree; do not interpret a heartbeat as
+permission to override this hold. Root interrupted native_log_settings_backend and
+the pending service_baseline_investigation agent. No new fixture edits were present
+in the last Git status. Do not mark the full objective complete.
+
+Before the browsing enhancement, the last committed checkpoint was d1fa4fa
+(manual native log-code filters). The separately parked
+uncommitted increment adds current Portal/Server log-settings reads and the manual
+Logs Center panel, under docs/log-settings-read.md (still an acceptance draft).
+Backend service/model/API, composition and synthetic tests are saved. Independent
+source review found and corrected original-session confirmation before the total
+timeout; real held-final-identity sign-out/expiry cases preserve SESSION_ENDED.
+Server error-report limit now says per machine. Final backend proof is pending:
+the first gate stopped at71pass/3test-auth-assertion failures; corrected foreground
+gate exceeded Lean120s and returned exit124 without PID/progress. It is not a pass,
+and possible surviving child state is unverified. Do not overlap its slice/basetemp.
+Get-Process/tasklist/Sort-Object and reading the outside-workspace tee are blocked;
+do not change allowlists or bypass these restrictions.
+
+Frontend49tests passed (latest223.8368ms); lint169files/format check clear. TypeScript
+and lazy LogsPage production build passed2105modules, main489.75kB/136.65gzip and
+LogsPage15.02kB/5.19gzip, with no chunk warning. Mounted/browser/live proof is pending.
+FixtureMonitoring lacks log_settings delegation and fixed mock settings responses;
+that test-only task was interrupted before edits and still needs completion.
+
+The human explicitly approved reading Claude delegation instructions and the exact
+logging-settings source/test/guidance review bundle in
+docs/claude-log-settings-review-brief.md. The claude-delegate skill and its references
+were read. Root launched a read-only isolated allowlist review, Opus5.5/xhigh through
+the signed-in subscription, PID384/session dadc5a00-0dad-4fab-b4e5-c2c9296beb35.
+Artifacts are .runtime/claude-log-settings-review; launcher
+.runtime/start_log_settings_review.py preserves an existing run rather than
+redispatching. Snapshot is a temporary directory, not the main repository. Init
+confirms only Read/Glob/Grep, plan mode, no MCP/skills and apiKeySource none; initial
+rate event allowed ordinary subscription use and rejected overage. No result.json
+was present at the hold. This already-running review can finish read-only; do not
+apply findings or start further work during the hold. Inspect final result and
+read-only tripwire before any later acceptance. No broader repository transfer,
+secrets, runtime data, paid API, live mutation or deployment was authorized.
+
 ### Current work — 2026-10-10 (supersedes historical entries below)
 
 Earlier9a02c84 commits the locally verified Server hourly log context below, including

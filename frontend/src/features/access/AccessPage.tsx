@@ -8,6 +8,9 @@ import { InspectionForm } from '../dependencies/InspectionForm'
 import { AccessTrace } from './AccessTrace'
 import { AccessSubjectEvidence } from './AccessSubjectEvidence'
 import { useConsoleSession } from '../auth/session-context'
+import { ItemPicker } from '../content/ItemPicker'
+import { UserPicker } from './UserPicker'
+import { AccessGuidance } from './AccessGuidance'
 const verdicts = {
   blocked_by_sharing: 'Observed sharing restricts the audience',
   incomplete: 'Access prerequisites are not fully established',
@@ -28,8 +31,9 @@ export function AccessPage() {
     staleTime: 0,
   })
   function inspect(item: string, user: string) {
-    if (item === id && user === username) void query.refetch()
-    else setParams(user ? { item, username: user } : { item })
+    if (item === id && user === username) {
+      if (validItemId(item)) void query.refetch()
+    } else setParams(user ? { item, username: user } : { item })
   }
   return (
     <>
@@ -37,20 +41,36 @@ export function AccessPage() {
         title="Access investigation"
         description="Locate sharing restrictions and missing evidence along application dependencies."
       />
-      <InspectionForm
-        key={`${id}-${username}`}
-        itemId={id}
+      <UserPicker
         username={username}
-        includeUser
         busy={query.isFetching}
-        onInspect={inspect}
+        onSelect={(user) => inspect(id, user)}
       />
+      <details className="picker-disclosure" open={!valid ? true : undefined}>
+        <summary>{valid ? 'Browse another item' : 'Browse items to investigate'}</summary>
+        <ItemPicker
+          busy={query.isFetching}
+          actionLabel="Investigate access"
+          onSelect={(item) => inspect(item, username)}
+        />
+      </details>
+      <details className="picker-disclosure">
+        <summary>Advanced: inspect a known item ID or username</summary>
+        <InspectionForm
+          key={`${id}-${username}`}
+          itemId={id}
+          username={username}
+          includeUser
+          busy={query.isFetching}
+          onInspect={inspect}
+        />
+      </details>
       {!id ? (
         <div className="empty-state">
           <h2>Trace the intended audience</h2>
           <p>
-            Start with a Portal item. Leave the username blank to inspect public sharing, or provide
-            a username to compare sharing with the memberships visible to your signed-in account.
+            Choose an audience above, then select an item card to trace its sharing and visible
+            dependencies.
           </p>
         </div>
       ) : !valid ? (
@@ -58,6 +78,7 @@ export function AccessPage() {
       ) : (
         <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
       )}
+      <AccessGuidance />
       {query.data ? (
         <>
           <ScopeNotice scope={query.data.scope} />

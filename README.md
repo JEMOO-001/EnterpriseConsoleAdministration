@@ -69,9 +69,11 @@ username is still a subject, not an impersonated login.
 
 ### Users, groups, and roles
 
-Open **Users & groups** after signing in to the Console. Search a username or full
-name, or select **Inspect exact username** to read a known profile without relying
-on the search index. Blank searches list accounts visible to the signed-in identity.
+Open **Users & groups** after signing in to the Console. Visible accounts load
+automatically as cards. Sort and filter the list, expand reported privileges,
+or open the account and its memberships. Groups also open as browsable cards.
+**Exact username lookup** remains available for a known profile missing from
+the search index. Content & Apps uses the same cards-first browsing pattern.
 Profile privacy, account permissions, and indexing determine the returned results;
 this is not a guaranteed complete organization roster.
 
@@ -81,12 +83,14 @@ list. Groups have separate metadata and paged member reads, so a visible group c
 still have an unavailable member list. **Roles** shows the permitted custom-role
 catalog, including any pre-built custom roles Portal reports; it does not invent
 built-in role privileges. These views require a Console sign-in and have no edit
-actions. See [directory boundaries](docs/directory-increment.md).
+actions. See [directory boundaries](docs/directory-increment.md) and
+[browsing and access guidance](docs/browse-and-investigate.md).
 
 ### Investigate a user's sharing prerequisites
 
-Open **Access Investigation**, enter an item ID and an optional exact username,
-and run the report. When signed in, the Console compares the selected user's
+Open **Access Investigation**, select a visible user and an application, map or
+layer from the cards. IDs are filled automatically; known-ID lookup remains an
+advanced option. When signed in, the Console compares the selected user's
 reported organization and memberships with the item's visible sharing. Matching
 groups link to group inspection; the subject summary links to the observed profile.
 All requests use your own Portal account. Entering another username does not

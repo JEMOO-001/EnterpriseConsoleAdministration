@@ -21,7 +21,7 @@ export function ContentFilters({
   return (
     <form className="content-filters" onSubmit={submit}>
       <label className="search-query">
-        Search Portal
+        Filter by title or keywords
         <input
           name="q"
           maxLength={200}
@@ -67,7 +67,18 @@ export function ContentFilters({
         </select>
       </label>
       <button className="button button-primary" disabled={busy}>
-        Search items
+        Apply filters
+      </button>
+      <button
+        type="button"
+        className="button button-secondary"
+        disabled={busy}
+        onClick={(event) => {
+          event.currentTarget.form?.reset()
+          onSearch(new URLSearchParams())
+        }}
+      >
+        Clear filters
       </button>
     </form>
   )

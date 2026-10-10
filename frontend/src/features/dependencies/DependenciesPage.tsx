@@ -8,6 +8,7 @@ import { ScopeNotice } from '../content/ScopeNotice'
 import { DependencyList } from './DependencyList'
 import { InspectionForm } from './InspectionForm'
 import { useConsoleSession } from '../auth/session-context'
+import { ItemPicker } from '../content/ItemPicker'
 
 export function DependenciesPage() {
   const session = useConsoleSession()
@@ -31,7 +32,14 @@ export function DependenciesPage() {
         title="Dependencies"
         description="Follow common app, map, layer, and service references from a Portal item."
       />
-      <InspectionForm key={id} itemId={id} busy={query.isFetching} onInspect={inspect} />
+      <details className="picker-disclosure" open={!valid ? true : undefined}>
+        <summary>{valid ? 'Browse another item' : 'Browse items to inspect'}</summary>
+        <ItemPicker busy={query.isFetching} actionLabel="Inspect dependencies" onSelect={inspect} />
+      </details>
+      <details className="picker-disclosure">
+        <summary>Advanced: inspect a known item ID</summary>
+        <InspectionForm key={id} itemId={id} busy={query.isFetching} onInspect={inspect} />
+      </details>
       {!id ? (
         <div className="empty-state">
           <h2>Start with an application or map</h2>

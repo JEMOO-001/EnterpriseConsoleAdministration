@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { contentApi } from '../../api/content'
@@ -6,12 +7,15 @@ import { PageHeading } from '../../components/PageHeading'
 import { RequestState } from '../../components/RequestState'
 import { ContentFilters } from './ContentFilters'
 import { ContentTable } from './ContentTable'
+import { ContentCards } from './ContentCards'
+import { BrowseViewToggle, type BrowseView } from '../../components/BrowseViewToggle'
 import { ScopeNotice } from './ScopeNotice'
 import { useConsoleSession } from '../auth/session-context'
 
 export function ContentPage() {
   const session = useConsoleSession()
   const [params, setParams] = useSearchParams()
+  const [view, setView] = useState<BrowseView>('cards')
   const query = useQuery({
     queryKey: ['content', session.status?.context_id, params.toString()],
     enabled: session.canRead,
@@ -29,7 +33,7 @@ export function ContentPage() {
     <>
       <PageHeading
         title="Content & apps"
-        description="Find Portal items, inspect their sharing, and follow their dependencies."
+        description="Browse visible Portal items, filter the list, and open sharing or dependency investigations."
         action={
           <button
             className="button button-secondary"
@@ -53,9 +57,14 @@ export function ContentPage() {
           <ScopeNotice scope={query.data.scope} inventory />
           <div className="section-heading">
             <h2>Visible content</h2>
+            <BrowseViewToggle view={view} onChange={setView} />
             <span className="muted">{query.data.total.toLocaleString()} indexed results</span>
           </div>
-          <ContentTable items={query.data.items} />
+          {view === 'cards' ? (
+            <ContentCards items={query.data.items} />
+          ) : (
+            <ContentTable items={query.data.items} />
+          )}
           <nav className="pagination" aria-label="Content pages">
             <span className="muted">
               {query.data.items.length ? `${start}–${start + query.data.items.length - 1}` : '0'} of{' '}

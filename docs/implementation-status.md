@@ -1,5 +1,14 @@
 # Implementation status
 
+Latest user-selected enhancement: [browse and investigate](browse-and-investigate.md).
+Users, Groups and Content now open as cards with filters and bounded paging;
+user/group sorting is native across pages. Privileges load on expansion, and
+Access/Dependencies have named item choosers. Portal administration actions and
+effective-user operation tests remain unfinished. Backend 152 tests and frontend
+53 tests/lint/format/types/build passed; independent frontend source review is
+clear. Mounted/responsive/live proof remains pending. The whole-roadmap goal and
+scheduled follow-up remain paused; parked logging-settings work is not accepted.
+
 Latest active work: roadmap step 6 now has protected Portal/Server monitoring
 screens, private retained collections, session-bound polling tail, PostgreSQL
 aggregates and a separately granted Windows/IIS agent integration. Fixed log/report

@@ -1,6 +1,14 @@
+from typing import get_args
 from urllib.parse import quote
 
 from app.clients.sharing import SharingClient
+from app.directory.models import GroupSort, SortOrder, UserSort
+
+
+def _sort_params(sort: str, order: SortOrder, fields: tuple[str, ...]) -> dict[str, str]:
+    if sort not in fields or order not in get_args(SortOrder):
+        raise ValueError("Choose a supported directory sort field and order.")
+    return {"sortField": sort, "sortOrder": order}
 
 
 class DirectoryClient:
@@ -17,20 +25,24 @@ class DirectoryClient:
     def scope(self) -> str:
         return self._sharing.scope
 
-    async def search_users(self, query: str, start: int, num: int) -> dict:
+    async def search_users(
+        self, query: str, start: int, num: int, sort: UserSort = "username", order: SortOrder = "asc"
+    ) -> dict:
         return await self._sharing.read(
             "community/users",
-            {"q": query, "start": start, "num": num, "sortField": "username", "sortOrder": "asc"},
+            {"q": query, "start": start, "num": num, **_sort_params(sort, order, get_args(UserSort))},
         )
 
     async def user(self, username: str) -> dict:
         # The whole username is one path segment: "/", "\\", "@", and Unicode are percent-encoded.
         return await self._sharing.read(f"community/users/{quote(username, safe='')}")
 
-    async def search_groups(self, query: str, start: int, num: int) -> dict:
+    async def search_groups(
+        self, query: str, start: int, num: int, sort: GroupSort = "title", order: SortOrder = "asc"
+    ) -> dict:
         return await self._sharing.read(
             "community/groups",
-            {"q": query, "start": start, "num": num, "sortField": "title", "sortOrder": "asc"},
+            {"q": query, "start": start, "num": num, **_sort_params(sort, order, get_args(GroupSort))},
         )
 
     async def group(self, group_id: str) -> dict:

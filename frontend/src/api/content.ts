@@ -1,8 +1,12 @@
 import type { AccessReport, ContentPage, DependencyReport, ItemDetail } from './content-types'
-import { readPortal } from './session-read'
+import { readPortal } from './session-read.ts'
 export const contentApi = {
   search: (params: URLSearchParams, signal: AbortSignal) => {
-    const page = new URLSearchParams(params)
+    const page = new URLSearchParams()
+    for (const name of ['q', 'owner', 'item_type', 'sharing', 'start']) {
+      const value = params.get(name)
+      if (value) page.set(name, value)
+    }
     page.set('num', '20')
     return readPortal<ContentPage>(`/api/content?${page}`, signal)
   },

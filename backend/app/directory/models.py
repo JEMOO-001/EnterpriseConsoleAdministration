@@ -5,6 +5,9 @@ from pydantic import BaseModel, StringConstraints
 
 GroupId = Annotated[str, StringConstraints(pattern=r"^[a-fA-F0-9]{32}$")]
 Visibility = Literal["private", "org", "public", "unknown"]
+UserSort = Literal["username", "fullname", "created"]
+GroupSort = Literal["title", "owner", "created", "modified"]
+SortOrder = Literal["asc", "desc"]
 
 
 class PortalUser(BaseModel):
