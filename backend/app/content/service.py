@@ -4,6 +4,11 @@ from app.clients.sharing import SharingClient, SharingError, safe_url
 from app.content.extractor import CONFIG_TYPES, ITEM_ID, SERVICE_TYPES, ReferenceExtractor
 from app.content.models import ContentPage, ItemDetail, PortalItem
 
+# Inclusive Unix-millisecond range: 1970-01-01 through 2100-01-01 UTC.
+# Esri documents created ranges for item search; native index/identity visibility still applies.
+# https://developers.arcgis.com/rest/users-groups-and-items/search-reference/
+BROWSE_QUERY = "created:[0 TO 4102444800000]"
+
 
 class ContentService:
     def __init__(self, client: SharingClient, extractor: ReferenceExtractor):
@@ -43,11 +48,11 @@ class ContentService:
         def quoted(value: str) -> str:
             return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-        clauses = [f"({query.strip()})" if query.strip() else "*"]
+        clauses = [f"({query.strip()})"] if query.strip() else []
         for field, value in (("owner", owner), ("type", item_type), ("access", sharing)):
             if value:
                 clauses.append(f"{field}:{quoted(value)}")
-        body = await self._client.search(" AND ".join(clauses), start, num)
+        body = await self._client.search(" AND ".join(clauses) if clauses else BROWSE_QUERY, start, num)
         if (
             not isinstance(body.get("results"), list)
             or type(body.get("total")) is not int

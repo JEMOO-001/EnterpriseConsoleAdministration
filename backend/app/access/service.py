@@ -83,6 +83,8 @@ class AccessService:
                     finding=finding,
                     evidence=message,
                     next_step=next_step,
+                    observed_sharing=node.item.sharing if node.item else None,
+                    item_type=node.item.item_type if node.item else None,
                     matched_groups=matched,
                     group_evidence=shared.status if shared else "not_checked",
                     groups_truncated=shared.truncated if shared else False,

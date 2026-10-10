@@ -38,12 +38,7 @@ export function ItemPicker({
         Browse the items visible to this Console account. Select a card to start; item IDs are
         filled in automatically.
       </p>
-      <ContentFilters
-        key={params.toString()}
-        params={params}
-        busy={query.isFetching}
-        onSearch={setParams}
-      />
+      <ContentFilters params={params} busy={query.isFetching} onSearch={setParams} />
       <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
       {query.data ? (
         <>

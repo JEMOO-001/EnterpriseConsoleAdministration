@@ -33,7 +33,7 @@ export function ContentPage() {
     <>
       <PageHeading
         title="Content & apps"
-        description="Browse visible Portal items, filter the list, and open sharing or dependency investigations."
+        description="Browse your Portal content. Open an item or check who can access it."
         action={
           <button
             className="button button-secondary"
@@ -41,24 +41,23 @@ export function ContentPage() {
             onClick={() => void query.refetch()}
           >
             <RefreshCw size={16} />
-            Refresh inventory
+            Refresh
           </button>
         }
       />
-      <ContentFilters
-        key={params.toString()}
-        params={params}
-        busy={query.isFetching}
-        onSearch={setParams}
-      />
+      <ContentFilters params={params} busy={query.isFetching} onSearch={setParams} />
       <RequestState loading={query.isPending} error={query.error} hasData={Boolean(query.data)} />
       {query.data ? (
         <>
-          <ScopeNotice scope={query.data.scope} inventory />
+          <ScopeNotice scope={query.data.scope} inventory compact />
           <div className="section-heading">
-            <h2>Visible content</h2>
+            <h2>
+              {['q', 'owner', 'item_type', 'sharing'].some((name) => params.get(name))
+                ? 'Search results'
+                : 'All visible content'}
+            </h2>
             <BrowseViewToggle view={view} onChange={setView} />
-            <span className="muted">{query.data.total.toLocaleString()} indexed results</span>
+            <span className="muted">{query.data.total.toLocaleString()} items</span>
           </div>
           {view === 'cards' ? (
             <ContentCards items={query.data.items} />

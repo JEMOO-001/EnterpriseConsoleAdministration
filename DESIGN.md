@@ -464,6 +464,20 @@ scope and remaining performance capabilities.
 
 ### Browsing and named investigation selection
 
+The selected 2026-10-10 correction prioritizes opening data and a short operator
+flow. Search stays on the main row; optional Filters/Sort use native disclosures.
+Selectors apply immediately without remounting the form or disabling the focused
+select. Show all clears applied and draft values. Content cards put name, type,
+owner and sharing first, Check access next, and secondary facts/actions under More.
+The identity/read-only line remains visible with scope detail expandable.
+
+Access results start with the chosen audience/item, a short overview and readable
+item findings. Unknown private/group sharing requests review rather than claiming
+denial. Full path/evidence/next-step and subject details remain available in native
+disclosures. Mixed Arabic/English titles and path segments use bidirectional
+isolation. Reuse existing tokens; no new assets, overlays or motion. Source review
+and frontend gates passed; mounted keyboard/responsive proof is still pending.
+
 Users, Groups and Content default to a bounded card grid, with a labeled native
 Cards/Table view group and explicit filter/paging controls. Cards reuse existing
 white surfaces, thin rules, spacing, blue links/actions and focus tokens. Titles

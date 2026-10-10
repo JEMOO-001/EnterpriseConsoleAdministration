@@ -28,7 +28,6 @@ export function GroupsPage() {
   return (
     <>
       <DirectorySearch
-        key={params.toString()}
         query={params.get('q') ?? ''}
         label="Filter by group title or keywords"
         help="Visible groups load automatically, sorted by title. Open a card to inspect metadata and members."

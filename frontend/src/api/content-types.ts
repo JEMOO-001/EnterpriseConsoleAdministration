@@ -68,6 +68,8 @@ export interface AccessReport {
     matched_groups: { id: string; title: string }[]
     group_evidence: 'not_checked' | 'observed' | 'unavailable'
     groups_truncated: boolean
+    observed_sharing?: Sharing | null
+    item_type?: string | null
   }[]
   limitations: string[]
   effective_access_tested: boolean

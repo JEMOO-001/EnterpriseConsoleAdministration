@@ -101,6 +101,8 @@ class AccessStep(BaseModel):
     finding: Literal["sharing_allows", "sharing_blocks", "unknown"]
     evidence: str
     next_step: str
+    observed_sharing: Sharing | None = None
+    item_type: str | None = None
     matched_groups: list[AccessGroup] = Field(default_factory=list)
     group_evidence: Literal["not_checked", "observed", "unavailable"] = "not_checked"
     groups_truncated: bool = False

@@ -46,6 +46,13 @@ from the root `.env`. Never add ArcGIS secrets to a frontend environment file.
 
 ### Content visibility
 
+Open **Content & apps** to load the first visible page automatically. Use Search
+to narrow it; optional owner/type/sharing choices are under Filters. Type and
+sharing selections apply immediately. **Show all** resets the filters and draft.
+Cards lead with name, type, owner and sharing. **Check access** starts a named
+investigation; **More** has item details, dependencies and Open in Portal.
+Restart the development backend after Python changes; the launcher has no reload.
+
 The browser starts anonymously. A successful search with zero results means no
 indexed items were visible to that identity; it does not mean the organization
 has no content. Select **Sign in** and enter a built-in Portal username and
@@ -87,6 +94,12 @@ actions. See [directory boundaries](docs/directory-increment.md) and
 [browsing and access guidance](docs/browse-and-investigate.md).
 
 ### Investigate a user's sharing prerequisites
+
+The report starts with a short overview and items needing review. **Why this
+result?** opens full evidence and next steps. **Review item** and **User & groups**
+open the related inspection. Unknown private or group sharing requests review;
+it does not establish that the user is denied access. Portal sharing changes are
+still a planned administration workflow.
 
 Open **Access Investigation**, select a visible user and an application, map or
 layer from the cards. IDs are filled automatically; known-ID lookup remains an

@@ -29,7 +29,6 @@ export function UsersPage() {
   return (
     <>
       <DirectorySearch
-        key={params.toString()}
         query={params.get('q') ?? ''}
         label="Filter by username or full name"
         help="Visible accounts load automatically, sorted by username. Filter the directory or expand a card to read reported privileges."

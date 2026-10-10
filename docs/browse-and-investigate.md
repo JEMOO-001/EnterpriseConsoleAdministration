@@ -1,5 +1,55 @@
 # Browse and investigate visible Portal data
 
+## Opening browse correction and simpler controls — 2026-10-10
+
+This correction supersedes the control labels and verification totals below.
+The user's live screenshot showed an empty opening Content page despite visible
+items appearing after Apply filters. The previous blank request used a bare `*`;
+the tests had treated that as a successful browse without establishing native
+Portal compatibility. Default browsing now sends the fixed inclusive creation
+range `created:[0 TO 4102444800000]` (1970 through 2100-01-01 UTC). Actual search
+and owner/type/sharing filters keep their native clauses without a wildcard
+prefix. The range is a bounded indexed view of items visible to the investigating
+identity, not a guaranteed complete organization inventory. See the
+[native search reference](https://developers.arcgis.com/rest/users-groups-and-items/search-reference/).
+
+Opening Content requests its first page automatically. The main bar has Search;
+optional owner/type/sharing controls live under Filters. Choosing a type or
+sharing option applies it immediately, and Show all resets both the applied
+selection and an unsubmitted draft. Users and Groups use the same simple Search
+and Show all flow with optional Sort. Forms stay mounted during selection changes
+so native controls retain focus; Back/Forward synchronizes drafts and clears old
+lookup validation errors. Cards show name, type, owner and sharing first. Check
+access is the main investigation link; More contains details, dependencies,
+modification/tags and Open in Portal.
+
+Access Investigation now leads with the selected user/item and short findings.
+Private sharing says **Private item—review access**; an unmatched visible group
+says **Group access not confirmed**. Neither is presented as denied effective
+access. The presentation uses optional structured item sharing/type metadata,
+never parsed evidence prose. Full paths, evidence, next steps, memberships and
+limitations remain available in disclosures. Review item and User & groups are
+inspection links. No Portal sharing, account or membership mutation was added.
+
+The content-browse backend gate passed **187 tests in 26.24 seconds**, including
+actual production API composition where the old wildcard returns no rows and the
+opening browse returns visible rows, authentication/account switching, paging,
+native filter forwarding, metadata absence and fixture behavior. Ruff and
+seven-file formatting passed. Root reviewed the backend; a separate local agent
+reviewed the frontend and identified the resolved focus/error-reset corrections.
+The final frontend run passed **57 tests**, lint, formatting, TypeScript and Vite
+build (2116 modules, main JS 454.22 kB / 123.31 kB gzip). The tests do not mount
+the forms. The frontend checks
+include separately parked logging-settings source; this checkpoint excludes its
+production changes and does not accept that unfinished workflow.
+
+Mounted keyboard/responsive acceptance and native authenticated Portal
+compatibility remain pending. Restart the existing backend once using RUN-DEV.md
+and refresh the browser before checking this behavior: the development backend
+does not reload changed Python code automatically. No live Portal request,
+mutation, credential transfer or host configuration change occurred. The original
+roadmap goal and heartbeat remain paused while the selected enhancements proceed.
+
 The selected earlier-section enhancement on 2026-10-10 makes Users, Groups and
 Content & Apps open with cards and a first page of visible data. No search term or
 known ID is needed. Filters narrow the list; the table view remains available.
@@ -14,9 +64,9 @@ that the organization has no users, groups or items.
   Open **Account & memberships** or **Investigate access** for the next inspection.
 - Groups: title, owner, creation-time or modification-time sorting; visible
   metadata and a link to the separate paged member inspection.
-- Content & Apps: title/keywords, owner, item type and sharing filters; cards show
-  item type, owner, sharing, modification time and tags, with details, dependency
-  and access-investigation links.
+- Content & Apps: Search and optional owner, item type and sharing filters; cards
+  show item type, owner and sharing, with Check access and additional actions
+  under More.
 - Access Investigation: browse the audience accounts and choose an application,
   map or layer by name. The selected username and item ID are filled automatically.
   Dependencies uses the same item chooser. Known-ID lookup remains an advanced
@@ -24,8 +74,8 @@ that the organization has no users, groups or items.
 
 Pages request at most 20 records. User/group sorting is forwarded to the fixed
 Portal directory request on every page, rather than sorting only the current
-page in the browser. Blank queries load automatically. Apply/Clear filters starts
-at the first page; clearing also resets an unsubmitted form draft.
+page in the browser. Blank queries load automatically. Search, selection changes
+and Show all start at the first page; Show all also resets an unsubmitted draft.
 Privilege details are fetched only when expanded, not for every listed account.
 
 This is the reusable browse pattern for investigative lists: visible metadata,

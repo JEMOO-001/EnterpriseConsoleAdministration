@@ -189,6 +189,42 @@ def findings(report: AccessReport) -> dict[str, str]:
     return {step.node_key: step.finding for step in report.steps}
 
 
+@pytest.mark.parametrize("native_sharing", ["public", "org", "shared", "private", "not-reported"])
+def test_step_metadata_comes_only_from_observed_item(native_sharing):
+    portal = FakePortal()
+    portal.application(item(SHARED, native_sharing, item_type="Feature Service"))
+    portal.data[APP]["missing"] = {"itemId": OWNED}
+    portal.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
+
+    report = asyncio.run(investigate(portal, None))
+    observed = step(report, SHARED)
+    assert observed.observed_sharing == ("unknown" if native_sharing == "not-reported" else native_sharing)
+    assert observed.item_type == "Feature Service"
+    assert (step(report, APP).observed_sharing, step(report, APP).item_type) == (
+        "public",
+        "Web Experience",
+    )
+    unavailable = step(report, OWNED)
+    external = next(row for row in report.steps if row.node_key.startswith("url:"))
+    for row in (unavailable, external):
+        assert (row.observed_sharing, row.item_type) == (None, None)
+        assert row.finding == "unknown"
+    assert not any(request.url.host == "external.test" for request in portal.calls)
+    assert report.effective_access_tested is False
+
+
+def test_legacy_access_step_metadata_defaults_to_unobserved():
+    row = AccessStep(
+        node_key=APP,
+        title="Legacy item",
+        path=["Legacy item"],
+        finding="unknown",
+        evidence="Observed sharing: private.",
+        next_step="Inspect the item.",
+    )
+    assert row.observed_sharing is None and row.item_type is None
+
+
 def others() -> list[asyncio.Task]:
     return [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
 
@@ -784,6 +820,11 @@ def test_signed_in_investigation_compares_the_subject_as_the_session_identity(po
             "observed",
             False,
         )
+        assert {row["node_key"]: (row["observed_sharing"], row["item_type"]) for row in body["steps"]} == {
+            APP: ("public", "Web Experience"),
+            SHARED: ("shared", "Web Map"),
+            ORG: ("org", "Web Map"),
+        }
         assert not any(secret in response.text for secret in SECRETS)
         evidence = [
             request for request in portal.calls if FakePortal.path(request) in portal.evidence_reads()
