@@ -521,6 +521,14 @@ and requests abort when its account/selection changes. Frontend40 tests/lint/typ
 build passed; mounted/manual/responsive proof remains pending under the browser
 block. No new tokens or assets; see `docs/performance-log-context.md`.
 
+Logs Center's manual Additional filters now has a source-specific **Log codes**
+control with native labels, bounded help and an explicit secondary clear action.
+It appears for Portal and Server only and resets with the selected source.
+Result labels use captured selector metadata, including saved collections, rather
+than the current form. The existing layout, buttons, focus and evidence components
+are reused; no new tokens or assets. Frontend 43 tests/lint/types/format/build passed;
+Independent source review is clear; mounted/manual/responsive proof is pending.
+
 ### Don't:
 
 - **Don't** present unknown health as an established healthy or unavailable state.

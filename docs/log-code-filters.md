@@ -1,9 +1,10 @@
-# Planned manual native log-code filters
+# Manual native log-code filters
 
-Status: next bounded step 6 acceptance contract; not implemented or verified.
+Status: implemented and verified locally. Focused owner and independent backend
+gates and frontend checks are clear below.
 The wider monitoring/diagnosis and administration roadmap remains unfinished.
 
-The manual Logs Center read will accept an optional `codes` selection. Reuse the
+The manual Logs Center read accepts an optional `codes` selection. It reuses the
 existing signed-in `/api/logs` query, source trust, safe native reader/projection,
 private retention and request traces. No new destination, credential, raw logging,
 schedule or polling workflow is admitted.
@@ -63,3 +64,35 @@ complete/partial/empty coverage and groups, exact owner/session privacy, expiry,
 cancelled storage cleanup and preserved tail/collector/hour-context behavior.
 All peers remain synthetic; focused gates and independent review precede the next
 checkpoint. Mounted UI and live 11.4 compatibility remain separate pending proof.
+
+## Current frontend evidence
+
+The manual Additional filters control appears only for Portal/Server, with native
+labels, source-specific examples, 256-character input and an explicit non-submit
+clear action. Source changes remount the draft. Results use captured `applied_codes`
+from the returned or retained inspection; absent legacy metadata stays unselected
+and is never inferred from event codes. Existing params/account query keys,
+abort signals and private cache purges are reused.
+
+Frontend **43 tests passed in 251.0718ms**, including actual code-filter request
+parameters, canonical captured metadata, legacy saved evidence and pending request
+abort/private cache purge. Lint (163 files), formatting, TypeScript and production
+build passed. Independent source review is clear. No mounted/manual/responsive or
+live compatibility proof was performed.
+
+## Current backend evidence
+
+The final owner backend gate passed **378 tests in 60.53 seconds** and the
+independent gate passed **378 tests in 60.79 seconds**, with Ruff and 13-file
+formatting clear. Final production/test/frontend review found no outstanding
+issues. One duplicate-query test uses a valid `WARNING` value so its refusal proves
+repeated-field detection rather than invalid-level validation.
+
+Implementation preserves manual-only selectors, source-specific bounded native
+parameters, strict returned integer enforcement, omission/coverage/scanned/group
+evidence, pre-local-source refusal and revalidated private `applied_codes`. New
+tests exercise actual scoped native/client and migrated ASGI/session/storage
+composition, legacy retained payloads, owner/restart privacy, tail refusal, expiry,
+sign-out, cancelled reads/insertion and rollback/pool release. The storage module
+description now acknowledges retained bounded code metadata while withholding
+subject/free-text filters. No schema, dependency or live-contact change occurred.

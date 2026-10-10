@@ -103,9 +103,9 @@ class ConsoleLogReader:
             raise ValueError("Console log queries require an increasing UTC window of at most 24 hours.")
         if query.source != "Console":
             raise ValueError("Console diagnostics require the Console log source.")
-        if query.machine or query.service or query.user or query.component:
+        if query.codes or query.machine or query.service or query.user or query.component:
             raise ValueError(
-                "Console diagnostics do not support machine, service, user or component filters."
+                "Console diagnostics do not support native codes, machine, service, user or component filters."
             )
         if query.request_id and not TRACE_ID.fullmatch(query.request_id):
             raise ValueError("Console diagnostics require an exact 32-hex operation trace ID.")

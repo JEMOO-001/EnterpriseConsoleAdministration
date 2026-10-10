@@ -23,6 +23,15 @@ verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
+Current increment: [manual native log-code filters](log-code-filters.md). Backend
+source-specific parsing, native forwarding, strict returned-code enforcement and
+retained selector metadata are implemented locally. Final owner and independent
+backend gates passed 378 tests in 60.53 and 60.79 seconds, respectively, with Ruff
+and 13-file formatting clear. Final production/test/frontend review is clear.
+The remote-only manual control and captured-result label passed 43 frontend tests,
+lint, formatting, TypeScript and production build; independent frontend source
+review is clear. Mounted and live verification remain pending.
+
 The manual [Server logs for a usage hour](performance-log-context.md) panel now
 connects fresh warning/severe logs and the private hourly comparison through an
 actual request-local source admission witness and a single 90-second budget.

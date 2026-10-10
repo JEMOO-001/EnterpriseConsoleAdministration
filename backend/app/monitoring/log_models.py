@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.inventory.models import Observation
+from app.monitoring.log_codes import parse_log_codes
 
 LogLevel = Literal["SEVERE", "WARNING", "INFO", "FINE", "VERBOSE", "DEBUG"]
 
@@ -32,8 +33,14 @@ class LogFilters(BaseModel):
 
 
 class LogQuery(LogFilters):
+    codes: Annotated[str, Field(strict=True, max_length=256)] = ""
     from_time: datetime
     to_time: datetime
+
+    @field_validator("codes", mode="before")
+    @classmethod
+    def canonical_codes(cls, value: object) -> str:
+        return parse_log_codes(value).canonical
 
     @model_validator(mode="after")
     def bounded_window(self) -> "LogQuery":

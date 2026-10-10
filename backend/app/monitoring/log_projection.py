@@ -6,6 +6,7 @@ import math
 import re
 from datetime import UTC, datetime
 
+from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import DiagnosticLog, LogPattern, LogQuery
 
 LEVELS = ("SEVERE", "WARNING", "INFO", "FINE", "VERBOSE", "DEBUG")
@@ -74,6 +75,9 @@ def project_log(
     native_component_filter: bool = False,
 ) -> DiagnosticLog | None:
     if not isinstance(row, dict):
+        return None
+    selection = parse_log_codes(query.codes)
+    if selection.canonical and not selection.matches(row.get("code")):
         return None
     time = log_time(row.get("time"))
     level = row.get("type")

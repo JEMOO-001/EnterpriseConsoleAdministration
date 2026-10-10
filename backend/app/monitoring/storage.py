@@ -1,7 +1,8 @@
 """Actor-private projected collections with independent log/metric retention.
 
 Each row is a collection snapshot, never an event total across overlapping reads.
-No filters, upstream message, report name, resource URI or credential is stored.
+Only the bounded canonical native code selection is retained as filter metadata.
+Subject/free-text filters, upstream messages, report names, resource URIs and credentials are withheld.
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable

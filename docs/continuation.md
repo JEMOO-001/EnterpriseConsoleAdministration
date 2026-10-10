@@ -7,7 +7,39 @@ then one consolidated verification and handoff. No per-section user gates. Engli
 
 ### Current work — 2026-10-10 (supersedes historical entries below)
 
-HEAD33357e4 adds RUN-DEV.md and the README link requested by the human; the guide
+Earlier9a02c84 commits the locally verified Server hourly log context below, including
+the full 2,267-test backend gate and independent review. The working tree was clean
+immediately after that checkpoint.
+
+Current verified increment: manual native log-code filters, under the acceptance
+contract docs/log-code-filters.md. service_baseline_investigation owns backend parser,
+models/readers/API and two new backend test modules; root owns runner/frontend/docs.
+The log-codes runner slice passed. comparison_backend_review cleared production;
+comparison_fixture cleared frontend source. Do not overlap gates using the same
+slice/basetemp. No broad Claude transfer is authorized beyond the earlier Oracle
+scope; external skill reads remain permanently blocked.
+
+Frontend remote-only LogCodeFilter with help and explicit clear action is implemented.
+Results use captured applied_codes metadata, including retained evidence; the current
+form cannot relabel a prior read. Source changes remount extra controls. The existing
+manual params/account key and private cache purge are preserved. Frontend 43 tests
+passed in 251.0718ms, lint163 files/format/TypeScript/Vite2100 modules passed; JS499.93kB
+(139.46gzip), CSS29.04kB(6.21gzip). Independent frontend source review is clear;
+The final owner log-codes gate passed 378 tests in 60.53s and independent gate
+passed 378 in 60.79s, Ruff/13-file formatting clear. The duplicate-level proof uses
+valid WARNING. Final production/test/frontend review is clear, including bounds,
+native forwarding/omissions, local refusal, legacy metadata and actual cancellation
+rollback/pool release. No backend runner is active after these gates.
+An earlier independent attempt hit the usage limit before dispatching a gate.
+Ordinary usage reset naturally and now permits work; no credits, reset or paid
+API use occurred. Preserve saved checkpoints if ordinary usage becomes unavailable.
+Next bounded acceptance draft is docs/log-settings-read.md, researched from primary
+Esri Portal/Server GET settings references. It is not implemented; governed
+15-minute detailed logging with durable restoration remains owed separately.
+Mounted/manual/browser/live compatibility remain pending under the existing browser
+block. Ordinary usage still permits work; no reset/credit/API bypass used.
+
+Earlier33357e4 adds RUN-DEV.md and the README link requested by the human; the guide
 documents actual Windows backend/frontend commands and matching alternate ports.
 The earlier aa7ae48/c17076c/b14c725 context contracts follow the native collector
 checkpoint; the new connected context implementation is locally verified below.
@@ -59,7 +91,7 @@ and currently permits work; no reset credits/paid usage/bypass used.
 service_baseline_investigation identified the next supported step6 work.
 Root verified primary Esri Portal11.4 code-range and Server explicit-code docs;
 negative exclusion codes are12.0-only. Native bounded source-specific code filters
-are accepted next work, not implemented; docs/log-code-filters.md defines the
+are the current increment; docs/log-code-filters.md defines the
 reviewed contract. Remaining all steps6–13/final consolidated
 handoff are still owed.
 

@@ -39,6 +39,7 @@ export interface LogPattern {
   last_at: string
 }
 export interface LogInspection {
+  applied_codes?: string
   checked_at: string
   from_time: string
   to_time: string

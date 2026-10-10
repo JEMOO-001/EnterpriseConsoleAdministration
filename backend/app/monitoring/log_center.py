@@ -8,6 +8,7 @@ from app.core.clock import Clock
 from app.monitoring.console_logs import ConsoleLogReader
 from app.monitoring.host_runtime import HostMetricRuntime, HostReadDenied
 from app.monitoring.iis_logs import IisLogProjector
+from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_projection import group_logs
 from app.monitoring.log_source_identity import iis_source_selector
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource
@@ -133,6 +134,9 @@ class LogCenterRuntime:
         iis_source: str | None = None,
     ) -> LogInspection:
         confirm()
+        selection = parse_log_codes(query.codes)
+        if selection.canonical and (query.source == "Console" or query.source.startswith("IIS:")):
+            raise ValueError("Native log code filters require a Portal or Server source.")
         if query.source == "Console":
             return await ConsoleLogReader(
                 self._database,
