@@ -23,7 +23,28 @@ verification are recorded in [monitoring-increment.md](monitoring-increment.md),
 record their historical acceptance and must not be read as completion of the
 full product. Whole-roadmap consolidated verification remains owed.
 
-Latest combined backend verification on 2026-10-09: **2,206 tests passed**, 13
+The manual [Server logs for a usage hour](performance-log-context.md) panel now
+connects fresh warning/severe logs and the private hourly comparison through an
+actual request-local source admission witness and a single 90-second budget.
+Same-Server/time context is explicit; service association, causality, clock
+synchronization and historical continuity remain unknown. The composite is
+transient, while separately committed snapshots can remain private history.
+The focused owner gate passed **517 tests in58.81s** and the independent rerun
+passed517 in62.75s, Ruff/eleven-fileformat clear. Independent source/test/UI review
+cleared the admission-step classification correction.
+Frontend **40 tests**, lint, TypeScript and production build passed. The opt-in
+context preview passed40 tests17.40s and independent40 tests17.61s with Ruff and
+three-file formatting clear. Broader regression passed; mounted visual and live source proof remain
+unverified. No schema, dependency or source-trust expansion was introduced.
+
+Latest combined backend verification on 2026-10-10: **2,267 tests passed**, 13
+environment skips and one existing Starlette/httpx TestClient deprecation warning
+in 280.40 seconds, with Ruff and 254-file formatting clear. The approved background
+log contains its final success sentinel. This includes the connected Server hour
+context, admission-step correction and its opt-in private preview. Full-roadmap
+implementation and consolidated verification remain unfinished.
+
+Previous combined backend verification on 2026-10-09: **2,206 tests passed**, 13
 environment skips and one existing Starlette/httpx TestClient deprecation warning
 in259.66 seconds, with Ruff and247-fileformat clear. The approved background log
 contains its final success sentinel. This includes the source-admission correction,

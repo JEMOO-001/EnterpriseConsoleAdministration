@@ -36,6 +36,11 @@ from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
 from tests.fixture_database_metrics import DatabaseMetricsFixture
 from tests.fixture_host_metrics import fixture_host_runtime
+from tests.fixture_log_context import (
+    LOG_CONTEXT_FIXTURE_LABEL,
+    log_context_enabled,
+    log_context_response,
+)
 from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
 from tests.fixture_service_probes import SERVICE_FIXTURE_LABEL, FixtureServiceProbes
 from tests.fixture_usage_comparison import (
@@ -110,7 +115,7 @@ def handler(request: httpx.Request) -> httpx.Response:
     username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
     if bearer == "Bearer backend-fixture-owner":
         username = "fixture-owner"
-    monitoring = monitoring_response(request, username)
+    monitoring = log_context_response(request) or monitoring_response(request, username)
     if monitoring is not None:
         return monitoring
     inventory = inventory_response(request, username)
@@ -266,10 +271,31 @@ class FixtureMonitoring:
 
     async def report(self, query):
         result = await self.native.report(query)
+        return self._label_report(result, query)
+
+    @staticmethod
+    def _label_report(result, query):
         result.interpretation.insert(0, LABEL)
         if query.report_ref == COMPARISON_REPORT_REF:
             result.interpretation.insert(1, COMPARISON_FIXTURE_LABEL)
         return result
+
+    async def report_with_witness(self, query, *, expected_witness=None):
+        result, witness = await self.native.report_with_witness(query, expected_witness=expected_witness)
+        return self._label_report(result, query), witness
+
+    async def logs_with_witness(self, query, *, expected_witness):
+        result, witness = await self.native.logs_with_witness(query, expected_witness=expected_witness)
+        result.scope = f"{LABEL} · {result.scope}"
+        if log_context_enabled():
+            result.scope = f"{LOG_CONTEXT_FIXTURE_LABEL} · {result.scope}"
+        return result, witness
+
+    def confirm_source_configuration(self, source, witness=None):
+        return self.native.confirm_source_configuration(source, witness)
+
+    async def revalidate_source(self, witness):
+        return await self.native.revalidate_source(witness)
 
 
 class ControlledProbes:
@@ -325,6 +351,10 @@ def fixture_database() -> DatabaseLocation:
 @asynccontextmanager
 async def fixture_lifespan(application):
     service_fixture_enabled = os.environ.get("CONSOLE_FIXTURE_SERVICE_PROBES") == "true"
+    context_fixture_enabled = log_context_enabled()
+    comparison_fixture_enabled = (
+        os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true" or context_fixture_enabled
+    )
     # Read at startup: CONSOLE_WORKER_ENABLED=false (as in tests) leaves jobs for an explicit pump.
     runtime_settings = Settings(
         _env_file=None,
@@ -407,11 +437,8 @@ async def fixture_lifespan(application):
             http,
             gate,
             location=fixture_database(),
-            label=(
-                f"{LABEL} · {COMPARISON_FIXTURE_LABEL}"
-                if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true"
-                else LABEL
-            )
+            label=(f"{LABEL} · {COMPARISON_FIXTURE_LABEL}" if comparison_fixture_enabled else LABEL)
+            + (f" · {LOG_CONTEXT_FIXTURE_LABEL}" if context_fixture_enabled else "")
             + (f" · {SERVICE_FIXTURE_LABEL}" if service_fixture_enabled else ""),
             collector_http=probes,
             inventory_http=http,
@@ -423,7 +450,7 @@ async def fixture_lifespan(application):
                 if service_probes is not None
                 else operations
             )
-            if os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true":
+            if comparison_fixture_enabled:
                 await FixtureUsageComparison(PORTAL, ORIGIN).seed(operations.database, connections, http)
             yield
 

@@ -77,6 +77,24 @@ class InventoryRequestError(SharingError):
         self.duration_ms = duration_ms
 
 
+class ConfirmedInventoryCredential:
+    """One read's additional admission fence, retaining the original session owner."""
+
+    def __init__(self, session: InventoryCredential, confirm: Callable[[], None]):
+        self._session, self._confirm = session, confirm
+
+    def confirm(self) -> None:
+        self._session.confirm()
+        self._confirm()
+
+    def token(self) -> SecretStr:
+        self.confirm()
+        return self._session.token()
+
+    def reject(self) -> None:
+        self._session.reject()
+
+
 def _segments(segments: tuple[str, ...]) -> tuple[str, ...]:
     # A string would be spread into one segment per character.
     if not isinstance(segments, tuple):
@@ -167,6 +185,19 @@ class InventoryClient:
         self._observer = observer
         self._wall_clock = wall_clock
         self._transport_trace = transport_trace
+
+    def with_confirmation(self, confirm: Callable[[], None]) -> "InventoryClient":
+        """A request-local guard checked by the same transport before/after admission."""
+        return InventoryClient(
+            self._http,
+            self._portal,
+            ConfirmedInventoryCredential(self._session, confirm),
+            self._referer,
+            self._gate,
+            self._observer,
+            wall_clock=self._wall_clock,
+            transport_trace=self._transport_trace,
+        )
 
     async def portal_read(
         self,

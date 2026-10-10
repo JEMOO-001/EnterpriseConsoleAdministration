@@ -1,11 +1,13 @@
-# Planned Server log context for a usage hour
+# Server log context for a usage hour
 
-Status: acceptance contract for the next step 6/7 increment. This capability is
-not implemented or verified. The full investigation timeline remains unfinished.
+Status: implemented locally as a bounded step 6/7 increment. The owner focused
+gate passed 517 cases in 58.81 seconds and the independent rerun passed all 517 in
+62.75 seconds, with Ruff and eleven-file formatting clear. Source review is clear.
+The full investigation timeline and whole administration roadmap remain unfinished.
 
-The existing private hourly response comparison will offer an explicit **Server
-logs for this hour** action. It should show useful adjacent evidence for the same
-currently admitted Server and UTC window, without claiming a cause of latency.
+The private hourly response comparison offers an explicit **Server logs for this
+hour** action. It shows adjacent evidence for the same currently admitted Server
+and UTC window, without claiming a cause of latency.
 
 ## Inputs and admission
 
@@ -71,24 +73,72 @@ peers remain synthetic. Run focused checks
 and independent review before a Git checkpoint; mounted visual acceptance and
 live compatibility remain separate verification requirements.
 
-Source inspection established an additional prerequisite: current
-`MonitoringSourceResolver.resolve_target` validates the Portal organization and
-unique registration ID but returns only `InventoryTarget`. The usage
-`history_source_ref` hashes configured public/admin endpoints, and `logs()` returns
-no corresponding source witness. Introduce a private request-local admission
-witness through these boundaries before comparing them; do not treat the existing
-endpoint hash as a registration or lifecycle identity. Keep raw IDs, endpoints,
-tokens and the witness out of public DTOs and diagnostic messages. A before/after
-match describes observations at those instants, not continuously observed external
-configuration or proof that no intermediate change occurred.
+The resolver now carries an actual private request-local admission witness through
+the fresh usage/log reads: organization ID, unique registration ID and canonical
+configured public/admin endpoints. The usage history fingerprint is still the
+existing endpoint hash; it is not a registration or lifecycle identity. Raw IDs,
+endpoints, tokens and the witness stay out of public DTOs, retained collections and
+diagnostic messages. A before/after match describes observations at those instants,
+not continuously observed external configuration or proof that no intermediate
+change occurred. The factory's current registry is rechecked after shared request
+admission and before credential lookup/contact. Final admission includes a fresh
+native report/resource read and a registration-only recheck.
 
-The existing `visible_report` also captures a private report before selected
-resource admission. Preserve its existing behavior without promising an atomic
-combined artifact. The initial context result should be transient unless verified
-provenance and private combined retention are deliberately implemented and tested.
+The existing `visible_report` captures a private report before selected resource
+admission. Its behavior is preserved without promising an atomic combined artifact.
+The combined context is transient; ordinary usage and log snapshots retain their
+existing private storage contract and do not persist the admission witness.
 
-Likely reuse boundaries: monitoring source resolution, service/log readers,
-comparison storage, collection storage and API visible-report admission. Introduce
-only a small context model/service/route and corresponding manual UI composition.
-Investigate exact owner contracts before editing; this file is not permission to
-expand source trust, weaken current grants or execute live requests unattended.
+## Connected behavior and local proof
+
+`GET /api/monitoring/history/log-context` accepts only `source`, `report_ref`,
+`resource_ref` and `hour_start`. It reuses the existing private monitoring operation
+trace, scoped readers, usage comparison and collection storage. One overall
+90-second budget includes native reads, admission, storage, retained lookup and
+final revalidation. Controlled source, visibility and timeout failures retain
+their exact safe classification; unrelated policy failures keep existing behavior.
+
+The manual React panel reuses the selected UTC hour and existing comparison/log
+components. Account changes abort requests and purge private caches; changing the
+source, series or hour selects a separate query. The API client withholds evidence
+for another selection or events outside the half-open hour. Only a valid actual
+Console response trace header can create a trace link.
+
+The 517-case owner gate includes actual migrated ASGI/session/storage proof for
+source retargeting while the admission gate waits, changed organization/registration
+at unchanged URLs, final resource refusal, private baselines, complete/empty/partial
+log coverage, scan bounds, half-open events, storage failure, late session end and
+actual cancellation during reads/lookup/insertion. Transactions roll back and
+release the pool. No host/database contact occurs. Frontend 40 tests, lint,
+TypeScript and production build passed.
+
+Independent source/test/UI review found one safe-diagnostic defect: a guarded
+pre-contact source refusal was correctly classified on the operation but described
+as an internal failure on its admission step. The exact span mapping is corrected;
+the actual recorder and private trace now prove no exchange/HTTP/ArcGIS facts and
+`SOURCE_UNVERIFIED`. An unrelated policy refusal still retains `CONSOLE_INTERNAL`.
+The corrected 517-case independent rerun and source review cleared the change.
+
+Mounted/manual/responsive visual proof remains pending under the saved browser
+page security block. Live Portal/Server compatibility and optional PostgreSQL
+execution were not established by this increment. Reuse boundaries are existing
+monitoring readers, comparison/storage and session/trace services; no dependency,
+schema, source trust or live execution authorization was added. An opt-in
+[synthetic context preview](log-context-fixture.md) supplies separately labeled
+fixture evidence through the actual reader/session/storage composition. Its
+owner 40-case gate in 17.40 seconds and independent 40-case rerun in 17.61 seconds
+passed, with Ruff and
+three-file formatting clear. It covers native scoped admission, safe source
+privacy, half-open partial/zero evidence, missing retained hours and genuinely
+empty fresh logs, owner/reader retained history and Console trace isolation,
+same-endpoint registration replacement, default-off behavior and separation from
+the owned HTTPS service-probe source. A fixture-only header check was corrected
+to accept the production empty Cookie suppression header while refusing cookie
+content; native assertions were preserved. No preview launch was performed.
+
+The consolidated backend gate passed 2,267 tests with 13 environment-dependent
+skips and the existing Starlette/httpx warning in 280.40 seconds. Ruff and all
+254 Python file formatting checks passed; the background runner recorded its
+success sentinel. This verifies the local increment alongside existing behavior;
+the full roadmap and mounted/live verification remain unfinished. See the
+[independent review record](performance-log-context-review.md).

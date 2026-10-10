@@ -152,3 +152,5 @@ The regular backend tests use synthetic upstream peers and temporary storage.
 For a synthetic browser preview instead of the configured Portal environment,
 use the separate [preview fixture guide](docs/service-probe-fixture.md); keep its
 database and origin separate from normal development.
+The [Server logs-for-hour preview](docs/log-context-fixture.md) uses a separate
+opt-in flag and database for native hourly comparison with fresh synthetic logs.

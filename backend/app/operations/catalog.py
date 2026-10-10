@@ -216,7 +216,7 @@ GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
         "Inspect the Console server log for this trace ID.",
     ),
     ErrorClass.SOURCE_UNVERIFIED: (
-        "The required current source admission could not be verified; the fixed probe was not sent.",
+        "The required current source admission could not be verified; the requested result was withheld.",
         "Check the configured source, current registration and required access/capabilities, then retry.",
     ),
 }
@@ -260,6 +260,10 @@ def _tls_failure(error: BaseException) -> bool:
 
 def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass | None:
     """None when the exchange succeeded; otherwise the class of its failure."""
+    from app.operations.policy import OperationsError
+
+    if isinstance(error, OperationsError) and error.code == "LOG_CONTEXT_SOURCE_NOT_VERIFIED":
+        return ErrorClass.SOURCE_UNVERIFIED
     if span.failure == "ARCGIS_ERROR":
         return ErrorClass.AUTH_TOKEN if span.arcgis_code in (498, 499) else ErrorClass.PORTAL_API_ERROR
     if error is None:
@@ -294,13 +298,20 @@ def classify_operation(error: BaseException) -> ErrorClass:
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_SOURCE_NOT_VERIFIED",
         "SERVICE_PROBE_NOT_VERIFIED",
+        "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
     ):
         return ErrorClass.SOURCE_UNVERIFIED
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_PROBE_ADMISSION_TIMEOUT",
         "SERVICE_PROBE_ADMISSION_TIMEOUT",
+        "LOG_CONTEXT_TIMEOUT",
     ):
         return ErrorClass.TIMEOUT
+    if isinstance(error, OperationsError) and error.code in (
+        "HISTORY_SERIES_NOT_VISIBLE",
+        "HISTORY_SOURCE_NOT_VISIBLE",
+    ):
+        return ErrorClass.NOT_VISIBLE
     if isinstance(error, PortalAuthenticationError):
         return ErrorClass.SESSION_ENDED
     if isinstance(error, SharingError):
