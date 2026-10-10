@@ -1,7 +1,7 @@
 # Temporary detailed logging: next acceptance contract
 
-Status: internal authority and settings-preservation foundation implemented and
-verified locally; the governed workflow below remains unfinished. This is the next
+Status: internal authority, settings-preservation foundation and admitted private
+baseline read implemented and verified locally; the governed workflow below remains unfinished. This is the next
 monitoring slice under specification8.3. No mutation endpoint, button, worker or
 automatic restoration is enabled by this foundation.
 
@@ -73,13 +73,38 @@ fields explicitly preserve supported settings when changing only a recognized
 level. These pure models perform no network or filesystem access and confer no
 session, source-identity or native authorization.
 
-Full backend: **2580 passed,13 environment skips,one existing TestClient warning
+Foundation checkpoint `5f9e948`: full backend **2580 passed,13 environment skips,one existing TestClient warning
 /307.13s**, Ruff/273-file formatting clear. The focused authority/baseline gate
 passed132 tests /21.02s before a final defensive count guard; the full gate covers
 the final source. Independent local production/test review is clear. No frontend,
 dependency, schema, real environment configuration or native system changed.
 
-Next: admitted private native baseline transport; durable single-use preview,
+## Admitted private baseline read — 2026-10-10
+
+The internal `NativeLogSettingsService.read_baseline` now captures complete private
+settings through the existing fixed native read transport. It checks original
+session, shared admission, current configured source, Portal organization and
+unique Server registration before returning. Final identity revalidation, timeout,
+cancellation, ended session or configuration drift withholds the private capture.
+Unavailable or incomplete native settings refuse a baseline with fixed safe text;
+a successful read still supplies no native write authority.
+
+The capture is request-local, including concurrent calls to the same service. Its
+safe source snapshot hashes identity facts and the physical native admin base.
+Aliases sharing that base produce the same physical key; organization/registration/
+public-base drift changes the separate identity digest. Hashes implement no durable
+lock themselves. Raw paths and witnesses stay outside the existing public response;
+public current-settings reads retain their previous missing/invalid evidence behavior.
+
+All backend tests: **2619 passed,13 environment skips,one existing TestClient warning
+/308.46s**; Ruff/formatting clear on eight files covering the changed native source
+and tests. Independent local production/test review is clear. The initial inspection
+runner selected the full test suite; its bounded pattern mapping is now explicit
+and CLI parsing passed. Frontend remains unchanged and previously verified. No
+write endpoint, schema/dependency change, live native contact or new external source
+transfer was added.
+
+Next: durable single-use preview,
 physical-target overlap lock, action/audit/restoration obligation and restart-safe
 worker; separately configured restoration identity; preview/apply/recheck API/UI.
 The seven requirements above remain acceptance conditions, not completed features.

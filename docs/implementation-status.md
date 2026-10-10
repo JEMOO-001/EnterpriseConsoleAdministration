@@ -1,5 +1,22 @@
 # Implementation status
 
+## Admitted private logging baseline — 2026-10-10
+
+An internal complete native baseline reader now reuses current settings transport
+and original-session/source/organization/registration fences. Final revalidation,
+configuration/session drift, deadline and cancellation withhold private captures;
+incomplete or unavailable native settings refuse them. Path-free identity snapshots
+separate physical native admin base from registration identity, with one physical
+key across aliases. No durable lock, write authority, mutation endpoint or automatic
+restoration is supplied. Public settings responses retain their existing behavior.
+
+Latest all-backend test run: **2619 passed,13 environment skips,one existing TestClient
+warning /308.46s**; Ruff/eight-file formatting clear on changed native source and tests.
+Independent local production/test review is clear. Frontend remains unchanged at66
+verified tests/lint/format/types/build. Foundation checkpoint: `5f9e948`; the next
+work is [durable preview/apply/restoration](temporary-detailed-logging.md).
+Whole-roadmap, mounted/live and deployment acceptance remain pending.
+
 ## Temporary detailed logging foundation — 2026-10-10
 
 Disabled-by-default exact Console grants and private native settings preservation
@@ -9,7 +26,7 @@ retains OFF/zero, projects a path-free recovery snapshot and detects preserved-f
 drift. No native mutation endpoint, durable preview/apply, recovery worker or UI is
 implemented by this foundation. See [remaining acceptance](temporary-detailed-logging.md).
 
-Latest full backend: **2580 passed,13 environment skips,one existing TestClient
+Foundation checkpoint backend: **2580 passed,13 environment skips,one existing TestClient
 warning /307.13s**, Ruff/273-file formatting clear. Independent local production/test
 review is clear. Frontend remains the previously verified66 tests/lint/format/types/
 build; no frontend source changed. Full-roadmap and mounted/live/deployment acceptance

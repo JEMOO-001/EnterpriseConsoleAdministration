@@ -47,6 +47,18 @@ handled observation can have a completed Console trace with failed native steps.
 Genuine Portal credential rejection ends its own session. Server-token rejection
 does not expire the unrelated owning Portal credential.
 
+## Internal private baseline extension — 2026-10-10
+
+The same native read service can now produce an internal complete private baseline
+for the future governed action. It returns only after final source/session/identity
+revalidation and refuses incomplete settings, while the existing public read keeps
+its current missing/invalid evidence behavior. Request-local captures never cross
+concurrent calls. Serialization-safe source fingerprints support future drift checks
+and physical-target locking; no lock or native write authority is implemented yet.
+All backend tests2619/13 environment skips/one existing warning308.46s and changed-
+source Ruff/eight-file formatting passed; independent local source/test review clear.
+See [the unfinished governed workflow](temporary-detailed-logging.md).
+
 ## Storage cancellation correction
 
 Short durable trace writes now run in an owned, deadline-bound task and drain before
@@ -60,7 +72,7 @@ handler was changed. Each backend test run now owns a fresh temporary directory.
 
 ## Local evidence
 
-- Full backend gate: **2,519 passed, 13 environment skips, one existing TestClient
+- Native settings checkpoint `f89f8a5` full backend gate: **2,519 passed, 13 environment skips, one existing TestClient
   deprecation warning in 312.35s**; Ruff and 268-file formatting passed.
 - Settings and surrounding admission/auth/monitoring/tracing gate: **535 passed
   in 76.83s**; Ruff and eight-file formatting passed.
