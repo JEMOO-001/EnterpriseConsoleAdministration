@@ -1,5 +1,29 @@
 # Implementation status
 
+## Current native logging settings — 2026-10-10
+
+Logs Center now manually reads current Portal/configured Server logging settings
+through fixed native paths and existing source/session/admission boundaries.
+Reported OFF/zero values remain explicit; missing, invalid and unavailable evidence
+stay unknown. Private raw settings and directories are withheld. Account/source
+changes, failed refetches and current source/session failures withhold stale results.
+No logging settings are changed. See [implementation and proof](log-settings-read.md).
+
+The cancellation hang was corrected in short owned trace-storage units, preserving
+ordinary transaction and native request cancellation. Actual held SQLite statements,
+rollback, subsequent healthy storage and disposal regressions pass. Independent
+source review is clear. Approved scoped Claude review found a stale-refetch issue;
+that issue is fixed and covered with a real QueryObserver regression.
+
+Latest full backend verification: **2,519 passed, 13 environment skips and one
+existing TestClient deprecation warning in 312.35s**, Ruff/268-file formatting clear.
+Settings gate535 /76.83s, cancellation gate73 /24.21s, and synthetic fixture gate12
+/5.60s passed. Current-tree frontend66 tests, lint/format/types/build passed.
+Mounted/responsive/live checks, fresh deployment security/dependency acceptance and
+the full remaining roadmap are still unfinished. The next monitoring slice is
+[governed temporary detailed logging](temporary-detailed-logging.md); group-sharing
+choose-group/preview/apply/recheck remains owed in administration.
+
 ## Named-user default and resumed roadmap — 2026-10-10
 
 Access Investigation now defaults to the verified signed-in username. Selecting
@@ -17,8 +41,9 @@ No live sharing or membership change was performed.
 
 Verification: 66 frontend tests passed, including eight audience/API cancellation
 regressions; lint, formatting, TypeScript and production build passed. Independent
-local source review found no actionable issues. These totals include separately
-unaccepted logging-settings work in the current tree. Mounted keyboard/responsive
+local source review found no actionable issues. At that checkpoint these totals
+included separately unaccepted logging-settings work; its later backend acceptance
+is recorded above. Mounted keyboard/responsive
 and live Portal checks remain pending. The newest human continue instruction
 resumes the full roadmap and scheduled follow-up; older hold notes are historical.
 
@@ -35,8 +60,8 @@ Independent frontend source review is clear after its focus/error-reset findings
 Mounted keyboard/responsive and live Portal compatibility are still pending;
 restart the development backend before checking changed Python behavior.
 No Portal write capability or roadmap advancement is claimed. This browsing increment was completed during the earlier hold; the newest
-human instruction above resumes the roadmap and scheduled follow-up. Parked logging-settings changes remain unfinished
-and excluded from this browsing checkpoint. See
+human instruction above resumes the roadmap and scheduled follow-up. Logging-settings changes were unfinished
+and excluded from this browsing checkpoint; their later acceptance is recorded above. See
 [the corrected browsing handoff](browse-and-investigate.md).
 
 Latest user-selected enhancement: [browse and investigate](browse-and-investigate.md).
@@ -46,7 +71,7 @@ Access/Dependencies have named item choosers. Portal administration actions and
 effective-user operation tests remain unfinished. Backend 152 tests and frontend
 53 tests/lint/format/types/build passed; independent frontend source review is
 clear. Mounted/responsive/live proof remains pending. The newest continue instruction above supersedes the hold; logging-settings
-work is still not accepted by this browsing increment.
+work was not accepted by that browsing increment; its later acceptance is recorded above.
 
 Latest active work: roadmap step 6 now has protected Portal/Server monitoring
 screens, private retained collections, session-bound polling tail, PostgreSQL
@@ -94,7 +119,7 @@ context preview passed40 tests17.40s and independent40 tests17.61s with Ruff and
 three-file formatting clear. Broader regression passed; mounted visual and live source proof remain
 unverified. No schema, dependency or source-trust expansion was introduced.
 
-Latest combined backend verification on 2026-10-10: **2,267 tests passed**, 13
+Earlier combined backend verification on 2026-10-10 (before current settings): **2,267 tests passed**, 13
 environment skips and one existing Starlette/httpx TestClient deprecation warning
 in 280.40 seconds, with Ruff and 254-file formatting clear. The approved background
 log contains its final success sentinel. This includes the connected Server hour

@@ -12,6 +12,8 @@ from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import LogSourceResult
 from app.monitoring.log_projection import group_logs
 from app.monitoring.log_reader import ArcGISLogReader
+from app.monitoring.log_settings import NativeLogSettingsService
+from app.monitoring.log_settings_models import LogSettingsSnapshot
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, UsageRequest
 from app.monitoring.sources import MonitoringSourceResolver, ServerAdmissionWitness, context_source_refusal
 from app.monitoring.usage_models import ReportCatalog, UsageReportResult
@@ -53,6 +55,11 @@ class MonitoringService:
         self._current_registry = current_registry or (lambda: self._registry)
         self._logs, self._usage = ArcGISLogReader(client), ArcGISUsageReader(client)
         self._confirm, self._actor = confirm, actor
+
+    async def log_settings(self, source: str) -> LogSettingsSnapshot:
+        return await NativeLogSettingsService(
+            self._client, self._registry, self._current_registry, self._confirm
+        ).read(source)
 
     async def logs(self, query: LogRequest) -> LogInspection:
         self._confirm()

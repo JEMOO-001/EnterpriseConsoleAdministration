@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { sections } from './config/sections'
 import { HealthPage } from './features/health/HealthPage'
@@ -28,12 +29,15 @@ import './styles/inventory.css'
 import { MonitoringLayout } from './features/monitoring/MonitoringLayout'
 import { MonitoringSessionBoundary } from './features/monitoring/MonitoringSessionBoundary'
 import { MonitoringPage } from './features/monitoring/MonitoringPage'
-import { LogsPage } from './features/monitoring/LogsPage'
 import { DatabasePage } from './features/monitoring/DatabasePage'
 import { HostPage } from './features/monitoring/HostPage'
 import { UsageHistoryPage } from './features/monitoring/UsageHistoryPage'
 import { PerformancePage } from './features/performance/PerformancePage'
 import './styles/monitoring.css'
+
+const LogsPage = lazy(() =>
+  import('./features/monitoring/LogsPage').then((module) => ({ default: module.LogsPage })),
+)
 
 export default function App() {
   return (
@@ -50,7 +54,14 @@ export default function App() {
           <Route element={<MonitoringLayout />}>
             <Route element={<MonitoringSessionBoundary />}>
               <Route path="monitoring" element={<MonitoringPage />} />
-              <Route path="logs" element={<LogsPage />} />
+              <Route
+                path="logs"
+                element={
+                  <Suspense fallback={<p role="status">Loading Logs Center…</p>}>
+                    <LogsPage />
+                  </Suspense>
+                }
+              />
               <Route path="monitoring/databases" element={<DatabasePage />} />
               <Route path="monitoring/hosts" element={<HostPage />} />
               <Route path="monitoring/history" element={<UsageHistoryPage />} />

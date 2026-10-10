@@ -4,6 +4,7 @@ import { RequestState } from '../../components/RequestState'
 import { LogFilters } from './LogFilters'
 import { LogResults } from './LogResults'
 import { LogTailPanel } from './LogTailPanel'
+import { LogSettingsPanel } from './LogSettingsPanel'
 import { useMonitoringQuery } from './useMonitoringQuery'
 
 export function LogsPage() {
@@ -76,6 +77,7 @@ export function LogsPage() {
         </section>
       ) : null}
       <LogTailPanel sources={(sources.data ?? []).filter((source) => source.live_tail)} />
+      <LogSettingsPanel sources={sources.data ?? []} />
     </>
   )
 }

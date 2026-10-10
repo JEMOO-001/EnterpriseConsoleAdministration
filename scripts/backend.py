@@ -3,6 +3,7 @@ import argparse
 import os
 import subprocess
 from pathlib import Path
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
@@ -22,6 +23,17 @@ def check_targets(scope: str) -> tuple[str, ...]:
     if scope == "directory-browse":
         return ("app/clients/directory.py", "app/directory/models.py", "app/directory/service.py",
                 "app/api/directory.py", "tests/test_directory_sorting.py")
+    if scope == "storage-cancellation":
+        return ("app/storage/database.py", "app/operations/traces.py",
+                "tests/test_storage_shielding.py", "tests/test_trace_cancellation.py")
+    if scope == "log-settings-fixture":
+        return ("tests/fixture_log_settings.py", "tests/ui_fixture.py",
+                "tests/test_log_settings_ui_fixture.py")
+    if scope == "log-settings":
+        return ("app/monitoring/log_settings_models.py", "app/monitoring/log_settings.py",
+                "app/api/log_settings.py", "app/monitoring/service.py", "app/main.py",
+                "app/operations/catalog.py", "tests/test_monitoring_log_settings.py",
+                "tests/test_monitoring_log_settings_api.py")
     if scope == "log-codes":
         return ("app/monitoring/log_codes.py", "app/monitoring/log_models.py",
                 "app/monitoring/models.py", "app/monitoring/log_reader.py",
@@ -152,7 +164,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "directory-browse", "content-browse"], default="all",
+    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "directory-browse", "content-browse"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -180,6 +192,9 @@ def main() -> None:
         patterns = {
             "content-browse": ("test_content.py", "test_content_browsing.py", "test_access.py", "test_auth.py", "test_ui_fixture_operations.py"),
             "directory-browse": ("test_directory.py", "test_directory_sorting.py"),
+            "storage-cancellation": ("test_storage_shielding.py", "test_trace_cancellation.py", "test_storage.py", "test_traces.py", "test_jobs.py"),
+            "log-settings-fixture": ("test_log_settings_ui_fixture.py", "test_log_context_ui_fixture.py", "test_ui_fixture_operations.py"),
+            "log-settings": ("test_monitoring_log_settings.py", "test_monitoring_log_settings_api.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_api.py", "test_monitoring_logs.py", "test_monitoring_source_witness.py", "test_monitoring_log_context_api.py", "test_monitoring_log_code_api.py", "test_performance_server_api.py", "test_performance_service_api.py", "test_auth.py", "test_traces.py"),
             "log-codes": ("test_monitoring_log_codes.py", "test_monitoring_log_code_api.py", "test_monitoring_logs.py", "test_monitoring_api.py", "test_monitoring_storage.py", "test_monitoring_console_logs.py", "test_monitoring_iis_logs.py", "test_monitoring_log_center.py", "test_monitoring_tail.py", "test_monitoring_collector.py", "test_monitoring_native_log_plans.py", "test_monitoring_native_log_collector.py", "test_monitoring_log_context.py", "test_monitoring_log_context_api.py"),
             "log-context-fixture": ("test_log_context_ui_fixture.py", "test_usage_comparison_ui_fixture.py", "test_service_probes_ui_fixture.py", "test_performance_ui_fixture.py", "test_ui_fixture_operations.py"),
             "log-context": ("test_monitoring_log_context.py", "test_monitoring_source_witness.py", "test_monitoring_log_context_api.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_logs.py", "test_monitoring_usage.py", "test_monitoring_usage_comparison.py", "test_monitoring_usage_history.py", "test_monitoring_storage.py", "test_monitoring_api.py", "test_monitoring_collector.py", "test_performance_server_api.py", "test_performance_service_api.py"),
@@ -216,8 +231,11 @@ def main() -> None:
         }
         tests = [str(path.relative_to(BACKEND)) for pattern in patterns.get(arguments.slice, ())
                  for path in sorted((BACKEND / "tests").glob(pattern))]
+        # Each run owns its temporary area; interrupted or concurrent checks
+        # must never remove or reuse another run's SQLite files.
+        basetemp = ROOT / ".runtime" / f"pytest-{arguments.slice}-{uuid4().hex}"
         run_module("pytest", "-q", "--tb=short", "--maxfail=3",
-                   "--basetemp", str(ROOT / ".runtime" / f"pytest-{arguments.slice}"), *tests)
+                   "--basetemp", str(basetemp), *tests)
         print(f"Backend {arguments.slice} check completed successfully.", flush=True)
     elif arguments.command == "format":
         targets = check_targets(arguments.slice)

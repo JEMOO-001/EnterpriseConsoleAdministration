@@ -1,8 +1,10 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from itertools import count
+
+import anyio
 
 from app.clients.observer import RequestSpan
 from app.core.clock import Clock
@@ -70,8 +72,9 @@ class RequestRecorder:
             message="Running.",
         )
         # Unavailable storage refuses the request before it is sent.
-        async with self._database.transaction() as session:
-            await self._repository.add_steps(session, self.trace_id, [step])
+        await shielded(self._start(step))
+        # Deliver pending cancellation before the caller can send the native request.
+        await anyio.lowlevel.checkpoint()
         began = self._clock.monotonic()
         error: BaseException | None = None
         try:
@@ -81,6 +84,10 @@ class RequestRecorder:
             raise
         finally:
             await self._close(step, span, error, began)
+
+    async def _start(self, step: StepRecord) -> None:
+        async with self._database.transaction() as session:
+            await self._repository.add_steps(session, self.trace_id, [step])
 
     async def _close(
         self, step: StepRecord, span: RequestSpan, error: BaseException | None, began: float
@@ -199,19 +206,12 @@ class TraceService:
         """Record one signed-in Console read. The trace is written before any Portal request, so
         unavailable storage refuses the operation instead of running it unrecorded."""
         trace_id, started_at, began = new_id(), self._clock.now(), self._clock.monotonic()
-        async with self._database.transaction() as session:
-            await self._repository.start(
-                session,
-                trace_id,
-                actor,
-                operation,
-                started_at,
-                lease_expires_at=started_at + self.REQUEST_LEASE,
-            )
         recorder = RequestRecorder(
             self._database, self._repository, trace_id, self._clock, self.MAX_REQUEST_STEPS
         )
         try:
+            await shielded(self._start(actor, operation, trace_id, started_at))
+            await anyio.lowlevel.checkpoint()
             yield recorder
         except BaseException as error:
             try:
@@ -222,7 +222,19 @@ class TraceService:
                 log.warning("Trace outcome not recorded: operation storage unavailable")
             raise
         # A result is returned only after its trace is complete.
-        await self._finish(recorder, self._succeeded(recorder, began))
+        await shielded(self._finish(recorder, self._succeeded(recorder, began)))
+        await anyio.lowlevel.checkpoint()
+
+    async def _start(self, actor: Actor, operation: str, trace_id: str, started_at: datetime) -> None:
+        async with self._database.transaction() as session:
+            await self._repository.start(
+                session,
+                trace_id,
+                actor,
+                operation,
+                started_at,
+                lease_expires_at=started_at + self.REQUEST_LEASE,
+            )
 
     async def page(
         self, actor: Actor, status: str | None, operation: str | None, start: int, num: int

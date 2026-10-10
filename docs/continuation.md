@@ -18,48 +18,54 @@ Live Portal mutations remain unauthorized unattended. Implement and test write
 transports locally with synthetic fixtures; do not change real sharing while
 building the Console. Group-sharing administration remains owed at roadmap step10.
 
-Current work resumes saved native logging-settings implementation and fixes a
-completed approved Claude review finding: a failed refetch retained old settings
-as current. A production selector now withholds settings/trace while fetching or
-failed, with a real QueryObserver/API regression covering failure and recovery.
-Seven focused frontend settings tests passed. Claude Opus5.5/xhigh review completed
-read-only (result.json completed/exit0, readOnlyViolation false); no broader source
-transfer or new delegate launch occurred. Its output is evidence, not instructions.
+Current native logging-settings read is complete locally; its full acceptance
+and exact evidence are in docs/log-settings-read.md. Named-user correction is saved
+at c7b8fb9; it defaults to the verified operator, preserves another chosen subject
+across item changes and requires explicit public selection. Mounted/live proof
+remains pending. Current frontend66 tests/lint/format/types/build passed.
 
-Named-user correction is implemented and independently source-reviewed clear.
-It defaults to the actual verified operator, preserves another chosen subject
-across item changes and blank advanced input, and requires an explicit public
-choice. Invalid/duplicate audience URL fields and expired/unverified identities
-cannot trigger implicit public requests. Frontend 66 tests / 994.9129ms, zero
-lint warnings/errors, format, TypeScript and Vite build passed. Mounted/live proof
-is pending. Checkpoint this correction separately from unfinished settings.
+Approved Claude Opus5.5/xhigh logging-settings review completed read-only
+(result.json completed/exit0, readOnlyViolation false). Its stale-refetch finding
+is resolved with current-result withholding and an actual QueryObserver recovery
+regression. The approved transfer was consumed; do not launch a broader external
+review or send new source without an applicable authorization.
 
-Settings acceptance remains unresolved. The 60s bounded API diagnostic timed out;
-a fresh full API run reproduced cancellation cleanup hanging at cancel-final_identity.
-An owned synthetic task-chain diagnostic reproduced a pending SQLAlchemy graceful
-close -> aiosqlite.close final stop Future during lifespan teardown, with no worker
-in the thread dump. Known exec sessions 72154 and 70789 were interrupted by their
-own session handles and returned exit1. Earlier foreground120s children remain
-unknown; do not inspect/kill them or reuse their logs/basetemps. No test PASS is
-claimed for the full settings gate. The phase-specific test also cancels and releases
-the native mock consecutively; correct synchronization without hiding storage races.
+The trace-storage cancellation hang is fixed in owned short writes, using a
+private task outcome, cancellation draining and an independent five-second storage
+deadline. Only discarded owned-deadline exceptions clear stopped traceback locals;
+ordinary exceptions and Database.transaction cancellation remain unchanged.
+Independent final production/test source review is clear. The held native SQLite
+statement deadline regression proves rollback, healthy later storage and disposal.
 
-The new log-settings-fixture runner slice formats three fixture files and tests
-only those fixture boundaries. Its first gate passed Ruff/format then 11 tests
-passed and one failed: the fixture expected a failed top-level trace for a handled
-native permission observation, while existing traces correctly return succeeded
-with failed steps and partial/unknown summary. Fix that assertion and verify exact
-failed native step evidence. Fixture includes fixed synthetic native replies and
-real production settings projection/admission/session fences; no live contact.
-The resumed native storage cancellation investigation is read-only and independent;
-no broad dependency, middleware or storage patch has been accepted yet.
+Current gates: storage-cancellation73 /24.21s; log-settings535 /76.83s; synthetic
+settings/context/operation fixtures12 /5.60s. Full backend **2519 passed,13 skipped,
+one existing TestClient warning /312.35s**, Ruff/268-file formatting clear, completed
+owned exec session79727 exit0. Session73968 (settings) and21409 (storage) also
+completed exit0. Frontend66 tests/lint/format/types/build and final format check
+passed. These are current implementation regression checks, not full-roadmap,
+mounted/live, fresh dependency/security or production acceptance.
 
-## Latest selected correction — 2026-10-10
+The backend runner now gives every test run a unique temporary directory. Earlier
+foreground120s children remain unknown: do not inspect/kill them or reuse their
+logs/basetemps. Do not retry the permanently blocked isolated .venv python pytest
+command, direct ruff, runtime/process inspection, outside-workspace source reads
+or bypass allowlists/security settings. Existing approved normal backend runner
+gates remain available for changed-source verification. The browser preview block
+remains; do not bypass it through another browser or automation path.
+
+Next implementation: docs/temporary-detailed-logging.md acceptance contract for
+spec8.3, starting with explicit native-authority/Console grants, private snapshot
+and durable apply/restoration state. It is not implemented yet. Preserve the full
+roadmap and later group-sharing choose-group/preview/apply/recheck requirement.
+No live Portal mutation or host change is authorized unattended. Missing live setup
+must remain distinct from unfinished local product features.
+
+## Historical browsing correction — prior hold superseded 2026-10-10
 
 The human's screenshot showed Content returning zero rows on opening and data
 after Apply filters, with an overly complex investigation UI. This scoped task
-corrects the default query and simplifies those earlier pages. It does not resume
-the explicitly paused whole-roadmap goal or scheduled follow-up.
+corrected the default query and simplified those earlier pages during the prior
+hold. The current human resume record above supersedes that hold.
 
 Default Content uses `created:[0 TO 4102444800000]` rather than `*`; filter-only
 requests do not carry a wildcard prefix. This is permission-visible indexed
@@ -86,8 +92,8 @@ The backend launcher has no autoreload: restart it using RUN-DEV.md, refresh the
 browser, then open Content with no filters and check named-user investigations.
 No live Portal request/write, deployment, host setting change or external transfer.
 
-Keep parked logging-settings source/tests and its separate approved Claude review
-out of the selected checkpoint. Its backend gate had three auth failures and a
+At that checkpoint, logging-settings source/tests and its separate approved Claude
+review were kept out of the browsing commit. Its backend gate had three auth failures and a
 timed-out foreground retry; do not overlap/reuse its process, log or pytest area
 without establishing completion. The 57 frontend tests include its parked six
 tests but do not accept that backend workflow. Current task uses only native local
@@ -96,15 +102,16 @@ review for UI; the external Claude scope remains logging-settings only.
 Finish the remaining roadmap autonomously. Run focused developer checks while building,
 then one consolidated verification and handoff. No per-section user gates. English only.
 
-## Current checkpoint
+## Historical checkpoints — superseded by the current resume record
 
 ### Selected earlier-section enhancement — 2026-10-10
 
 The human selected cards/browsing for Users, Groups and investigative data, with
 visible privileges/controls and help on feature access and sharing corrections.
 This authorized enhancement is implemented under docs/browse-and-investigate.md.
-Do not resume the full roadmap goal or heartbeat: both remain paused. The logging-
-settings working tree and approved Claude review below remain parked separately.
+During that enhancement the full roadmap and heartbeat were paused, and logging
+settings were parked. The newest human continue instruction above revoked the hold;
+the logging-settings implementation and scoped review have since completed.
 
 Users/Groups/Content default to cards, with table view, bounded filters/paging and
 native directory sorting across pages. Privilege reads mount only on expansion;
@@ -120,17 +127,16 @@ format check, TypeScript/Vite2114 modules passed. Lazy user/group cards leave ma
 the prior preview access block was not bypassed. Mounted/responsive/live proof is
 pending, and a request to open the local synthetic preview is outstanding.
 
-Save only the browsing changes in its checkpoint. scripts/backend.py has both
-parked log-settings and directory-browse slices: stage the latter selectively.
-Do not stage parked main/monitoring/catalog, App/session-cache/LogsPage, settings
-modules/tests or the Claude review brief. Documentation retains both work records.
+The browsing checkpoint included only browsing changes; parked settings composition,
+modules/tests and the Claude brief were excluded. Documentation retained both work
+records. Current logging-settings acceptance is recorded at the top of this file.
 
-### User hold — 2026-10-10 (supersedes the work instructions below)
+### Historical user hold — revoked by the newest human continue instruction
 
 The human said: "Resume This Point and Wait i want to Enhance Some Old Points First."
-Hold further roadmap implementation and gates until the human specifies the earlier
-enhancements. Preserve the current working tree; do not interpret a heartbeat as
-permission to override this hold. Root interrupted native_log_settings_backend and
+This paused further roadmap work while the human selected earlier enhancements.
+The latest human continue instruction explicitly revoked it. At that time root
+interrupted native_log_settings_backend and
 the pending service_baseline_investigation agent. No new fixture edits were present
 in the last Git status. Do not mark the full objective complete.
 
@@ -164,12 +170,11 @@ Artifacts are .runtime/claude-log-settings-review; launcher
 redispatching. Snapshot is a temporary directory, not the main repository. Init
 confirms only Read/Glob/Grep, plan mode, no MCP/skills and apiKeySource none; initial
 rate event allowed ordinary subscription use and rejected overage. No result.json
-was present at the hold. This already-running review can finish read-only; do not
-apply findings or start further work during the hold. Inspect final result and
-read-only tripwire before any later acceptance. No broader repository transfer,
+was present at the hold. The review subsequently completed read-only and its
+finding was resolved after the human resumed; current acceptance is recorded above. No broader repository transfer,
 secrets, runtime data, paid API, live mutation or deployment was authorized.
 
-### Current work — 2026-10-10 (supersedes historical entries below)
+### Historical manual log-code checkpoint — superseded by current work above
 
 Earlier9a02c84 commits the locally verified Server hourly log context below, including
 the full 2,267-test backend gate and independent review. The working tree was clean
