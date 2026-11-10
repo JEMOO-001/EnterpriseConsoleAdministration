@@ -1,0 +1,9 @@
+# Same author — correct genuine-deadline fixture setup only
+
+Resume SAMEc3f9a879-22c2-4638-9a7a-bb151c37e4b3 exact Opus5.5 High, file read/search/edit ONLY. No commands/tests/format/build/native/browser/server/fixture launch/artifact recovery/commits. Same approved manifest as claude-reverse-deadline-followup-tests.md, edit ONLY backend/tests/test_reverse_references_api.py, no production or old-test changes. Return complete owned stdout.
+
+Codex reviewed the full new test delta. The unrelated-error ordering wrapper and all old assertions are sound. One fixture issue must be corrected BEFORE the real red run: test_genuine_batch_and_refresh_deadlines_keep_their_timeout_response currently shortens ReverseIndexer.BATCH_SECONDS to0.05 BEFORE building its initial supposedly complete saved run. That setup itself can partially time out, leaving MAPS[0] unindexed and making refresh refuse before the intended blocked read. Do not rely on host speed.
+
+Move both short deadline monkeypatches inside its async run, AFTER sign-in and initial full batch has completed under normal budgets. Assert that setup yielded the expected complete/indexed run (use actual existing fixture contract; MAPS has4configuration items). Then install the never-set-event override and shorten only the operation under test's own deadline (or both after setup if justified). Keep current genuine504 TIMEOUT, exact one blocked native path/no follow-on, unchanged whole saved run assertions. Do not weaken or widen an assertion to accommodate bad setup. No timing assertion/sleeps, no unrelated changes.
+
+Nothing has been run yet and no red/green result exists for these tests. Codex will run approved fixed reverse check only after your corrected complete test diff is reviewed. Continue TESTS ONLY; production fix is a later same-session delta after actual red.

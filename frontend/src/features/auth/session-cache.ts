@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { AuthStatus } from '../../api/auth-types'
 
 const signedInFeatures = new Set([
+  'item-sharing',
   'users',
   'user',
   'groups',
@@ -26,10 +27,14 @@ const signedInFeatures = new Set([
   'monitoring-collector',
   'metric-collector',
   'metric-latest',
+  'metric-history',
+  'logging-changes',
   'usage-history-series',
   'usage-history',
   'usage-comparison',
   'usage-log-context',
+  'usage-associations',
+  'hour-investigation',
   'database-sources',
   'database-metrics',
   'host-sources',

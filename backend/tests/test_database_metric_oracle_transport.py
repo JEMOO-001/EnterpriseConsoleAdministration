@@ -499,6 +499,8 @@ def test_refused_kill_cannot_return_a_successful_read(spawned, caplog):
 
     async def scenario():
         reader = service(transport=supervisor(LINGERING, REAP_SECONDS=0.3))
+        # This tests refused cleanup, not the service deadline; the existing 30s guard owns the scenario.
+        reader.DEADLINE_SECONDS = 60.0
         try:
             async with asyncio.timeout(30):
                 result = await reader.read(SOURCE, ACTOR, confirm=lambda: None)

@@ -27,6 +27,11 @@ class Reference(BaseModel):
     path: str
 
 
+class ItemMetadataCheck(BaseModel):
+    field: Literal["title", "tags", "summary", "description", "thumbnail", "credits", "terms"]
+    state: Literal["provided", "missing", "unknown"]
+
+
 class ItemDetail(BaseModel):
     item: PortalItem
     references: list[Reference]
@@ -34,6 +39,7 @@ class ItemDetail(BaseModel):
     notes: list[str]
     checked_at: datetime
     scope: str
+    metadata_checks: Annotated[tuple[ItemMetadataCheck, ...], Field(min_length=7, max_length=7)] | None = None
 
 
 class ContentPage(BaseModel):
@@ -62,6 +68,20 @@ class DependencyEdge(BaseModel):
     path: str
 
 
+class DependencySharingCheck(BaseModel):
+    source: str
+    target: str
+    state: Literal["compatible", "review", "unknown"]
+    reason: Literal[
+        "public_dependency",
+        "organization_dependency",
+        "public_audience_gap",
+        "organization_audience_gap",
+        "metadata_unavailable",
+        "group_or_private_audience",
+    ]
+
+
 class DependencyReport(BaseModel):
     root_id: str
     nodes: list[DependencyNode]
@@ -72,6 +92,7 @@ class DependencyReport(BaseModel):
     checked_at: datetime
     max_depth: int
     max_nodes: int = 25
+    sharing_checks: list[DependencySharingCheck] | None = None
 
 
 class AccessGroup(BaseModel):
@@ -79,6 +100,26 @@ class AccessGroup(BaseModel):
 
     id: GroupId
     title: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class VisibleItemGroup(BaseModel):
+    """One group Portal reports as sharing this item, visible to the operator."""
+
+    id: GroupId
+    title: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class ItemSharingReport(BaseModel):
+    item_id: ItemId
+    sharing: Sharing
+    groups: list[VisibleItemGroup] = Field(max_length=100)
+    group_evidence: Literal["observed", "unavailable"]
+    groups_truncated: bool
+    sharing_complete: Literal[False] = False
+    effective_access_tested: Literal[False] = False
+    scope: str
+    checked_at: datetime
+    limitations: tuple[str, ...]
 
 
 class AccessSubject(BaseModel):
@@ -92,6 +133,53 @@ class AccessSubject(BaseModel):
     groups_truncated: bool = False
     checked_at: datetime | None = None
     notes: list[str] = Field(default_factory=list)
+
+
+class SelectedGroupMembership(BaseModel):
+    """A positive reported membership fact, never an effective-access verdict."""
+
+    username: str
+    group_id: GroupId
+    state: Literal["reported_member", "not_reported", "unavailable"]
+    memberships_truncated: bool = False
+    checked_at: datetime | None = None
+    limitation: str = (
+        "This is only the membership list Portal reported to the signed-in operator; "
+        "an unreported group does not prove the user lacks access."
+    )
+
+
+class SharingImpactDependency(BaseModel):
+    """Bounded, allowlisted dependency facts for a proposed root-item group share."""
+
+    key: str
+    kind: Literal["item", "url"]
+    depth: int
+    state: Literal["observed", "unavailable", "unverified"]
+    title: str | None = None
+    sharing: Sharing | None = None
+    note: str
+
+
+class GroupSharingImpactReport(BaseModel):
+    """Read-only evidence; this report never authorizes or performs a sharing change."""
+
+    item_id: ItemId
+    item_title: str
+    item_type: str
+    observed_item_sharing: Literal["private"]
+    group_id: GroupId
+    group_title: str
+    group_access: Literal["private", "org", "public"]
+    subject: SelectedGroupMembership
+    dependencies: list[SharingImpactDependency] = Field(max_length=24)
+    dependency_edges: int = Field(ge=0, le=80)
+    dependencies_truncated: bool
+    checked_at: datetime
+    scope: str
+    sharing_applied: Literal[False] = False
+    effective_access_tested: Literal[False] = False
+    limitations: tuple[str, ...]
 
 
 class AccessStep(BaseModel):

@@ -1,6 +1,13 @@
 from app.access.evidence import MembershipEvidence, MembershipEvidenceService
 from app.clients.sharing import SharingError
-from app.content.models import AccessGroup, AccessReport, AccessStep, AccessSubject, PortalItem
+from app.content.models import (
+    AccessGroup,
+    AccessReport,
+    AccessStep,
+    AccessSubject,
+    PortalItem,
+    SelectedGroupMembership,
+)
 from app.dependencies.service import DependencyService
 from app.directory.query import normalize_username
 
@@ -139,6 +146,19 @@ class AccessService:
             scope=report.scope,
             subject=subject,
         )
+
+    async def group_membership(self, username: str, group_id: str) -> SelectedGroupMembership:
+        """Return only what the signed-in operator was told about one named user's group list."""
+        subject = self._subject(username)
+        if subject is None:
+            raise SharingError("INVALID_INPUT", "Enter a valid Portal username.", 422)
+        if self._evidence is None:
+            return SelectedGroupMembership(
+                username=subject,
+                group_id=group_id,
+                state="unavailable",
+            )
+        return await self._evidence.group_membership(subject, group_id)
 
     @staticmethod
     def _membership_finding(

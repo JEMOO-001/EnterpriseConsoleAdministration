@@ -4,14 +4,18 @@ import asyncio
 import json
 import re
 import ssl
+import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 import httpx
 from pydantic import ValidationError
 
+from app.agent.clock_protocol import NONCE_HEADER, RESPONSE_TIME_HEADER
 from app.agent.models import AgentIssue, AgentTelemetry, EvidenceState
 from app.inventory.targets import TrustedTarget
+from app.monitoring.host_clock import ResponseClockBinding, new_clock_nonce
+from app.monitoring.host_clock_models import NO_VALIDATED_RESPONSE, HostClockObservation
 from app.monitoring.host_models import (
     ConfiguredHostReadGrant,
     ConfiguredHostSource,
@@ -21,6 +25,8 @@ from app.monitoring.host_models import (
     HostMetricResult,
     HostSource,
     HostSourceCatalog,
+    with_iis_pool_note,
+    with_restart_note,
 )
 
 _MESSAGES: dict[HostFailure, str] = {
@@ -47,6 +53,14 @@ class _HostReadFailure(Exception):
         super().__init__(_MESSAGES[code])
 
 
+class _SampleTimeRejected(Exception):
+    """Only native freshness failed; native evidence is withheld, the bound clock survives."""
+
+    def __init__(self, clock: HostClockObservation, read_at: datetime):
+        self.clock, self.read_at = clock, read_at
+        super().__init__(_MESSAGES["INVALID_RESPONSE"])
+
+
 class HostMetricRuntime:
     DEADLINE_SECONDS = 10.0
     MAX_RESPONSE_BYTES = 1024 * 1024
@@ -62,6 +76,8 @@ class HostMetricRuntime:
         *,
         tls_context: ssl.SSLContext | None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        monotonic: Callable[[], float] = time.monotonic,
+        nonce: Callable[[], str] = new_clock_nonce,
     ) -> None:
         if len(sources) > 16 or len(grants) > 256:
             raise ValueError("Host source configuration exceeds its bounds.")
@@ -78,6 +94,7 @@ class HostMetricRuntime:
         ):
             raise ValueError("Host sources and exact read grants must be unique and explicitly configured.")
         self._http, self._gate, self._clock = http, gate, clock
+        self._monotonic, self._nonce = monotonic, nonce
         self._admission = asyncio.Semaphore(4)
         self._tls_verified = (
             tls_context is not None
@@ -129,6 +146,8 @@ class HostMetricRuntime:
             raise ValueError("A configured host source reference is required.")
         self._require(actor, source_ref)
         result = HostMetricResult(source_ref=source_ref, checked_at=self._clock())
+        # Populated by assignment from here on; the carrier is revalidated once before exposure.
+        result.clock = NO_VALIDATED_RESPONSE
         try:
             async with asyncio.timeout(self.DEADLINE_SECONDS), self._admission, self._gate:
                 confirm()
@@ -139,11 +158,24 @@ class HostMetricRuntime:
                 if not self._tls_verified:
                     raise _HostReadFailure("TLS_NOT_CONFIGURED")
                 confirm()
-                telemetry = await self._fetch(connection, confirm)
+                binding = ResponseClockBinding(self._clock, self._monotonic, self._nonce)
+                telemetry = await self._fetch(connection, confirm, binding)
                 now = self._clock()
-                self._validate_times(telemetry, now)
+                # Body consistency first: only a precisely native-freshness failure may keep a clock.
+                self._validate_time_consistency(telemetry)
                 self._validate_measurements(telemetry)
+                if not self._fresh(telemetry, now):
+                    raise _SampleTimeRejected(
+                        binding.observe(read_at=now, native_sample="outside_freshness_bounds"), now
+                    )
+                clock = binding.observe(read_at=now, native_sample="accepted")
                 result.checked_at, result.sampled_at, result.telemetry = now, telemetry.checked_at, telemetry
+                result.clock = clock
+                if telemetry.windows is not None and telemetry.windows.restart_indicators is not None:
+                    # Only beside reported restart evidence; failure results keep the default notes.
+                    result.interpretation = with_restart_note(result.interpretation)
+                if telemetry.iis_pools is not None:
+                    result.interpretation = with_iis_pool_note(result.interpretation)
                 states = self._states(telemetry)
                 if not states:
                     result.availability, result.failure, result.message = (
@@ -172,6 +204,11 @@ class HostMetricRuntime:
                         True,
                         "The agent returned complete configured source evidence.",
                     )
+        except _SampleTimeRejected as error:
+            # Native telemetry and sampled_at stay withheld; the read time completes the bracket.
+            result.checked_at, result.clock = error.read_at, error.clock
+            result.failure, result.message = "INVALID_RESPONSE", _MESSAGES["INVALID_RESPONSE"]
+            result.availability = "unavailable"
         except _HostReadFailure as error:
             result.failure, result.message = error.code, _MESSAGES[error.code]
             result.availability = (
@@ -184,11 +221,21 @@ class HostMetricRuntime:
         except Exception:
             # Session/auth errors must outrank source faults at the final confirmation.
             result.failure, result.message = "CONNECTION_FAILED", _MESSAGES["CONNECTION_FAILED"]
+        try:
+            final: HostMetricResult | None = HostMetricResult.model_validate(result)
+        except ValidationError:
+            final = None
+        # Session and grant failures still outrank an internal contradiction.
         confirm()
         self._require(actor, source_ref)
-        return result
+        if final is None:
+            # Never an input error and never a partially checked result; the caller fails closed.
+            raise RuntimeError("The host result could not be validated.")
+        return final
 
-    async def _fetch(self, connection: HostConnectionSettings, confirm: Callable[[], None]) -> AgentTelemetry:
+    async def _fetch(
+        self, connection: HostConnectionSettings, confirm: Callable[[], None], binding: ResponseClockBinding
+    ) -> AgentTelemetry:
         request = httpx.Request(
             "GET",
             TrustedTarget(connection.base_url).endpoint("v1", "telemetry"),
@@ -196,10 +243,12 @@ class HostMetricRuntime:
                 "X-Agent-Read-Key": connection.read_key.get_secret_value(),
                 "Accept": "application/json",
                 "Accept-Encoding": "identity",
+                **binding.request_headers(),
             },
             extensions={"timeout": {"connect": 10.0, "read": 10.0, "write": 10.0, "pool": 10.0}},
         )
         # A standalone Request avoids merging client/browser cookies or default auth.
+        binding.mark_sent()
         response = await self._http.send(request, stream=True, auth=None, follow_redirects=False)
         try:
             confirm()
@@ -219,12 +268,17 @@ class HostMetricRuntime:
                     raise _HostReadFailure("INVALID_RESPONSE")
                 if int(length) > self.MAX_RESPONSE_BYTES:
                     raise _HostReadFailure("RESPONSE_TOO_LARGE")
+            # Clock headers only classify the clock; they never decide native validity.
+            binding.accept_headers(
+                response.headers.get_list(NONCE_HEADER), response.headers.get_list(RESPONSE_TIME_HEADER)
+            )
             data = bytearray()
             async for chunk in response.aiter_raw():
                 confirm()
                 if len(data) + len(chunk) > self.MAX_RESPONSE_BYTES:
                     raise _HostReadFailure("RESPONSE_TOO_LARGE")
                 data.extend(chunk)
+            binding.mark_received()
             return self._parse(bytes(data))
         finally:
             await response.aclose()
@@ -260,28 +314,66 @@ class HostMetricRuntime:
                 fixed_issues(windows.get("memory"))
                 for disk in windows.get("disks", []):
                     fixed_issues(disk)
+                for interface in windows.get("network", []):
+                    fixed_issues(interface)
+                for volume in windows.get("disk_latency", []):
+                    fixed_issues(volume)
+                # Absent or null is unreported; any present object is strictly revalidated.
+                if windows.get("handles") is not None:
+                    fixed_issues(windows["handles"])
+                restart = windows.get("restart_indicators")
+                if restart is not None:
+                    fixed_issues(restart)
+                    indicators = restart.get("indicators", [])
+                    if not isinstance(indicators, list):
+                        raise ValueError("Invalid restart indicators.")
+                    for indicator in indicators:
+                        fixed_issues(indicator)
             iis = body.get("iis")
             if iis is not None:
                 for file in iis.get("files", []):
                     fixed_issues(file)
+            # Absent or null is unreported; a present report is revalidated with each observation.
+            pools = body.get("iis_pools")
+            if pools is not None:
+                fixed_issues(pools)
+                entries = pools.get("pools", [])
+                if not isinstance(entries, list):
+                    raise ValueError("Invalid application pools.")
+                for pool in entries:
+                    fixed_issues(pool)
+                    fixed_issues(pool.get("state"))
+                    fixed_issues(pool.get("recycles"))
             return AgentTelemetry.model_validate_json(json.dumps(body, allow_nan=False), strict=True)
         except (ValueError, TypeError, AttributeError, ValidationError, RecursionError):
             raise _HostReadFailure("INVALID_RESPONSE") from None
 
-    @classmethod
-    def _validate_times(cls, telemetry: AgentTelemetry, now: datetime) -> None:
-        reports = [
+    @staticmethod
+    def _reports(telemetry: AgentTelemetry) -> list:
+        return [
             telemetry,
-            *(report for report in (telemetry.windows, telemetry.iis) if report is not None),
+            *(
+                report
+                for report in (telemetry.windows, telemetry.iis, telemetry.iis_pools)
+                if report is not None
+            ),
         ]
-        if any(
-            not -cls.MAX_CLOCK_SKEW_SECONDS
+
+    @classmethod
+    def _fresh(cls, telemetry: AgentTelemetry, now: datetime) -> bool:
+        """Native freshness against the Console clock, separate from internal consistency."""
+        return all(
+            -cls.MAX_CLOCK_SKEW_SECONDS
             <= (now - report.checked_at).total_seconds()
             <= cls.MAX_SAMPLE_AGE_SECONDS
-            for report in reports
-        ) or any(
+            for report in cls._reports(telemetry)
+        )
+
+    @classmethod
+    def _validate_time_consistency(cls, telemetry: AgentTelemetry) -> None:
+        if any(
             abs((telemetry.checked_at - report.checked_at).total_seconds()) > cls.MAX_CLOCK_SKEW_SECONDS
-            for report in reports
+            for report in cls._reports(telemetry)
         ):
             raise _HostReadFailure("INVALID_RESPONSE")
         if telemetry.iis is not None and any(
@@ -295,9 +387,23 @@ class HostMetricRuntime:
     def _states(telemetry: AgentTelemetry) -> list[EvidenceState]:
         states = []
         if telemetry.windows is not None:
-            states.extend((telemetry.windows.cpu, telemetry.windows.memory, *telemetry.windows.disks))
+            windows = telemetry.windows
+            # Idle/first/stale latency is honestly partial evidence; partial is not unhealthy.
+            states.extend(
+                (windows.cpu, windows.memory, *windows.disks, *windows.network, *windows.disk_latency)
+            )
+            # An unreported handle count is not a configured state; an unavailable one is partial.
+            if windows.handles is not None:
+                states.append(windows.handles)
+            # Likewise for restart indicators; only unknown checks make this state incomplete,
+            # while an observed flag is known evidence and never a failure.
+            if windows.restart_indicators is not None:
+                states.append(windows.restart_indicators)
         if telemetry.iis is not None:
             states.extend(telemetry.iis.files)
+        # Each configured pool is one state; an unknown observation makes it incomplete, never negative.
+        if telemetry.iis_pools is not None:
+            states.extend(telemetry.iis_pools.pools)
         return states
 
     @classmethod
@@ -308,6 +414,7 @@ class HostMetricRuntime:
         for state in cls._states(telemetry):
             if state.completeness == "complete" and state.issues:
                 reject()
+        # The pool alias namespace is enforced by AgentTelemetry itself, for live and stored reads.
         if telemetry.iis is not None:
             ids = [file.resource_id for file in telemetry.iis.files]
             if len(set(ids)) != len(ids):
@@ -350,7 +457,12 @@ class HostMetricRuntime:
         if telemetry.windows is None:
             return
         windows = telemetry.windows
-        ids = [disk.resource_id for disk in windows.disks]
+        # Disk, network and latency aliases share one namespace; item consistency is model-validated.
+        ids = (
+            [disk.resource_id for disk in windows.disks]
+            + [item.resource_id for item in windows.network]
+            + [item.resource_id for item in windows.disk_latency]
+        )
         if len(set(ids)) != len(ids):
             reject()
         cpu = windows.cpu

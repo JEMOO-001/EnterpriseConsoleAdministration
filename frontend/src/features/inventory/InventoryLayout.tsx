@@ -16,6 +16,7 @@ export function InventoryLayout() {
         <NavLink to="/datastores">Data stores</NavLink>
         <NavLink to="/gateways">Gateways</NavLink>
         <NavLink to="/certificates">Certificates</NavLink>
+        <NavLink to="/platform">Portal platform</NavLink>
       </nav>
       {session.status?.state === 'authenticated' ? (
         <Outlet />

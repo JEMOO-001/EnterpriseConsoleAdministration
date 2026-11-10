@@ -62,6 +62,29 @@ def inventory_response(request: httpx.Request, username: str) -> httpx.Response 
             return reply({"sslCertificates": ["portal-fixture-cert"]})
         if portal.endswith("/portal-fixture-cert"):
             return certificate(45)
+        if portal == "system/indexer/status":
+            return reply(
+                {
+                    "indexes": [
+                        {"name": "users", "databaseCount": 51, "indexCount": 51},
+                        {"name": "groups", "databaseCount": 0, "indexCount": 0},
+                        {"name": "search", "databaseCount": 8761, "indexCount": 8754},
+                    ],
+                    "syncStatus": False,
+                }
+            )
+        if portal == "license":
+            return reply(license_body())
+        if portal == "federation/servers/hosting-site/validate":
+            # The documented registration site base, while the registration keeps the API root.
+            return reply(
+                {
+                    "serverId": "hosting-site",
+                    "status": "success with warnings",
+                    "adminUrl": "https://admin.fixture.test:6443/arcgis",
+                    "messages": ["Synthetic native warning that the Console never retains"],
+                }
+            )
     if request.url.host == "server.fixture.test":
         assert path == "/arcgis/rest/info/healthcheck"
         return reply({"success": True})
@@ -121,6 +144,30 @@ def inventory_response(request: httpx.Request, username: str) -> httpx.Response 
             }
         )
     return reply({"error": {"code": 404}})
+
+
+def license_body() -> dict:
+    def days(count: int) -> int:
+        return int((time.time() + count * 86400) * 1000)
+
+    return {
+        "currentRegisteredMembers": 42,
+        "maximumRegisteredMembers": 250,
+        "version": "11.4",
+        "userTypes": [
+            {
+                "id": "creatorUT",
+                "expiration": days(20),
+                "currentRegisteredMembers": 30,
+                "maximumRegisteredMembers": 100,
+            },
+            {"id": "viewerUT", "expiration": days(200), "maximumRegisteredMembers": 150},
+        ],
+        "appBundles": [{"id": "fieldApps", "expiration": days(-3), "maximumRegisteredMembers": 100}],
+        "apps": [],
+        "extensions": [{"id": "workflowManager", "expiration": 0, "maximumRegisteredMembers": 5}],
+        "portalCapabilities": [{"id": "notebooks", "expiration": days(400)}],
+    }
 
 
 def certificate(days: int) -> httpx.Response:

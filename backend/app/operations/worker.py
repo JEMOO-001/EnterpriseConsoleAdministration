@@ -348,8 +348,9 @@ class Worker:
         # Owned by this task: always cancelled and awaited before it ends.
         heartbeat = asyncio.create_task(self._heartbeat(job.id), name=f"console-job-heartbeat-{job.id}")
         outcome: JobOutcome | None
+        deadline = asyncio.timeout(handler.timeout_seconds)
         try:
-            async with asyncio.timeout(handler.timeout_seconds):
+            async with deadline:
                 outcome = await handler.run(job, trace, partial(self._checkpoint, job.id))
         except asyncio.CancelledError:
             # This task was cancelled deliberately (operator, shutdown, or lost lease); record why.
@@ -357,20 +358,21 @@ class Worker:
             outcome = STOPPED.get(self._stop_reasons.get(job.id, "shutdown"))
         except JobCancelled:
             outcome = STOPPED["cancel"]
-        except TimeoutError:
-            outcome = JobOutcome(
-                "failed",
-                f"The job exceeded its time budget of {handler.timeout_seconds:g} seconds.",
-                ErrorClass.TIMEOUT,
-            )
         except StorageUnavailable:
             # Progress cannot be written; the lease expires and recovery records the interruption.
             outcome = None
         except Exception as error:
-            log.error("Console job failed: %s", type(error).__name__)
-            outcome = JobOutcome(
-                "failed", GUIDANCE[ErrorClass.CONSOLE_INTERNAL][0], ErrorClass.CONSOLE_INTERNAL
-            )
+            if isinstance(error, TimeoutError) and deadline.expired():
+                outcome = JobOutcome(
+                    "failed",
+                    f"The job exceeded its time budget of {handler.timeout_seconds:g} seconds.",
+                    ErrorClass.TIMEOUT,
+                )
+            else:
+                log.error("Console job failed: %s", type(error).__name__)
+                outcome = JobOutcome(
+                    "failed", GUIDANCE[ErrorClass.CONSOLE_INTERNAL][0], ErrorClass.CONSOLE_INTERNAL
+                )
         finally:
             heartbeat.cancel()
             with suppress(asyncio.CancelledError):

@@ -1,13 +1,34 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
-from app.clients.sharing import SharingClient, SharingError, safe_url
+from app.clients.sharing import SharingClient, SharingError, safe_url, scalar_text
 from app.content.extractor import CONFIG_TYPES, ITEM_ID, SERVICE_TYPES, ReferenceExtractor
-from app.content.models import ContentPage, ItemDetail, PortalItem
+from app.content.metadata import review_metadata
+from app.content.models import ContentPage, ItemDetail, PortalItem, Reference
 
 # Inclusive Unix-millisecond range: 1970-01-01 through 2100-01-01 UTC.
 # Esri documents created ranges for item search; native index/identity visibility still applies.
 # https://developers.arcgis.com/rest/users-groups-and-items/search-reference/
 BROWSE_QUERY = "created:[0 TO 4102444800000]"
+# Preserve exact browser integers; an unusable modification time remains unknown, never rounded.
+MAX_BROWSER_INTEGER = 2**53 - 1
+
+
+@dataclass(frozen=True)
+class SourceConfiguration:
+    """One current item observation; `limited` is typed extractor evidence, not note text."""
+
+    item: PortalItem
+    references: list[Reference]
+    data_status: Literal["parsed", "not_applicable", "unsupported", "unavailable"]
+    notes: list[str]
+    limited: bool
+    # The safe SharingError code of a failed configuration read, so callers can tell transient failures.
+    data_failure: str | None = None
+    # Rejected item URL text stays typed unknown without exposing the raw value.
+    metadata_url_limited: bool = False
+    url_comparison_limited: bool = False
 
 
 class ContentService:
@@ -23,7 +44,7 @@ class ContentService:
         if not isinstance(body.get("id"), str) or not ITEM_ID.fullmatch(body["id"]):
             raise SharingError("INVALID_RESPONSE", "Portal returned an invalid item identifier.")
         for field in ("title", "type", "owner"):
-            if not isinstance(body.get(field), str):
+            if not isinstance(body.get(field), str) or not scalar_text(body[field]):
                 raise SharingError("INVALID_RESPONSE", "Portal returned incomplete item metadata.")
         modified = body.get("modified")
         return PortalItem(
@@ -34,8 +55,8 @@ class ContentService:
             sharing=body.get("access")
             if body.get("access") in ("public", "org", "private", "shared")
             else "unknown",
-            modified_ms=modified if type(modified) is int and modified >= 0 else None,
-            tags=[tag for tag in body.get("tags", []) if isinstance(tag, str)][:50]
+            modified_ms=modified if type(modified) is int and 0 <= modified <= MAX_BROWSER_INTEGER else None,
+            tags=[tag for tag in body.get("tags", []) if isinstance(tag, str) and scalar_text(tag)][:50]
             if isinstance(body.get("tags"), list)
             else [],
             url=safe_url(body.get("url")),
@@ -76,8 +97,33 @@ class ContentService:
             checked_at=datetime.now(UTC),
         )
 
+    async def item(self, item_id: str) -> PortalItem:
+        """Current metadata of one item through this identity; no configuration read."""
+        body = await self._client.item(item_id)
+        item = self._item(body)
+        if item.id != item_id.lower():
+            raise SharingError("INVALID_RESPONSE", "Portal returned metadata for a different item.")
+        return item
+
+    async def source(self, item_id: str) -> SourceConfiguration:
+        """Current metadata and configuration evidence, with typed completeness, for reverse lookup."""
+        return (await self._observe(item_id))[2]
+
     async def detail(self, item_id: str) -> ItemDetail:
-        item = self._item(await self._client.item(item_id))
+        body, item, configuration = await self._observe(item_id)
+        return ItemDetail(
+            item=item,
+            references=configuration.references,
+            data_status=configuration.data_status,
+            notes=configuration.notes,
+            checked_at=datetime.now(UTC),
+            scope=self.scope,
+            metadata_checks=review_metadata(body),
+        )
+
+    async def _observe(self, item_id: str) -> tuple[dict, PortalItem, SourceConfiguration]:
+        body = await self._client.item(item_id)
+        item = self._item(body)
         if item.id != item_id.lower():
             raise SharingError("INVALID_RESPONSE", "Portal returned metadata for a different item.")
         notes = [
@@ -85,17 +131,22 @@ class ContentService:
         ]
         references = []
         data_status = "not_applicable"
+        limited = False
+        url_comparison_limited = False
+        data_failure = None
         metadata_url = item.url if item.item_type in SERVICE_TYPES else None
         if item.item_type in CONFIG_TYPES:
             try:
                 data = await self._client.data(item.id)
                 if data is None:
                     raise SharingError("INVALID_RESPONSE", "The item has no inspectable JSON configuration.")
-                references, warnings = self._extractor.extract(data)
-                notes.extend(warnings)
+                extraction = self._extractor.inspect(data)
+                references, limited = extraction.references, extraction.limited
+                url_comparison_limited = extraction.url_comparison_limited
+                notes.extend(extraction.notes)
                 data_status = "parsed"
             except SharingError as error:
-                data_status = "unavailable"
+                data_status, data_failure = "unavailable", error.code
                 notes.append(error.message)
         elif metadata_url:
             references, warnings = self._extractor.extract({}, metadata_url)
@@ -103,11 +154,17 @@ class ContentService:
         elif item.item_type not in SERVICE_TYPES:
             data_status = "unsupported"
             notes.append("This item type is not supported by the configuration extractor.")
-        return ItemDetail(
-            item=item,
-            references=references,
-            data_status=data_status,
-            notes=notes,
-            checked_at=datetime.now(UTC),
-            scope=self.scope,
+        return (
+            body,
+            item,
+            SourceConfiguration(
+                item,
+                references,
+                data_status,
+                notes,
+                limited,
+                data_failure,
+                metadata_url_limited=body.get("url") not in (None, "") and item.url is None,
+                url_comparison_limited=url_comparison_limited,
+            ),
         )

@@ -24,6 +24,7 @@ class ConfiguredServiceProbe(BaseModel):
     service_path: Annotated[tuple[_ServiceSegment, ...], Field(min_length=1, max_length=2)]
     service_kind: Literal["MapServer", "FeatureServer"]
     layer_id: Annotated[int, Field(strict=True, ge=0, le=99_999)]
+    lifecycle_admin_kind: Literal["MapServer"] | None = None
 
     @field_validator("key", "source")
     @classmethod

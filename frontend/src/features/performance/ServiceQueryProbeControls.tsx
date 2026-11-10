@@ -4,6 +4,8 @@ import { RefreshCw } from 'lucide-react'
 import { RequestState } from '../../components/RequestState'
 import { PerformanceProbeEvidence } from './PerformanceProbeEvidence'
 import { useServiceQueryProbe } from './useServiceQueryProbe'
+import { ServiceLifecyclePanel } from './ServiceLifecyclePanel'
+import { CohortProbePanel } from './CohortProbePanel'
 
 export function ServiceQueryProbeControls() {
   const heading = useId()
@@ -65,6 +67,16 @@ export function ServiceQueryProbeControls() {
       >
         Reload configured service probes
       </button>
+      <ServiceLifecyclePanel
+        probe={probe.selectedProbe?.key ?? ''}
+        source={probe.selectedProbe?.source_key ?? ''}
+        blocked={probe.busy || probe.catalogBusy || Boolean(probe.catalogError)}
+      />
+      <CohortProbePanel
+        probe={probe.selectedProbe?.key ?? ''}
+        source={probe.selectedProbe?.source_key ?? ''}
+        blocked={probe.busy || probe.catalogBusy || Boolean(probe.catalogError)}
+      />
       {probe.busy ? (
         <p className="request-loading" role="status">
           <RefreshCw size={16} className="spin" /> Querying the configured empty selection…

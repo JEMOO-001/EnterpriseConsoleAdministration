@@ -1,4 +1,4 @@
-"""Stateful CPU deltas and independent, safe memory/disk evidence."""
+"""Stateful CPU deltas and independent, safe memory/disk/network/disk-latency/handle/restart evidence."""
 
 import math
 import shutil
@@ -12,12 +12,18 @@ from typing import Protocol
 
 from pydantic import TypeAdapter
 
+from .disk_latency import DiskLatencyReader
+from .handles import SystemHandleReader
 from .models import (
     CpuMeasurement,
+    DiskLatencyMeasurement,
     DiskMeasurement,
     IssueCode,
     MemoryMeasurement,
+    NetworkInterfaceMeasurement,
     OpaqueResourceId,
+    RestartIndicatorMeasurement,
+    SystemHandleMeasurement,
     WindowsTelemetry,
     issues,
 )
@@ -28,6 +34,8 @@ from .native_windows import (
     SystemTimes,
     WindowsMetricsDriver,
 )
+from .network import NetworkInterfaceReader
+from .restart_indicators import RestartIndicatorReader
 
 
 class DiskUsage(Protocol):
@@ -67,9 +75,29 @@ class WindowsMetricsReader:
         monotonic: Callable[[], float] = time.monotonic,
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         max_cpu_interval_seconds: float = 120,
+        network: NetworkInterfaceReader | None = None,
+        disk_latency: DiskLatencyReader | None = None,
+        handles: SystemHandleReader | None = None,
+        restart_indicators: RestartIndicatorReader | None = None,
     ) -> None:
         if len(disks) > 16 or len({disk.resource_id for disk in disks}) != len(disks):
             raise ValueError("At most sixteen distinct disk references are allowed.")
+        if network is not None and (
+            not isinstance(network, NetworkInterfaceReader)
+            or network.resource_ids & {disk.resource_id for disk in disks}
+        ):
+            raise ValueError("Disk and network interface references must be distinct.")
+        # Latency aliases are a third disjoint namespace: never a disk or network alias.
+        if disk_latency is not None and (
+            not isinstance(disk_latency, DiskLatencyReader)
+            or disk_latency.resource_ids & {disk.resource_id for disk in disks}
+            or (network is not None and disk_latency.resource_ids & network.resource_ids)
+        ):
+            raise ValueError("Disk latency references must be distinct from disk and network references.")
+        if handles is not None and not isinstance(handles, SystemHandleReader):
+            raise ValueError("A system handle reader is required.")
+        if restart_indicators is not None and not isinstance(restart_indicators, RestartIndicatorReader):
+            raise ValueError("A restart indicator reader is required.")
         if not math.isfinite(max_cpu_interval_seconds) or not 0 < max_cpu_interval_seconds <= 3600:
             raise ValueError("The CPU interval limit is invalid.")
         self._driver = driver or NativeWindowsMetricsDriver()
@@ -79,6 +107,10 @@ class WindowsMetricsReader:
         self._monotonic = monotonic
         self._clock = clock
         self._max_interval = max_cpu_interval_seconds
+        self._network = network
+        self._disk_latency = disk_latency
+        self._handles = handles
+        self._restart_indicators = restart_indicators
         self._previous: tuple[SystemTimes, float] | None = None
         self._lock = Lock()
 
@@ -98,13 +130,37 @@ class WindowsMetricsReader:
                         )
                         for disk in self._disks
                     ),
+                    network=self._interfaces(),
+                    disk_latency=self._latency(),
+                    handles=self._handle_count(),
+                    restart_indicators=self._restart(),
                 )
             return WindowsTelemetry(
                 checked_at=checked_at,
                 cpu=self._cpu(),
                 memory=self._memory(),
                 disks=tuple(self._disk(disk) for disk in self._disks),
+                network=self._interfaces(),
+                disk_latency=self._latency(),
+                handles=self._handle_count(),
+                restart_indicators=self._restart(),
             )
+
+    def _interfaces(self) -> tuple[NetworkInterfaceMeasurement, ...]:
+        # The network reader owns its native support check and per-interface failures.
+        return self._network.read() if self._network is not None else ()
+
+    def _latency(self) -> tuple[DiskLatencyMeasurement, ...]:
+        # The latency reader owns its native support check, baselines and per-volume failures.
+        return self._disk_latency.read() if self._disk_latency is not None else ()
+
+    def _handle_count(self) -> SystemHandleMeasurement | None:
+        # The handle reader owns its native support check and failure; None stays unreported.
+        return self._handles.read() if self._handles is not None else None
+
+    def _restart(self) -> RestartIndicatorMeasurement | None:
+        # The restart reader owns its native support check and per-check failures; None stays unreported.
+        return self._restart_indicators.read() if self._restart_indicators is not None else None
 
     def _cpu(self) -> CpuMeasurement:
         try:

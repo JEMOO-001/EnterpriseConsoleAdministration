@@ -16,13 +16,196 @@ ORACLE_FILES = ("app/monitoring/oracle_transport.py", "app/monitoring/oracle_wor
 
 
 def check_targets(scope: str) -> tuple[str, ...]:
+    if scope == "item-sharing-authority":
+        return ("app/content/sharing_evidence.py", "app/content/sharing_authority.py",
+                "app/clients/sharing.py", "app/inventory/client.py", "app/inventory/targets.py",
+                "app/content/sharing_permissions.py", "app/core/config.py",
+                "tests/test_group_sharing_permissions.py",
+                "tests/test_sharing_authority.py", "tests/test_inventory_client.py")
+    if scope == "group-sharing-impact":
+        return ("app/content/models.py", "app/access/evidence.py", "app/access/service.py",
+                "app/content/sharing_impact.py", "app/content/sharing_authority.py",
+                "app/dependencies/service.py", "app/auth/connections.py", "app/api/content.py",
+                "app/operations/catalog.py", "tests/test_group_sharing_impact.py",
+                "app/content/sharing_action_models.py", "app/content/sharing_action_store.py",
+                "app/storage/schema.py", "migrations/versions/0027_notice_archives.py",
+                "migrations/versions/0028_group_sharing_actions.py", "tests/test_group_sharing_store.py")
+    if scope == "saved-health-alerts":
+        return ("app/alerts", "app/incidents", "app/api/alerts.py", "app/api/incidents.py", "app/api/job_notices.py", "app/api/certificate_notices.py", "app/api/notice_archives.py", "app/operations/runtime.py", "app/operations/worker.py", "app/main.py",
+                "app/storage/schema.py", "migrations/versions/0014_saved_health_alerts.py",
+                "migrations/versions/0015_alert_archive.py", "migrations/versions/0016_alert_maintenance.py", "migrations/versions/0017_private_incidents.py", "migrations/versions/0018_alert_outcome_recovery.py", "migrations/versions/0019_job_failure_notices.py", "migrations/versions/0020_job_notice_attempts.py", "migrations/versions/0021_evaluation_requests.py", "migrations/versions/0022_maintenance_requests.py", "migrations/versions/0023_archive_requests.py", "migrations/versions/0024_incident_requests.py", "migrations/versions/0025_certificate_notices.py", "migrations/versions/0026_job_request_claims.py", "migrations/versions/0027_notice_archives.py",
+                "tests/test_saved_health_alerts.py", "tests/test_alert_archives.py", "tests/test_alert_maintenance.py", "tests/test_incidents.py", "tests/test_alert_recovery.py", "tests/test_job_deadline_evidence.py", "tests/test_alert_job_failures.py", "tests/test_job_notices.py", "tests/test_job_notice_attempts.py", "tests/test_evaluation_requests.py", "tests/test_maintenance_requests.py", "tests/test_archive_requests.py", "tests/test_incident_requests.py", "tests/test_alert_certificates.py", "tests/test_certificate_notices.py", "tests/test_job_request_claims.py", "tests/test_notice_archives.py")
+    if scope == "resource-table":
+        return ("app/auth/store.py", "tests/test_session_expiry_precision.py",
+                "app/monitoring/resource_average_models.py", "app/monitoring/resource_average.py",
+                "app/monitoring/comparison.py", "tests/test_resource_average.py",
+                "app/monitoring/resource_table_models.py", "app/monitoring/resource_table.py",
+                "app/monitoring/resource_table_storage.py", "app/api/usage_history.py",
+                "tests/test_resource_table.py", "tests/test_resource_table_storage.py",
+                "tests/test_resource_table_api.py")
+    if scope == "cohort-history":
+        return ("app/performance/cohort_history_models.py", "app/performance/cohort_history_storage.py",
+                "app/performance/cohort_storage.py", "app/api/cohort_probes.py",
+                "tests/test_cohort_history.py", "tests/test_cohort_history_storage.py",
+                "tests/test_cohort_history_api.py")
+    if scope == "hour-statistics":
+        return ("app/monitoring/hour_statistics_models.py", "app/monitoring/hour_statistics.py",
+                "app/monitoring/hour_statistics_storage.py", "app/monitoring/context.py",
+                "app/monitoring/context_models.py", "tests/test_hour_statistics.py",
+                "tests/test_hour_statistics_storage.py", "tests/test_hour_statistics_context_api.py")
+    if scope == "cohort-probes":
+        return ("app/performance", "app/api/cohort_probes.py", "app/api/dependencies.py",
+                "app/auth/connections.py", "app/operations/catalog.py", "app/operations/runtime.py",
+                "app/operations/traces.py", "app/operations/trace_store.py", "app/storage/schema.py",
+                "app/main.py", "migrations/versions/0010_service_query_cohorts.py",
+                "tests/test_cohort_domain.py", "tests/test_cohort_storage.py",
+                "tests/test_cohort_probe.py", "tests/test_cohort_api.py")
+    if scope == "usage-associations":
+        return ("app/monitoring/usage_association_models.py", "app/monitoring/usage_association_config.py",
+                "app/monitoring/usage_associations.py", "app/api/usage_associations.py", "app/core/config.py",
+                "app/main.py", "tests/test_usage_associations.py", "tests/test_usage_associations_api.py",
+                "tests/fixture_usage_associations.py", "tests/test_usage_associations_ui_fixture.py",
+                "tests/fixture_database_metrics.py",
+                "tests/ui_fixture.py")
+    if scope == "logging-changes":
+        return ("app/monitoring/logging_change_models.py", "app/monitoring/logging_change_storage.py",
+                "app/api/logging_changes.py", "app/main.py", "tests/test_logging_change_storage.py",
+                "tests/test_logging_changes_api.py")
+    if scope == "host-network":
+        return ("app/agent/__init__.py", "app/agent/models.py", "app/agent/native_network.py",
+                "app/agent/network.py", "app/agent/windows.py", "app/monitoring/host_models.py",
+                "app/monitoring/host_runtime.py", "app/monitoring/metric_history_models.py",
+                "app/monitoring/metric_history_storage.py", "tests/fixture_host_metrics.py",
+                "tests/test_agent_network.py", "tests/test_host_network.py",
+                "tests/test_monitoring_metric_collector.py", "tests/test_metric_history_api.py",
+                "tests/test_metric_history_storage.py")
+    if scope == "host-disk-latency":
+        return ("app/agent/__init__.py", "app/agent/models.py", "app/agent/native_windows.py",
+                "app/agent/native_disk_latency.py", "app/agent/disk_latency.py", "app/agent/windows.py",
+                "app/monitoring/host_models.py", "app/monitoring/host_runtime.py",
+                "app/monitoring/metric_history_models.py", "app/monitoring/metric_history_storage.py",
+                "tests/fixture_host_metrics.py", "tests/test_agent_disk_latency.py",
+                "tests/test_host_disk_latency.py", "tests/test_metric_history_storage.py",
+                "tests/test_metric_history_api.py", "tests/test_monitoring_metric_collector.py")
+    if scope == "host-handles":
+        return ("app/agent/__init__.py", "app/agent/models.py", "app/agent/native_handles.py",
+                "app/agent/handles.py", "app/agent/windows.py", "app/monitoring/host_models.py",
+                "app/monitoring/host_runtime.py", "app/monitoring/metric_history_models.py",
+                "app/monitoring/metric_history_storage.py", "tests/fixture_host_metrics.py",
+                "tests/test_agent_handles.py", "tests/test_host_handles.py",
+                "tests/test_metric_history_api.py", "tests/test_metric_history_storage.py",
+                "tests/test_monitoring_metric_collector.py")
+    if scope == "host-clock":
+        return ("app/agent/clock_protocol.py", "app/agent/http_boundary.py", "app/agent/app.py",
+                "app/monitoring/host_clock.py", "app/monitoring/host_clock_models.py",
+                "app/monitoring/host_models.py", "app/monitoring/host_runtime.py",
+                "app/monitoring/metric_storage.py", "app/monitoring/metric_history_models.py",
+                "app/monitoring/metric_history_storage.py", "tests/test_agent_clock_protocol.py",
+                "tests/test_host_clock.py")
+    if scope == "host-restart":
+        return ("app/agent/__init__.py", "app/agent/models.py", "app/agent/native_restart_indicators.py",
+                "app/agent/restart_indicators.py", "app/agent/windows.py", "app/monitoring/host_models.py",
+                "app/monitoring/host_runtime.py", "app/monitoring/metric_history_models.py",
+                "app/monitoring/metric_history_storage.py", "tests/fixture_host_metrics.py",
+                "tests/test_agent_restart_indicators.py", "tests/test_host_restart_indicators.py",
+                "tests/test_metric_history_api.py")
+    if scope == "host-iis-pools":
+        return ("app/agent/__init__.py", "app/agent/models.py", "app/agent/reader.py",
+                "app/agent/native_pdh.py", "app/agent/native_disk_latency.py",
+                "app/agent/native_iis_pools.py", "app/agent/iis_pools.py", "app/monitoring/host_models.py",
+                "app/monitoring/host_runtime.py", "app/monitoring/metric_history_models.py",
+                "app/monitoring/metric_history_storage.py", "app/monitoring/metric_storage.py",
+                "tests/fixture_host_metrics.py", "tests/test_agent_iis_pools.py", "tests/test_host_iis_pools.py")
+    if scope == "inventory":
+        return ("app/inventory/platform.py", "app/inventory/models.py", "app/inventory/service.py",
+                "app/inventory/federation.py", "app/inventory/federation_validation.py",
+                "app/inventory/registry.py", "app/inventory/collector.py",
+                "tests/test_inventory_platform.py", "tests/test_inventory.py",
+                "tests/test_inventory_bounds.py", "tests/inventory_fixture.py",
+                "tests/test_inventory_federation_validation.py", "tests/test_inventory_targets.py")
+    if scope == "gateway-evidence":
+        return ("app/inventory/gateways.py", "app/inventory/gateway_certificate.py",
+                "app/inventory/certificate_expiry.py", "app/inventory/certificates.py",
+                "app/inventory/service.py", "app/operations/catalog.py",
+                "tests/test_inventory_gateways.py", "tests/test_inventory_gateway_service.py",
+                "tests/test_inventory_certificates.py")
+    if scope == "data-validation":
+        return ("app/inventory/data_validation_models.py", "app/inventory/data_validation_authority.py",
+                "app/inventory/data_validation_projection.py", "app/inventory/data_validation_store.py",
+                "app/inventory/data_validation_dispatch.py", "app/inventory/data_validation_service.py",
+                "app/api/data_validation.py", "app/inventory/client.py", "app/core/config.py",
+                "app/operations/catalog.py", "app/operations/runtime.py", "app/storage/schema.py",
+                "app/operations/traces.py",
+                "app/main.py", "migrations/versions/0011_data_validation_actions.py",
+                "migrations/versions/0012_data_validation_labels.py", "tests/data_validation_support.py", "tests/test_data_validation_models.py",
+                "tests/test_data_validation_projection.py", "tests/test_data_validation_client.py",
+                "tests/test_data_validation_store.py", "tests/test_data_validation_authority.py",
+                "tests/test_data_validation_api.py")
+    if scope == "metric-history-fixture":
+        return ("tests/fixture_metric_history.py", "tests/test_metric_history_ui_fixture.py",
+                "tests/ui_fixture.py")
+    if scope == "metric-history":
+        return ("app/monitoring/metric_history_models.py", "app/monitoring/metric_history_storage.py",
+                "app/api/metric_history.py", "app/main.py", "tests/test_metric_history_storage.py",
+                "tests/test_metric_history_api.py")
+    if scope == "log-debug-fixture":
+        return ("tests/fixture_log_debug.py", "tests/ui_fixture.py",
+                "tests/test_log_debug_ui_fixture.py", "tests/fixture_log_settings.py",
+                "tests/test_log_settings_ui_fixture.py")
+    if scope == "log-debug-api":
+        return ("app/auth/store.py", "app/monitoring/log_debug_api_models.py",
+                "app/monitoring/log_debug_status.py", "app/monitoring/log_debug_recovery_worker.py",
+                "app/monitoring/log_debug_service.py", "app/monitoring/log_debug_service_factory.py",
+                "app/api/log_debug.py", "app/operations/runtime.py", "app/operations/catalog.py",
+                "app/operations/traces.py", "app/operations/trace_store.py", "app/main.py", "tests/test_auth_session_reference.py",
+                "tests/test_log_debug_status.py", "tests/test_log_debug_recovery_worker.py",
+                "tests/test_log_debug_service.py", "tests/test_log_debug_api.py", "tests/test_log_debug_traces.py")
+    if scope == "log-debug-recovery-coordinator":
+        return ("app/monitoring/log_debug_recovery_coordinator.py", "app/monitoring/log_debug_recovery_worker.py", "app/monitoring/log_debug_recovery_checks.py", "app/monitoring/log_debug_recovery_records.py", "app/monitoring/log_debug_recovery_store.py", "app/monitoring/log_debug_repository.py", "app/monitoring/log_debug_store.py", "app/core/config.py", "app/operations/runtime.py", "app/storage/schema.py", "migrations/versions/0009_log_debug_recovery_checks.py", "tests/test_log_debug_recovery_worker.py", "tests/test_log_debug_recovery_coordinator.py", "tests/test_log_debug_recovery_checks.py", "tests/test_log_debug_restorer.py")
+    if scope == "log-debug-restorer":
+        return ("app/inventory/client.py", "app/monitoring/log_debug_native_authority.py", "app/monitoring/log_debug_restorer.py", "tests/test_log_debug_native_authority.py", "tests/test_log_debug_restorer.py")
+    if scope == "log-debug-recovery-storage":
+        return ("app/monitoring/log_debug_records.py", "app/monitoring/log_debug_repository.py", "app/monitoring/log_debug_store.py", "app/monitoring/log_debug_recovery_records.py", "app/monitoring/log_debug_recovery_store.py", "app/storage/schema.py", "migrations/versions/0008_log_debug_recovery.py", "tests/test_log_debug_recovery_storage.py", "tests/test_log_debug_storage.py", "tests/test_log_debug_abandonment.py", "tests/test_performance_probe_storage.py")
+    if scope == "log-debug-recovery-identity":
+        return ("app/core/config.py", "app/monitoring/log_debug_recovery_models.py", "app/monitoring/log_debug_recovery_identity.py", "tests/test_log_debug_recovery_models.py", "tests/test_log_debug_recovery_identity.py")
+    if scope == "log-debug-native-authority":
+        return ("app/monitoring/log_debug_native_authority.py", "tests/test_log_debug_native_authority.py")
+    if scope == "log-debug-reconciliation":
+        return ("app/monitoring/log_debug_reconciliation.py", "app/monitoring/log_debug_records.py",
+                "app/monitoring/log_debug_repository.py", "app/monitoring/log_debug_store.py",
+                "tests/test_log_debug_reconciliation.py")
+    if scope == "log-debug-writer":
+        return ("app/inventory/client.py", "app/monitoring/log_debug_identity.py",
+                "app/monitoring/log_debug_writer.py", "tests/test_log_debug_writer.py")
     if scope == "content-browse":
-        return ("app/content/service.py", "app/content/models.py", "app/access/service.py",
+        return ("app/content/service.py", "app/content/models.py", "app/content/metadata.py", "app/access/service.py",
+                "app/dependencies/service.py", "app/dependencies/sharing.py", "tests/test_dependency_sharing.py",
                 "tests/test_content.py", "tests/test_access.py", "tests/ui_fixture.py",
-                "tests/test_content_browsing.py")
+                "tests/test_content_browsing.py", "tests/test_content_metadata.py",
+                "app/content/sharing.py", "app/api/content.py", "app/auth/connections.py",
+                "app/operations/catalog.py", "tests/test_content_sharing.py",
+                "app/operations/traces.py", "app/access/evidence.py", "tests/test_traces.py",
+                "app/clients/sharing.py", "app/directory/mapping.py", "app/content/extractor.py")
+    if scope == "reverse-references":
+        return ("app/content/extractor.py", "app/content/service.py", "app/clients/sharing.py",
+                "app/dependencies/reverse_models.py", "app/dependencies/reverse_store.py",
+                "app/dependencies/reverse_index.py", "app/dependencies/reverse_lookup.py",
+                "app/dependencies/reverse_refresh.py", "app/dependencies/reverse_url.py",
+                "app/dependencies/reverse_url_models.py", "tests/test_reverse_url.py",
+                "app/api/reverse_references.py", "app/api/dependencies.py", "app/auth/connections.py",
+                "app/operations/catalog.py", "app/operations/runtime.py", "app/storage/schema.py",
+                "app/main.py", "migrations/versions/0013_reverse_reference_index.py",
+                "tests/test_reverse_references.py", "tests/test_reverse_references_api.py",
+                "tests/test_storage.py", "tests/test_log_debug_storage.py")
     if scope == "directory-browse":
         return ("app/clients/directory.py", "app/directory/models.py", "app/directory/service.py",
-                "app/api/directory.py", "tests/test_directory_sorting.py")
+                "app/directory/mapping.py", "app/api/directory.py", "app/clients/sharing.py",
+                "tests/test_directory.py", "tests/test_directory_sorting.py")
+    if scope == "log-debug-storage":
+        return ("app/monitoring/log_debug_records.py", "app/monitoring/log_debug_repository.py",
+                "app/monitoring/log_debug_store.py", "app/storage/schema.py",
+                "migrations/versions/0007_log_debug_obligations.py", "tests/test_log_debug_storage.py",
+                "tests/test_storage.py", "tests/test_performance_probe_storage.py", "tests/test_log_debug_dispatch_storage.py")
     if scope == "log-debug-inspection":
         return ("app/monitoring/log_debug_identity.py", "app/monitoring/log_debug_baseline.py",
                 "app/monitoring/log_settings.py", "app/inventory/client.py",
@@ -76,7 +259,9 @@ def check_targets(scope: str) -> tuple[str, ...]:
         return ("app/performance", "app/auth/connections.py", "app/api/performance.py",
                 "app/core/config.py", "app/main.py", "app/operations/catalog.py",
                 "tests/test_performance_service_config.py", "tests/test_performance_service_probes.py",
-                "tests/test_performance_service_https.py", "tests/test_performance_service_api.py")
+                "tests/test_performance_service_https.py", "tests/test_performance_service_api.py",
+                "tests/test_service_lifecycle.py", "tests/test_service_lifecycle_api.py",
+                "tests/test_service_lifecycle_mapping.py")
     if scope == "server-probes":
         return ("app/performance", "app/inventory/client.py", "app/monitoring/sources.py",
                 "app/auth/connections.py", "app/api/performance.py", "app/operations/catalog.py", "app/main.py",
@@ -85,7 +270,9 @@ def check_targets(scope: str) -> tuple[str, ...]:
     if scope == "comparison":
         return ("app/monitoring/comparison_models.py", "app/monitoring/comparison.py",
                 "app/monitoring/comparison_storage.py", "app/api/usage_history.py", "app/monitoring/storage.py",
-                "tests/test_monitoring_usage_comparison.py")
+                "app/monitoring/context.py", "app/monitoring/context_models.py",
+                "tests/test_monitoring_usage_comparison.py", "tests/test_usage_comparison_boundary.py",
+                "tests/test_usage_comparison_boundary_api.py")
     if scope == "comparison-fixture":
         return ("tests/fixture_usage_comparison.py", "tests/ui_fixture.py",
                 "tests/monitoring_fixture.py", "tests/test_usage_comparison_ui_fixture.py")
@@ -173,7 +360,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "log-debug-authority", "log-debug-inspection", "directory-browse", "content-browse"], default="all",
+    parser.add_argument("--slice", choices=["all", "item-sharing-authority", "group-sharing-impact", "saved-health-alerts", "resource-table", "cohort-history", "hour-statistics", "cohort-probes", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "metric-history", "metric-history-fixture", "host-network", "host-disk-latency", "host-handles", "host-clock", "host-restart", "host-iis-pools", "logging-changes", "usage-associations", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "log-debug-authority", "log-debug-inspection", "log-debug-storage", "log-debug-writer", "log-debug-reconciliation", "log-debug-native-authority", "log-debug-recovery-identity", "log-debug-recovery-storage", "log-debug-restorer", "log-debug-recovery-coordinator", "log-debug-api", "log-debug-fixture", "directory-browse", "content-browse", "reverse-references", "data-validation", "gateway-evidence"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -199,10 +386,100 @@ def main() -> None:
         run_module("ruff", "check", *targets)
         run_module("ruff", "format", "--check", *targets)
         patterns = {
-            "content-browse": ("test_content.py", "test_content_browsing.py", "test_access.py", "test_auth.py", "test_ui_fixture_operations.py"),
+            "saved-health-alerts": ("test_notice_archives.py", "test_job_request_claims.py", "test_certificate_notices.py", "test_alert_certificates.py", "test_incident_requests.py", "test_archive_requests.py", "test_maintenance_requests.py", "test_evaluation_requests.py", "test_job_notice_attempts.py", "test_job_notices.py", "test_alert_job_failures.py", "test_job_deadline_evidence.py", "test_alert_recovery.py", "test_saved_health_alerts.py", "test_alert_archives.py", "test_alert_maintenance.py", "test_incidents.py", "test_storage.py", "test_storage_shielding.py",
+                                     "test_jobs.py", "test_auth.py", "test_auth_session_reference.py"),
+            "resource-table": ("test_session_expiry_precision.py", "test_resource_average.py",
+                               "test_monitoring_usage_comparison.py", "test_usage_comparison_boundary.py",
+                               "test_resource_table.py", "test_resource_table_storage.py",
+                               "test_resource_table_api.py", "test_hour_statistics.py",
+                               "test_hour_statistics_storage.py", "test_hour_statistics_context_api.py",
+                               "test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py",
+                               "test_monitoring_source_witness.py", "test_storage_shielding.py",
+                               "test_auth.py", "test_auth_session_reference.py",
+                               "test_logging_changes_api.py", "test_performance_api.py"),
+            "cohort-history": ("test_cohort_history.py", "test_cohort_history_storage.py",
+                               "test_cohort_history_api.py", "test_cohort_domain.py", "test_cohort_storage.py",
+                               "test_cohort_probe.py", "test_cohort_api.py", "test_trace_cancellation.py",
+                               "test_storage_shielding.py", "test_performance_api.py", "test_performance_probe_storage.py"),
+            "hour-statistics": ("test_hour_statistics.py", "test_hour_statistics_storage.py",
+                                "test_hour_statistics_context_api.py", "test_monitoring_log_context.py",
+                                "test_monitoring_log_context_api.py", "test_monitoring_usage_comparison.py",
+                                "test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py",
+                                "test_monitoring_source_witness.py", "test_usage_comparison_boundary_api.py"),
+            "cohort-probes": ("test_cohort_domain.py", "test_cohort_storage.py", "test_cohort_probe.py",
+                              "test_cohort_api.py", "test_service_lifecycle.py", "test_service_lifecycle_api.py",
+                              "test_service_lifecycle_mapping.py", "test_performance_probe_storage.py",
+                              "test_storage.py", "test_traces.py", "test_trace_cancellation.py", "test_jobs.py",
+                              "test_performance_service_api.py"),
+            "usage-associations": ("test_usage_associations.py", "test_usage_associations_api.py", "test_usage_associations_ui_fixture.py", "test_monitoring_source_witness.py", "test_metric_history_api.py", "test_metric_history_ui_fixture.py", "test_ui_fixture_operations.py", "test_monitoring_usage_comparison.py", "test_usage_comparison_ui_fixture.py"),
+            "logging-changes": ("test_logging_change_storage.py", "test_logging_changes_api.py", "test_log_debug_status.py", "test_auth.py", "test_ui_fixture_operations.py"),
+            "metric-history-fixture": ("test_metric_history_ui_fixture.py", "test_metric_history_api.py", "test_usage_comparison_ui_fixture.py", "test_log_debug_ui_fixture.py", "test_ui_fixture_operations.py"),
+            "metric-history": ("test_metric_history_storage.py", "test_metric_history_api.py", "test_monitoring_metric_collector.py", "test_ui_fixture_operations.py"),
+            "host-disk-latency": ("test_agent_app.py", "test_agent_windows.py", "test_agent_network.py",
+                                  "test_agent_disk_latency.py", "test_host_metric_api.py", "test_host_network.py",
+                                  "test_host_disk_latency.py", "test_monitoring_metric_collector.py",
+                                  "test_metric_history_storage.py", "test_metric_history_api.py"),
+            "host-handles": ("test_agent_app.py", "test_agent_windows.py", "test_agent_network.py",
+                             "test_agent_disk_latency.py", "test_agent_handles.py", "test_host_metric_api.py",
+                             "test_host_network.py", "test_host_disk_latency.py", "test_host_handles.py",
+                             "test_monitoring_metric_collector.py", "test_metric_history_storage.py",
+                             "test_metric_history_api.py", "test_metric_history_ui_fixture.py"),
+            "host-clock": ("test_agent_clock_protocol.py", "test_host_clock.py", "test_agent_app.py",
+                           "test_agent_windows.py", "test_agent_network.py", "test_agent_disk_latency.py",
+                           "test_agent_handles.py", "test_host_metric_api.py", "test_host_network.py",
+                           "test_host_disk_latency.py", "test_host_handles.py",
+                           "test_monitoring_metric_collector.py", "test_metric_history_storage.py",
+                           "test_metric_history_api.py", "test_metric_history_ui_fixture.py",
+                           "test_monitoring_log_center.py", "test_monitoring_iis_logs.py",
+                           "test_monitoring_api.py"),
+            "host-restart": ("test_agent_restart_indicators.py", "test_host_restart_indicators.py",
+                             "test_agent_clock_protocol.py", "test_host_clock.py", "test_agent_app.py",
+                             "test_agent_windows.py", "test_agent_network.py", "test_agent_disk_latency.py",
+                             "test_agent_handles.py", "test_host_metric_api.py", "test_host_network.py",
+                             "test_host_disk_latency.py", "test_host_handles.py",
+                             "test_monitoring_metric_collector.py", "test_metric_history_storage.py",
+                             "test_metric_history_api.py", "test_metric_history_ui_fixture.py",
+                             "test_monitoring_log_center.py", "test_monitoring_iis_logs.py",
+                             "test_monitoring_api.py"),
+            "host-iis-pools": ("test_agent_iis_pools.py", "test_host_iis_pools.py",
+                               "test_agent_disk_latency.py", "test_agent_app.py", "test_agent_windows.py",
+                               "test_agent_network.py", "test_agent_handles.py",
+                               "test_agent_restart_indicators.py", "test_agent_clock_protocol.py",
+                               "test_host_metric_api.py", "test_host_network.py", "test_host_disk_latency.py",
+                               "test_host_handles.py", "test_host_restart_indicators.py", "test_host_clock.py",
+                               "test_monitoring_metric_collector.py", "test_metric_history_storage.py",
+                               "test_metric_history_api.py", "test_metric_history_ui_fixture.py"),
+            "host-network": ("test_agent_app.py", "test_agent_windows.py", "test_agent_network.py","test_host_metric_api.py", "test_host_network.py", "test_monitoring_metric_collector.py", "test_metric_history_storage.py", "test_metric_history_api.py"),
+            "log-debug-fixture": ("test_log_debug_ui_fixture.py", "test_log_settings_ui_fixture.py", "test_log_context_ui_fixture.py", "test_ui_fixture_operations.py", "test_log_debug_api.py"),
+            "log-debug-api": ("test_auth_session_reference.py", "test_log_debug_status.py", "test_log_debug_recovery_worker.py", "test_log_debug_service.py", "test_log_debug_api.py", "test_log_debug_traces.py", "test_log_debug_native_authority.py", "test_log_debug_reconciliation.py", "test_auth.py", "test_jobs.py", "test_traces.py", "test_trace_cancellation.py", "test_monitoring_log_settings_api.py"),
+            "log-debug-recovery-coordinator": ("test_log_debug_recovery_worker.py", "test_log_debug_recovery_coordinator.py", "test_log_debug_recovery_checks.py", "test_log_debug_recovery_storage.py", "test_log_debug_restorer.py", "test_log_debug_reconciliation.py", "test_log_debug_abandonment.py", "test_log_debug_storage.py", "test_log_debug_dispatch_storage.py", "test_storage.py", "test_performance_probe_storage.py", "test_jobs.py", "test_auth.py"),
+            "log-debug-restorer": ("test_log_debug_restorer.py", "test_log_debug_recovery_storage.py", "test_log_debug_reconciliation.py", "test_log_debug_writer.py", "test_log_debug_native_authority.py", "test_inventory_client.py"),
+            "log-debug-recovery-storage": ("test_log_debug_recovery_storage.py", "test_log_debug_reconciliation.py", "test_log_debug_dispatch_storage.py", "test_log_debug_storage.py", "test_log_debug_abandonment.py", "test_performance_probe_storage.py", "test_storage.py"),
+            "log-debug-recovery-identity": ("test_log_debug_recovery_models.py", "test_log_debug_recovery_identity.py", "test_log_debug_native_authority.py", "test_log_debug_authority.py", "test_log_debug_baseline.py", "test_monitoring_collector.py", "test_inventory_collector.py"),
+            "log-debug-native-authority": ("test_log_debug_native_authority.py", "test_log_debug_authority.py", "test_log_debug_inspection.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_source_witness.py", "test_log_debug_writer.py"),
+            "log-debug-reconciliation": ("test_log_debug_reconciliation.py", "test_log_debug_dispatch_storage.py", "test_log_debug_storage.py", "test_log_debug_writer.py"),
+            "log-debug-writer": ("test_log_debug_writer.py", "test_inventory_client.py", "test_log_debug_inspection.py", "test_log_debug_baseline.py", "test_log_debug_storage.py", "test_log_debug_dispatch_storage.py"),
+            "data-validation": ("test_data_validation*.py", "test_inventory_client.py", "test_inventory_collector.py",
+                                "test_inventory_federation_validation.py", "test_inventory.py",
+                                "test_log_debug_writer.py", "test_log_debug_native_authority.py",
+                                "test_log_debug_api.py", "test_monitoring_sources.py", "test_storage.py",
+                                "test_storage_shielding.py", "test_traces.py", "test_trace_cancellation.py",
+                                "test_auth.py", "test_auth_session_reference.py"),
+            "content-browse": ("test_content.py", "test_content_browsing.py", "test_content_metadata.py", "test_content_sharing.py", "test_dependency_sharing.py", "test_access.py", "test_auth.py", "test_ui_fixture_operations.py",
+                               "test_traces.py", "test_trace_cancellation.py"),
+            "item-sharing-authority": ("test_sharing_authority.py", "test_group_sharing_permissions.py",
+                                       "test_config.py", "test_inventory_client.py",
+                                       "test_data_validation_client.py", "test_content_sharing.py"),
             "directory-browse": ("test_directory.py", "test_directory_sorting.py"),
+            "reverse-references": ("test_reverse_references.py", "test_reverse_references_api.py", "test_reverse_url.py",
+                                   "test_content.py", "test_content_browsing.py", "test_content_metadata.py",
+                                   "test_dependency_sharing.py", "test_access.py", "test_auth.py",
+                                   "test_storage.py", "test_storage_shielding.py", "test_log_debug_storage.py",
+                                   "test_traces.py", "test_trace_cancellation.py", "test_jobs.py",
+                                   "test_ui_fixture_operations.py"),
             "log-debug-authority": ("test_log_debug_authority.py", "test_log_debug_baseline.py", "test_auth.py", "test_monitoring_log_settings_api.py"),
             "log-debug-inspection": ("test_log_debug_inspection.py", "test_log_debug_baseline.py", "test_monitoring_log_settings.py", "test_monitoring_log_settings_api.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_source_witness.py"),
+            "log-debug-storage": ("test_log_debug_storage.py", "test_log_debug_dispatch_storage.py", "test_storage.py", "test_storage_shielding.py", "test_performance_probe_storage.py", "test_monitoring_usage_history.py"),
             "storage-cancellation": ("test_storage_shielding.py", "test_trace_cancellation.py", "test_storage.py", "test_traces.py", "test_jobs.py"),
             "log-settings-fixture": ("test_log_settings_ui_fixture.py", "test_log_context_ui_fixture.py", "test_ui_fixture_operations.py"),
             "log-settings": ("test_monitoring_log_settings.py", "test_monitoring_log_settings_api.py", "test_inventory_client.py", "test_monitoring_sources.py", "test_monitoring_api.py", "test_monitoring_logs.py", "test_monitoring_source_witness.py", "test_monitoring_log_context_api.py", "test_monitoring_log_code_api.py", "test_performance_server_api.py", "test_performance_service_api.py", "test_auth.py", "test_traces.py"),
@@ -212,9 +489,9 @@ def main() -> None:
             "native-log-collector": ("test_monitoring_native_log_plans.py", "test_monitoring_native_log_collector.py", "test_monitoring_log_storage_fence.py", "test_monitoring_collector.py", "test_monitoring_console_logs.py", "test_monitoring_iis_logs.py", "test_monitoring_log_center.py", "test_monitoring_api.py", "test_monitoring_usage_history.py", "test_traces.py", "test_service_probes_ui_fixture.py"),
             "service-fixture": ("test_service_probes_ui_fixture.py", "test_performance_ui_fixture.py", "test_ui_fixture_operations.py", "test_usage_comparison_ui_fixture.py"),
             "performance-admission": ("test_performance_server_api.py", "test_performance_service_api.py"),
-            "service-probes": ("test_performance_*.py", "test_monitoring_sources.py", "test_inventory_client.py"),
+            "service-probes": ("test_performance_*.py", "test_service_lifecycle.py", "test_service_lifecycle_api.py", "test_service_lifecycle_mapping.py", "test_monitoring_sources.py", "test_inventory_client.py"),
             "server-probes": ("test_performance_*.py", "test_monitoring_sources.py", "test_inventory_client.py"),
-            "comparison": ("test_monitoring_usage_comparison.py", "test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py", "test_monitoring_api.py"),
+            "comparison": ("test_monitoring_usage_comparison.py", "test_usage_comparison_boundary.py", "test_usage_comparison_boundary_api.py", "test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py", "test_monitoring_api.py", "test_monitoring_log_context.py", "test_monitoring_log_context_api.py", "test_usage_comparison_ui_fixture.py"),
             "comparison-fixture": ("test_usage_comparison_ui_fixture.py", "test_performance_ui_fixture.py", "test_ui_fixture_operations.py"),
             "performance-fixture": ("test_performance_ui_fixture.py", "test_ui_fixture_operations.py", "test_access.py"),
             "performance-storage": ("test_performance_probe_storage.py", "test_storage.py", "test_performance_api.py", "test_performance_probe_api.py"),
@@ -228,7 +505,13 @@ def main() -> None:
             "agent": ("test_agent_*.py",),
             "database": ("test_database_metric_*.py",),
             "hosts": ("test_host_metric_*.py",),
-            "inventory": ("test_inventory_*.py",),
+            "inventory": ("test_inventory.py", "test_inventory_*.py"),
+            "gateway-evidence": ("test_inventory.py", "test_inventory_*.py", "test_health.py", "test_traces.py",
+                                 "test_performance_probes.py", "test_storage.py"),
+            "group-sharing-impact": ("test_group_sharing_store.py", "test_group_sharing_impact.py", "test_sharing_authority.py",
+                                     "test_dependency_sharing.py", "test_access.py", "test_content_sharing.py",
+                                     "test_auth.py", "test_traces.py", "test_trace_cancellation.py",
+                                     "test_storage.py", "test_storage_shielding.py"),
             "rollup": ("test_monitoring_rollup_*.py",),
             "oracle": ("test_database_metric_oracle_*.py",),
             "history": ("test_monitoring_usage_history.py", "test_monitoring_rollup_domain.py"),

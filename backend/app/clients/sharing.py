@@ -1,5 +1,6 @@
 import asyncio
 import json
+import math
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
@@ -37,8 +38,14 @@ class SessionCredential(Protocol):
         """Invalidate the owning session after Portal rejected its token."""
 
 
+def scalar_text(value: str) -> bool:
+    """A projected native string must be encodable as UTF-8. JSON escapes can carry lone
+    surrogates; valid escaped pairs have already become one scalar during JSON decoding."""
+    return not any(0xD800 <= ord(char) <= 0xDFFF for char in value)
+
+
 def safe_url(value: object) -> str | None:
-    if not isinstance(value, str) or len(value) > 4096:
+    if not isinstance(value, str) or len(value) > 4096 or not scalar_text(value):
         return None
     try:
         parsed = urlsplit(value)
@@ -51,7 +58,27 @@ def safe_url(value: object) -> str | None:
         return None
 
 
-async def read_json(response: httpx.Response, limit: int) -> object:
+def _unique_object(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate native JSON property.")
+        result[key] = value
+    return result
+
+
+def _nonfinite_constant(value: str) -> object:
+    raise ValueError("Non-JSON numeric constant.")
+
+
+def _finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Nonfinite native number.")
+    return number
+
+
+async def read_json(response: httpx.Response, limit: int, *, strict: bool = False) -> object:
     """Read a bounded JSON body; the body itself never appears in raised errors."""
     chunks = bytearray()
     async for chunk in response.aiter_bytes():
@@ -59,6 +86,13 @@ async def read_json(response: httpx.Response, limit: int) -> object:
             raise SharingError("RESPONSE_LIMIT", "Portal response exceeded the inspection size limit.")
         chunks.extend(chunk)
     try:
+        if strict:
+            return json.loads(
+                bytes(chunks).decode("utf-8"),
+                object_pairs_hook=_unique_object,
+                parse_constant=_nonfinite_constant,
+                parse_float=_finite_float,
+            )
         return json.loads(bytes(chunks))
     except (ValueError, UnicodeError):
         raise SharingError("INVALID_RESPONSE", "Portal returned an unexpected JSON response.") from None
@@ -96,9 +130,12 @@ class SharingClient:
             return self._scope_name
         return "Configured Portal identity" if self._token else "Anonymous Portal visibility"
 
-    async def search(self, query: str, start: int, num: int) -> dict:
+    async def search(
+        self, query: str, start: int, num: int, *, sort_field: str = "modified", sort_order: str = "desc"
+    ) -> dict:
         return await self.read(
-            "search", {"q": query, "start": start, "num": num, "sortField": "modified", "sortOrder": "desc"}
+            "search",
+            {"q": query, "start": start, "num": num, "sortField": sort_field, "sortOrder": sort_order},
         )
 
     async def item(self, item_id: str) -> dict:

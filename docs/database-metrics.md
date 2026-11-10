@@ -44,10 +44,16 @@ and credentials with a fixed safe 422. An ungranted/unknown alias has the same s
 403. Missing connection or optional driver is `setup_required`, never empty success.
 Responses inherit Console no-store headers; expiry/sign-out withholds late results.
 
+The user's confirmed database target is SQL Server; see
+[the environment profile](environment-profile.md) and
+[SQL Server setup](sqlserver-transport.md). Database monitoring targets are separate
+from the Console's own history storage. The example below is synthetic and does
+not configure or contact the user's server.
+
 Backend environment configuration uses JSON arrays, with defaults `[]`:
 
 ```text
-CONSOLE_DATABASE_METRIC_SOURCES=[{"key":"gdb-a","engine":"postgresql","connection":{"engine":"postgresql","host":"db.example","port":5432,"database":"enterprise-gdb","username":"monitoring-reader","password":"replace-with-backend-secret"}}]
+CONSOLE_DATABASE_METRIC_SOURCES=[{"key":"gdb-a","engine":"sqlserver","connection":{"engine":"sqlserver","host":"db.example","port":1433,"database":"enterprise-gdb","username":"monitoring-reader","password":"replace-with-backend-secret"}}]
 CONSOLE_DATABASE_METRIC_READ_GRANTS=[{"source":"gdb-a","portal_url":"https://portal.example.com/portal","username":"ExactPortalUsername"}]
 ```
 

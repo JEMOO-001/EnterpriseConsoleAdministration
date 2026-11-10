@@ -56,6 +56,53 @@ An observed idle interval can yield an actual zero; missing evidence never does.
 Memory and disks remain independent when another source fails. Memory `used_bytes`
 is physical total minus physical available, not commit, process memory or health.
 
+The optional `network=NetworkInterfaceReader((NetworkInterfaceSource(alias, guid),
+...))` argument adds at most eight explicitly configured interfaces, read through
+`ConvertInterfaceGuidToLuid` and `GetIfEntry2` with no enumeration. Counters are
+exact unsigned-64 decimal text under `WindowsTelemetry.network`, which is omitted
+from the wire when no interface is configured. Upgrade the Console before enabling
+interfaces on an agent. See [Windows network-interface counters](windows-network-metrics.md).
+
+The optional `disk_latency=DiskLatencyReader((DiskLatencySource(alias, "D:"), ...))`
+argument adds at most eight explicitly configured local volumes. Each existing read
+performs one PDH raw collection of `\LogicalDisk(X:)\Avg. Disk sec/Read|Write`, with
+no sleep or extra worker, and reports observed counter-delta means against a private
+per-alias baseline. Aliases must differ from disk and network aliases. The key is
+omitted from the wire when no volume is configured. Upgrade the Console before
+enabling volumes. See [Windows logical-volume disk latency](windows-disk-latency.md).
+
+The optional `handles=SystemHandleReader()` argument adds one system-wide open-handle
+count from a single `GetPerformanceInfo` call per read. `psapi.dll` is loaded from
+System32 only on Windows x64, after the published `PERFORMANCE_INFORMATION` layout is
+verified. Only `HandleCount` is exported, as a point observation with no process
+attribution, rate or health meaning. The key is omitted from the wire when the reader
+is not configured. Upgrade the Console before enabling it. See
+[Windows system handle count](windows-handles.md).
+
+The optional `restart_indicators=RestartIndicatorReader()` argument adds
+presence-only checks of three fixed local registry locations in the 64-bit view.
+They run sequentially through `advapi32.dll`, loaded from System32, on Windows x64
+only:
+
+- two key-presence checks;
+- one value-existence check that requests no value type, size or contents.
+
+Each check is observed, not observed (that location only) or unknown with a fixed
+reason. No path, name, value or native error is exported, and a present flag is not
+a restart instruction. The key is omitted from the wire when the reader is not
+configured. Upgrade the Console before enabling it. See
+[Selected Windows restart indicators](windows-restart-indicators.md).
+
+`LocalAgentReader(iis_pools=IisPoolReader((IisPoolSource(alias, label, pool), ...)))`
+optionally adds two fixed `APP_POOL_WAS` PDH counters (state and total recycles) for at
+most eight explicitly configured local ASCII pool names. Each counter needs a same-collection
+backend-built `#1` probe to report `NO_INSTANCE` before its value is admitted. A reported
+second instance withholds both facts. Pool names stay agent-local; aliases are unique and
+labels are exactly distinct display text that never affects selection. The root
+`iis_pools` key is separate from W3C `iis` and is omitted when not configured. A pool-only
+agent is supported. Upgrade the Console before enabling it. Native target acceptance is
+pending. See [IIS application pool state and recycle counts](iis-pool-monitoring.md).
+
 `IisLogSource(resource_id, root: Path, relative_file: str, trusted_root=False)`
 names one file under one operator-approved local absolute directory. The trust
 flag is a deployment assertion, not an automatic ACL audit. `IisW3cReader(sources,
@@ -63,8 +110,8 @@ limits=None, clock=UTC_clock)` reads exactly those files. `IisW3cParser(limits=N
 can independently project synthetic bytes with `parse(data, resource_id,
 input_truncated=False, file_changed=False)`.
 
-`LocalAgentReader(windows=reader_or_none, iis=reader_or_none, clock=UTC_clock)`
-implements `AgentReader.read() -> AgentTelemetry`. A disabled source is null;
+`LocalAgentReader(windows=reader_or_none, iis=reader_or_none, iis_pools=reader_or_none,
+clock=UTC_clock)` implements `AgentReader.read() -> AgentTelemetry`. A disabled source is null;
 configured source failure is an explicit unavailable report. A snapshot has an
 aware UTC `checked_at`; Windows and IIS reports also retain their own check times.
 Readers are synchronous. The optional HTTP factory runs the reader in FastAPI's
@@ -155,16 +202,20 @@ behavior, log rotation and deployment ACLs require real-agent acceptance checks.
 from pathlib import Path
 from pydantic import SecretStr
 from app.agent import (
-    DiskSource, IisLogSource, IisW3cReader, LocalAgentReader,
-    WindowsMetricsReader, create_agent_app,
+    DiskSource, IisLogSource, IisW3cReader, LocalAgentReader, NetworkInterfaceReader,
+    NetworkInterfaceSource, WindowsMetricsReader, create_agent_app,
 )
 
 # Operator-controlled configuration; obtain a separate secret from your secret
 # manager. Never reuse a Portal token, Console cookie or browser credential.
 reader = LocalAgentReader(
-    windows=WindowsMetricsReader(disks=(
-        DiskSource("resource-00000001", Path("D:/")),
-    )),
+    windows=WindowsMetricsReader(
+        disks=(DiskSource("resource-00000001", Path("D:/")),),
+        # Optional; omit for no network evidence. The GUID stays agent-local.
+        network=NetworkInterfaceReader((
+            NetworkInterfaceSource("resource-00000003", operator_interface_guid),
+        )),
+    ),
     iis=IisW3cReader((
         IisLogSource("resource-00000002", Path("D:/approved-iis-logs"),
                      "u_ex261008.log", trusted_root=True),
@@ -173,8 +224,9 @@ reader = LocalAgentReader(
 app = create_agent_app(reader, read_credential=SecretStr(agent_secret))
 ```
 
-This is a configuration example only; `agent_secret` must be supplied securely
-by the deployment. Nothing in the package installs or starts this app.
+This is a configuration example only; `agent_secret` and the operator-approved
+interface GUID must be supplied securely by the deployment. Nothing in the package
+installs or starts this app.
 
 The factory exposes exactly `GET /v1/telemetry`, without documentation/OpenAPI
 routes. It requires exactly one `X-Agent-Read-Key` header matching the separate
@@ -197,6 +249,20 @@ and maximum 1 MiB; minimum 1 KiB). Oversized results yield a bounded fixed 503;
 they are not silently truncated. Reader DTOs themselves cap files, disks and
 records. This factory does not impose a cancellable OS I/O deadline: use trusted
 local storage only, and verify native-call latency on the deployment host.
+
+Optional response clock stamp: `create_agent_app(..., clock=UTC_clock)` (default
+`datetime.now(UTC)`). The stamp is used only when the request carries exactly one
+`X-Agent-Clock-Nonce` of 32 lowercase hex characters, checked after the credential,
+browser, method and query checks and before body handling or reader work. A
+duplicate, malformed, uppercase, comma-joined or oversized nonce returns the fixed 400. When the
+eligible authenticated 200 telemetry response starts (after the reader returned),
+the boundary echoes the nonce and adds `X-Agent-Response-Time` in the fixed form
+`YYYY-MM-DDTHH:MM:SS.ffffffZ`. Rejections, busy, unavailable and response-limit
+responses never carry it. Both reserved names are stripped case-insensitively from
+anything the inner application sets. A clock fault (exception, naive or non-time
+value) omits the pair and keeps the telemetry response. Without a nonce the response
+is unchanged. The JSON body and every native `checked_at` stay as they are. See
+`docs/host-clock-observations.md`.
 
 Before deployment, provide verified TLS and a private network/firewall allowlist
 between Console backend and agent, a dedicated least-privilege service identity
@@ -253,7 +319,9 @@ contact; expiry during an established read withholds its result.
 Outbound requests use a standalone `httpx.Request` to avoid inherited cookies,
 default authorization or browser headers. The only destination is the configured
 origin's `/v1/telemetry`, with a header-only `X-Agent-Read-Key`, JSON accept type,
-identity encoding, no redirects, no retries and no browser or Portal credential.
+identity encoding, no redirects, no retries and no browser or Portal credential. It
+also carries one fresh `X-Agent-Clock-Nonce` (not a credential; never stored, logged
+or returned) unless the Console could not generate one.
 Redirects and non-200 statuses yield fixed states; 401/403 indicate setup-required
 agent authentication failure. Raw response bodies, locations, headers and errors
 are never returned or logged. Content must be JSON with identity encoding; compressed
@@ -266,6 +334,9 @@ code, removes only the computed message field, then strictly revalidates
 `AgentTelemetry`. It also checks numeric completeness/consistency, unique opaque
 resource IDs, file/record attribution, record counts and status-derived fixed symptom
 patterns. It does not accept agent-supplied provenance, scope or arbitrary disclosures.
+Network items additionally require exact decimal counter text, fixed issue codes and
+aliases unique across disks and interfaces; an unavailable interface makes the
+result partial without discarding other evidence.
 
 Every returned report check time must be aware, no older than 120 seconds and no
 more than 30 seconds ahead of the Console clock; nested check times must also stay
@@ -273,7 +344,11 @@ within 30 seconds of the snapshot. IIS event timestamps may be older historical
 records, but cannot be more than 30 seconds ahead of their report check time. These
 are freshness/clock-sanity checks, not historical coverage claims. Synchronize the
 deployment clocks; rejected samples become a fixed invalid-response unavailable
-state rather than an apparent live sample.
+state rather than an apparent live sample. Internal consistency and measurement checks
+now run before freshness. When only freshness fails, native telemetry and `sampled_at`
+are still withheld, `failure` stays `INVALID_RESPONSE`, and the result's `checked_at`
+is the read-completion time. A strictly bound response clock stamp may survive beside
+it as a separately labelled observation (`docs/host-clock-observations.md`).
 
 The Console result fixes provenance to `configured_authenticated_read_only_agent`
 and scope to `local_windows_metrics_and_explicit_iis_files`. It records Console

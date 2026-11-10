@@ -6,13 +6,20 @@ from urllib.parse import urlsplit
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.content.sharing_permissions import ConfiguredGroupSharingGrant, GroupSharingPolicy
+from app.inventory.data_validation_models import ConfiguredDataStoreMachine, ConfiguredDataValidationGrant
 from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.monitoring.collector_models import CollectionPlan
 from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
 from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
 from app.monitoring.log_debug_models import ConfiguredLogDebugGrant
+from app.monitoring.log_debug_recovery_models import ConfiguredLogDebugRecovery
 from app.monitoring.log_source_identity import iis_source_selector
 from app.monitoring.metric_collector_models import MetricCollectionPlan
+from app.monitoring.usage_association_config import (
+    ConfiguredUsageResourceAssociation,
+    UsageAssociationRegistry,
+)
 from app.performance.service_probe_config import ConfiguredServiceProbe, ServiceProbeRegistry
 from app.storage.location import DatabaseLocation
 
@@ -67,10 +74,35 @@ class Settings(BaseSettings):
     service_probes: list[ConfiguredServiceProbe] = Field(
         default_factory=list, max_length=16, repr=False, exclude=True
     )
+    # Exact native usage resource relations, configured by backend operators only.
+    # These are declared associations, never inferred dependencies or new read grants.
+    usage_resource_associations: list[ConfiguredUsageResourceAssociation] = Field(
+        default_factory=list, max_length=64, repr=False, exclude=True
+    )
     # Future governed FINE/15-minute logging only; this does not enable a native write endpoint.
     # Empty grants and the disabled default refuse all operators, independently of Portal roles.
     log_debug_enabled: bool = False
     log_debug_grants: list[ConfiguredLogDebugGrant] = Field(
+        default_factory=list, max_length=256, repr=False, exclude=True
+    )
+    # Restore-only backend identity. Never inferred from new-action grants or a collector.
+    log_debug_recovery: ConfiguredLogDebugRecovery | None = Field(default=None, repr=False, exclude=True)
+    # Explicit recovery lifecycle opt-in; new-action disable does not revoke recovery duties.
+    log_debug_recovery_worker_enabled: bool = False
+    # Explicit single-attempt Data Store validation POSTs; disabled with no grants by default.
+    # Machine selectors name operator-declared kinds and fixed native paths, never discovered ones.
+    data_validation_enabled: bool = False
+    data_validation_grants: list[ConfiguredDataValidationGrant] = Field(
+        default_factory=list, max_length=256, repr=False, exclude=True
+    )
+    data_validation_machines: list[ConfiguredDataStoreMachine] = Field(
+        default_factory=list, max_length=32, repr=False, exclude=True
+    )
+    # Future group-only writer: off, read-only, and no exact grants by default.
+    # These declarations do not install an action endpoint or grant native privileges.
+    group_sharing_enabled: bool = False
+    group_sharing_read_only: bool = True
+    group_sharing_grants: list[ConfiguredGroupSharingGrant] = Field(
         default_factory=list, max_length=256, repr=False, exclude=True
     )
     # A separate backend-only identity for unattended collectors. Never copied from a browser session.
@@ -99,6 +131,27 @@ class Settings(BaseSettings):
     )
 
     @model_validator(mode="after")
+    def validate_log_debug_recovery(self) -> "Settings":
+        recovery = self.log_debug_recovery
+        if recovery is None:
+            return self
+        sources = {"Portal"} | {target.key for target in self.inventory_targets if target.kind == "server"}
+        if any(source not in sources for source in recovery.sources):
+            raise ValueError("Recovery requires this Portal or an explicitly configured Server alias.")
+        from hmac import compare_digest
+
+        if any(
+            credential is not None
+            and compare_digest(
+                recovery.token.get_secret_value().encode("utf-8"),
+                credential.get_secret_value().encode("utf-8"),
+            )
+            for credential in (self.portal_token, self.collector_token)
+        ):
+            raise ValueError("Recovery requires a credential separate from CLI and collector credentials.")
+        return self
+
+    @model_validator(mode="after")
     def validate_log_debug_grants(self) -> "Settings":
         from app.inventory.targets import TrustedTarget
 
@@ -114,8 +167,59 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def validate_group_sharing(self) -> "Settings":
+        if self.group_sharing_grants:
+            GroupSharingPolicy(
+                self.group_sharing_enabled,
+                self.group_sharing_read_only,
+                self.portal_url,
+                self.group_sharing_grants,
+            )
+        return self
+
+    @model_validator(mode="after")
+    def validate_data_validation(self) -> "Settings":
+        from app.inventory.targets import TrustedTarget
+
+        if not self.data_validation_grants and not self.data_validation_machines:
+            return self
+        portal = TrustedTarget(self.portal_url).base_url
+        servers = {target.key for target in self.inventory_targets if target.kind == "server"}
+        grants = {
+            (grant.portal_url, grant.username, grant.source, grant.operation)
+            for grant in self.data_validation_grants
+        }
+        if len(grants) != len(self.data_validation_grants):
+            raise ValueError("Data Store validation requires unique exact Console grants.")
+        if any(
+            grant.portal_url != portal or grant.source not in servers for grant in self.data_validation_grants
+        ):
+            raise ValueError("Data Store validation grants require this Portal and a configured Server.")
+        machines = self.data_validation_machines
+        if len({machine.key for machine in machines}) != len(machines) or len(
+            {
+                (machine.source, machine.root, machine.item_name.casefold(), machine.machine.casefold())
+                for machine in machines
+            }
+        ) != len(machines):
+            raise ValueError("Data Store machine selectors require unique keys and unique selections.")
+        if any(machine.source not in servers for machine in machines):
+            raise ValueError("Data Store machine selectors require a configured Server.")
+        return self
+
+    @model_validator(mode="after")
     def validate_service_probes(self) -> "Settings":
         ServiceProbeRegistry(self.service_probes, TargetRegistry(self.inventory_targets))
+        return self
+
+    @model_validator(mode="after")
+    def validate_usage_resource_associations(self) -> "Settings":
+        UsageAssociationRegistry(
+            self.usage_resource_associations,
+            server_sources={target.key for target in self.inventory_targets if target.kind == "server"},
+            host_sources={source.key for source in self.host_metric_sources},
+            database_sources={source.key for source in self.database_metric_sources},
+        )
         return self
 
     @model_validator(mode="after")

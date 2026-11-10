@@ -1,0 +1,174 @@
+"""Repeated fixed native evidence for governed group-sharing preparation.
+
+No route, grant, POST, durable claim, dependency preview or recovery is installed here.
+A matching snapshot is not atomic exclusion from external Portal edits.
+"""
+
+import asyncio
+import json
+import math
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from hashlib import sha256
+
+from app.clients.sharing import SharingError
+from app.content.sharing_evidence import (
+    SharingGroup,
+    SharingItem,
+    SharingPrincipal,
+    ordinary_group,
+    organization,
+    owned_private_item,
+    principal,
+    selected_id,
+    text,
+)
+from app.core.clock import Clock
+from app.inventory.client import InventoryClient
+from app.operations.policy import OperationsError
+from app.operations.records import Actor
+
+
+def unverified() -> OperationsError:
+    return OperationsError(
+        409,
+        "GROUP_SHARING_EVIDENCE_UNVERIFIED",
+        "Current owner, item sharing and ordinary-group evidence could not be verified.",
+    )
+
+
+def stale() -> OperationsError:
+    return OperationsError(
+        409,
+        "GROUP_SHARING_EVIDENCE_STALE",
+        "The bounded sharing evidence is no longer current. Read it again before a new preview.",
+    )
+
+
+@dataclass(frozen=True, repr=False)
+class SharingSnapshot:
+    organization: str
+    principal: SharingPrincipal
+    item: SharingItem
+    group: SharingGroup
+
+
+@dataclass(frozen=True, repr=False)
+class NativeSharingEvidence:
+    snapshot: SharingSnapshot
+    fingerprint: str
+    checked_at: datetime
+    confirm_current: Callable[[], None]
+
+
+class SharingEvidenceReader:
+    DEADLINE_SECONDS = 20.0
+    # Includes the complete observation, starting before its first GET; never reset by reuse.
+    USE_SECONDS = 15.0
+
+    def __init__(self, client: InventoryClient, current: Callable[[], None], *, clock: Clock | None = None):
+        self._client = client.with_confirmation(current, strict_json=True)
+        self._current, self._clock = current, clock or Clock()
+
+    async def observe(self, actor: Actor, item_id: str, group_id: str) -> NativeSharingEvidence:
+        self._current()
+        try:
+            item_id, group_id = selected_id(item_id), selected_id(group_id)
+            username = text(actor.username, 128)
+            if actor.portal != self._client.portal_target.base_url:
+                raise ValueError("Selected Portal does not match.")
+            # Validate the complete owner path before any native read; no arbitrary URL or query.
+            self._client.portal_target.endpoint(
+                "sharing", "rest", "content", "users", username, "items", item_id
+            )
+        except ValueError:
+            raise unverified() from None
+        began, began_mono = self._clock.now(), self._clock.monotonic()
+        valid = True
+
+        def confirm() -> None:
+            nonlocal valid
+            self._current()
+            now, mono = self._clock.now(), self._clock.monotonic()
+            elapsed = (now - began).total_seconds()
+            if (
+                not valid
+                or not math.isfinite(began_mono)
+                or not math.isfinite(mono)
+                or not 0 <= elapsed < self.USE_SECONDS
+                or not began_mono <= mono < began_mono + self.USE_SECONDS
+            ):
+                valid = False
+                raise stale()
+
+        confirm()
+        deadline = asyncio.timeout(self.DEADLINE_SECONDS)
+        try:
+            async with deadline:
+                before = await self._snapshot(username, item_id, group_id)
+                after = await self._snapshot(username, item_id, group_id)
+                if after != before:
+                    raise unverified()
+                confirm()
+                checked = self._clock.now()
+        except (SharingError, ValueError):
+            self._current()
+            raise unverified() from None
+        except TimeoutError:
+            if not deadline.expired():
+                raise
+            self._current()
+            raise OperationsError(
+                504,
+                "GROUP_SHARING_EVIDENCE_TIMEOUT",
+                "Current sharing evidence exceeded its observation time limit.",
+            ) from None
+        payload = {"v": 1, "portal": self._client.portal_target.base_url, "snapshot": asdict(after)}
+        fingerprint = sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        confirm()
+        return NativeSharingEvidence(after, fingerprint, checked, confirm)
+
+    async def _snapshot(self, username: str, item_id: str, group_id: str) -> SharingSnapshot:
+        self._current()
+        org = organization(
+            (
+                await self._client.portal_read(
+                    ("sharing", "rest", "portals", "self"), "sharing/rest/portals/self"
+                )
+            ).body
+        )
+        user = principal(
+            (
+                await self._client.portal_read(
+                    ("sharing", "rest", "community", "self"), "sharing/rest/community/self"
+                )
+            ).body,
+            username,
+            org,
+        )
+        item = owned_private_item(
+            (
+                await self._client.portal_read(
+                    ("sharing", "rest", "content", "users", username, "items", item_id),
+                    "sharing/rest/content/users/{userName}/items/{itemId}",
+                )
+            ).body,
+            item_id,
+            username,
+        )
+        group = ordinary_group(
+            (
+                await self._client.portal_read(
+                    ("sharing", "rest", "community", "groups", group_id),
+                    "sharing/rest/community/groups/{groupId}",
+                )
+            ).body,
+            group_id,
+            username,
+            org,
+        )
+        self._current()
+        return SharingSnapshot(org, user, item, group)

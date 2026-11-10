@@ -895,3 +895,107 @@ def test_directory_reads_do_not_log_subjects_queries_or_tokens(portal, caplog):
     scenario(test)
     assert len(portal.reads()) == 2
     assert not any(secret in record.getMessage() for record in caplog.records for secret in secrets)
+
+
+@pytest.mark.parametrize(
+    "route, body",
+    [
+        ("/api/groups", page("results", [group(title=f"invalid-{chr(0xD800)}")])),
+        (f"/api/groups/{G1}", group(title=f"invalid-{chr(0xDC00)}")),
+        ("/api/users", page("results", [user(f"invalid-{chr(0xD800)}")])),
+        (MEMBERS, page("users", [member(f"invalid-{chr(0xDC00)}")], owner=None)),
+        (MEMBERS, page("users", [], owner={"username": f"invalid-{chr(0xD800)}"})),
+        ("/api/roles", page("roles", [role(name=f"invalid-{chr(0xDC00)}")])),
+        (DETAIL, user("bob", groups=[], privileges=[f"portal:{chr(0xD800)}"])),
+        ("/api/roles", page("roles", [role(privileges=[f"portal:{chr(0xDC00)}"])])),
+    ],
+    ids=[
+        "group-search",
+        "group-detail",
+        "user-search",
+        "member",
+        "owner",
+        "role-name",
+        "user-privilege",
+        "role-privilege",
+    ],
+)
+def test_escaped_non_scalar_required_directory_text_is_refused_without_response_encoding_failure(
+    portal, route, body
+):
+    # Real native ASCII JSON reaches the HTTP parser; httpx json= cannot encode a lone surrogate.
+    raw = json.dumps(body, ensure_ascii=True).encode("ascii")
+    assert b"\x5cud" in raw
+    portal.overrides[ROUTES[route]] = lambda request: httpx.Response(
+        200, content=raw, headers={"Content-Type": "application/json"}
+    )
+
+    async def test(app):
+        async with browser(app) as client:
+            await sign_in(client)
+            response = await client.get(route)
+            assert (response.status_code, response.json()["code"]) == (502, "INVALID_RESPONSE")
+            assert set(response.json()) == {"detail", "code"}
+            assert "invalid-" not in response.text and "portal:" not in response.text
+            assert await session_state(client) == "authenticated"
+        assert [portal.path(request) for request in portal.reads()] == [ROUTES[route]]
+
+    scenario(test)
+
+
+def test_directory_keeps_maximum_valid_escaped_astral_group_title_and_unknown_optional_text(portal):
+    title = "\U0001f310" * 1024
+    body = group(title=title, snippet=f"invalid-{chr(0xD800)}", orgId=f"invalid-{chr(0xDC00)}")
+    raw = json.dumps(body, ensure_ascii=True).encode("ascii")
+    assert b"\x5cud83c\x5cudf10" in raw
+    portal.overrides[f"community/groups/{G1}"] = lambda request: httpx.Response(
+        200, content=raw, headers={"Content-Type": "application/json"}
+    )
+
+    async def test(app):
+        async with browser(app) as client:
+            await sign_in(client)
+            response = await client.get(f"/api/groups/{G1}")
+            assert response.status_code == 200
+            facts = response.json()["group"]
+            assert facts["id"] == G1 and facts["title"] == title and facts["owner"] == "owner1"
+            assert facts["snippet"] is None and facts["org_id"] is None
+            assert "invalid-" not in response.text
+            assert await session_state(client) == "authenticated"
+
+    scenario(test)
+
+
+def test_non_scalar_optional_profile_facts_are_unknown_while_valid_pairs_survive(portal):
+    invalid = f"invalid-{chr(0xDC00)}"
+    fields = ("fullName", "role", "roleId", "provider", "orgId")
+    body = user("bob", groups=[], privileges=[], **dict.fromkeys(fields, invalid))
+
+    async def test(app):
+        async with browser(app) as client:
+            await sign_in(client)
+            # MAX_DISPLAY counts Unicode scalars: 256 astrals survive, 257 are cut to 255 plus an ellipsis.
+            cases = (
+                (invalid, None),
+                ("\U0001f310" * 128, "\U0001f310" * 128),
+                ("\U0001f310" * 256, "\U0001f310" * 256),
+                ("\U0001f310" * 257, "\U0001f310" * 255 + "\N{HORIZONTAL ELLIPSIS}"),
+            )
+            for title, expected in cases:
+                body["fullName"] = title
+                raw = json.dumps(body, ensure_ascii=True).encode("ascii")
+                if expected is not None:
+                    # Escaped surrogate pairs reach decoding, not already-decoded astral text.
+                    assert b"\x5cud83c\x5cudf10" in raw
+                portal.overrides["community/users/bob"] = lambda request: httpx.Response(
+                    200, content=raw, headers={"Content-Type": "application/json"}
+                )
+                response = await client.get(DETAIL)
+                assert response.status_code == 200
+                facts = response.json()["user"]
+                assert facts["username"] == "bob" and facts["full_name"] == expected
+                assert all(facts[field] is None for field in ("role", "role_id", "provider", "org_id"))
+                assert "invalid-" not in response.text
+            assert await session_state(client) == "authenticated"
+
+    scenario(test)

@@ -22,7 +22,13 @@ from app.storage.database import StorageUnavailable
 class Operation(StrEnum):
     CONTENT_SEARCH = "content.search"
     CONTENT_DETAIL = "content.detail"
+    CONTENT_SHARING = "content.sharing"
+    GROUP_SHARING_IMPACT = "content.group_sharing_impact"
     DEPENDENCIES_INSPECT = "dependencies.inspect"
+    REFERENCE_INDEX_BATCH = "references.index_batch"
+    REFERENCE_LOOKUP = "references.lookup"
+    REFERENCE_URL_LOOKUP = "references.url_lookup"
+    REFERENCE_REFRESH = "references.refresh"
     ACCESS_INVESTIGATE = "access.investigate"
     DIRECTORY_USERS = "directory.users"
     DIRECTORY_USER = "directory.user_detail"
@@ -35,6 +41,11 @@ class Operation(StrEnum):
     MONITORING_REPORTS = "monitoring.reports"
     MONITORING_REPORT = "monitoring.report"
     MONITORING_LOG_SETTINGS = "monitoring.log_settings"
+    LOG_DEBUG_PREVIEW = "monitoring.log_debug_preview"
+    LOG_DEBUG_APPLY = "monitoring.log_debug_apply"
+    LOG_DEBUG_RECHECK = "monitoring.log_debug_recheck"
+    DATA_VALIDATION_PREVIEW = "inventory.data_validation_preview"
+    DATA_VALIDATION_APPLY = "inventory.data_validation_apply"
     PORTAL_HEALTH = "jobs.portal_health"
     ENTERPRISE_INVENTORY = "jobs.enterprise_inventory"
     MONITORING_COLLECTION = "jobs.monitoring_collection"
@@ -43,20 +54,73 @@ class Operation(StrEnum):
     PERFORMANCE_SEARCH = "performance.portal_search"
     PERFORMANCE_SERVER_INFORMATION = "performance.server_information"
     PERFORMANCE_SERVICE_EMPTY_COUNT = "performance.service_empty_count"
+    PERFORMANCE_SERVICE_LIFECYCLE = "performance.service_lifecycle"
+    PERFORMANCE_OBSERVED_SERVICE_QUERY = "performance.observed_service_query"
 
 
 # Signed-in Console reads that record a trace. Anonymous reads, sign-in, public health
 # overviews, and reads of operation history itself are deliberately not recorded.
-READ_OPERATIONS = frozenset(operation for operation in Operation if not operation.startswith("jobs."))
+LOG_DEBUG_OPERATIONS = frozenset(
+    (
+        Operation.LOG_DEBUG_PREVIEW,
+        Operation.LOG_DEBUG_APPLY,
+        Operation.LOG_DEBUG_RECHECK,
+    )
+)
+LOG_DEBUG_EDIT_ENDPOINTS = frozenset(
+    (
+        "portaladmin/logs/settings/edit",
+        "serveradmin/logs/settings/edit",
+    )
+)
+LOG_DEBUG_RECOVERY = (
+    "Read the saved logging action and recheck its evidence. Do not repeat the native edit; "
+    "an interrupted request may already have reached the source."
+)
+DATA_VALIDATION_OPERATIONS = frozenset((Operation.DATA_VALIDATION_PREVIEW, Operation.DATA_VALIDATION_APPLY))
+DATA_VALIDATION_ENDPOINTS = frozenset(
+    (
+        "serveradmin/data/validateAllDataItems",
+        "serveradmin/data/items/{root}/{item}/machines/{machine}/validate",
+    )
+)
+DATA_VALIDATION_RECOVERY = (
+    "Read the saved Data Store validation status. Do not repeat the request: the Server may "
+    "have started or finished the validation, and the Console never retries it."
+)
+# Signed-in reads that receive the operator's own private reverse-reference index.
+REFERENCE_OPERATIONS = frozenset(
+    (
+        Operation.REFERENCE_INDEX_BATCH,
+        Operation.REFERENCE_LOOKUP,
+        Operation.REFERENCE_REFRESH,
+        Operation.REFERENCE_URL_LOOKUP,
+    )
+)
+READ_OPERATIONS = frozenset(
+    operation
+    for operation in Operation
+    if not operation.startswith("jobs.")
+    and operation not in LOG_DEBUG_OPERATIONS
+    and operation not in DATA_VALIDATION_OPERATIONS
+)
 
 OPERATION_TITLES = {
     Operation.PERFORMANCE_INFORMATION: "Portal information performance probe",
     Operation.PERFORMANCE_SEARCH: "Portal search performance probe",
     Operation.PERFORMANCE_SERVER_INFORMATION: "Configured Server information performance probe",
     Operation.PERFORMANCE_SERVICE_EMPTY_COUNT: "Configured service empty-count performance probe",
+    Operation.PERFORMANCE_SERVICE_LIFECYCLE: "Current configured MapServer lifecycle markers",
+    Operation.PERFORMANCE_OBSERVED_SERVICE_QUERY: "Observed service query cohort capture",
     Operation.CONTENT_SEARCH: "Content search",
     Operation.CONTENT_DETAIL: "Item details",
+    Operation.CONTENT_SHARING: "Visible item group sharing",
+    Operation.GROUP_SHARING_IMPACT: "Read-only group sharing impact inspection",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
+    Operation.REFERENCE_INDEX_BATCH: "Reverse-reference index batch",
+    Operation.REFERENCE_LOOKUP: "Reverse-reference lookup",
+    Operation.REFERENCE_URL_LOOKUP: "URL reference check over indexed sources",
+    Operation.REFERENCE_REFRESH: "Refresh indexed item references",
     Operation.ACCESS_INVESTIGATE: "Access investigation",
     Operation.DIRECTORY_USERS: "User search",
     Operation.DIRECTORY_USER: "User profile",
@@ -73,6 +137,11 @@ OPERATION_TITLES = {
     Operation.MONITORING_REPORTS: "Existing usage report catalog",
     Operation.MONITORING_REPORT: "Existing usage report inspection",
     Operation.MONITORING_LOG_SETTINGS: "Current native logging settings",
+    Operation.LOG_DEBUG_PREVIEW: "Preview temporary detailed logging",
+    Operation.LOG_DEBUG_APPLY: "Apply temporary detailed logging",
+    Operation.LOG_DEBUG_RECHECK: "Recheck temporary logging evidence",
+    Operation.DATA_VALIDATION_PREVIEW: "Preview Data Store validation",
+    Operation.DATA_VALIDATION_APPLY: "Request Data Store validation",
 }
 
 STEP_NAMES = {
@@ -95,6 +164,8 @@ STEP_NAMES = {
     "sharing/rest/generateToken": "Exchange a server-scoped credential",
     "portaladmin/logs/settings": "Read current Portal logging settings",
     "serveradmin/logs/settings": "Read current Server logging settings",
+    "portaladmin/logs/settings/edit": "Apply fixed temporary Portal logging settings",
+    "serveradmin/logs/settings/edit": "Apply fixed temporary Server logging settings",
     "sharing/rest/community/self": "Verify backend collector identity",
     "portaladmin/machines": "Read Portal machine catalog",
     "portaladmin/machines/status/{machine}": "Inspect Portal machine readiness",
@@ -108,11 +179,14 @@ STEP_NAMES = {
     "serveradmin/services/{folder}": "Read a service folder",
     "serveradmin/services/{service}": "Read safe service settings",
     "serveradmin/services/{service}/status": "Inspect service runtime",
+    "serveradmin/services/{service}/lifecycleinfos": "Read current configured service lifecycle markers",
     "serveradmin/machines": "Read Server machine catalog",
     "serveradmin/machines/{machine}/status": "Inspect Server machine runtime",
     "serveradmin/machines/{machine}/sslcertificates": "Read Server certificate catalog",
     "serveradmin/machines/{machine}/sslcertificates/{alias}": "Inspect Server certificate validity",
     "serveradmin/data/findItems": "Inspect data registrations",
+    "serveradmin/data/validateAllDataItems": "Request validation of every registered data item",
+    "serveradmin/data/items/{root}/{item}/machines/{machine}/validate": "Request configured Data Store machine validation",
     "network/configured-gateway/dns": "Resolve a configured gateway",
     "network/configured-gateway/tls": "Inspect a configured gateway TLS connection",
     "portaladmin/logs/query": "Query Portal logs",
@@ -226,7 +300,13 @@ GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
 }
 
 _SHARING_CODES = {
+    "SERVICE_LIFECYCLE_SERVICE_NOT_VERIFIED": ErrorClass.SOURCE_UNVERIFIED,
     "PROBE_ADMISSION_TIMEOUT": ErrorClass.TIMEOUT,
+    # The item sharing service's own observation budget, not a native transport timeout.
+    "ITEM_SHARING_TIMEOUT": ErrorClass.TIMEOUT,
+    # A reverse-reference operation's own expired observation budget (lookup, batch before a
+    # verified page, refresh, URL check); a native transport TIMEOUT stays NETWORK below.
+    "REFERENCE_OBSERVATION_TIMEOUT": ErrorClass.TIMEOUT,
     "NOT_VISIBLE": ErrorClass.NOT_VISIBLE,
     "TIMEOUT": ErrorClass.NETWORK,
     "CONNECTION": ErrorClass.NETWORK,
@@ -239,6 +319,7 @@ _SHARING_CODES = {
 
 # Failure codes that clients report without raising (health probes and ArcGIS error bodies).
 _REPORTED_FAILURES = {
+    "PROBE_ADMISSION_TIMEOUT": ErrorClass.TIMEOUT,
     "TLS": ErrorClass.TLS,
     "TIMEOUT": ErrorClass.NETWORK,
     "CONNECTION": ErrorClass.NETWORK,
@@ -269,8 +350,15 @@ def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass 
     if isinstance(error, OperationsError) and error.code in (
         "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
         "LOG_SETTINGS_SOURCE_NOT_VERIFIED",
+        "SERVICE_LIFECYCLE_SOURCE_NOT_VERIFIED",
+        "SERVICE_LIFECYCLE_CONFIGURATION_CHANGED",
+        "SERVICE_LIFECYCLE_UNAVAILABLE",
+        "SERVICE_LIFECYCLE_UNSUPPORTED_KIND",
+        "SERVICE_LIFECYCLE_CLOCK_CHANGED",
     ):
         return ErrorClass.SOURCE_UNVERIFIED
+    if isinstance(error, OperationsError) and error.code == "SERVICE_LIFECYCLE_TIMEOUT":
+        return ErrorClass.TIMEOUT
     if span.failure == "ARCGIS_ERROR":
         return ErrorClass.AUTH_TOKEN if span.arcgis_code in (498, 499) else ErrorClass.PORTAL_API_ERROR
     if error is None:
@@ -307,18 +395,43 @@ def classify_operation(error: BaseException) -> ErrorClass:
         "SERVICE_PROBE_NOT_VERIFIED",
         "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
         "LOG_SETTINGS_SOURCE_NOT_VERIFIED",
+        "SERVICE_LIFECYCLE_SOURCE_NOT_VERIFIED",
+        "SERVICE_LIFECYCLE_CONFIGURATION_CHANGED",
+        "SERVICE_LIFECYCLE_UNAVAILABLE",
+        "SERVICE_LIFECYCLE_UNSUPPORTED_KIND",
+        "SERVICE_LIFECYCLE_CLOCK_CHANGED",
+        "DATA_VALIDATION_NATIVE_AUTHORITY_UNVERIFIED",
+        "DATA_VALIDATION_SELECTION_UNVERIFIED",
+        "DATA_VALIDATION_CONFIGURATION_CHANGED",
+        "DATA_VALIDATION_ADMISSION_EXPIRED",
+        # Known reverse-reference refresh refusals: the selected source is not in the current
+        # index, or its current configuration could not be fully checked. Nothing was replaced.
+        "REFERENCE_SOURCE_NOT_INDEXED",
+        "REFERENCE_SOURCE_INCOMPLETE",
+        # Saved-index admission conflicts/limits are expected refusals. They may follow native
+        # observation, so do not classify them as no-request input validation.
+        "REFERENCE_INDEX_CHANGED",
+        "REFERENCE_INDEX_EXISTS",
+        "REFERENCE_INDEX_CAPACITY",
+        "REFERENCE_INDEX_BLOCKED",
+        "REFERENCE_INDEX_CLOCK_CHANGED",
+        "REFERENCE_REFRESH_LIMIT",
     ):
         return ErrorClass.SOURCE_UNVERIFIED
     if isinstance(error, OperationsError) and error.code in (
+        "DATA_VALIDATION_ADMISSION_TIMEOUT",
+        "DATA_VALIDATION_REQUEST_TIMEOUT",
         "SERVER_PROBE_ADMISSION_TIMEOUT",
         "SERVICE_PROBE_ADMISSION_TIMEOUT",
         "LOG_CONTEXT_TIMEOUT",
         "LOG_SETTINGS_TIMEOUT",
+        "SERVICE_LIFECYCLE_TIMEOUT",
     ):
         return ErrorClass.TIMEOUT
     if isinstance(error, OperationsError) and error.code in (
         "HISTORY_SERIES_NOT_VISIBLE",
         "HISTORY_SOURCE_NOT_VISIBLE",
+        "REFERENCE_SOURCE_NOT_VISIBLE",
     ):
         return ErrorClass.NOT_VISIBLE
     if isinstance(error, PortalAuthenticationError):

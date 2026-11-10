@@ -6,6 +6,7 @@ from hashlib import sha256
 from app.clients.sharing import SharingError
 from app.content.models import DependencyEdge, DependencyNode, DependencyReport, ItemDetail
 from app.content.service import ContentService
+from app.dependencies.sharing import review_sharing
 
 
 class DependencyService:
@@ -48,8 +49,9 @@ class DependencyService:
         warnings: list[str] = []
         truncated = False
         frontier = [item_id]
+        deadline = asyncio.timeout(self.INSPECTION_SECONDS)
         try:
-            async with asyncio.timeout(self.INSPECTION_SECONDS), self._gate:
+            async with deadline, self._gate:
                 while frontier:
                     details = await self._load_all([nodes[key] for key in frontier])
                     following = []
@@ -82,6 +84,8 @@ class DependencyService:
                             edges.append(DependencyEdge(source=parent, target=key, path=reference.path))
                     frontier = following
         except TimeoutError:
+            if not deadline.expired():
+                raise
             truncated = True
             warnings.append("The inspection time budget ended. Remaining references are unverified.")
         if truncated:
@@ -96,6 +100,7 @@ class DependencyService:
             checked_at=datetime.now(UTC),
             max_depth=max_depth,
             max_nodes=self.MAX_NODES,
+            sharing_checks=review_sharing(list(nodes.values()), edges),
         )
 
     @staticmethod

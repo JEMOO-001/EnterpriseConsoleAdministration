@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { contentApi, validItemId } from '../../api/content'
@@ -9,6 +10,13 @@ import { DependencyList } from './DependencyList'
 import { InspectionForm } from './InspectionForm'
 import { useConsoleSession } from '../auth/session-context'
 import { ItemPicker } from '../content/ItemPicker'
+
+const DependencySharing = lazy(() =>
+  import('./DependencySharing').then((m) => ({ default: m.DependencySharing })),
+)
+const ReverseReferences = lazy(() =>
+  import('./ReverseReferences').then((m) => ({ default: m.ReverseReferences })),
+)
 
 export function DependenciesPage() {
   const session = useConsoleSession()
@@ -67,6 +75,9 @@ export function DependenciesPage() {
             </div>
           ) : null}
           <DependencyList report={query.data} />
+          <Suspense fallback={<p className="muted">Loading sharing review…</p>}>
+            <DependencySharing key={id} report={query.data} />
+          </Suspense>
           <div className="detail-actions">
             <Link className="button button-secondary" to={`/access?item=${id}`}>
               <ShieldCheck size={16} />
@@ -76,10 +87,23 @@ export function DependenciesPage() {
           <p className="check-meta">
             Inspected {new Date(query.data.checked_at).toLocaleString()} · Maximum depth{' '}
             {query.data.max_depth}, {query.data.max_nodes} nodes · Common item-data references only.
-            External services, custom code, resources, relatedItems, and reverse dependencies are
-            not inspected.
+            External services, custom code, resources and relatedItems are not inspected. Reverse
+            item-ID lookup is separate, below.
           </p>
         </>
+      ) : null}
+      {valid ? (
+        <Suspense fallback={<p className="muted">Loading where-used lookup…</p>}>
+          <ReverseReferences
+            key={id}
+            itemId={id}
+            canRefreshItem={
+              query.data?.nodes.some(
+                (node) => node.item?.id === id && node.data_status === 'parsed',
+              ) ?? false
+            }
+          />
+        </Suspense>
       ) : null}
     </>
   )

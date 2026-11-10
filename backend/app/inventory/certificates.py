@@ -1,18 +1,58 @@
 """Safe certificate catalog metadata; never export keys or certificate stores."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 
 from pydantic import SecretStr
 
-from app.inventory.models import InventoryResource
+from app.core.clock import Clock
+from app.inventory.certificate_expiry import expiry_band
+from app.inventory.models import Health, InventoryResource
 from app.inventory.projection import epoch, segment, text
 from app.inventory.run import CollectionRun
 from app.inventory.targets import TrustedTarget
 
 
+def _validity(
+    start: datetime | None, end: datetime | None, checked_at: datetime
+) -> tuple[Health, str | None, str]:
+    if start is None or end is None or start > end:
+        return (
+            "unknown",
+            "CERTIFICATE_CATALOGUE_DATES_UNAVAILABLE",
+            "Certificate validity could not be established from the returned metadata.",
+        )
+    if end <= checked_at:
+        return "degraded", "CERTIFICATE_CATALOGUE_EXPIRED", "Catalogue certificate validity has expired."
+    if start > checked_at:
+        return (
+            "degraded",
+            "CERTIFICATE_CATALOGUE_NOT_YET_VALID",
+            "Catalogue certificate validity has not started.",
+        )
+    band = expiry_band(end - checked_at)
+    if band == "critical":
+        return (
+            "degraded",
+            "CERTIFICATE_EXPIRY_CRITICAL",
+            "Catalogue certificate expires in less than 7 days (critical threshold).",
+        )
+    if band == "warning":
+        return (
+            "degraded",
+            "CERTIFICATE_EXPIRY_WARNING",
+            "Catalogue certificate expires in less than 30 days (warning threshold).",
+        )
+    return (
+        "healthy",
+        None,
+        "Catalogue certificate is within its validity dates and expires in 30 days or more.",
+    )
+
+
 class CertificateInventory:
-    def __init__(self, run: CollectionRun):
+    def __init__(self, run: CollectionRun, clock: Clock | None = None):
         self._run = run
+        self._clock = clock or Clock()
 
     async def collect(
         self,
@@ -57,31 +97,18 @@ class CertificateInventory:
                         "Valid until": end.isoformat() if end else "Unknown",
                     }
                 )
-                now = datetime.now(UTC)
-                if start and end and start <= end:
-                    detail_observation.health = (
-                        "down"
-                        if end <= now or start > now
-                        else "degraded"
-                        if end <= now + timedelta(days=30)
-                        else "healthy"
-                    )
-                    validity = (
-                        "Certificate validity has expired."
-                        if end <= now
-                        else "Certificate validity has not started."
-                        if start > now
-                        else "Certificate expires within 30 days."
-                        if end <= now + timedelta(days=30)
-                        else "Certificate is within its validity dates."
-                    )
-                    detail_observation.message = (
-                        f"{validity} Catalog metadata does not establish trust of a live TLS connection."
-                    )
-                else:
-                    detail_observation.message = (
-                        "Certificate validity could not be established from the returned metadata."
-                    )
+                # Store one interpretation instant after the metadata read. Saved rows retain it;
+                # the native HTTP trace keeps its own request timing and successful-read outcome.
+                detail_observation.checked_at = self._clock.now()
+                health, failure, validity = _validity(start, end, detail_observation.checked_at)
+                detail_observation.health, detail_observation.failure = health, failure
+                if health == "unknown":
+                    detail_observation.availability = "unavailable"
+                detail_observation.message = (
+                    f"At its recorded check time: {validity} "
+                    "Catalog metadata does not establish trust of a live TLS connection, "
+                    "whether this certificate is in use, or application health."
+                )
             self._run.add(
                 InventoryResource(
                     key=f"{owner}:certificate:{alias}",

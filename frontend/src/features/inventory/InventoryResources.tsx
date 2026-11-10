@@ -1,6 +1,7 @@
 import type { InventoryResource } from '../../api/inventory'
 import { StatusBadge } from '../../components/StatusBadge'
 import { InventoryObservation } from './InventoryObservation'
+import { resourceSummary } from './gateway-summary'
 
 export function InventoryResources({ resources }: { resources: InventoryResource[] }) {
   if (!resources.length)
@@ -26,11 +27,7 @@ export function InventoryResources({ resources }: { resources: InventoryResource
         </thead>
         <tbody>
           {resources.map((resource) => {
-            const primary =
-              resource.observations.find((o) => o.health === 'down') ??
-              resource.observations.find((o) => o.health === 'degraded') ??
-              resource.observations.find((o) => o.health === 'healthy') ??
-              resource.observations[0]
+            const summary = resourceSummary(resource)
             return (
               <tr key={resource.key}>
                 <td>
@@ -41,7 +38,11 @@ export function InventoryResources({ resources }: { resources: InventoryResource
                 </td>
                 <td>{resource.target}</td>
                 <td>
-                  <StatusBadge status={primary?.health ?? 'unknown'} />
+                  <StatusBadge status={summary.health} />
+                  {resource.category === 'gateways' ? (
+                    <p className="check-meta">DNS, TLS and presented certificate only</p>
+                  ) : null}
+                  {summary.note ? <p className="check-meta">{summary.note}</p> : null}
                 </td>
                 <td>
                   <details>

@@ -9,6 +9,7 @@ import { historyWindow, utcField } from './history-window'
 import { HistoryWindowForm } from './HistoryWindowForm'
 import { HistoryResults } from './HistoryResults'
 import { UsageComparisonPanel } from './UsageComparisonPanel'
+import { ResourceTablePanel } from './ResourceTablePanel'
 
 export function UsageHistoryPage() {
   const [source, setSource] = useState('')
@@ -141,6 +142,17 @@ export function UsageHistoryPage() {
             <p className="monitoring-meta">
               No current reports were observed. Review source coverage and privileges.
             </p>
+          ) : null}
+          {catalog.data?.target === selectedSource &&
+          selectedReport &&
+          !catalog.isError &&
+          !catalog.isFetching ? (
+            <ResourceTablePanel
+              key={`${selectedSource}:${selectedReport}`}
+              source={selectedSource}
+              reportRef={selectedReport}
+              busy={busy}
+            />
           ) : null}
           <RequestState
             loading={series.isFetching}

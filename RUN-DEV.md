@@ -3,6 +3,11 @@
 Use two PowerShell terminals: one for the FastAPI backend and one for the React
 frontend. Keep both terminals open while using the Console.
 
+Your confirmed database monitoring target is **SQL Server**. The Console's own
+local history store defaults to SQLite; PostgreSQL is an optional alternative,
+not a prerequisite for this setup. See [the environment profile](docs/environment-profile.md)
+and [SQL Server driver and monitoring setup](docs/sqlserver-transport.md).
+
 ## Daily startup
 
 These commands assume dependencies are installed and the database is migrated.
@@ -88,6 +93,12 @@ npm ci
 
 Then use the two daily startup terminals above. Optional Oracle/SQL Server drivers
 and agent connections are not required to start the basic Console.
+
+Optional Data Store validation stays disabled until a backend operator sets
+`CONSOLE_DATA_VALIDATION_ENABLED=true` and adds exact grants (and, for one machine,
+declared selectors) in `.env`; see [Data Store validation](docs/data-store-validation.md).
+The `migrate` command above creates its storage table. Leave it disabled while the
+native 11.4 behaviour of the target Server has not been accepted.
 
 ## Alternative ports
 

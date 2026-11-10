@@ -9,6 +9,7 @@ export function operationDuration(value: number | null) {
 export const operationTitles: Record<string, string> = {
   'content.search': 'Content search',
   'content.detail': 'Item details',
+  'content.sharing': 'Visible item group sharing',
   'dependencies.inspect': 'Dependency inspection',
   'access.investigate': 'Access investigation',
   'directory.users': 'User search',

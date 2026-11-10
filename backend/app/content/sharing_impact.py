@@ -1,0 +1,151 @@
+"""Bounded read-only inspection before a future governed group-sharing action.
+
+This service reports a named user's membership evidence and current dependency facts.
+It never changes sharing, predicts effective access, or makes dependency items compatible.
+"""
+
+import asyncio
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from app.access.service import AccessService
+from app.clients.sharing import SharingError
+from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
+from app.content.sharing_authority import SharingEvidenceReader, SharingItem, stale
+from app.content.sharing_evidence import selected_id
+from app.dependencies.service import DependencyService
+from app.directory.query import normalize_username
+from app.operations.policy import OperationsError
+from app.operations.records import Actor
+
+
+class GroupSharingImpactService:
+    DEADLINE_SECONDS = 25.0
+
+    def __init__(
+        self,
+        evidence: SharingEvidenceReader,
+        dependencies: DependencyService,
+        access: AccessService,
+        actor: Actor,
+        current: Callable[[], None],
+    ):
+        self._evidence = evidence
+        self._dependencies = dependencies
+        self._access = access
+        self._actor = actor
+        self._current = current
+
+    async def inspect(self, item_id: str, group_id: str, username: str) -> GroupSharingImpactReport:
+        self._current()
+        try:
+            item_id, group_id = selected_id(item_id), selected_id(group_id)
+            username = normalize_username(username)
+        except ValueError:
+            raise SharingError("INVALID_INPUT", "Choose one valid item, group, and username.", 422) from None
+        deadline = asyncio.timeout(self.DEADLINE_SECONDS)
+        try:
+            async with deadline:
+                async with asyncio.TaskGroup() as tasks:
+                    candidate_task = tasks.create_task(self._evidence.observe(self._actor, item_id, group_id))
+                    dependency_task = tasks.create_task(self._dependencies.inspect(item_id))
+                    membership_task = tasks.create_task(self._access.group_membership(username, group_id))
+        except BaseExceptionGroup as failure:
+            raise _first_failure(failure) from None
+        except TimeoutError:
+            if not deadline.expired():
+                raise
+            self._current()
+            raise OperationsError(
+                504,
+                "GROUP_SHARING_IMPACT_TIMEOUT",
+                "The bounded group-sharing impact inspection exceeded its time limit.",
+            ) from None
+
+        candidate = candidate_task.result()
+        dependency_report = dependency_task.result()
+        subject = membership_task.result()
+        candidate.confirm_current()
+        self._current()
+
+        root = next((node for node in dependency_report.nodes if node.key == item_id), None)
+        if not _same_private_root(root, candidate.snapshot.item):
+            raise stale()
+
+        dependency_rows = [_dependency(node) for node in dependency_report.nodes if node.key != item_id]
+        return GroupSharingImpactReport(
+            item_id=item_id,
+            item_title=candidate.snapshot.item.title,
+            item_type=candidate.snapshot.item.kind,
+            observed_item_sharing="private",
+            group_id=group_id,
+            group_title=candidate.snapshot.group.title,
+            group_access=candidate.snapshot.group.access,
+            subject=subject,
+            dependencies=dependency_rows,
+            dependency_edges=len(dependency_report.edges),
+            dependencies_truncated=dependency_report.truncated,
+            checked_at=datetime.now(UTC),
+            scope=dependency_report.scope,
+            limitations=(
+                "Read-only inspection only: no share, unshare, grant, or other Portal change was requested.",
+                "A reported group membership is only a sharing prerequisite; it does not test sign-in or effective access.",
+                "Only the selected root item is a future change candidate. Dependency items remain unchanged.",
+                "Dependency evidence is bounded to 25 nodes, 80 links, depth 3 and 20 seconds; truncation is explicit.",
+                "Service security, custom code, embedded resources, hidden references, and native external edits are not tested.",
+                "Dependency URLs are not contacted, and their raw addresses are not included in this report.",
+            ),
+        )
+
+
+def _same_private_root(node: DependencyNode | None, candidate: SharingItem) -> bool:
+    item = node.item if node is not None else None
+    return bool(
+        node is not None
+        and node.state == "observed"
+        and item is not None
+        and item.id == candidate.id
+        and item.owner == candidate.owner
+        and item.title == candidate.title
+        and item.item_type == candidate.kind
+        and item.modified_ms == candidate.modified_ms
+        and item.sharing == "private"
+    )
+
+
+def _dependency(node: DependencyNode) -> SharingImpactDependency:
+    if node.kind == "url":
+        return SharingImpactDependency(
+            key=node.key,
+            kind="url",
+            depth=node.depth,
+            state=node.state,
+            note="External or service address was not contacted; its access remains unknown.",
+        )
+    item = node.item
+    if item is None:
+        note = "Item metadata was unavailable; dependency access remains unknown."
+    elif item.sharing in ("public", "org"):
+        note = (
+            "Portal reports broad item sharing. This is not a test of service access or proof "
+            "that the selected user can use this dependency."
+        )
+    else:
+        note = (
+            "Dependency sharing remains unchanged. Group membership and hidden ACLs were not "
+            "compared for this dependency."
+        )
+    return SharingImpactDependency(
+        key=node.key,
+        kind="item",
+        depth=node.depth,
+        state=node.state,
+        title=item.title if item is not None else None,
+        sharing=item.sharing if item is not None else None,
+        note=note,
+    )
+
+
+def _first_failure(group: BaseExceptionGroup) -> BaseException:
+    failure = group.exceptions[0]
+    return _first_failure(failure) if isinstance(failure, BaseExceptionGroup) else failure

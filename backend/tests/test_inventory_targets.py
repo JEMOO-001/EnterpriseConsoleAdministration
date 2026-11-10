@@ -1,6 +1,16 @@
 import pytest
 
+from app.inventory.registry import InventoryTarget, TargetRegistry
 from app.inventory.targets import TrustedTarget
+
+PUBLIC = "https://server.test/arcgis"
+ADMIN = "https://admin.test:6443/arcgis/admin"
+
+
+def server(admin_url: str = ADMIN, public_url: str = PUBLIC) -> InventoryTarget:
+    return InventoryTarget(
+        key="hosting", kind="server", label="Hosting", public_url=public_url, admin_url=admin_url
+    )
 
 
 @pytest.mark.parametrize(
@@ -121,3 +131,83 @@ def test_endpoint_requires_a_bounded_number_of_segments():
         target.endpoint()
     with pytest.raises(ValueError):
         target.endpoint(*(["a"] * 17))
+
+
+@pytest.mark.parametrize(
+    "reported",
+    [
+        "https://admin.test:6443/arcgis",
+        "https://admin.test:6443/arcgis/",
+        "https://ADMIN.test:6443/arcgis",
+        "https://admin.test:6443/arcgis/admin",
+        "https://admin.test:6443/arcgis/admin/",
+    ],
+)
+def test_reported_admin_accepts_the_documented_site_base_and_the_legacy_api_root(reported):
+    target = server()
+    assert target.admin_site == TrustedTarget("https://admin.test:6443/arcgis")
+    assert target.reported_admin(reported)
+    assert TargetRegistry([target]).server(PUBLIC, reported) is target
+    # Requests still use the configured API root, never the comparison base.
+    assert target.admin.endpoint("services") == "https://admin.test:6443/arcgis/admin/services"
+
+
+@pytest.mark.parametrize(
+    "reported",
+    [
+        "http://admin.test:6443/arcgis",
+        "https://admin.test/arcgis",
+        "https://admin.test:7443/arcgis",
+        "https://other.test:6443/arcgis",
+        "https://admin.test.attacker.test:6443/arcgis",
+        "https://admin.test:6443",
+        "https://admin.test:6443/server",
+        "https://admin.test:6443/ArcGIS",
+        "https://admin.test:6443/arcgis2",
+        "https://admin.test:6443/arcgis/Admin",
+        "https://admin.test:6443/arcgis/admin/extra",
+        "https://admin.test:6443/arcgis/admin/admin",
+        "https://admin.test:6443/arcgis/admin/..",
+        "https://admin.test:6443/arcgis%2Fadmin",
+        "https://admin.test:6443/arcgis/%61dmin",
+        "https://user:secret@admin.test:6443/arcgis",
+        "https://admin.test:6443/arcgis?token=sentinel",
+        "https://admin.test:6443/arcgis#admin",
+        " https://admin.test:6443/arcgis",
+        None,
+        6443,
+        ["https://admin.test:6443/arcgis"],
+    ],
+)
+def test_reported_admin_rejects_other_origins_ports_contexts_encodings_and_credentials(reported):
+    target = server()
+    assert not target.reported_admin(reported)
+    assert TargetRegistry([target]).server(PUBLIC, reported) is None
+
+
+@pytest.mark.parametrize(
+    ("configured", "site"),
+    [
+        ("https://admin.test:6443/arcgis", None),
+        ("https://admin.test:6443/admin", None),
+        ("https://admin.test:6443/arcgis/ADMIN", None),
+        ("https://admin.test:6443/arcgis/administrator", None),
+        ("https://admin.test:6443/web/arcgis/admin", "https://admin.test:6443/web/arcgis"),
+    ],
+)
+def test_only_a_single_terminal_lowercase_admin_with_a_context_derives_a_site_base(configured, site):
+    target = server(configured)
+    assert target.admin_site == (TrustedTarget(site) if site else None)
+    # Without a derived site base, only the exact configured root matches.
+    assert target.reported_admin(configured)
+    stripped = configured.rsplit("/", 1)[0]
+    assert target.reported_admin(stripped) is (site is not None)
+
+
+def test_documented_site_base_never_overrides_a_public_mismatch_or_a_gateway():
+    target = server()
+    registry = TargetRegistry([target])
+    assert registry.server("https://other.test/arcgis", "https://admin.test:6443/arcgis") is None
+    assert registry.server(PUBLIC, None) is None
+    gateway = InventoryTarget(key="edge", kind="gateway", label="Edge", public_url=PUBLIC)
+    assert gateway.admin_site is None and not gateway.reported_admin("https://server.test")

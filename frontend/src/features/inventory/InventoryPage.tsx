@@ -1,18 +1,32 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { inventoryApi, type InventoryCategory } from '../../api/inventory'
 import { OperationsState } from '../operations/OperationsState'
 import { useOperationsQuery } from '../operations/useOperationsQuery'
 import { operationTime } from '../operations/format'
-import { InventoryResources } from './InventoryResources'
 import { InventoryCatalogs } from './InventoryCatalogs'
+
+const InventoryResources = lazy(() =>
+  import('./InventoryResources').then((module) => ({ default: module.InventoryResources })),
+)
 
 export function InventoryPage({
   title,
   categories,
+  explainAbsentCatalogs = false,
+  expectedCatalogs = [],
+  children,
 }: {
   title: string
   categories: InventoryCategory[]
+  // For sections whose catalogs every current inspection registers: a saved report without
+  // them is described as such instead of as an empty or failed section.
+  explainAbsentCatalogs?: boolean
+  // Catalogs every current inspection registers within a section that has other evidence: a
+  // saved report without one gets a notice, so missing coverage never reads as a result.
+  expectedCatalogs?: InventoryCategory[]
+  // Section-specific explicit actions; they never run with the read-only inspection.
+  children?: ReactNode
 }) {
   const [search, setSearch] = useState('')
   const latest = useOperationsQuery('inventory', [], inventoryApi.latest)
@@ -31,6 +45,9 @@ export function InventoryPage({
         `${resource.name} ${resource.target}`.toLowerCase().includes(search.toLowerCase()),
     ) ?? []
   const catalogs = report?.catalogs.filter((catalog) => categories.includes(catalog.category)) ?? []
+  const absent = expectedCatalogs.filter(
+    (category) => !catalogs.some((catalog) => catalog.category === category),
+  )
   return (
     <>
       <div className="section-heading">
@@ -48,6 +65,7 @@ export function InventoryPage({
         One inspection updates every inventory section. It uses your current account, records each
         request, and saves a private snapshot. Allow up to 90 seconds.
       </p>
+      {children}
       <OperationsState
         loading={latest.isPending || inspection.isFetching}
         error={inspection.error ?? latest.error}
@@ -65,6 +83,13 @@ export function InventoryPage({
               resources remain unknown.
             </div>
           ) : null}
+          {absent.map((category) => (
+            <div key={category} className="inspection-warning" role="status">
+              This saved inspection has no {category.replaceAll('_', ' ')} coverage. Missing
+              coverage is not an empty or passing result. Inspect the environment to request it with
+              your current account.
+            </div>
+          ))}
           <div className="content-filters">
             <label>
               Find an observed resource
@@ -75,8 +100,19 @@ export function InventoryPage({
               />
             </label>
           </div>
-          <InventoryResources resources={resources} />
-          <InventoryCatalogs catalogs={catalogs} />
+          {catalogs.length || !explainAbsentCatalogs ? (
+            <>
+              <Suspense fallback={<p role="status">Loading resource evidence…</p>}>
+                <InventoryResources resources={resources} />
+              </Suspense>
+              <InventoryCatalogs catalogs={catalogs} />
+            </>
+          ) : (
+            <section className="empty-state">
+              <h3>Observations for this section were not included in this saved inspection</h3>
+              <p>Inspect the environment to request them with your current account.</p>
+            </section>
+          )}
           <section className="inspection-limitations">
             <h3>Inspection scope</h3>
             <ul>

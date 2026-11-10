@@ -109,7 +109,11 @@ class PerformanceService:
             candidates = (
                 []
                 if stored.summary.operation
-                in (Operation.PERFORMANCE_SERVER_INFORMATION, Operation.PERFORMANCE_SERVICE_EMPTY_COUNT)
+                in (
+                    Operation.PERFORMANCE_SERVER_INFORMATION,
+                    Operation.PERFORMANCE_SERVICE_EMPTY_COUNT,
+                    Operation.PERFORMANCE_OBSERVED_SERVICE_QUERY,
+                )
                 else await self._repository.baseline(session, actor, stored.summary, cutoff)
             )
             confirm()
@@ -124,6 +128,7 @@ class PerformanceService:
             if stored.summary.operation in (
                 Operation.PERFORMANCE_SERVER_INFORMATION,
                 Operation.PERFORMANCE_SERVICE_EMPTY_COUNT,
+                Operation.PERFORMANCE_OBSERVED_SERVICE_QUERY,
             ):
                 limitations.append(
                     "Configured Server probe comparisons are unavailable because retained operation history does not establish an exact physical-target cohort; aliases or operation names alone cannot supply that proof."

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ExternalLink, GitBranch, ShieldCheck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
@@ -7,6 +8,13 @@ import { RequestState } from '../../components/RequestState'
 import { SharingBadge } from './SharingBadge'
 import { ScopeNotice } from './ScopeNotice'
 import { useConsoleSession } from '../auth/session-context'
+
+const MetadataReview = lazy(() =>
+  import('./MetadataReview').then((module) => ({ default: module.MetadataReview })),
+)
+const ItemSharingPanel = lazy(() =>
+  import('./ItemSharingPanel').then((module) => ({ default: module.ItemSharingPanel })),
+)
 
 export function ItemDetailPage() {
   const session = useConsoleSession()
@@ -89,6 +97,12 @@ export function ItemDetailPage() {
               Investigate access
             </Link>
           </div>
+          <Suspense fallback={<p role="status">Loading group sharing…</p>}>
+            <ItemSharingPanel itemId={id} />
+          </Suspense>
+          <Suspense fallback={<p role="status">Loading metadata review…</p>}>
+            <MetadataReview checks={query.data.metadata_checks} />
+          </Suspense>
           <section className="configuration-references">
             <h2>Configuration references</h2>
             {query.data.references.length ? (

@@ -11,8 +11,8 @@ from datetime import datetime
 from typing import Literal
 
 from app.clients.access import AccessEvidenceClient
-from app.clients.sharing import PortalAuthenticationError, SharingError
-from app.content.models import AccessGroup, AccessSubject, PortalItem
+from app.clients.sharing import PortalAuthenticationError, SharingError, scalar_text
+from app.content.models import AccessGroup, AccessSubject, PortalItem, SelectedGroupMembership
 from app.directory.mapping import GROUP_ID, MAX_GROUPS, MAX_IDENTIFIER, MAX_LABEL, malformed
 from app.directory.service import DirectoryService
 
@@ -53,6 +53,7 @@ def item_sharing_groups(body: dict) -> tuple[dict[str, str], bool]:
                 or not isinstance(title, str)
                 or not title.strip()
                 or len(title) > MAX_LABEL
+                or not scalar_text(title)
             ):
                 raise malformed("item sharing groups")
             group_id = group_id.lower()
@@ -83,6 +84,7 @@ class MembershipEvidence:
     # Positive reported memberships by lowercase group ID; None when Portal reported none at all.
     memberships: dict[str, str] | None = None
     memberships_truncated: bool = False
+    conflicting_memberships: set[str] = field(default_factory=set)
     # True only when the subject's and this Portal's organization identifiers are valid and equal.
     org_match: bool | None = None
     item_groups: dict[str, ItemGroups] = field(default_factory=dict)
@@ -146,6 +148,37 @@ class MembershipEvidenceService:
         self._client.confirm_session()
         return evidence
 
+    async def group_membership(self, username: str, group_id: str) -> SelectedGroupMembership:
+        """Read one user's reported membership list and project one exact group only."""
+        if not GROUP_ID.fullmatch(group_id):
+            raise SharingError("INVALID_INPUT", "Choose a valid group identifier.", 422)
+        group_id = group_id.lower()
+        evidence = MembershipEvidence(username)
+        try:
+            async with asyncio.timeout(self.EVIDENCE_SECONDS):
+                await self._profile(evidence)
+        except TimeoutError:
+            evidence.timed_out = True
+        # A concurrent sign-out outranks partial membership evidence.
+        self._client.confirm_session()
+        if (
+            evidence.status != "observed"
+            or evidence.memberships is None
+            or group_id in evidence.conflicting_memberships
+        ):
+            state = "unavailable"
+        elif group_id in evidence.memberships:
+            state = "reported_member"
+        else:
+            state = "not_reported"
+        return SelectedGroupMembership(
+            username=username,
+            group_id=group_id,
+            state=state,
+            memberships_truncated=evidence.memberships_truncated,
+            checked_at=evidence.checked_at,
+        )
+
     @staticmethod
     def _groups_could_help(evidence: MembershipEvidence, item: PortalItem) -> bool:
         if not evidence.memberships:
@@ -178,6 +211,7 @@ class MembershipEvidenceService:
         # The profile lists the user's own groups, so a group attributed to the caller or not at all
         # still reports membership. Only an explicit "none" for this user contradicts it.
         conflicting = {item.group.id for item in detail.groups if item.member_type == "none"}
+        evidence.conflicting_memberships = conflicting
         evidence.memberships = {
             item.group.id: item.group.title for item in detail.groups if item.group.id not in conflicting
         }

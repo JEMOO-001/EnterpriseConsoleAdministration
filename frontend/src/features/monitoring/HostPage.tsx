@@ -1,12 +1,22 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { hostApi } from '../../api/hosts'
 import { RequestState } from '../../components/RequestState'
 import { WindowsResults } from './WindowsResults'
+import { NetworkResults } from './NetworkResults'
+import { DiskLatencyResults } from './DiskLatencyResults'
+import { HandleResults } from './HandleResults'
+import { RestartIndicatorResults } from './RestartIndicatorResults'
+import { HostClockResults } from './HostClockResults'
 import { IisResults } from './IisResults'
 import { useMonitoringQuery } from './useMonitoringQuery'
 import { readSavedMetrics } from '../../api/metric-collections'
 import { SavedMetricNotice } from './SavedMetricNotice'
+
+// Loaded only beside a host result, keeping the shared entry chunk within its size budget.
+const IisPoolResults = lazy(() =>
+  import('./IisPoolResults').then((module) => ({ default: module.IisPoolResults })),
+)
 
 export function HostPage() {
   const [params] = useSearchParams()
@@ -106,20 +116,49 @@ export function HostPage() {
                   · {result.complete ? 'Configured evidence complete' : 'Coverage incomplete'}
                 </p>
                 {result.failure ? <p>{result.failure.replaceAll('_', ' ')}</p> : null}
-                <ul className="scope-list">
-                  {result.interpretation.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
+                {/* Every fixed note is kept; evidence, failures and reasons stay visible. */}
+                <details>
+                  <summary>Scope and limits</summary>
+                  <ul className="scope-list">
+                    {result.interpretation.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                </details>
               </section>
+              <HostClockResults clock={result.clock} />
               {result.telemetry?.windows ? (
-                <WindowsResults result={result.telemetry.windows} />
+                <>
+                  <WindowsResults result={result.telemetry.windows} />
+                  <NetworkResults
+                    interfaces={result.telemetry.windows.network}
+                    sampledAt={result.telemetry.windows.checked_at}
+                  />
+                  <DiskLatencyResults
+                    volumes={result.telemetry.windows.disk_latency}
+                    sampledAt={result.telemetry.windows.checked_at}
+                  />
+                  <HandleResults
+                    handles={result.telemetry.windows.handles}
+                    sampledAt={result.telemetry.windows.checked_at}
+                  />
+                  <RestartIndicatorResults
+                    indicators={result.telemetry.windows.restart_indicators}
+                    sampledAt={result.telemetry.windows.checked_at}
+                  />
+                </>
               ) : null}
               {result.telemetry?.iis ? (
                 <IisResults
                   files={result.telemetry.iis.files}
                   checkedAt={result.telemetry.iis.checked_at}
                 />
+              ) : null}
+              {/* Rendered with or without Windows evidence; pool-only results stay visible. */}
+              {result.telemetry ? (
+                <Suspense fallback={<p role="status">Loading application pool evidence…</p>}>
+                  <IisPoolResults pools={result.telemetry.iis_pools ?? null} />
+                </Suspense>
               ) : null}
             </>
           ) : (

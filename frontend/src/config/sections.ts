@@ -187,6 +187,19 @@ export const sections: ConsoleSection[] = [
     capabilities: ['Certificate issuer, subject and validity dates'],
   },
   {
+    id: 'platform',
+    path: '/platform',
+    title: 'Portal platform',
+    group: 'Administration',
+    description: 'Inspect reported Portal index counts and license entitlement expirations.',
+    icon: ListChecks,
+    status: 'read-only',
+    capabilities: [
+      'Reported index counts and sync status',
+      'Reported license entitlements and expiration dates',
+    ],
+  },
+  {
     id: 'practices',
     path: '/practices',
     title: 'Best practices',
@@ -233,13 +246,13 @@ export const sections: ConsoleSection[] = [
     path: '/alerts',
     title: 'Alerts & incidents',
     group: 'Operations',
-    description: 'Surface actionable issues and related incidents.',
+    description: 'Preview and evaluate private alerts from your saved public-health jobs.',
     icon: Bell,
-    status: 'planned',
+    status: 'foundation',
     capabilities: [
-      'Deduplicated, dependency-aware alerts',
-      'Incident timelines and maintenance windows',
-      'Notification channels and alert rules',
+      'Fixed endpoint policies over saved health observations',
+      'Explicit preview, confirmation and durable private inbox',
+      'Other rules, maintenance and incident workflows remain pending',
     ],
   },
   {

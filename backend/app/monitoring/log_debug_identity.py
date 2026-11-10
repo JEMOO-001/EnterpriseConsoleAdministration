@@ -31,6 +31,16 @@ class LogDebugSourceSnapshot(BaseModel):
     physical_key: str = Field(pattern=r"^[0-9a-f]{64}$", repr=False)
     identity_digest: str = Field(pattern=r"^[0-9a-f]{64}$", repr=False)
 
+    def matches_target(self, portal: TrustedTarget, server_admin: TrustedTarget | None = None) -> bool:
+        """Pure final physical-target comparison; no source or native authority is conferred."""
+        if self.source == "Portal":
+            return server_admin is None and self.physical_key == _digest(
+                (portal.base_url, "portal", portal.endpoint("portaladmin"))
+            )
+        return server_admin is not None and self.physical_key == _digest(
+            (portal.base_url, "server", server_admin.base_url)
+        )
+
     @classmethod
     def for_portal(cls, portal: TrustedTarget, organization_id: str) -> "LogDebugSourceSnapshot":
         native_base = portal.endpoint("portaladmin")

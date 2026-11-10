@@ -6,17 +6,23 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.alerts.service import AlertService
 from app.auth.store import SessionLease
 from app.core.clock import Clock
 from app.core.config import Settings
+from app.dependencies.reverse_store import ReverseReferenceStore
 from app.health.collector import HealthCollector
 from app.inventory.collector import InventoryCollector
+from app.inventory.data_validation_service import DataValidationServiceFactory
+from app.inventory.data_validation_store import DataValidationStore
 from app.inventory.registry import TargetRegistry
 from app.inventory.snapshots import SnapshotRepository
 from app.monitoring.collector import MonitoringCollector
 from app.monitoring.database_runtime import DatabaseMetricRuntime
 from app.monitoring.host_runtime import HostMetricRuntime
 from app.monitoring.log_center import LogCenterRuntime
+from app.monitoring.log_debug_recovery_worker import LogDebugRecoveryWorker
+from app.monitoring.log_debug_service_factory import LogDebugServiceFactory
 from app.monitoring.metric_collector import MetricCollector, MetricSourceAccess
 from app.monitoring.metric_storage import MetricCollectionRepository
 from app.monitoring.service import configured_sources
@@ -28,6 +34,7 @@ from app.operations.self_health import SelfHealthService
 from app.operations.trace_store import TraceRepository
 from app.operations.traces import TraceService
 from app.operations.worker import RetentionPolicy, Worker, WorkerTiming
+from app.performance.cohort_storage import CohortStore
 from app.performance.diagnosis import PerformanceDiagnoser
 from app.performance.service import PerformanceService
 from app.storage.database import Database
@@ -48,6 +55,12 @@ class Operations:
     metric_sources: MetricSourceAccess
     logs: LogCenterRuntime
     performance: PerformanceService
+    log_debug_recovery: LogDebugRecoveryWorker
+    log_debug: LogDebugServiceFactory
+    cohorts: CohortStore
+    data_validation: DataValidationServiceFactory
+    references: ReverseReferenceStore
+    alerts: AlertService
 
     def actor(self, lease: SessionLease) -> Actor:
         """The verified operator of a live session lease; never derived from request input."""
@@ -83,6 +96,12 @@ async def operations_runtime(
     scope = RecordScope(database.describe(), label)
     retention = RetentionPolicy(days=settings.trace_retention_days)
     traces, jobs, schedules = TraceRepository(), JobRepository(), ScheduleRepository()
+    cohorts = CohortStore(
+        database,
+        clock,
+        retention_days=retention.days,
+        max_attempts_per_actor=retention.traces_per_actor,
+    )
     logs = LogCenterRuntime(
         database,
         traces,
@@ -92,6 +111,7 @@ async def operations_runtime(
         retention_days=retention.days,
         traces_per_actor=retention.traces_per_actor,
     )
+    references = ReverseReferenceStore(database, clock, retention_days=retention.days)
     collector = HealthCollector(collector_http or http, settings, gate)
     inventory = InventoryCollector(
         inventory_http or collector_http or http,
@@ -134,12 +154,17 @@ async def operations_runtime(
             SnapshotRepository(clock).prune,
             CollectionRepository(clock).prune,
             MetricCollectionRepository(clock).prune,
+            DataValidationStore(database, clock, retention_days=retention.days).prune,
+            references.prune,
         ),
+    )
+    log_debug_recovery = LogDebugRecoveryWorker(
+        database, inventory_http or http, gate, lambda: settings, clock=clock
     )
     operations = Operations(
         portal_url=settings.portal_url,
         database=database,
-        traces=TraceService(database, traces, clock, scope),
+        traces=TraceService(database, traces, clock, scope, participant=cohorts),
         jobs=JobService(database, jobs, worker, clock, scope),
         schedules=ScheduleService(database, schedules, worker, clock, scope),
         worker=worker,
@@ -149,10 +174,31 @@ async def operations_runtime(
             database, traces, PerformanceDiagnoser(clock), clock, retention_days=retention.days
         ),
         logs=logs,
+        log_debug_recovery=log_debug_recovery,
+        log_debug=LogDebugServiceFactory(
+            database, inventory_http or http, gate, lambda: settings, log_debug_recovery, clock=clock
+        ),
+        cohorts=cohorts,
+        data_validation=DataValidationServiceFactory(
+            database,
+            inventory_http or http,
+            gate,
+            lambda: settings,
+            clock=clock,
+            retention_days=retention.days,
+        ),
+        references=references,
+        alerts=AlertService(database, clock),
     )
     await worker.start()
     try:
+        await log_debug_recovery.start()
         yield operations
     finally:
-        await worker.stop()
-        await database.close()
+        try:
+            await log_debug_recovery.stop()
+        finally:
+            try:
+                await worker.stop()
+            finally:
+                await database.close()

@@ -1,0 +1,167 @@
+"""Private strict native evidence for a future bounded group-sharing workflow.
+
+These projections establish a conservative candidate subset, not Console write authority,
+dependency safety, native transactions or effective access for an investigated user.
+"""
+
+import re
+from dataclasses import dataclass
+
+from app.clients.sharing import scalar_text
+
+_IDENTIFIER = re.compile(r"[0-9a-f]{32}")
+_ORGANIZATION = re.compile(r"[A-Za-z0-9_-]{1,64}")
+MAX_INTEGER = 2**53 - 1
+
+
+def selected_id(value: object) -> str:
+    if type(value) is not str or not _IDENTIFIER.fullmatch(value):
+        raise ValueError("An exact canonical item or group identifier is required.")
+    return value
+
+
+def text(value: object, maximum: int = 256) -> str:
+    if (
+        type(value) is not str
+        or not 1 <= len(value) <= maximum
+        or not value.isprintable()
+        or not scalar_text(value)
+        or value.strip() != value
+    ):
+        raise ValueError("Required native text is unavailable.")
+    return value
+
+
+def integer(value: object) -> int:
+    if type(value) is not int or not 0 <= value <= MAX_INTEGER:
+        raise ValueError("Required native integer evidence is unavailable.")
+    return value
+
+
+def strings(value: object, maximum: int, width: int = 128) -> tuple[str, ...]:
+    if type(value) is not list or len(value) > maximum:
+        raise ValueError("Required bounded native list is unavailable.")
+    result = tuple(text(entry, width) for entry in value)
+    if len(set(result)) != len(result):
+        raise ValueError("Native evidence contains duplicate entries.")
+    return tuple(sorted(result))
+
+
+def organization(body: dict) -> str:
+    value = body.get("id")
+    if type(value) is not str or not _ORGANIZATION.fullmatch(value):
+        raise ValueError("Current organization evidence is unavailable.")
+    return value
+
+
+@dataclass(frozen=True, repr=False)
+class SharingPrincipal:
+    username: str
+    role: str
+    role_id: str | None
+    privileges: tuple[str, ...]
+
+
+def principal(body: dict, username: str, org: str) -> SharingPrincipal:
+    privileges = strings(body.get("privileges"), 512)
+    role_id = body.get("roleId")
+    if role_id not in (None, ""):
+        role_id = text(role_id, 128)
+    else:
+        role_id = None
+    if (
+        body.get("username") != username
+        or body.get("orgId") != org
+        or body.get("disabled") is not False
+        or "portal:user:shareToGroup" not in privileges
+    ):
+        raise ValueError("Current owner sharing privileges are unverified.")
+    return SharingPrincipal(username, text(body.get("role"), 64), role_id, privileges)
+
+
+@dataclass(frozen=True, repr=False)
+class SharingItem:
+    id: str
+    owner: str
+    title: str
+    kind: str
+    modified_ms: int
+    keywords: tuple[str, ...]
+
+
+def owned_private_item(body: dict, identifier: str, username: str) -> SharingItem:
+    item, sharing = body.get("item"), body.get("sharing")
+    if type(item) is not dict or type(sharing) is not dict:
+        raise ValueError("An explicit owner-link item and sharing snapshot is required.")
+    keywords = strings(item.get("typeKeywords"), 100)
+    if (
+        item.get("id") != identifier
+        or item.get("owner") != username
+        or item.get("type") not in ("Web Map", "Web Mapping Application")
+        or item.get("access") != "private"
+        or item.get("itemControl") != "admin"
+        or item.get("protected") is not False
+        or item.get("classification") not in (None, {})
+        or item.get("groupDesignations") not in (None, "", [])
+        or sharing.get("access") != "private"
+        or type(sharing.get("groups")) is not list
+        or sharing["groups"]
+        or any(
+            keyword.casefold() in ("hosted", "hosted service", "distributed collaboration")
+            for keyword in keywords
+        )
+    ):
+        raise ValueError("The selected item is not a verified private owner candidate.")
+    return SharingItem(
+        identifier,
+        username,
+        text(item.get("title")),
+        item["type"],
+        integer(item.get("modified")),
+        keywords,
+    )
+
+
+@dataclass(frozen=True, repr=False)
+class SharingGroup:
+    id: str
+    owner: str
+    title: str
+    modified_ms: int
+    access: str
+    caller_membership: str
+    view_only: bool
+
+
+def ordinary_group(body: dict, identifier: str, username: str, org: str) -> SharingGroup:
+    membership = body.get("userMembership")
+    if type(membership) is not dict:
+        raise ValueError("Current caller membership is unavailable.")
+    owner = text(body.get("owner"), 128)
+    member_type, view_only = membership.get("memberType"), body.get("isViewOnly")
+    if (
+        body.get("id") != identifier
+        or body.get("orgId") != org
+        or membership.get("username") != username
+        or member_type not in ("owner", "admin", "member")
+        or (member_type == "owner") != (owner == username)
+        or type(view_only) is not bool
+        or (view_only and member_type == "member")
+        or body.get("access") not in ("private", "org", "public")
+        # Missing fields are not negative evidence. This subset needs positive exact values.
+        or type(body.get("capabilities")) is not list
+        or body["capabilities"]
+        or body.get("membershipAccess") != "org"
+        or body.get("isReadOnly") is not False
+        or body.get("leavingDisallowed") is not False
+    ):
+        raise ValueError("An ordinary same-organization contribution group is unverified.")
+    return SharingGroup(
+        identifier,
+        owner,
+        text(body.get("title")),
+        integer(body.get("modified")),
+        body["access"],
+        member_type,
+        view_only,
+    )

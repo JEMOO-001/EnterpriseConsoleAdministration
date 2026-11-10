@@ -6,7 +6,7 @@ absent or of an unexpected type stay None (unknown) and are never replaced by in
 
 import re
 
-from app.clients.sharing import SharingError
+from app.clients.sharing import SharingError, scalar_text
 from app.directory.models import GroupMember, GroupOwner, PortalGroup, PortalRole, PortalUser, Visibility
 from app.directory.query import MAX_USERNAME
 
@@ -28,19 +28,19 @@ def malformed(subject: str) -> SharingError:
 
 def _required(raw: dict, field: str, limit: int, subject: str) -> str:
     value = raw.get(field)
-    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+    if not isinstance(value, str) or not value.strip() or len(value) > limit or not scalar_text(value):
         raise malformed(subject)
     return value
 
 
 def _identifier(value: object, limit: int = MAX_IDENTIFIER) -> str | None:
     """Optional identifiers are exact or unknown; they are never shortened."""
-    return value if isinstance(value, str) and 0 < len(value) <= limit else None
+    return value if isinstance(value, str) and 0 < len(value) <= limit and scalar_text(value) else None
 
 
 def _display(value: object, limit: int) -> str | None:
     """Optional display text; overlong text is visibly cut rather than dropped."""
-    if not isinstance(value, str) or not value.strip():
+    if not isinstance(value, str) or not value.strip() or not scalar_text(value):
         return None
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
@@ -95,7 +95,8 @@ def bounded_list(raw: dict, field: str, limit: int, subject: str) -> tuple[list 
 def privilege_list(raw: dict, subject: str) -> tuple[list[str] | None, bool]:
     privileges, truncated = bounded_list(raw, "privileges", MAX_PRIVILEGES, subject)
     if privileges is not None and any(
-        not isinstance(name, str) or not 0 < len(name) <= MAX_PRIVILEGE_NAME for name in privileges
+        not isinstance(name, str) or not 0 < len(name) <= MAX_PRIVILEGE_NAME or not scalar_text(name)
+        for name in privileges
     ):
         raise malformed(subject)
     return privileges, truncated

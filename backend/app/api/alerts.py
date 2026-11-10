@@ -1,0 +1,305 @@
+"""Storage-only private alert evaluation; no collection or external delivery."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query, Request
+
+from app.alerts.archive_models import ArchivePreview, ArchiveRequest, ArchiveResult
+from app.alerts.archive_request_models import REQUEST_OWNER_LIMIT as ARCHIVE_REQUEST_OWNER_LIMIT
+from app.alerts.archive_request_models import ArchiveRequestPage, ArchiveRequestRecord
+from app.alerts.certificate_models import LAST_START as CERTIFICATE_LAST_START
+from app.alerts.certificate_models import CertificateEvidencePage
+from app.alerts.evaluation_request_models import REQUEST_OWNER_LIMIT, EvaluationRequest, EvaluationRequestPage
+from app.alerts.job_failure_models import FAILURE_START_MAX, JobFailurePage
+from app.alerts.maintenance_models import MaintenancePreview, MaintenanceRequest, MaintenanceResult
+from app.alerts.maintenance_request_models import (
+    REQUEST_OWNER_LIMIT as MAINTENANCE_REQUEST_OWNER_LIMIT,
+)
+from app.alerts.maintenance_request_models import (
+    MaintenanceRequestPage,
+    MaintenanceRequestRecord,
+)
+from app.alerts.models import AlertsStatus, ApplyRequest, Evaluation, History, Preview, PreviewRequest
+from app.alerts.recovery_models import OUTCOME_START_MAX, SavedOutcome, SavedOutcomePage
+from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.auth.errors import invalid_input
+
+router = APIRouter(prefix="/api/alerts", tags=["alerts"])
+INPUT_ERROR = "Use a current private preview and explicit confirmation."
+
+
+def no_query(request: Request):
+    if request.query_params:
+        raise invalid_input(INPUT_ERROR)
+
+
+@router.get("", response_model=AlertsStatus)
+async def status(request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.status(operations.actor(lease), lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/history", response_model=History)
+async def history(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=2000)] = 0,
+    view: Literal["recent", "archived"] = "recent",
+):
+    if (
+        set(request.query_params) - {"start", "view"}
+        or len(request.query_params.getlist("start")) > 1
+        or len(request.query_params.getlist("view")) > 1
+        or start % 20
+        or (view == "recent" and start > 200)
+    ):
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.history(operations.actor(lease), start, lease.confirm, view)
+    lease.confirm()
+    return result
+
+
+@router.get("/certificate-evidence/{identifier}", response_model=CertificateEvidencePage)
+async def certificate_evidence(
+    identifier: str,
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=CERTIFICATE_LAST_START)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.certificates.read(
+        operations.actor(lease), record_id(identifier), start, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/job-failures", response_model=JobFailurePage)
+async def job_failures(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=FAILURE_START_MAX)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.job_failures.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/requests", response_model=EvaluationRequestPage)
+async def requests(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=REQUEST_OWNER_LIMIT)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.requests.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/requests/{identifier}", response_model=EvaluationRequest)
+async def evaluation_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.requests.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/records", response_model=SavedOutcomePage)
+async def outcome_page(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=OUTCOME_START_MAX)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.outcomes.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/records/{identifier}", response_model=SavedOutcome)
+async def outcome_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.outcomes.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/preview", response_model=Preview, status_code=201)
+async def preview(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, PreviewRequest)
+    result = await operations.alerts.preview(
+        operations.actor(lease), lease.session_reference(), body, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/previews/{identifier}", response_model=Preview)
+async def receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.receipt(
+        operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/evaluate", response_model=Evaluation)
+async def evaluate(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, ApplyRequest)
+    result = await operations.alerts.apply(
+        operations.actor(lease), lease.session_reference(), body.preview_id, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/maintenance/requests", response_model=MaintenanceRequestPage)
+async def maintenance_requests(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=MAINTENANCE_REQUEST_OWNER_LIMIT)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.maintenance.requests.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/maintenance/requests/{identifier}", response_model=MaintenanceRequestRecord)
+async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.maintenance.requests.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/maintenance/preview", response_model=MaintenancePreview, status_code=201)
+async def maintenance_preview(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, MaintenanceRequest)
+    result = await operations.alerts.maintenance.preview(
+        operations.actor(lease), lease.session_reference(), body, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/maintenance/apply", response_model=MaintenanceResult)
+async def maintenance_apply(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, ApplyRequest)
+    result = await operations.alerts.maintenance.apply(
+        operations.actor(lease), lease.session_reference(), body.preview_id, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/maintenance/previews/{identifier}", response_model=MaintenancePreview)
+async def maintenance_receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.maintenance.receipt(
+        operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/maintenance/records/{identifier}", response_model=MaintenanceResult)
+async def maintenance_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.maintenance.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/archive/requests", response_model=ArchiveRequestPage)
+async def archive_requests(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=ARCHIVE_REQUEST_OWNER_LIMIT)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.archives.requests.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/archive/requests/{identifier}", response_model=ArchiveRequestRecord)
+async def archive_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.archives.requests.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/archive/preview", response_model=ArchivePreview, status_code=201)
+async def archive_preview(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, ArchiveRequest)
+    result = await operations.alerts.archives.preview(
+        operations.actor(lease), lease.session_reference(), body, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/archive/apply", response_model=ArchiveResult)
+async def archive_apply(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, ApplyRequest)
+    result = await operations.alerts.archives.apply(
+        operations.actor(lease), lease.session_reference(), body.preview_id, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/archive/previews/{identifier}", response_model=ArchivePreview)
+async def archive_receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.archives.receipt(
+        operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/archive/records/{identifier}", response_model=ArchiveResult)
+async def archive_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.archives.record(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result

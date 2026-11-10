@@ -1,5 +1,6 @@
 import asyncio
 import inspect
+import json
 import time
 from urllib.parse import parse_qs, quote
 
@@ -454,6 +455,23 @@ def test_malformed_or_hidden_item_group_evidence_stays_unavailable(body):
     assert (valid.finding, valid.group_evidence) == ("sharing_allows", "observed")
     assert report.verdict == "incomplete"
     assert "private-detail" not in report.model_dump_json()
+
+
+def test_lone_surrogate_group_title_stays_unavailable_never_denied_or_unserializable():
+    # Portal ASCII JSON can escape a lone surrogate; httpx json= could not even encode it.
+    raw = json.dumps(shares(other=[group(G1, title=f"A{chr(0xDC00)}B")])).encode("ascii")
+    portal = FakePortal()
+    portal.application(item(SHARED, "shared"))
+    portal.overrides[groups_path(SHARED)] = lambda request: httpx.Response(
+        200, content=raw, headers={"Content-Type": "application/json"}
+    )
+    portal.profiles["bob"] = profile("bob", [group(G1)])
+
+    report = asyncio.run(investigate(portal, "bob"))
+    broken = step(report, SHARED)
+    assert (broken.finding, broken.group_evidence, broken.matched_groups) == ("unknown", "unavailable", [])
+    assert report.verdict == "incomplete"
+    report.model_dump_json().encode("utf-8")
 
 
 @pytest.mark.parametrize("member_index,allowed", [(None, True), (120, False)])

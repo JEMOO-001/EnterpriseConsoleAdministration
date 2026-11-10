@@ -1,5 +1,7 @@
 """Optional standalone factory. Importing it neither launches nor wires an agent."""
 
+from collections.abc import Callable
+from datetime import UTC, datetime
 from threading import Lock
 
 from fastapi import FastAPI
@@ -12,9 +14,16 @@ from .reader import AgentReader
 
 
 def create_agent_app(
-    reader: AgentReader, read_credential: SecretStr, *, max_response_bytes: int = 1024 * 1024
+    reader: AgentReader,
+    read_credential: SecretStr,
+    *,
+    max_response_bytes: int = 1024 * 1024,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> FastAPI:
-    """One fixed authenticated operation; a separate backend-only credential."""
+    """One fixed authenticated operation; a separate backend-only credential.
+
+    `clock` stamps the optional nonce-bound response time; it never changes the body.
+    """
     if not isinstance(read_credential, SecretStr):
         raise ValueError("A separate secret agent read credential is required.")
     credential = read_credential.get_secret_value()
@@ -27,7 +36,7 @@ def create_agent_app(
     if type(max_response_bytes) is not int or not 1024 <= max_response_bytes <= 1024 * 1024:
         raise ValueError("The telemetry response limit is invalid.")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False, debug=False)
-    app.add_middleware(AgentHttpBoundary, credential=credential.encode("ascii"))
+    app.add_middleware(AgentHttpBoundary, credential=credential.encode("ascii"), clock=clock)
     read_gate = Lock()
 
     @app.get("/v1/telemetry", response_class=Response)
