@@ -42,6 +42,11 @@ class SessionLease:
         """Raise PortalAuthenticationError if the session ended after this lease was issued."""
         self._store.live_token(self._key)
 
+    def session_reference(self) -> str:
+        """Backend-only confirmed session digest; never serialize or accept it from a browser."""
+        self.confirm()
+        return self._key
+
     def reject(self) -> None:
         self._store.expire(self._key)
 
@@ -162,7 +167,7 @@ class SessionStore:
     def _expire_if_due(self, record: SessionRecord) -> None:
         now = self._clock()
         if record.state == "authenticated" and (
-            record.deadline is None or now >= record.deadline or now - record.last_seen >= self.IDLE_SECONDS
+            record.deadline is None or now >= record.deadline or now >= record.last_seen + self.IDLE_SECONDS
         ):
             self.expire(record.key)
 

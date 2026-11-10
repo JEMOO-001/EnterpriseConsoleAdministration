@@ -3,14 +3,18 @@ of their actual Portal requests; history is private to the exact verified identi
 
 import asyncio
 import sqlite3
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
+from app.operations.catalog import ErrorClass
 from app.operations.records import Actor
 from app.operations.runtime import operations_runtime
+from app.operations.traces import RequestRecorder, TraceService
 from app.storage.database import Database
 from app.storage.location import DatabaseLocation
+from app.storage.schema import TEXT_LENGTH
 from tests.conftest import sqlite_url
 from tests.operations_support import (
     COOKIE,
@@ -99,7 +103,12 @@ def test_signed_in_read_records_its_portal_requests_and_returns_the_trace_id(por
         2,
         None,
     )
-    assert trace["summary"] == "Completed with 2 Portal requests." and trace["duration_ms"] >= 0
+    # Steps are tracked before their requests may be sent, so the count claims no dispatch.
+    assert trace["summary"] == (
+        "Console operation completed with 2 tracked request steps; "
+        "step counts do not establish dispatch or completion."
+    )
+    assert trace["duration_ms"] >= 0
     assert step_facts(detail.json()["steps"]) == [
         (
             1,
@@ -465,3 +474,30 @@ def test_cancelled_request_closes_its_running_step(portal, isolated_operation_st
         (1, "ok", None),
         (2, "cancelled", "CANCELLED"),
     ]
+
+
+def test_success_summary_tracks_steps_without_claiming_dispatch_and_stays_bounded():
+    clock = ManualClock()
+    # A zero-step limit itemizes nothing, so no storage is touched; the steps are tracked only.
+    recorder = RequestRecorder(None, None, "t" * 32, clock, limit=0)
+
+    async def run(steps: int):
+        for _ in range(steps):
+            async with recorder.request("GET", "sharing/rest/search"):
+                pass
+
+    asyncio.run(run(2))
+    service = TraceService(None, None, clock, None)
+    assert service._succeeded(recorder, clock.monotonic()).summary == (
+        "Console operation completed with 2 tracked request steps; step counts do not establish "
+        "dispatch or completion. 2 further tracked request steps were not itemized."
+    )
+    # Upper-bound composition, not a reachable trace: four-digit tracked and unitemized counts
+    # with an observed failure of every class still fit the stored summary length.
+    asyncio.run(run(9_998))
+    recorder.failures = [SimpleNamespace(error_class=value.value) for value in ErrorClass]
+    summary = service._succeeded(recorder, clock.monotonic()).summary
+    assert summary.startswith("Console operation completed with 10000 tracked request steps;")
+    assert f" Observed: {len(ErrorClass)} failed (" in summary and ", and others);" in summary
+    assert "partial or unknown." in summary and "10000 further tracked request steps" in summary
+    assert len(summary) <= TEXT_LENGTH

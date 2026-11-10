@@ -7,6 +7,7 @@ any other target receives exactly the credential its caller supplies, or none.
 """
 
 import asyncio
+import inspect
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -24,6 +25,7 @@ from app.inventory.targets import TrustedTarget
 
 _TEMPLATE = re.compile(r"[A-Za-z0-9_.{}-]+(?:/[A-Za-z0-9_.{}-]+){0,15}")
 _SERVER_TOKEN = re.compile(r"[\x21-\x7e]{1,4096}")
+BeforeNativeDispatch = Callable[[], Awaitable[Callable[[], None] | None]]
 
 _PERMISSION = "The target refused this request for the identity used."
 _NOT_FOUND = "The target reported that the requested resource was not found."
@@ -95,6 +97,27 @@ class ConfirmedInventoryCredential:
         self._session.reject()
 
 
+def _credential_owner(credential: InventoryCredential) -> InventoryCredential:
+    while isinstance(credential, ConfirmedInventoryCredential):
+        credential = credential._session
+    return credential
+
+
+def _final_native_confirmation(confirm: Callable[[], None]) -> None:
+    message = "Native intent must return a synchronous final confirmation or None."
+    if (
+        not callable(confirm)
+        or inspect.iscoroutinefunction(confirm)
+        or inspect.iscoroutinefunction(getattr(confirm, "__call__", None))
+    ):
+        raise ValueError(message)
+    result = confirm()
+    if result is not None:
+        if inspect.iscoroutine(result):
+            result.close()
+        raise ValueError(message)
+
+
 def _segments(segments: tuple[str, ...]) -> tuple[str, ...]:
     # A string would be spread into one segment per character.
     if not isinstance(segments, tuple):
@@ -120,6 +143,47 @@ def _trusted(target: TrustedTarget) -> TrustedTarget:
     if not isinstance(target, TrustedTarget):
         raise TypeError("Inventory requests require a configured TrustedTarget.")
     return target
+
+
+def _log_settings_form(fields: dict, *, server: bool, before_dispatch: BeforeNativeDispatch) -> dict:
+    required = {"logLevel", "logDir", "maxLogFileAge"}
+    if server:
+        required.add("maxErrorReportsCount")
+    if not callable(before_dispatch) or not isinstance(fields, dict) or set(fields) != required:
+        raise ValueError("A complete fixed native logging form is required.")
+    return fields.copy()
+
+
+def _log_settings_acknowledgement(body: dict) -> None:
+    if body.get("status") != "success":
+        raise ValueError("A native success acknowledgement is required.")
+
+
+_DATA_ROOTS = frozenset(("enterpriseDatabases", "nosqlDatabases", "cloudStores"))
+
+
+def _validation_request(
+    target: TrustedTarget, token: SecretStr, before_dispatch: BeforeNativeDispatch
+) -> None:
+    _trusted(target)
+    if not callable(before_dispatch):
+        raise ValueError("A committed native intent hook is required.")
+    if not isinstance(token, SecretStr) or not _SERVER_TOKEN.fullmatch(token.get_secret_value()):
+        raise ValueError("A usable native Server credential is required.")
+
+
+def _data_segment(value: object, root: bool = False) -> str:
+    if root:
+        if value not in _DATA_ROOTS or type(value) is not str:
+            raise ValueError("A documented Data Store root is required.")
+        return value
+    if (
+        type(value) is not str
+        or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,252}", value)
+        or ".." in value
+    ):
+        raise ValueError("A configured Data Store selector segment is invalid.")
+    return value
 
 
 def _error_code(body: dict) -> int | None:
@@ -162,6 +226,8 @@ class InventoryClient:
 
     MAX_RESPONSE_BYTES = 2 * 1024 * 1024
     DEADLINE_SECONDS = 12.0
+    # Only the two fixed Data Store validation POSTs use this bound; every other request keeps 12s.
+    VALIDATION_DEADLINE_SECONDS = 60.0
     EXPIRY_MARGIN_SECONDS = 30
     GENERATE_TOKEN = "sharing/rest/generateToken"
 
@@ -175,6 +241,7 @@ class InventoryClient:
         observer: RequestObserver | None = None,
         *,
         wall_clock: Callable[[], float] = time.time,
+        strict_json: bool = False,
         transport_trace: Callable[[str, object], Awaitable[None]] | None = None,
     ):
         self._http = http
@@ -183,6 +250,9 @@ class InventoryClient:
         self._referer = referer
         self._gate = gate
         self._observer = observer
+        if type(strict_json) is not bool:
+            raise ValueError("Native JSON mode must be an explicit Boolean.")
+        self._strict_json = strict_json
         self._wall_clock = wall_clock
         self._transport_trace = transport_trace
 
@@ -191,7 +261,15 @@ class InventoryClient:
         """Immutable configured Portal identity for private admission fingerprints."""
         return self._portal
 
-    def with_confirmation(self, confirm: Callable[[], None]) -> "InventoryClient":
+    def shares_credential(self, other: "InventoryClient") -> bool:
+        """Private ownership comparison, preserving request-local confirmation wrappers."""
+        return isinstance(other, InventoryClient) and _credential_owner(self._session) is _credential_owner(
+            other._session
+        )
+
+    def with_confirmation(
+        self, confirm: Callable[[], None], *, strict_json: bool | None = None
+    ) -> "InventoryClient":
         """A request-local guard checked by the same transport before/after admission."""
         return InventoryClient(
             self._http,
@@ -201,6 +279,7 @@ class InventoryClient:
             self._gate,
             self._observer,
             wall_clock=self._wall_clock,
+            strict_json=self._strict_json if strict_json is None else strict_json,
             transport_trace=self._transport_trace,
         )
 
@@ -253,6 +332,88 @@ class InventoryClient:
         )
         return SecretStr(result.body["token"])
 
+    async def portal_log_settings_edit(
+        self, fields: dict, *, before_dispatch: BeforeNativeDispatch
+    ) -> Exchange:
+        """Internal fixed POST; the caller must commit authorized intent before dispatch."""
+        return await self._send(
+            "POST",
+            self._portal.endpoint("portaladmin", "logs", "settings", "edit"),
+            "portaladmin/logs/settings/edit",
+            form=_log_settings_form(fields, server=False, before_dispatch=before_dispatch),
+            portal_credential=True,
+            validate=_log_settings_acknowledgement,
+            before_dispatch=before_dispatch,
+        )
+
+    async def server_log_settings_edit(
+        self,
+        target: TrustedTarget,
+        token: SecretStr,
+        fields: dict,
+        *,
+        before_dispatch: BeforeNativeDispatch,
+    ) -> Exchange:
+        """Internal fixed Server POST; no Portal credential, URL or body override."""
+        url = _trusted(target).endpoint("logs", "settings", "edit")
+        form = _log_settings_form(fields, server=True, before_dispatch=before_dispatch)
+        if not isinstance(token, SecretStr) or not _SERVER_TOKEN.fullmatch(token.get_secret_value()):
+            raise ValueError("A usable native Server credential is required.")
+        if self._is_portal_credential(token):
+            raise ValueError("The Portal credential cannot be sent to a Server.")
+        return await self._send(
+            "POST",
+            url,
+            "serveradmin/logs/settings/edit",
+            form=form,
+            token=token,
+            validate=_log_settings_acknowledgement,
+            before_dispatch=before_dispatch,
+        )
+
+    async def server_validate_all_data_items(
+        self, target: TrustedTarget, token: SecretStr, *, before_dispatch: BeforeNativeDispatch
+    ) -> Exchange:
+        """Internal fixed Server POST; native fanout over every registered data item."""
+        _validation_request(target, token, before_dispatch)
+        if self._is_portal_credential(token):
+            raise ValueError("The Portal credential cannot be sent to a Server.")
+        return await self._send(
+            "POST",
+            target.endpoint("data", "validateAllDataItems"),
+            "serveradmin/data/validateAllDataItems",
+            form={},
+            token=token,
+            before_dispatch=before_dispatch,
+            deadline=self.VALIDATION_DEADLINE_SECONDS,
+        )
+
+    async def server_validate_data_store_machine(
+        self,
+        target: TrustedTarget,
+        token: SecretStr,
+        root: str,
+        item: str,
+        machine: str,
+        *,
+        before_dispatch: BeforeNativeDispatch,
+    ) -> Exchange:
+        """Internal fixed Server POST for one configured item path and machine name."""
+        _validation_request(target, token, before_dispatch)
+        segments = ("data", "items", _data_segment(root, True), _data_segment(item), "machines")
+        segments += (_data_segment(machine), "validate")
+        if self._is_portal_credential(token):
+            raise ValueError("The Portal credential cannot be sent to a Server.")
+        return await self._send(
+            "POST",
+            target.endpoint(*segments),
+            "serveradmin/data/items/{root}/{item}/machines/{machine}/validate",
+            form={},
+            token=token,
+            before_dispatch=before_dispatch,
+            deadline=self.VALIDATION_DEADLINE_SECONDS,
+        )
+
     async def _send(
         self,
         method: str,
@@ -264,6 +425,8 @@ class InventoryClient:
         token: SecretStr | None = None,
         portal_credential: bool = False,
         validate: Callable[[dict], None] | None = None,
+        before_dispatch: BeforeNativeDispatch | None = None,
+        deadline: float | None = None,
     ) -> Exchange:
         self._session.confirm()
         observe = self._observer.request if self._observer else unobserved
@@ -274,7 +437,9 @@ class InventoryClient:
             # their own classification; they are converted to safe errors only afterwards.
             async with observe(method, template) as span:
                 started = time.perf_counter()
-                status, body = await self._transfer(method, url, span, params, form, token, portal_credential)
+                status, body = await self._transfer(
+                    method, url, span, params, form, token, portal_credential, before_dispatch, deadline
+                )
                 self._check_body(body, span, portal_credential)
                 if validate:
                     _validated(validate, body)
@@ -297,15 +462,39 @@ class InventoryClient:
         form: dict | None,
         token: SecretStr | None,
         portal_credential: bool,
+        before_dispatch: BeforeNativeDispatch | None = None,
+        deadline: float | None = None,
     ) -> tuple[int, object]:
+        # Private: only the fixed validation POSTs pass their own class bound.
+        if deadline not in (None, self.VALIDATION_DEADLINE_SECONDS):
+            raise ValueError("Request deadlines are fixed by the operation.")
         try:
-            async with asyncio.timeout(self.DEADLINE_SECONDS), self._gate:
+            async with asyncio.timeout(deadline or self.DEADLINE_SECONDS), self._gate:
+                self._session.confirm()
+                final_confirmation = None
+                if before_dispatch is not None:
+                    final_confirmation = await before_dispatch()
+                    if final_confirmation is not None and not callable(final_confirmation):
+                        raise ValueError(
+                            "Native intent must return a synchronous final confirmation or None."
+                        )
+                    # Deliver pending cancellation after committed intent, before native send.
+                    await asyncio.sleep(0)
                 # Admission can outlast the session; the Portal credential is read only now.
                 if portal_credential:
                     token = self._session.token()
                 else:
                     self._session.confirm()
                 options = self._options(token, params, form)
+                if deadline is not None:
+                    # The fixed validation POSTs also override the shared probe transport
+                    # timeout. Ordinary reads/exchanges retain the client's own defaults.
+                    options["timeout"] = deadline
+                if final_confirmation is not None:
+                    # Request-local lease/send fence after cancellation and credential
+                    # checks, immediately before bytes can leave. It governs sending,
+                    # not whether a later response may be audited safely.
+                    _final_native_confirmation(final_confirmation)
                 span.exchange_started = True
                 async with self._http.stream(method, url, follow_redirects=False, **options) as response:
                     # Recorded first, so header facts survive a failed or oversized body.
@@ -322,7 +511,7 @@ class InventoryClient:
         headers = {"Accept": "application/json", "Referer": self._referer, "Cookie": ""}
         extensions = {"extensions": {"trace": self._transport_trace}} if self._transport_trace else {}
         if form is not None:
-            # generateToken takes the Portal token in the form body only: no header, no query.
+            # Native POSTs take their credential in the body only: no header or query.
             return {
                 "headers": headers,
                 "data": {"f": "json", "token": token.get_secret_value(), **form},
@@ -334,7 +523,7 @@ class InventoryClient:
 
     async def _read(self, response: httpx.Response) -> object:
         try:
-            return await read_json(response, self.MAX_RESPONSE_BYTES)
+            return await read_json(response, self.MAX_RESPONSE_BYTES, strict=self._strict_json)
         except SharingError as error:
             # read_json describes the Portal; inventory targets include federated servers.
             raise SharingError(error.code, _LIMIT if error.code == "RESPONSE_LIMIT" else _INVALID) from None

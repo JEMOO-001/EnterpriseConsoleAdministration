@@ -14,7 +14,7 @@ from app.monitoring.comparison import (
     MAX_CANDIDATES,
     RetainedComparisonHour,
     UsageComparisonBuilder,
-    comparison_starts,
+    comparison_read_starts,
     completed_request,
 )
 from app.monitoring.comparison_models import UsageComparisonReport, UsageComparisonRequest
@@ -50,7 +50,7 @@ class UsageComparisonRepository:
         ).one_or_none()
         if selected is None:
             return None, []
-        endpoints = tuple(start + timedelta(hours=1) for start in comparison_starts(query))
+        endpoints = tuple(start + timedelta(hours=1) for start in comparison_read_starts(query))
         bounded_payload = case(
             (func.length(buckets.c.payload) <= MAX_BUCKET_BYTES, buckets.c.payload), else_=None
         )

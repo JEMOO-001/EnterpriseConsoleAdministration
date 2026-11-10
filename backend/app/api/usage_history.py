@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
@@ -16,6 +16,8 @@ from app.monitoring.context_models import UsageLogContextReport, UsageLogContext
 from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
 from app.monitoring.history_storage import UsageHistoryStorage
 from app.monitoring.models import UsageRequest
+from app.monitoring.resource_table import UsageResourceHourService
+from app.monitoring.resource_table_models import UsageResourceHourReport, UsageResourceHourRequest
 from app.monitoring.storage import CollectionStorage
 from app.monitoring.usage_models import UsageReportResult
 from app.operations.catalog import Operation
@@ -25,6 +27,12 @@ router = APIRouter(prefix="/api/monitoring/history", tags=["monitoring"])
 INPUT_ERROR = (
     "Choose a current visible usage series and an aligned UTC history window or completed comparison hour."
 )
+
+
+def _single_comparison_parameters(request: Request) -> None:
+    # Query models validate names and values; repeated scalar fields must never be silently chosen.
+    if any(len(request.query_params.getlist(field)) > 1 for field in request.query_params):
+        raise invalid_input(INPUT_ERROR)
 
 
 async def visible_report(services, lease, operations, query: UsageRequest) -> UsageReportResult:
@@ -53,11 +61,13 @@ async def visible_report(services, lease, operations, query: UsageRequest) -> Us
 
 @router.get("/log-context", response_model=UsageLogContextReport, name=Operation.MONITORING_REPORT)
 async def log_context(
+    request: Request,
     services: SignedInServices,
     lease: Reader,
     operations: Ops,
     query: Annotated[UsageLogContextRequest, Query()],
 ) -> UsageLogContextReport:
+    _single_comparison_parameters(request)
     try:
         result = await UsageLogContextService(
             services.monitoring, operations.database, operations.actor(lease), lease.confirm
@@ -65,6 +75,27 @@ async def log_context(
     except ValueError:
         raise invalid_input(
             "Choose a visible Server series and a completed aligned UTC hour within the last 90 days."
+        ) from None
+    lease.confirm()
+    return result
+
+
+@router.get("/resource-hour", response_model=UsageResourceHourReport, name=Operation.MONITORING_REPORT)
+async def resource_hour(
+    request: Request,
+    services: SignedInServices,
+    lease: Reader,
+    operations: Ops,
+    query: Annotated[UsageResourceHourRequest, Query()],
+) -> UsageResourceHourReport:
+    _single_comparison_parameters(request)
+    try:
+        result = await UsageResourceHourService(
+            services.monitoring, operations.database, operations.actor(lease), lease.confirm
+        ).read(query)
+    except ValueError:
+        raise invalid_input(
+            "Choose an existing Server report and a completed aligned UTC hour within the last 90 days."
         ) from None
     lease.confirm()
     return result
@@ -82,11 +113,13 @@ async def history_series(
 
 @router.get("/comparison", response_model=UsageComparisonReport, name=Operation.MONITORING_REPORT)
 async def comparison(
+    request: Request,
     services: SignedInServices,
     lease: Reader,
     operations: Ops,
     query: Annotated[UsageComparisonRequest, Query()],
 ) -> UsageComparisonReport:
+    _single_comparison_parameters(request)
     lease.confirm()
     try:
         query = completed_request(query, Clock().now())

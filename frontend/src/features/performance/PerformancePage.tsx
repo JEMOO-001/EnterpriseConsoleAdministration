@@ -10,6 +10,7 @@ import { PerformanceProbeControls } from './PerformanceProbeControls'
 import { ServerInformationProbeControls } from './ServerInformationProbeControls'
 import { ServiceQueryProbeControls } from './ServiceQueryProbeControls'
 import { usePerformanceHistory } from './usePerformanceHistory'
+import { CohortHistoryPanel } from './CohortHistoryPanel'
 
 export function PerformancePage() {
   const [params] = useSearchParams()
@@ -32,6 +33,7 @@ export function PerformancePage() {
       <PerformanceProbeControls />
       <ServerInformationProbeControls />
       <ServiceQueryProbeControls />
+      <CohortHistoryPanel />
       <PerformanceChooser page={history} />
       {id && !valid ? (
         <div className="error-notice" role="alert">

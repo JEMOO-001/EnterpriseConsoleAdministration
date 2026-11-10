@@ -1,4 +1,10 @@
 import { readPortal } from './session-read.ts'
+import { type NetworkInterface, verifyHostNetwork } from './host-network.ts'
+import { type DiskLatencyVolume, verifyHostDiskLatency } from './host-disk-latency.ts'
+import { type SystemHandles, verifyHostHandles } from './host-handles.ts'
+import { type RestartIndicators, verifyHostRestartIndicators } from './host-restart-indicators.ts'
+import { type HostClockObservation, verifyHostClock } from './host-clock.ts'
+import { type IisPools, verifyHostIisPools } from './host-iis-pools.ts'
 
 export interface HostSource {
   key: string
@@ -27,6 +33,10 @@ export interface WindowsMetrics {
     free_bytes: number | null
     used_bytes: number | null
   })[]
+  network: NetworkInterface[]
+  disk_latency: DiskLatencyVolume[]
+  handles: SystemHandles | null
+  restart_indicators: RestartIndicators | null
 }
 export interface IisFile extends EvidenceState {
   resource_id: string
@@ -57,13 +67,30 @@ export interface HostMetrics {
     checked_at: string
     windows: WindowsMetrics | null
     iis: { checked_at: string; files: IisFile[] } | null
+    // Absent on the wire when unreported; verified results always carry it (null = unreported).
+    iis_pools?: IisPools | null
   } | null
+  // Null when not recorded (earlier results and snapshots); never filled in later.
+  clock: HostClockObservation | null
 }
 export const hostApi = {
   sources: (signal: AbortSignal) => readPortal<HostCatalog>('/api/monitoring/host-sources', signal),
-  metrics: (source: string, signal: AbortSignal) =>
-    readPortal<HostMetrics>(
-      `/api/monitoring/host-metrics?${new URLSearchParams({ source })}`,
-      signal,
+  metrics: async (source: string, signal: AbortSignal) =>
+    verifyHostClock(
+      verifyHostRestartIndicators(
+        verifyHostHandles(
+          verifyHostDiskLatency(
+            verifyHostNetwork(
+              // First: its alias check shape-guards the carriers when pools are present.
+              verifyHostIisPools(
+                await readPortal<HostMetrics>(
+                  `/api/monitoring/host-metrics?${new URLSearchParams({ source })}`,
+                  signal,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
 }

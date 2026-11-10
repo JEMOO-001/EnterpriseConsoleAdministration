@@ -81,3 +81,63 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.data-validation {
+  max-width: 880px;
+  margin: 0 0 32px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.data-validation fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.data-validation fieldset label,
+.data-validation-confirmation {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.data-validation fieldset input,
+.data-validation-confirmation input {
+  width: auto;
+  flex: none;
+  margin-top: 4px;
+}
+.data-validation-confirmation {
+  margin: 16px 0;
+}
+.data-validation-review,
+.data-validation-status {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.data-validation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.data-validation .button {
+  min-height: 44px;
+}
+.data-validation-history {
+  margin-top: 20px;
+  font-size: 12px;
+}
+.data-validation-history summary {
+  cursor: pointer;
+  line-height: 1.7;
+}
+.data-validation-history li {
+  margin: 8px 0;
+}
+@media (max-width: 800px) {
+  .data-validation-actions .button {
+    width: 100%;
+  }
+}

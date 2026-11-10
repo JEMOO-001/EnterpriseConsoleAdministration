@@ -33,23 +33,33 @@ class CpuScopeUnavailable(OSError):
     """GetSystemTimes cannot establish whole-host counters across processor groups."""
 
 
+def configure_volume_api(api) -> None:
+    """Declare the two kernel32 signatures used by local volume admission."""
+    api.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+    api.GetDriveTypeW.restype = ctypes.c_uint32
+    api.QueryDosDeviceW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    api.QueryDosDeviceW.restype = ctypes.c_uint32
+
+
 class NativeLocalVolumeAdmission:
     """Admit fixed Windows volumes, excluding network drives and redirected drive aliases."""
 
-    def __init__(self) -> None:
-        self._kernel32 = None
+    def __init__(self, kernel32=None) -> None:
+        # An injected library must already be configured with configure_volume_api.
+        self._kernel32 = kernel32
 
     def _api(self):
         if self._kernel32 is None:
             api = ctypes.WinDLL("kernel32", use_last_error=True)
-            api.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
-            api.GetDriveTypeW.restype = ctypes.c_uint32
-            api.QueryDosDeviceW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
-            api.QueryDosDeviceW.restype = ctypes.c_uint32
+            configure_volume_api(api)
             self._kernel32 = api
         return self._kernel32
 
     def __call__(self, root: PurePath) -> None:
+        self.device(root)
+
+    def device(self, root: PurePath) -> str:
+        """Return the admitted native volume device name; callers keep it agent-local."""
         path = PureWindowsPath(str(root))
         if (
             not path.is_absolute()
@@ -72,6 +82,7 @@ class NativeLocalVolumeAdmission:
         suffix = mapping.value.removeprefix(prefix)
         if not mapping.value.startswith(prefix) or not suffix.isascii() or not suffix.isdecimal():
             raise OSError("Configured local volume rejected.")
+        return mapping.value
 
 
 class _FileTime(ctypes.Structure):

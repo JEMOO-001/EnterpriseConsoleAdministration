@@ -5,7 +5,7 @@ function gigabytes(bytes: number | null) {
     ? 'Not reported'
     : `≈ ${(bytes / 2 ** 30).toLocaleString(undefined, { maximumFractionDigits: 2 })} GiB`
 }
-function EvidenceNotes({ evidence }: { evidence: EvidenceState }) {
+export function EvidenceNotes({ evidence }: { evidence: EvidenceState }) {
   return (
     <>
       <p>{evidence.completeness}</p>

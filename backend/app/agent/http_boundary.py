@@ -3,19 +3,39 @@
 import asyncio
 import hmac
 from collections.abc import Callable
+from datetime import datetime
 
 from starlette.responses import JSONResponse
 
+from .clock_protocol import (
+    NONCE_BYTES_PATTERN,
+    NONCE_HEADER,
+    RESERVED_RESPONSE_HEADERS,
+    RESPONSE_TIME_HEADER,
+    response_time_text,
+)
+
 
 class AgentHttpBoundary:
-    def __init__(self, app: Callable, *, credential: bytes) -> None:
+    def __init__(self, app: Callable, *, credential: bytes, clock: Callable[[], datetime]) -> None:
         self._app = app
         self._credential = credential
+        self._clock = clock
+
+    def _clock_headers(self, nonce: bytes) -> list[tuple[bytes, bytes]]:
+        # A clock fault omits the pair; the telemetry response itself stays usable.
+        try:
+            stamp = response_time_text(self._clock()).encode("ascii")
+        except Exception:
+            return []
+        return [(NONCE_HEADER.encode("ascii"), nonce), (RESPONSE_TIME_HEADER.encode("ascii"), stamp)]
 
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
+        # Request-local binding: set only after authority and validation, never shared between calls.
+        clock_nonce: bytes | None = None
 
         async def safe_send(message):
             if message["type"] == "http.response.start":
@@ -24,11 +44,15 @@ class AgentHttpBoundary:
                         header
                         for header in message.get("headers", [])
                         if header[0].lower() not in {b"cache-control", b"pragma"}
+                        and header[0].lower() not in RESERVED_RESPONSE_HEADERS
                     ),
                     (b"cache-control", b"no-store"),
                     (b"pragma", b"no-cache"),
                     (b"x-content-type-options", b"nosniff"),
                 ]
+                # Stamped when the eligible telemetry response starts, after the reader returned.
+                if clock_nonce is not None and message.get("status") == 200:
+                    message["headers"].extend(self._clock_headers(clock_nonce))
             await send(message)
 
         async def reject(status: int, code: str, detail: str):
@@ -52,6 +76,10 @@ class AgentHttpBoundary:
             return
         if scope.get("query_string"):
             await reject(400, "invalid_request", "Telemetry requests do not accept parameters.")
+            return
+        nonces = [value for name, value in headers if name.lower() == NONCE_HEADER.encode("ascii")]
+        if nonces and (len(nonces) != 1 or NONCE_BYTES_PATTERN.fullmatch(nonces[0]) is None):
+            await reject(400, "invalid_request", "The telemetry clock binding is invalid.")
             return
         lengths = [value for name, value in headers if name.lower() == b"content-length"]
         if (
@@ -93,4 +121,5 @@ class AgentHttpBoundary:
         async def empty_receive():
             return {"type": "http.request", "body": b"", "more_body": False}
 
+        clock_nonce = nonces[0] if nonces else None
         await self._app(scope, empty_receive, safe_send)

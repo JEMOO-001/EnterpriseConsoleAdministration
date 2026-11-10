@@ -11,6 +11,7 @@ from app.operations.catalog import Operation
 from app.performance.models import PerformanceDiagnosis
 from app.performance.probe_models import ServerProbeRequest, ServiceProbeOption, ServiceProbeRequest
 from app.performance.probes import PerformanceProbeResult
+from app.performance.service_lifecycle_models import ServiceLifecycleReport
 
 router = APIRouter(prefix="/api/performance", tags=["performance"])
 INPUT_ERROR = "Check the configured performance selection and try again."
@@ -68,6 +69,26 @@ async def service_query_probe(
     if services.service_performance is None:
         raise RuntimeError("Signed-in service query probe services are required.")
     return await services.service_performance.run(query.probe)
+
+
+@router.get(
+    "/service-lifecycle",
+    response_model=ServiceLifecycleReport,
+    name=Operation.PERFORMANCE_SERVICE_LIFECYCLE,
+)
+async def service_lifecycle(
+    request: Request,
+    services: SignedInServices,
+    lease: Reader,
+    query: Annotated[ServiceProbeRequest, Query()],
+) -> ServiceLifecycleReport:
+    if set(request.query_params) != {"probe"} or len(request.query_params.getlist("probe")) != 1:
+        raise invalid_input(INPUT_ERROR)
+    if services.service_lifecycle is None:
+        raise RuntimeError("Signed-in service lifecycle inspection is required.")
+    result = await services.service_lifecycle.read(query.probe)
+    lease.confirm()
+    return result
 
 
 @router.get("/{trace_id}", response_model=PerformanceDiagnosis)

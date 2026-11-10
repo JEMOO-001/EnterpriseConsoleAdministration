@@ -26,6 +26,9 @@ from app.operations.worker import WorkerTiming
 from tests.fixture_database_metrics import COMPLETE, MISSING, SYNTHETIC_PASSWORD, SyntheticPostgresConnector
 from tests.fixture_host_metrics import (
     COMPLETE_SOURCE,
+    LATENCY_IDS,
+    NETWORK_GUIDS,
+    NETWORK_IDS,
     PARTIAL_SOURCE,
     READ_KEY,
     FixtureAgentHandler,
@@ -407,6 +410,75 @@ def test_partial_null_native_source_stays_incomplete_in_saved_job_and_trace(port
             assert counter.value is None and counter.exact_value is None and counter.missing == "not_reported"
             trace = await operations.traces.detail(Actor.of(PORTAL, OWNER), job.trace_id)
             assert trace.steps[-1].status == "failed" and trace.steps[-1].error_class == "NOT_VISIBLE"
+
+    asyncio.run(run())
+
+
+def test_saved_host_collection_retains_exact_network_text_without_native_identity(
+    portal, isolated_operation_storage
+):
+    async def run():
+        agent = FixtureAgentHandler(network=True)
+        async with (
+            metric_console(configuration(), portal, agent=agent) as (app, connector, agent),
+            browser(app) as client,
+        ):
+            await sign_in(client, OWNER)
+            job = await collect(app.state.operations)
+            assert job.status == "succeeded" and job.result.complete
+            host = (
+                await client.get(
+                    "/api/monitoring/metric-latest", params={"kind": "host", "source": COMPLETE_SOURCE}
+                )
+            ).json()
+            first, second = host["report"]["telemetry"]["windows"]["network"]
+            assert first["resource_id"] == NETWORK_IDS[0] and first["received_bytes"] == str(2**64 - 1)
+            assert first["sent_bytes"] == "0" and first["transmit_discard_packets"] == str(2**53 + 1)
+            assert second["received_bytes"] == "1024" and second["completeness"] == "complete"
+            assert host["report"]["telemetry"]["windows"]["cpu"]["utilization_percent"] == 36
+        retained = persisted_text(isolated_operation_storage)
+        assert f'"received_bytes":"{2**64 - 1}"' in retained
+        for private in (
+            *(str(guid) for guid in NETWORK_GUIDS),
+            *(guid.hex for guid in NETWORK_GUIDS),
+            READ_KEY,
+        ):
+            assert private.lower() not in retained.lower()
+
+    asyncio.run(run())
+
+
+def test_saved_host_collection_retains_latency_and_reports_honest_partial_coverage(
+    portal, isolated_operation_storage
+):
+    async def run():
+        agent = FixtureAgentHandler(disk_latency=True)
+        async with (
+            metric_console(configuration(), portal, agent=agent) as (app, connector, agent),
+            browser(app) as client,
+        ):
+            await sign_in(client, OWNER)
+            job = await collect(app.state.operations)
+            # An idle write direction is unknown evidence: the snapshot is saved but incomplete.
+            assert job.status == "failed" and not job.result.complete
+            assert len(job.result.collections) == 2
+            host = (
+                await client.get(
+                    "/api/monitoring/metric-latest", params={"kind": "host", "source": COMPLETE_SOURCE}
+                )
+            ).json()
+            assert host["report"]["availability"] == "partial"
+            measured, idle = host["report"]["telemetry"]["windows"]["disk_latency"]
+            assert measured["resource_id"] == LATENCY_IDS[0] and measured["completed_writes"] == str(
+                2**53 + 1
+            )
+            assert measured["read_latency_ms"] == 2.5 and measured["completeness"] == "complete"
+            assert idle["completeness"] == "partial" and idle["write_latency_ms"] is None
+            assert host["report"]["telemetry"]["windows"]["cpu"]["utilization_percent"] == 36
+        retained = persisted_text(isolated_operation_storage)
+        assert f'"completed_writes":"{2**53 + 1}"' in retained
+        for private in ("harddiskvolume", "volume{", "6f1d3c5a-0000-4000-8000-00000000f401", READ_KEY):
+            assert private.lower() not in retained.lower()
 
     asyncio.run(run())
 

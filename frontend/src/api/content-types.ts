@@ -30,6 +30,7 @@ export interface ItemDetail {
   notes: string[]
   checked_at: string
   scope: string
+  metadata_checks?: ItemMetadataCheck[] | null
 }
 export interface DependencyNode {
   key: string
@@ -51,6 +52,7 @@ export interface DependencyReport {
   checked_at: string
   max_depth: number
   max_nodes: number
+  sharing_checks?: import('./dependency-sharing').DependencySharingCheck[] | null
 }
 export interface AccessReport {
   item_id: string
@@ -87,3 +89,4 @@ export interface AccessSubject {
   checked_at: string | null
   notes: string[]
 }
+import type { ItemMetadataCheck } from './item-metadata'

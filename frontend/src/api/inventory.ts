@@ -2,7 +2,15 @@ import type { HealthStatus } from './types'
 import { readPortal } from './session-read.ts'
 
 export type InventoryCategory =
-  'servers' | 'services' | 'data_stores' | 'machines' | 'certificates' | 'gateways'
+  | 'servers'
+  | 'services'
+  | 'data_stores'
+  | 'machines'
+  | 'certificates'
+  | 'gateways'
+  | 'indexes'
+  | 'licenses'
+  | 'federation_validation'
 export interface InventoryObservation {
   source: string
   checked_at: string

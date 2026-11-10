@@ -28,7 +28,9 @@ from app.storage.database import Database
 
 class InventoryCollector:
     kind = "enterprise_inventory"
-    replay_safe = True  # GET metadata plus repeatable server-token exchange, no Portal mutation.
+    # GET metadata, federation validation GETs (which can cause Portal-side work) and repeatable
+    # server-token exchange; no Portal configuration change is requested.
+    replay_safe = True
     timeout_seconds = 110
 
     def __init__(

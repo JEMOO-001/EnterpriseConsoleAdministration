@@ -14,6 +14,14 @@ from app.clients.observer import RequestObserver
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
+from app.content.sharing import ItemSharingService
+from app.content.sharing_authority import SharingEvidenceReader
+from app.content.sharing_impact import GroupSharingImpactService
+from app.dependencies.reverse_index import ReverseIndexer
+from app.dependencies.reverse_lookup import ReverseLookup
+from app.dependencies.reverse_refresh import ReverseSourceRefresher
+from app.dependencies.reverse_store import ReverseIndexOwner
+from app.dependencies.reverse_url import ReverseUrlLookup
 from app.dependencies.service import DependencyService
 from app.directory.service import DirectoryService
 from app.inventory.client import InventoryClient
@@ -24,10 +32,13 @@ from app.inventory.targets import TrustedTarget
 from app.monitoring.models import MonitoringSource
 from app.monitoring.service import MonitoringService, configured_sources
 from app.monitoring.sources import MonitoringSourceResolver
+from app.operations.records import Actor
+from app.performance.cohort_probe import CohortQueryProbeService, CohortWriter
 from app.performance.network_phases import NetworkPhaseObserver
 from app.performance.probe_models import PerformanceProbeResult, ServiceProbeOption
 from app.performance.probes import PerformanceProbeService
 from app.performance.server_probes import ServerInformationProbeService
+from app.performance.service_lifecycle import ServiceLifecycleService
 from app.performance.service_probe_config import ServiceProbeRegistry
 from app.performance.service_query_probes import ServiceQueryProbeService
 
@@ -43,6 +54,14 @@ class ReadServices:
     performance: PerformanceProbeService | None = None
     server_performance: ServerInformationProbeService | None = None
     service_performance: ServiceQueryProbeService | None = None
+    service_lifecycle: ServiceLifecycleService | None = None
+    cohort_performance: CohortQueryProbeService | None = None
+    reverse_index: ReverseIndexer | None = None
+    reverse_lookup: ReverseLookup | None = None
+    reverse_refresh: ReverseSourceRefresher | None = None
+    item_sharing: ItemSharingService | None = None
+    reverse_url_lookup: ReverseUrlLookup | None = None
+    group_sharing_impact: GroupSharingImpactService | None = None
 
 
 class ConnectionFactory:
@@ -58,6 +77,8 @@ class ConnectionFactory:
         inventory_registry: TargetRegistry | None = None,
         tls_context: ssl.SSLContext | None = None,
         service_probe_registry: ServiceProbeRegistry | None = None,
+        current_service_configuration: Callable[[], tuple[TargetRegistry, ServiceProbeRegistry]]
+        | None = None,
     ):
         self._http = http
         self._portal_url = portal_url
@@ -70,6 +91,9 @@ class ConnectionFactory:
         self._service_probe_registry = service_probe_registry or ServiceProbeRegistry(
             [], self._inventory_registry
         )
+        self._current_service_configuration = current_service_configuration or (
+            lambda: (self._inventory_registry, self._service_probe_registry)
+        )
         self._tls_context = tls_context or ssl.create_default_context()
 
     def anonymous(self) -> ReadServices:
@@ -80,21 +104,28 @@ class ConnectionFactory:
         lease: SessionLease,
         observer: RequestObserver | None = None,
         probe_writer: Callable[[PerformanceProbeResult], Awaitable[None]] | None = None,
+        cohort_writer: CohortWriter | None = None,
+        reference_owner: ReverseIndexOwner | None = None,
     ) -> ReadServices:
         """Per-request services; nothing is cached, so no identity outlives its request.
-        `observer` records each outbound Portal request in the request's trace."""
-        services = self._build(
-            SharingClient(
-                self._http,
-                self._portal_url,
-                session=lease,
-                referer=self._referer,
-                scope_name=f"Signed-in Portal user {lease.username}",
-                gate=self._request_gate,
-                observer=observer,
-            ),
-            signed_in=True,
+        `observer` records each outbound Portal request in the request's trace. Reverse-reference
+        services share the factory's process-wide traversal and request gates."""
+        client = SharingClient(
+            self._http,
+            self._portal_url,
+            session=lease,
+            referer=self._referer,
+            scope_name=f"Signed-in Portal user {lease.username}",
+            gate=self._request_gate,
+            observer=observer,
         )
+        services = self._build(client, signed_in=True)
+        reverse_index = reverse_lookup = reverse_refresh = reverse_url_lookup = None
+        if reference_owner is not None:
+            reverse_index = ReverseIndexer(client, services.content, reference_owner, self._traversal_gate)
+            reverse_lookup = ReverseLookup(services.content, reference_owner, self._traversal_gate)
+            reverse_url_lookup = ReverseUrlLookup(services.content, reference_owner, self._traversal_gate)
+            reverse_refresh = ReverseSourceRefresher(services.content, reference_owner, self._traversal_gate)
         inventory_client = InventoryClient(
             self._http, TrustedTarget(self._portal_url), lease, self._referer, self._request_gate, observer
         )
@@ -168,6 +199,37 @@ class ConnectionFactory:
                 observer,
                 on_result=probe_writer,
             ),
+            ServiceLifecycleService(
+                inventory_client,
+                self._inventory_registry,
+                self._service_probe_registry,
+                self._current_service_configuration,
+                lease.confirm,
+            ),
+            CohortQueryProbeService(
+                inventory_client,
+                self._inventory_registry,
+                self._service_probe_registry,
+                self._current_service_configuration,
+                lease.confirm,
+                cohort_writer,
+                lambda network, probe_observer: probe_client(probe_observer, network),
+                observer,
+            )
+            if cohort_writer is not None
+            else None,
+            reverse_index,
+            reverse_lookup,
+            reverse_refresh,
+            services.item_sharing,
+            reverse_url_lookup,
+            GroupSharingImpactService(
+                SharingEvidenceReader(inventory_client, lease.confirm),
+                services.dependencies,
+                services.access,
+                Actor.of(inventory_client.portal_target.base_url, lease.username),
+                lease.confirm,
+            ),
         )
 
     def monitoring_sources(self) -> list[MonitoringSource]:
@@ -185,4 +247,10 @@ class ConnectionFactory:
         directory = DirectoryService(DirectoryClient(client))
         # Membership evidence needs a verified identity; anonymous investigations are never enriched.
         evidence = MembershipEvidenceService(directory, AccessEvidenceClient(client)) if signed_in else None
-        return ReadServices(content, dependencies, AccessService(dependencies, evidence), directory)
+        return ReadServices(
+            content,
+            dependencies,
+            AccessService(dependencies, evidence),
+            directory,
+            item_sharing=ItemSharingService(content, AccessEvidenceClient(client)) if signed_in else None,
+        )

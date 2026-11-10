@@ -10,6 +10,7 @@ const reasons: Record<ComparisonReason, string> = {
   invalid_capture_time: 'Capture time could not be verified',
   invalid_value: 'Valid native average unavailable',
   unverified_unit: 'Seconds unit could not be verified',
+  before_declared_boundary: 'Excluded before your declared change boundary',
 }
 const seconds = (value: number | null) =>
   value === null ? 'Unknown' : `${value.toLocaleString('en-US', { maximumSignificantDigits: 8 })} s`
@@ -21,9 +22,17 @@ function ComparisonRow({ hour, label }: { hour: ComparisonHour; label: string })
       <th scope="row">
         {label} · {utcHour(hour.start_at)}
       </th>
-      <td>{seconds(hour.value_seconds)}</td>
+      <td>
+        {hour.reason === 'before_declared_boundary' ? 'Excluded' : seconds(hour.value_seconds)}
+      </td>
       <td>{reasons[hour.reason]}</td>
-      <td>{hour.observed_at === null ? 'Unknown' : operationTime(hour.observed_at)}</td>
+      <td>
+        {hour.reason === 'before_declared_boundary'
+          ? 'Not used in this comparison'
+          : hour.observed_at === null
+            ? 'Unknown'
+            : operationTime(hour.observed_at)}
+      </td>
     </tr>
   )
 }
@@ -35,6 +44,11 @@ export function UsageComparisonResults({ result }: { result: UsageComparison }) 
       <p className="monitoring-meta">
         {result.resource_ref} · {utcHour(result.hour_start)} to {utcHour(result.hour_end)} UTC ·
         Source checked {operationTime(result.source_checked_at)}
+      </p>
+      <p className="monitoring-meta">
+        {result.baseline_since
+          ? `Your declared prior-history boundary: ${result.baseline_since.replace('T', ' ').replace(/Z$/, ' UTC')}. Earlier whole prior-hour slots are excluded; this is not verified lifecycle evidence.`
+          : 'No prior-history boundary was declared. Report and service lifecycle continuity remain unknown.'}
       </p>
       <p>
         {baseline.sample_count} of {baseline.candidate_count} prior weekly hours are eligible. The

@@ -13,7 +13,7 @@ from tests.test_inventory import SERVER, EnterprisePortal
 @pytest.mark.parametrize("interrupt", ["limit", "deadline"])
 def test_completed_service_runtime_survives_interrupted_enrichment(enterprise, monkeypatch, interrupt):
     if interrupt == "limit":
-        monkeypatch.setattr(CollectionRun, "MAX_REQUESTS", 11)
+        monkeypatch.setattr(CollectionRun, "MAX_REQUESTS", 14)
     else:
         monkeypatch.setattr(InventoryService, "COLLECTION_SECONDS", 3)
 
@@ -45,7 +45,7 @@ def test_completed_service_runtime_survives_interrupted_enrichment(enterprise, m
                 )
                 assert row["count"] == 1 and not row["complete"]
             if interrupt == "limit":
-                assert report["request_count"] == 11
+                assert report["request_count"] == 14
                 assert not any(r.url.path.endswith("Roads.FeatureServer") for r in enterprise.calls)
 
     asyncio.run(run())

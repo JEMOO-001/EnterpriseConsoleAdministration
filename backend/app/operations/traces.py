@@ -1,17 +1,24 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from itertools import count
+from typing import Protocol
 
 import anyio
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.observer import RequestSpan
 from app.core.clock import Clock
 from app.operations.catalog import (
+    DATA_VALIDATION_ENDPOINTS,
+    DATA_VALIDATION_RECOVERY,
     GUIDANCE,
+    LOG_DEBUG_EDIT_ENDPOINTS,
+    LOG_DEBUG_RECOVERY,
     STEP_NAMES,
     ErrorClass,
+    Operation,
     classify_operation,
     classify_span,
     failure_message,
@@ -23,10 +30,21 @@ from app.storage.database import Database, StorageUnavailable, shielded
 
 log = logging.getLogger("portal_console.operations")
 OK_MESSAGE = "Portal returned the expected response."
+SUMMARY_CLASSES = 5
 
 
 def _plural(number: int, noun: str) -> str:
     return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+class TraceCloseParticipant(Protocol):
+    def applies(self, operation: str | None) -> bool: ...
+
+    async def before_close(self, session: AsyncSession) -> None: ...
+
+    async def after_close(
+        self, session: AsyncSession, trace_id: str, closed: bool, finished_at: datetime
+    ) -> None: ...
 
 
 class RequestRecorder:
@@ -38,9 +56,18 @@ class RequestRecorder:
     """
 
     def __init__(
-        self, database: Database, repository: TraceRepository, trace_id: str, clock: Clock, limit: int
+        self,
+        database: Database,
+        repository: TraceRepository,
+        trace_id: str,
+        clock: Clock,
+        limit: int,
+        operation: str | None = None,
+        confirm: Callable[[], None] = lambda: None,
     ):
         self.trace_id = trace_id
+        self.operation = operation
+        self.confirm = confirm
         self.requests = 0
         self.omitted = 0
         self.failures: list[StepRecord] = []
@@ -107,7 +134,13 @@ class RequestRecorder:
             message=OK_MESSAGE
             if error_class is None
             else failure_message(error_class, span.http_status, span.arcgis_code),
-            recovery=None if error_class is None else GUIDANCE[error_class][1],
+            recovery=None
+            if error_class is None
+            else LOG_DEBUG_RECOVERY
+            if span.endpoint in LOG_DEBUG_EDIT_ENDPOINTS
+            else DATA_VALIDATION_RECOVERY
+            if span.endpoint in DATA_VALIDATION_ENDPOINTS
+            else GUIDANCE[error_class][1],
         )
         if error_class is not None:
             self.failures.append(done)
@@ -195,19 +228,35 @@ class TraceService:
     REQUEST_LEASE = timedelta(minutes=5)
     MAX_REQUEST_STEPS = 200
 
-    def __init__(self, database: Database, repository: TraceRepository, clock: Clock, scope: RecordScope):
+    def __init__(
+        self,
+        database: Database,
+        repository: TraceRepository,
+        clock: Clock,
+        scope: RecordScope,
+        participant: TraceCloseParticipant | None = None,
+    ):
         self._database = database
         self._repository = repository
         self._clock = clock
         self._scope = scope
+        self._participant = participant
 
     @asynccontextmanager
-    async def record_request(self, actor: Actor, operation: str) -> AsyncIterator[RequestRecorder]:
-        """Record one signed-in Console read. The trace is written before any Portal request, so
+    async def record_request(
+        self, actor: Actor, operation: str, *, confirm: Callable[[], None] = lambda: None
+    ) -> AsyncIterator[RequestRecorder]:
+        """Record one admitted Console operation. The trace is written before any Portal request, so
         unavailable storage refuses the operation instead of running it unrecorded."""
         trace_id, started_at, began = new_id(), self._clock.now(), self._clock.monotonic()
         recorder = RequestRecorder(
-            self._database, self._repository, trace_id, self._clock, self.MAX_REQUEST_STEPS
+            self._database,
+            self._repository,
+            trace_id,
+            self._clock,
+            self.MAX_REQUEST_STEPS,
+            operation,
+            confirm,
         )
         try:
             await shielded(self._start(actor, operation, trace_id, started_at))
@@ -258,29 +307,56 @@ class TraceService:
         if stored is None:
             return None
         notes = [
-            "Steps record Console reads against configured targets. Native database and agent reads use "
+            "Steps record Console requests against configured targets. Native database and agent reads use "
             "logical labels; HTTP fields remain unset when no HTTP exchange is recorded. Request parameters, "
-            "search text, investigated usernames, credentials, and response bodies are never stored."
+            "search text, investigated usernames, credentials, and response bodies are never stored.",
+            "A step is written before its request may be sent. Only a step's recorded outcome describes "
+            "an exchange; an interrupted or cancelled step does not establish that the request was sent.",
         ]
         if stored.omitted_steps:
             notes.append(
-                f"{_plural(stored.omitted_steps, 'further Portal request')} ran but "
+                f"{_plural(stored.omitted_steps, 'further tracked request step')} "
                 f"{'was' if stored.omitted_steps == 1 else 'were'} not itemized "
-                f"(limit {self.MAX_REQUEST_STEPS} steps per trace)."
+                f"(limit {self.MAX_REQUEST_STEPS} steps per trace); "
+                "their dispatch and outcomes are not recorded."
             )
         if stored.summary.job_id:
             notes.append("This trace records a background job; its stored result is shown with the job.")
-        if stored.error_class:
+        if stored.summary.operation == Operation.LOG_DEBUG_APPLY:
+            notes.append(
+                "A completed HTTP exchange does not prove logging was changed or restored. "
+                "The saved action records request certainty and separately observed settings."
+            )
+            if stored.error_class:
+                notes.append(f"Recovery: {LOG_DEBUG_RECOVERY}")
+        elif stored.summary.operation == Operation.DATA_VALIDATION_APPLY and stored.error_class:
+            notes.append(f"Recovery: {DATA_VALIDATION_RECOVERY}")
+        elif stored.error_class:
             notes.append(f"Recovery: {GUIDANCE[ErrorClass(stored.error_class)][1]}")
         return TraceDetail(trace=stored.summary, steps=steps, notes=notes, scope=self._scope.describe(actor))
 
     def _succeeded(self, recorder: RequestRecorder, began: float) -> TraceOutcome:
+        """Steps are tracked before their requests may be sent, so the count is not evidence of
+        dispatch or completion; each stored step shows its own persisted status."""
         failed = recorder.failures
-        summary = f"Completed with {_plural(recorder.requests, 'Portal request')}."
+        summary = (
+            f"Console operation completed with {_plural(recorder.requests, 'tracked request step')}; "
+            "step counts do not establish dispatch or completion."
+        )
         if failed:
-            classes = ", ".join(sorted({step.error_class for step in failed if step.error_class}))
+            classes = sorted({step.error_class for step in failed if step.error_class})
+            # Bounded so the summary stays within its stored length.
+            listed = ", ".join(classes[:SUMMARY_CLASSES])
+            if len(classes) > SUMMARY_CLASSES:
+                listed += ", and others"
             summary += (
-                f" {len(failed)} failed ({classes}); results that depend on them are partial or unknown."
+                f" Observed: {len(failed)} failed ({listed}); "
+                "results that depend on them are partial or unknown."
+            )
+        if recorder.omitted:
+            summary += (
+                f" {_plural(recorder.omitted, 'further tracked request step')} "
+                f"{'was' if recorder.omitted == 1 else 'were'} not itemized."
             )
         return TraceOutcome("succeeded", summary, duration_ms=self._elapsed(began))
 
@@ -299,12 +375,28 @@ class TraceService:
 
     async def _finish(self, recorder: RequestRecorder, outcome: TraceOutcome) -> None:
         """Steps were written as they ran; this only closes any step left open and the trace."""
+        participant = (
+            self._participant
+            if self._participant is not None and self._participant.applies(recorder.operation)
+            else None
+        )
+        if outcome.status == "succeeded":
+            recorder.confirm()
         async with self._database.transaction() as session:
+            if participant is not None:
+                await participant.before_close(session)
+            if outcome.status == "succeeded":
+                recorder.confirm()
+            finished_at = self._clock.now()
             await self._repository.close_open_steps(
-                session, recorder.trace_id, "interrupted", ErrorClass.INTERRUPTED, self._clock.now()
+                session, recorder.trace_id, "interrupted", ErrorClass.INTERRUPTED, finished_at
             )
             finished = await self._repository.finish(
-                session, recorder.trace_id, outcome, self._clock.now(), recorder.omitted
+                session, recorder.trace_id, outcome, finished_at, recorder.omitted
             )
+            if participant is not None:
+                await participant.after_close(session, recorder.trace_id, finished, finished_at)
+            if outcome.status == "succeeded":
+                recorder.confirm()
         if not finished:
             log.warning("Trace outcome not recorded: the trace had already been closed")

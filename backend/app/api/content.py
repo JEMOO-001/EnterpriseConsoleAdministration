@@ -3,8 +3,17 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.access.service import AccessService
-from app.api.dependencies import SessionServices
-from app.content.models import AccessReport, ContentPage, DependencyReport, ItemDetail, ItemId
+from app.api.dependencies import SessionServices, SignedInServices
+from app.auth.errors import invalid_input
+from app.content.models import (
+    AccessReport,
+    ContentPage,
+    DependencyReport,
+    GroupSharingImpactReport,
+    ItemDetail,
+    ItemId,
+    ItemSharingReport,
+)
 from app.content.service import ContentService
 from app.dependencies.service import DependencyService
 from app.operations.catalog import Operation
@@ -40,6 +49,36 @@ async def search(
 @router.get("/content/{item_id}", response_model=ItemDetail, name=Operation.CONTENT_DETAIL)
 async def detail(item_id: ItemId, service: Annotated[ContentService, Depends(get_content)]) -> ItemDetail:
     return await service.detail(item_id.lower())
+
+
+@router.get("/content/{item_id}/sharing", response_model=ItemSharingReport, name=Operation.CONTENT_SHARING)
+async def item_sharing(item_id: ItemId, request: Request, services: SignedInServices) -> ItemSharingReport:
+    if request.query_params:
+        raise invalid_input("Choose a valid item without extra sharing parameters.")
+    if services.item_sharing is None:
+        raise RuntimeError("Signed-in item sharing evidence is required.")
+    return await services.item_sharing.read(item_id.lower())
+
+
+@router.get(
+    "/content/{item_id}/sharing-impact",
+    response_model=GroupSharingImpactReport,
+    name=Operation.GROUP_SHARING_IMPACT,
+)
+async def group_sharing_impact(
+    item_id: ItemId,
+    request: Request,
+    services: SignedInServices,
+    group_id: Annotated[str, Query(min_length=32, max_length=32)],
+    username: Annotated[str, Query(min_length=1, max_length=128)],
+) -> GroupSharingImpactReport:
+    pairs = list(request.query_params.multi_items())
+    if len(pairs) != 2 or {key for key, _ in pairs} != {"group_id", "username"}:
+        raise invalid_input("Choose one item, group, and username without extra parameters.")
+    service = services.group_sharing_impact
+    if service is None:
+        raise RuntimeError("Signed-in group-sharing impact evidence is required.")
+    return await service.inspect(item_id.lower(), group_id, username)
 
 
 @router.get("/dependencies/{item_id}", response_model=DependencyReport, name=Operation.DEPENDENCIES_INSPECT)

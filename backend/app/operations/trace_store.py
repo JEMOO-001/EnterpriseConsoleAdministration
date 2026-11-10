@@ -1,10 +1,10 @@
 from dataclasses import asdict, dataclass
 from datetime import datetime
 
-from sqlalchemy import Row, and_, delete, func, insert, or_, select, update
+from sqlalchemy import Row, and_, case, delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.operations.catalog import GUIDANCE, ErrorClass
+from app.operations.catalog import GUIDANCE, LOG_DEBUG_EDIT_ENDPOINTS, LOG_DEBUG_RECOVERY, ErrorClass
 from app.operations.models import TraceStep, TraceSummary
 from app.operations.records import Actor, StepRecord, TraceOutcome
 from app.storage.schema import jobs, trace_steps, traces
@@ -152,7 +152,10 @@ class TraceRepository:
                 finished_at=finished_at,
                 error_class=error_class,
                 message=message,
-                recovery=recovery,
+                recovery=case(
+                    (trace_steps.c.endpoint.in_(LOG_DEBUG_EDIT_ENDPOINTS), LOG_DEBUG_RECOVERY),
+                    else_=recovery,
+                ),
             )
         )
         await session.execute(
@@ -288,6 +291,11 @@ class TraceRepository:
 
     async def prune(self, session: AsyncSession, portal: str, cutoff: datetime, per_actor: int) -> int:
         """Delete finished traces older than the cutoff, and each actor's beyond the newest `per_actor`."""
+        # Cohort reservation/sealing and cascaded deletion take the shared gate
+        # before trace locks. Keep this local to avoid the policy/catalog cycle.
+        from app.operations.job_store import lock_admission
+
+        await lock_admission(session)
         finished = and_(traces.c.portal == portal, traces.c.status != "running")
         ranked = (
             select(

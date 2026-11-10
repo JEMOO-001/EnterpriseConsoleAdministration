@@ -1,0 +1,530 @@
+"""Durable once-only sharing originals, recovery reservations and non-expiring item fences.
+
+No native transport is installed here. Only the future guarded dispatch service may turn
+an intent receipt into one request; elapsed time never authorizes another request.
+"""
+
+import math
+import re
+from collections.abc import Callable
+from datetime import datetime, timedelta
+
+from pydantic import ValidationError
+from sqlalchemy import and_, case, delete, func, insert, or_, select, update
+
+from app.content.sharing_action_models import (
+    MAX_ORIGINAL_BYTES,
+    SharingActionOriginal,
+    SharingClaim,
+    SharingIntent,
+    SharingStoredHistory,
+    SharingStoredRecord,
+)
+from app.content.sharing_evidence import selected_id, text
+from app.core.clock import Clock
+from app.inventory.targets import TrustedTarget
+from app.operations.job_store import lock_admission
+from app.operations.policy import OperationsError, not_found
+from app.operations.records import Actor, new_id
+from app.storage.database import Database, StorageUnavailable, shielded
+from app.storage.schema import group_sharing_actions as actions
+from app.storage.schema import group_sharing_item_fences as fences
+from app.storage.schema import group_sharing_previews as previews
+
+PREVIEW_SECONDS = 120
+CLAIM_SECONDS = 120
+MAX_PREVIEWS_OWNER = 20
+MAX_PREVIEWS_GLOBAL = 512
+MAX_PRIMARY_OWNER = 100
+MAX_PRIMARY_GLOBAL = 1000
+PAGE_SIZE = 20
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+def _owner(table, actor: Actor):
+    return and_(table.c.portal == actor.portal, table.c.actor_key == actor.key)
+
+
+def _actor(actor: Actor) -> None:
+    if (
+        not isinstance(actor, Actor)
+        or TrustedTarget(actor.portal).base_url != actor.portal
+        or len(actor.portal) > 512
+    ):
+        raise ValueError("A canonical verified actor is required.")
+    text(actor.username, 128)
+
+
+def _session(value: str) -> None:
+    if type(value) is not str or not _DIGEST.fullmatch(value):
+        raise ValueError("A hashed session reference is required.")
+
+
+def _conflict(code: str = "GROUP_SHARING_REQUEST_CHANGED") -> OperationsError:
+    return OperationsError(
+        409, code, "This sharing request is unavailable or changed. Inspect its saved status."
+    )
+
+
+def _columns(table):
+    # Corrupt oversized originals are withheld before transferring their text from SQL.
+    return [
+        case((func.length(column) <= MAX_ORIGINAL_BYTES, column), else_=None).label("payload")
+        if column.name == "payload"
+        else column
+        for column in table.c
+    ]
+
+
+def _record(row, *, preview: bool = False) -> SharingStoredRecord:
+    try:
+        original = SharingActionOriginal.decode(row.payload)
+        if row.original_ref != original.fingerprint:
+            raise ValueError("Changed original.")
+        selected_id(row.id)
+        _actor(Actor(row.portal, row.actor))
+        _session(row.session_ref)
+        if row.actor_key != row.actor or row.created_at.tzinfo is None:
+            raise ValueError("Invalid owner or time.")
+        if row.expires_at - row.created_at != timedelta(seconds=PREVIEW_SECONDS):
+            raise ValueError("Invalid preview window.")
+        if preview:
+            return SharingStoredRecord(row.id, row.id, original, row.created_at, row.expires_at, "preview")
+        selected_id(row.preview_id)
+        if (
+            row.item_id != original.item_id
+            or row.group_id != original.group_id
+            or row.recovery_of != original.recovery_of
+            or row.state not in ("claimed", "intent", "completed")
+            or not row.created_at <= row.claimed_at < row.expires_at
+        ):
+            raise ValueError("Invalid action binding.")
+        if row.state == "claimed":
+            if any(value is not None for value in (row.intent_at, row.completed_at, row.receipt)):
+                raise ValueError("Invalid claim.")
+        elif row.intent_at is None or not row.claimed_at <= row.intent_at < row.claimed_at + timedelta(
+            seconds=CLAIM_SECONDS
+        ):
+            raise ValueError("Invalid intent time.")
+        if row.state == "intent" and (row.completed_at is not None or row.receipt is not None):
+            raise ValueError("Invalid unresolved intent.")
+        if row.state == "completed" and (
+            row.receipt not in ("accepted", "refused", "unknown")
+            or row.completed_at is None
+            or row.completed_at < row.intent_at
+        ):
+            raise ValueError("Invalid receipt time.")
+        return SharingStoredRecord(
+            row.id,
+            row.preview_id,
+            original,
+            row.created_at,
+            row.expires_at,
+            row.state,
+            row.claimed_at,
+            row.intent_at,
+            row.completed_at,
+            row.receipt,
+        )
+    except (ValueError, TypeError, AttributeError, ValidationError, OverflowError, RecursionError):
+        raise StorageUnavailable() from None
+
+
+class GroupSharingActionStore:
+    def __init__(self, database: Database, clock: Clock | None = None):
+        self._database, self._clock = database, clock or Clock()
+
+    def _window(self, began: datetime, mono: float, end: datetime) -> None:
+        now, current_mono = self._clock.now(), self._clock.monotonic()
+        if (
+            not began <= now < end
+            or not math.isfinite(mono)
+            or not math.isfinite(current_mono)
+            or not mono <= current_mono < mono + CLAIM_SECONDS
+        ):
+            raise _conflict("GROUP_SHARING_TIME_CHANGED")
+
+    async def create_preview(
+        self, actor: Actor, session_ref: str, original: SharingActionOriginal, *, confirm: Callable[[], None]
+    ) -> SharingStoredRecord:
+        _actor(actor)
+        _session(session_ref)
+        # Revalidate even if an internal caller used model_construct/model_copy.
+        original = SharingActionOriginal.decode(original.encoded())
+        payload = original.encoded()
+        began, mono = self._clock.now(), self._clock.monotonic()
+        expires = began + timedelta(seconds=PREVIEW_SECONDS)
+        identifier = new_id()
+        confirm()
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                confirm()
+                self._window(began, mono, expires)
+                await session.execute(delete(previews).where(previews.c.expires_at <= self._clock.now()))
+                for predicate, limit in (
+                    (_owner(previews, actor), MAX_PREVIEWS_OWNER),
+                    (True, MAX_PREVIEWS_GLOBAL),
+                ):
+                    count = await session.scalar(select(func.count()).select_from(previews).where(predicate))
+                    if count >= limit:
+                        raise OperationsError(
+                            429, "GROUP_SHARING_PREVIEW_CAPACITY", "Too many sharing previews are open."
+                        )
+                await session.execute(
+                    insert(previews).values(
+                        id=identifier,
+                        portal=actor.portal,
+                        actor=actor.username,
+                        actor_key=actor.key,
+                        session_ref=session_ref,
+                        created_at=began,
+                        expires_at=expires,
+                        original_ref=original.fingerprint,
+                        payload=payload,
+                    )
+                )
+                confirm()
+                self._window(began, mono, expires)
+            return SharingStoredRecord(identifier, identifier, original, began, expires, "preview")
+
+        result = await shielded(write())
+        confirm()
+        return result
+
+    async def claim(
+        self,
+        actor: Actor,
+        session_ref: str,
+        identifier: str,
+        expected: SharingActionOriginal,
+        *,
+        confirmed: bool,
+        confirm: Callable[[], None],
+    ) -> SharingClaim:
+        _actor(actor)
+        _session(session_ref)
+        selected_id(identifier)
+        if confirmed is not True:
+            raise OperationsError(422, "CONFIRMATION_REQUIRED", "Explicit sharing confirmation is required.")
+        expected = SharingActionOriginal.decode(expected.encoded())
+        confirm()
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                confirm()
+                row = (
+                    await session.execute(
+                        select(*_columns(previews)).where(
+                            previews.c.id == identifier,
+                            _owner(previews, actor),
+                            previews.c.session_ref == session_ref,
+                        )
+                    )
+                ).first()
+                if row is None:
+                    raise not_found()
+                record = _record(row, preview=True)
+                at, mono = self._clock.now(), self._clock.monotonic()
+                self._window(record.created_at, mono, record.expires_at)
+                if record.original != expected:
+                    raise _conflict()
+                fence = (
+                    await session.execute(
+                        select(fences).where(
+                            fences.c.portal == actor.portal,
+                            fences.c.item_id == expected.item_id,
+                        )
+                    )
+                ).first()
+                values = dict(
+                    preview_id=identifier,
+                    session_ref=session_ref,
+                    created_at=record.created_at,
+                    expires_at=record.expires_at,
+                    original_ref=expected.fingerprint,
+                    payload=expected.encoded(),
+                    state="claimed",
+                    claimed_at=at,
+                )
+                if expected.operation == "share":
+                    if fence is not None:
+                        raise _conflict("GROUP_SHARING_ITEM_FENCED")
+                    for predicate, limit in (
+                        (_owner(actions, actor), MAX_PRIMARY_OWNER),
+                        (True, MAX_PRIMARY_GLOBAL),
+                    ):
+                        count = await session.scalar(
+                            select(func.count())
+                            .select_from(actions)
+                            .where(
+                                actions.c.recovery_of.is_(None),
+                                predicate,
+                            )
+                        )
+                        physical = await session.scalar(
+                            select(func.count()).select_from(actions).where(predicate)
+                        )
+                        if count >= limit or physical + 2 > 2 * limit:
+                            raise OperationsError(
+                                429,
+                                "GROUP_SHARING_ACTION_CAPACITY",
+                                "Sharing action capacity is full; reserved recovery remains available.",
+                            )
+                    action_id = identifier
+                    owned = dict(
+                        portal=actor.portal,
+                        actor=actor.username,
+                        actor_key=actor.key,
+                        item_id=expected.item_id,
+                        group_id=expected.group_id,
+                    )
+                    await session.execute(insert(actions).values(id=action_id, **owned, **values))
+                    await session.execute(
+                        insert(actions).values(
+                            id=new_id(),
+                            **owned,
+                            recovery_of=action_id,
+                            state="reserved",
+                            created_at=at,
+                        )
+                    )
+                    await session.execute(
+                        insert(fences).values(
+                            portal=actor.portal,
+                            item_id=expected.item_id,
+                            action_id=action_id,
+                        )
+                    )
+                else:
+                    parent_row = (
+                        await session.execute(
+                            select(*_columns(actions)).where(
+                                actions.c.id == expected.recovery_of,
+                                _owner(actions, actor),
+                            )
+                        )
+                    ).first()
+                    if parent_row is None:
+                        raise not_found()
+                    parent = _record(parent_row)
+                    if (
+                        parent.original.operation != "share"
+                        or parent.receipt != "accepted"
+                        or parent.state != "completed"
+                        or parent.completed_at > at
+                        or parent.original.item_id != expected.item_id
+                        or parent.original.group_id != expected.group_id
+                        or parent.original.subject != expected.subject
+                        or fence is None
+                        or fence.action_id != parent.id
+                    ):
+                        raise _conflict("GROUP_SHARING_RECOVERY_UNVERIFIED")
+                    reserved = (
+                        await session.execute(
+                            select(actions).where(
+                                actions.c.recovery_of == parent.id,
+                                actions.c.state == "reserved",
+                                _owner(actions, actor),
+                            )
+                        )
+                    ).first()
+                    if (
+                        reserved is None
+                        or reserved.actor != actor.username
+                        or reserved.item_id != expected.item_id
+                        or reserved.group_id != expected.group_id
+                        or any(
+                            getattr(reserved, name) is not None
+                            for name in (
+                                "preview_id",
+                                "session_ref",
+                                "expires_at",
+                                "original_ref",
+                                "payload",
+                                "claimed_at",
+                                "intent_at",
+                                "completed_at",
+                                "receipt",
+                            )
+                        )
+                    ):
+                        raise _conflict()
+                    selected_id(reserved.id)
+                    action_id = reserved.id
+                    await session.execute(
+                        update(actions)
+                        .where(actions.c.id == action_id, actions.c.state == "reserved")
+                        .values(**values)
+                    )
+                    await session.execute(
+                        update(fences)
+                        .where(
+                            fences.c.portal == actor.portal,
+                            fences.c.item_id == expected.item_id,
+                            fences.c.action_id == parent.id,
+                        )
+                        .values(action_id=action_id)
+                    )
+                await session.execute(delete(previews).where(previews.c.id == identifier))
+                confirm()
+                self._window(at, mono, record.expires_at)
+            return SharingClaim(action_id, identifier, actor, session_ref, expected.fingerprint, at, mono)
+
+        result = await shielded(write())
+        confirm()
+        return result
+
+    async def history(
+        self, actor: Actor, *, start: int = 0, confirm: Callable[[], None]
+    ) -> SharingStoredHistory:
+        _actor(actor)
+        if type(start) is not int or not 0 <= start <= 180 or start % PAGE_SIZE:
+            raise OperationsError(422, "INVALID_PAGE", "Choose an explicit sharing-history page.")
+        confirm()
+        async with self._database.transaction() as session:
+            rows = (
+                await session.execute(
+                    select(*_columns(actions))
+                    .where(
+                        _owner(actions, actor),
+                        actions.c.state != "reserved",
+                    )
+                    .order_by(actions.c.created_at.desc(), actions.c.id.desc())
+                    .offset(start)
+                    .limit(PAGE_SIZE + 1)
+                )
+            ).all()
+            result, limited = [], False
+            for row in rows[:PAGE_SIZE]:
+                try:
+                    result.append(_record(row))
+                except StorageUnavailable:
+                    limited = True
+        confirm()
+        more = len(rows) > PAGE_SIZE
+        capped = more and start == 180
+        return SharingStoredHistory(
+            tuple(result), start + PAGE_SIZE if more and not capped else None, limited or capped
+        )
+
+    def _claim_match(self, receipt: SharingClaim):
+        return and_(
+            actions.c.id == receipt.id,
+            actions.c.preview_id == receipt.preview_id,
+            _owner(actions, receipt.actor),
+            actions.c.session_ref == receipt.session_ref,
+            actions.c.original_ref == receipt.original_ref,
+            actions.c.claimed_at == receipt.claimed_at,
+        )
+
+    async def record_intent(self, receipt: SharingClaim, *, confirm: Callable[[], None]) -> SharingIntent:
+        if type(receipt) is not SharingClaim:
+            raise not_found()
+        confirm()
+        end = receipt.claimed_at + timedelta(seconds=CLAIM_SECONDS)
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                confirm()
+                self._window(receipt.claimed_at, receipt.claim_mono, end)
+                row = (
+                    await session.execute(select(*_columns(actions)).where(self._claim_match(receipt)))
+                ).first()
+                if row is None or _record(row).state != "claimed":
+                    raise _conflict()
+                fence = await session.scalar(
+                    select(fences.c.action_id).where(
+                        fences.c.portal == receipt.actor.portal,
+                        fences.c.item_id == row.item_id,
+                    )
+                )
+                if fence != receipt.id:
+                    raise _conflict()
+                at = self._clock.now()
+                changed = await session.execute(
+                    update(actions)
+                    .where(
+                        self._claim_match(receipt),
+                        actions.c.state == "claimed",
+                    )
+                    .values(state="intent", intent_at=at)
+                )
+                if changed.rowcount != 1:
+                    raise _conflict()
+                confirm()
+                self._window(at, receipt.claim_mono, end)
+            return SharingIntent(receipt, at)
+
+        return await shielded(write())
+
+    async def complete(self, intent: SharingIntent, receipt: str) -> None:
+        """Private receipt admission after dispatch, independent of browser authority.
+
+        No current sharing observation, health verdict, cause or fence release is inferred.
+        Uncertain completion can only be saved as Unknown, never upgraded by a later guess.
+        """
+        if type(intent) is not SharingIntent or receipt not in ("accepted", "refused", "unknown"):
+            raise ValueError("A valid private receipt admission is required.")
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                at = self._clock.now()
+                if at < intent.intent_at:
+                    raise _conflict("GROUP_SHARING_TIME_CHANGED")
+                row = (
+                    await session.execute(select(*_columns(actions)).where(self._claim_match(intent.claim)))
+                ).first()
+                if row is None or _record(row).state != "intent" or row.intent_at != intent.intent_at:
+                    raise _conflict()
+                changed = await session.execute(
+                    update(actions)
+                    .where(
+                        self._claim_match(intent.claim),
+                        actions.c.state == "intent",
+                        actions.c.intent_at == intent.intent_at,
+                    )
+                    .values(state="completed", completed_at=at, receipt=receipt)
+                )
+                if changed.rowcount != 1:
+                    raise StorageUnavailable()
+                if self._clock.now() < at:
+                    raise _conflict("GROUP_SHARING_TIME_CHANGED")
+
+        await shielded(write())
+
+    async def owned(
+        self, actor: Actor, identifier: str, *, confirm: Callable[[], None]
+    ) -> SharingStoredRecord:
+        _actor(actor)
+        selected_id(identifier)
+        confirm()
+        async with self._database.transaction() as session:
+            row = (
+                await session.execute(
+                    select(*_columns(actions)).where(
+                        or_(actions.c.id == identifier, actions.c.preview_id == identifier),
+                        actions.c.state != "reserved",
+                        _owner(actions, actor),
+                    )
+                )
+            ).first()
+            preview = row is None
+            if preview:
+                row = (
+                    await session.execute(
+                        select(*_columns(previews)).where(
+                            previews.c.id == identifier,
+                            _owner(previews, actor),
+                        )
+                    )
+                ).first()
+            if row is None:
+                raise not_found()
+            result = _record(row, preview=preview)
+        confirm()
+        return result

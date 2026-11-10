@@ -145,6 +145,7 @@ class DatabaseMetricsFixture:
             _env_file=None,
             portal_url=portal_url,
             console_origin=console_origin,
+            usage_resource_associations=[],
             database_metric_sources=sources,
             database_metric_read_grants=grants,
             collector_username="",

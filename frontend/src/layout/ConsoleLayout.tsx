@@ -4,6 +4,7 @@ import { useHealthOverview } from '../features/health/useHealthOverview'
 import { Sidebar } from './Sidebar'
 import { useNavigation } from './useNavigation'
 import { AccountAction } from '../features/auth/AccountAction'
+import { SectionRecoveryBoundary } from './SectionRecoveryBoundary'
 
 export function ConsoleLayout() {
   const { open, isMobile, panel, close, menuButton, toggle } = useNavigation()
@@ -58,7 +59,9 @@ export function ConsoleLayout() {
           </div>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
-          <Outlet />
+          <SectionRecoveryBoundary>
+            <Outlet />
+          </SectionRecoveryBoundary>
         </main>
         <footer className="workspace-footer">
           <span>Portal Console · Read-only workspace 0.4</span>

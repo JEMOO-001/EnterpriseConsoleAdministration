@@ -10,6 +10,9 @@ from app.core.clock import Clock
 from app.monitoring.comparison import completed_request
 from app.monitoring.comparison_storage import UsageComparisonStorage
 from app.monitoring.context_models import UsageLogContextReport, UsageLogContextRequest
+from app.monitoring.hour_statistics import mask_hour_statistics
+from app.monitoring.hour_statistics_models import STATISTIC_UNITS
+from app.monitoring.hour_statistics_storage import UsageHourStatisticsStorage
 from app.monitoring.log_projection import group_logs
 from app.monitoring.models import LogInspection, LogRequest, UsageRequest
 from app.monitoring.service import MonitoringService
@@ -102,6 +105,20 @@ class UsageLogContextService:
                 "The selected average-response series is not currently visible in the native report.",
             )
 
+    @staticmethod
+    def _statistic_metrics(report: UsageReportResult, query: UsageLogContextRequest) -> frozenset[str]:
+        """Only unique, currently reported metric/unit pairs admit retained values."""
+        visible: set[str] = set()
+        for metric, unit in STATISTIC_UNITS.items():
+            matches = [
+                item
+                for item in report.series
+                if item.resource_ref == query.resource_ref and item.metric == metric
+            ]
+            if len(matches) == 1 and matches[0].unit == unit:
+                visible.add(metric)
+        return frozenset(visible)
+
     async def read(self, query: UsageLogContextRequest) -> UsageLogContextReport:
         self._confirm()
         query = completed_context_request(query, self._clock.now())
@@ -120,6 +137,15 @@ class UsageLogContextService:
                 ).compare(
                     self._actor,
                     query,
+                    source_checked_at=report.checked_at,
+                    confirm=lambda: self._confirm_source(witness),
+                )
+                statistics = await UsageHourStatisticsStorage(
+                    self._database, history_source_ref=report.history_source_ref, clock=self._clock
+                ).read(
+                    self._actor,
+                    query,
+                    visible_metrics=self._statistic_metrics(report, query),
                     source_checked_at=report.checked_at,
                     confirm=lambda: self._confirm_source(witness),
                 )
@@ -148,10 +174,17 @@ class UsageLogContextService:
                 self._resource(final_report, query)
                 await self._monitoring.revalidate_source(witness)
                 self._confirm_source(witness)
+                checked_at = self._clock.now()
+                statistics = mask_hour_statistics(
+                    statistics,
+                    self._statistic_metrics(final_report, query),
+                    now=checked_at,
+                )
                 return UsageLogContextReport(
+                    hour_statistics=statistics,
                     comparison=comparison,
                     logs=saved.report.model_copy(update={"retained_id": saved.id}),
-                    checked_at=self._clock.now(),
+                    checked_at=checked_at,
                 )
         except TimeoutError:
             self._confirm()

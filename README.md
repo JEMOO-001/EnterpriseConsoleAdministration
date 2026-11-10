@@ -4,7 +4,7 @@ Custom administration and monitoring workspace for ArcGIS Enterprise 11.4.
 Target environment: `https://map.foe.gov.eg/portal`, Windows.
 
 The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
-Current implementation: a read-only Console with an API-backed overview and
+Current implementation includes an API-backed overview and
 health probes, built-in Portal sign-in and local sessions, Content & Apps search
 and item details, Dependencies inspection, membership-aware Access Investigation,
 Users & Groups with a permitted custom-role catalog, private durable operation
@@ -13,7 +13,11 @@ authenticated inventory and monitoring collectors using separate backend credent
 protected Portal/Server logs, private Console/IIS diagnostics and service
 statistics, private UTC usage history,
 and separately granted database/Windows/IIS metrics with saved native snapshots,
-plus private Console operation performance diagnosis.
+plus private Console operation performance diagnosis and an opt-in governed temporary
+logging workflow and explicit private alerts over saved public-health observations.
+Broader Portal administration and alert/incident management are unfinished.
+Retained [host/database capture history](docs/metric-capture-history.md) adds
+explicit private context for a selected UTC hour alongside response-time comparisons.
 Monitoring remains a partial increment; later sections are explicitly marked
 Planned. See the [ordered roadmap](docs/roadmap.md).
 
@@ -129,7 +133,10 @@ operations. Native zero and missing timing remain distinct; unmeasured network,
 service and database phases remain unknown. This is a bounded first capability of
 step7. Two explicit fixed Portal reads also retain native exchange phases. Monitoring
 **Usage history** can compare complete hourly response averages across prior UTC
-weeks. A manual configured Server information read verifies current registration
+weeks, with an optional [operator-declared change boundary](docs/usage-comparison-boundary.md)
+to exclude older or straddling hours. The primary
+[hour evidence view](docs/hour-investigation.md) combines independent observations.
+A manual configured Server information read verifies current registration
 before retaining final-exchange native timing. Backend-configured service layers
 also have a manual fixed empty-count query after current capability admission.
 Lifecycle-aware baselines, further service probes and
@@ -160,8 +167,14 @@ See [Console/IIS setup, filters and limits](docs/log-center-native.md).
 native log level, retention and Server error-report limit. Missing/invalid values
 stay unknown; OFF and zero are preserved. Failed rereads and account/source changes
 withhold old results. Settings are not modified. See
-[current settings setup and evidence](docs/log-settings-read.md). Temporary detailed
-logging with automatic restoration remains unfinished.
+[current settings setup and evidence](docs/log-settings-read.md). The separate temporary
+logging API provides a preview, explicit single-use FINE change, saved status and fresh
+recheck; it requires exact grants, current native authority and a separately configured
+recovery identity/worker. Both enablement flags default false. Its backend is verified
+with synthetic HTTP; its Logs Center UI has preview/confirmation/apply, saved status,
+explicit recheck and reloadable action links. Frontend tests/build passed; mounted UI
+and live11.4 verification remain pending.
+See [temporary logging contract and limits](docs/log-debug-api-contract.md).
 
 Server reads require the existing configured federation trust boundary. Database
 and agent reads also require independent backend source credentials and exact
@@ -241,6 +254,19 @@ python scripts/backend.py migrate
 The second command applies versioned schema changes; use the migration identity
 for PostgreSQL. Keep database credentials in backend secret configuration.
 
+### Private alerts from saved health jobs
+
+After sign-in, open **Alerts & incidents** and load local status. Choose a fixed
+endpoint policy, preview its latest saved health jobs, review the observations
+and confirm the local evaluation. Three distinct, ordered Down observations
+within 30 minutes open an alert; two newer Healthy observations settle it.
+Missing, old or unknown evidence leaves alert state unchanged. The page evaluates
+retained jobs and makes no new Portal request or external notification.
+Use **Inspect receipt** after a lost response; history and open-alert evidence
+survive job pruning and a Console restart. Other rules, maintenance, incidents,
+external channels and safe management of the first 100-evaluation policy cap remain
+unfinished. See [the exact workflow and limits](docs/alerts-saved-health.md).
+
 ### Start the development servers
 
 Use two terminals. In the project root:
@@ -296,6 +322,10 @@ The content command performs a real search and prints only the allowlisted item
 summary and visibility scope.
 
 ### Isolated UI fixture
+
+The opt-in [temporary logging fixture](docs/log-debug-fixture.md) adds complete
+synthetic settings and reported/timeout scenarios for the governed logging workflow.
+It uses the existing fixture accounts and leaves production logging disabled.
 
 For repeatable UI verification without live private content, start the fixture
 backend from the project root:

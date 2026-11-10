@@ -32,6 +32,7 @@ from app.inventory.registry import TargetRegistry
 from app.main import create_app
 from app.monitoring.log_projection import opaque_reference
 from app.monitoring.tail import LogTail, TailAdmission
+from app.operations.policy import OperationsError
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation
 from tests.directory_fixture import GROUPS, PLANNING, PRIVATE, PUBLIC, directory_response, member_type
@@ -42,9 +43,15 @@ from tests.fixture_log_context import (
     log_context_enabled,
     log_context_response,
 )
+from tests.fixture_log_debug import LOG_DEBUG_FIXTURE_LABEL, FixtureLogDebug
 from tests.fixture_log_settings import LOG_SETTINGS_FIXTURE_LABEL, log_settings_response
+from tests.fixture_metric_history import METRIC_HISTORY_FIXTURE_LABEL, seed_metric_history
 from tests.fixture_performance_probes import PERFORMANCE_FIXTURE_LABEL, FixturePerformanceProbes
 from tests.fixture_service_probes import SERVICE_FIXTURE_LABEL, FixtureServiceProbes
+from tests.fixture_usage_associations import (
+    USAGE_ASSOCIATIONS_FIXTURE_LABEL,
+    usage_association_configuration,
+)
 from tests.fixture_usage_comparison import (
     COMPARISON_FIXTURE_LABEL,
     COMPARISON_REPORT_REF,
@@ -351,7 +358,7 @@ ORIGIN = os.environ.get("CONSOLE_FIXTURE_ORIGIN", "http://127.0.0.1:5174")
 # and fixture restarts observe persistence. Tests point it at a migrated temporary file instead.
 FIXTURE_DATABASE = RUNTIME_DIRECTORY / "fixture-operations.sqlite3"
 
-settings = Settings(_env_file=None, portal_url=PORTAL, console_origin=ORIGIN)
+settings = Settings(_env_file=None, portal_url=PORTAL, console_origin=ORIGIN, usage_resource_associations=[])
 app = create_app(settings)
 
 
@@ -364,10 +371,20 @@ def fixture_database() -> DatabaseLocation:
 
 @asynccontextmanager
 async def fixture_lifespan(application):
+    log_debug_enabled = os.environ.get("CONSOLE_FIXTURE_LOG_DEBUG") == "true"
+    metric_history_enabled = os.environ.get("CONSOLE_FIXTURE_METRIC_HISTORY") == "true"
+    usage_associations_enabled = os.environ.get("CONSOLE_FIXTURE_USAGE_ASSOCIATIONS") == "true"
+    log_debug = FixtureLogDebug(
+        log_debug_enabled,
+        os.environ.get("CONSOLE_FIXTURE_LOG_DEBUG_OUTCOME", "reported") if log_debug_enabled else "reported",
+    )
+    application.state.log_debug_fixture = log_debug
     service_fixture_enabled = os.environ.get("CONSOLE_FIXTURE_SERVICE_PROBES") == "true"
     context_fixture_enabled = log_context_enabled()
     comparison_fixture_enabled = (
-        os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true" or context_fixture_enabled
+        os.environ.get("CONSOLE_FIXTURE_USAGE_COMPARISON") == "true"
+        or context_fixture_enabled
+        or usage_associations_enabled
     )
     # Read at startup: CONSOLE_WORKER_ENABLED=false (as in tests) leaves jobs for an explicit pump.
     runtime_settings = Settings(
@@ -375,6 +392,7 @@ async def fixture_lifespan(application):
         portal_url=PORTAL,
         console_origin=ORIGIN,
         inventory_targets=[SERVER],
+        usage_resource_associations=usage_association_configuration(usage_associations_enabled),
         database_metric_sources=[{"key": "synthetic-db-complete", "engine": "postgresql"}],
         database_metric_read_grants=[
             {"source": "synthetic-db-complete", "portal_url": PORTAL, "username": "fixture-owner"},
@@ -398,9 +416,18 @@ async def fixture_lifespan(application):
                 "report_ref": opaque_reference("synthetic-existing-report", SERVER["key"], "report"),
             },
         ],
+        **log_debug.configuration(),
     )
+    # The real association route must use this exact synthetic source/grant configuration,
+    # rather than create_app's separate minimal startup Settings or inherited environment maps.
+    application.state.usage_association_settings = runtime_settings
+
+    def native_handler(request):
+        result = log_debug.response(request)
+        return handler(request) if result is None else result
+
     async with (
-        httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http,
+        httpx.AsyncClient(transport=httpx.MockTransport(native_handler)) as http,
         httpx.AsyncClient(transport=httpx.MockTransport(ControlledProbes())) as probes,
         AsyncExitStack() as fixture_resources,
     ):
@@ -453,7 +480,10 @@ async def fixture_lifespan(application):
             location=fixture_database(),
             label=(f"{LABEL} · {COMPARISON_FIXTURE_LABEL}" if comparison_fixture_enabled else LABEL)
             + (f" · {LOG_CONTEXT_FIXTURE_LABEL}" if context_fixture_enabled else "")
-            + (f" · {SERVICE_FIXTURE_LABEL}" if service_fixture_enabled else ""),
+            + (f" · {SERVICE_FIXTURE_LABEL}" if service_fixture_enabled else "")
+            + (f" · {LOG_DEBUG_FIXTURE_LABEL}" if log_debug_enabled else "")
+            + (f" · {METRIC_HISTORY_FIXTURE_LABEL}" if metric_history_enabled else "")
+            + (f" · {USAGE_ASSOCIATIONS_FIXTURE_LABEL}" if usage_associations_enabled else ""),
             collector_http=probes,
             inventory_http=http,
             database_metrics=application.state.database_metrics,
@@ -466,6 +496,17 @@ async def fixture_lifespan(application):
             )
             if comparison_fixture_enabled:
                 await FixtureUsageComparison(PORTAL, ORIGIN).seed(operations.database, connections, http)
+            if metric_history_enabled:
+                await seed_metric_history(operations)
+            if log_debug_enabled:
+                async with asyncio.timeout(3):
+                    while True:
+                        try:
+                            operations.log_debug_recovery.require_ready()
+                        except OperationsError:
+                            await asyncio.sleep(0.01)
+                        else:
+                            break
             yield
 
 

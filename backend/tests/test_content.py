@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import httpx
 import pytest
@@ -6,6 +7,7 @@ from pydantic import SecretStr
 
 from app.access.service import AccessService
 from app.clients.sharing import SharingClient, SharingError, safe_url
+from app.content import extractor as extractor_module
 from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
 from app.core.config import Settings
@@ -86,6 +88,69 @@ def test_token_uses_header_and_response_data_is_allowlisted():
             assert detail.item.url == "https://services.test/FeatureServer"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "modified, expected",
+    [
+        (0, 0),
+        (2**53 - 1, 2**53 - 1),
+        (2**53, None),
+        (10**100, None),
+        (-1, None),
+        (True, None),
+        (1.5, None),
+        ("1234", None),
+        (None, None),
+    ],
+)
+def test_item_modification_time_preserves_only_exact_browser_integers(modified, expected):
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={**item(), "modified": modified})
+            )
+        ) as http:
+            current = await services(http)[1].item(A)
+            assert current.id == A and current.title == "Item a"
+            assert current.modified_ms == expected
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("key", ["url", "serviceUrl", "layerUrl", "SERVICEURL"])
+def test_closed_address_keys_are_extracted_with_existing_safety_and_sensitive_subtree_rules(key):
+    address = "https://service.test/S/FeatureServer/0"
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {
+            key: address,
+            "credentials": {"serviceUrl": "https://sensitive.test/S/MapServer"},
+            "customEndpoint": "https://custom.test/S/MapServer",
+        }
+    )
+    assert [(entry.kind, entry.target, entry.path) for entry in extraction.references] == [
+        ("url", address, f"$.{key}")
+    ]
+    assert extraction.limited is False
+
+    rejected = ReferenceExtractor(PORTAL).inspect(
+        {
+            key: "https://synthetic-user:synthetic-secret@service.test/S/FeatureServer",
+            "independent": {"url": address},
+        }
+    )
+    assert rejected.limited is True
+    assert [(entry.target, entry.path) for entry in rejected.references] == [(address, "$.independent.url")]
+    assert "synthetic-secret" not in str(rejected.notes)
+
+
+def test_nonservice_assets_keep_item_id_evidence_separate_from_url_comparison():
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {"url": "https://assets.test/logo.png", "known": {"itemId": B}}
+    )
+    assert extraction.limited is False and extraction.notes == []
+    assert extraction.url_comparison_limited is True
+    assert [(entry.kind, entry.target) for entry in extraction.references] == [("item", B)]
 
 
 def test_reader_enforces_size_limit(monkeypatch):
@@ -360,6 +425,226 @@ def test_api_routes_validate_ids_and_keep_reads_only():
                 assert response.headers["cache-control"] == "no-store"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "malformed",
+    [
+        {f"invalid-{chr(0xD800)}": {"itemId": C}},
+        {"itemId": f"invalid-{chr(0xDC00)}"},
+        {"url": f"https://uncontacted.test/{chr(0xD800)}/FeatureServer"},
+        {"external": {"portalUrl": f"https://uncontacted.test/{chr(0xDC00)}", "itemId": C}},
+    ],
+    ids=["reference-path", "item-identifier", "service-url", "portal-base"],
+)
+def test_malformed_reference_text_is_limited_without_losing_other_observed_references(malformed):
+    extraction = ReferenceExtractor(PORTAL).inspect({"operationalLayers": [{"itemId": B}], **malformed})
+    assert extraction.limited is True
+    assert [(reference.kind, reference.target) for reference in extraction.references] == [("item", B)]
+    assert any("malformed" in note.lower() for note in extraction.notes)
+    assert "invalid-" not in " ".join(extraction.notes)
+    for reference in extraction.references:
+        reference.model_dump_json().encode("utf-8")
+    for note in extraction.notes:
+        note.encode("utf-8")
+
+
+def test_valid_unicode_reference_paths_and_sensitive_exclusions_remain_complete():
+    key = "\U0001f310"
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {key: {"itemId": B}, "credentials": {f"invalid-{chr(0xD800)}": {"itemId": C}}}
+    )
+    assert extraction.limited is False and extraction.notes == []
+    assert [(reference.target, reference.path) for reference in extraction.references] == [
+        (B, f"$.{key}.itemId")
+    ]
+    extraction.references[0].model_dump_json().encode("utf-8")
+
+
+@pytest.mark.parametrize(
+    "declared, kinds, limited, notes",
+    [
+        # Too long for a safe base: every item stays unfollowed with one fixed note.
+        (
+            "https://other.test/" + "p" * 1_900_000,
+            set(),
+            True,
+            ["A reference has an invalid Portal address and was not followed."],
+        ),
+        # The configured Portal with trailing slashes: local items until the reference cap.
+        (PORTAL + "/" * 1_900_000, {"item"}, True, ["Configuration extraction reached its size limit."]),
+    ],
+    ids=["unusable-base", "local-base"],
+)
+def test_inherited_portal_text_is_inspected_once_not_per_descendant(
+    monkeypatch, declared, kinds, limited, notes
+):
+    children = [{} for _ in range(8_000)] + [{"itemId": A} for _ in range(1_000)]
+    body = {"portalUrl": declared, "children": children}
+    size = len(json.dumps(body))
+    assert size < SharingClient.MAX_RESPONSE_BYTES
+    # Linear in the body, with room for harmless extra calls; per-descendant rescans exceed it at once.
+    bound = 3 * size + 100_000
+    inspected = 0
+
+    def counted(check):
+        def wrapped(value):
+            nonlocal inspected
+            inspected += len(value) if isinstance(value, str) else 0
+            if inspected > bound:
+                raise AssertionError(f"extractor inspected over {bound} characters")
+            return check(value)
+
+        return wrapped
+
+    # Real validation still runs; only the characters handed to it are counted.
+    monkeypatch.setattr(extractor_module, "scalar_text", counted(extractor_module.scalar_text))
+    monkeypatch.setattr(extractor_module, "safe_url", counted(extractor_module.safe_url))
+    extraction = ReferenceExtractor(PORTAL).inspect(body)
+    assert {reference.kind for reference in extraction.references} == kinds
+    assert len(extraction.references) == (200 if kinds else 0)
+    assert extraction.limited is limited and extraction.notes == notes
+
+
+@pytest.mark.parametrize(
+    "unusable",
+    [
+        {"external": {"portalUrl": None, "itemId": C}},
+        {
+            "external": {
+                "portalUrl": "https://synthetic-user:synthetic-secret@uncontacted.test/portal",
+                "itemId": C,
+            }
+        },
+        {"external": {"portalUrl": "https://uncontacted.test/" + "p" * 4096, "itemId": C}},
+        {"url": "https://synthetic-user:synthetic-secret@uncontacted.test/S/FeatureServer"},
+        {"url": "/relative/S/FeatureServer"},
+        {"url": "https://uncontacted.test/" + "p" * 4096 + "/FeatureServer"},
+        {"url": 0},
+        {"url": False},
+        {"url": []},
+        {"url": {}},
+    ],
+    ids=[
+        "null-portal",
+        "credential-portal",
+        "overlong-portal",
+        "credential-url",
+        "relative-url",
+        "overlong-url",
+        "numeric-url",
+        "boolean-url",
+        "list-url",
+        "object-url",
+    ],
+)
+def test_unusable_reference_addresses_are_limited_and_keep_independent_references(unusable):
+    extraction = ReferenceExtractor(PORTAL).inspect({"known": {"itemId": B}, **unusable})
+    assert extraction.limited is True
+    assert [(reference.kind, reference.target) for reference in extraction.references] == [("item", B)]
+    assert extraction.notes
+    assert "synthetic-secret" not in " ".join(extraction.notes)
+    assert "uncontacted.test" not in " ".join(extraction.notes)
+
+
+def test_empty_urls_nonservice_assets_and_sensitive_subtrees_do_not_create_unknown_references():
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {
+            "known": {"itemId": B},
+            "url": "",
+            "empty": {"url": None},
+            "thumbnail": {"url": "https://images.test/asset.png"},
+            "credentials": {
+                "url": "https://synthetic-user:synthetic-secret@uncontacted.test/S/FeatureServer"
+            },
+        }
+    )
+    assert extraction.limited is False and extraction.notes == []
+    assert [(reference.kind, reference.target) for reference in extraction.references] == [("item", B)]
+
+
+# Documented web-map picture marker/fill symbols carry a relative image-resource name in `url`
+# (for example esriPMS "471E7E31" and esriPFS "866880A0"); it is not a service or item reference.
+# https://developers.arcgis.com/web-map-specification/objects/esriPMS_symbol/
+# https://developers.arcgis.com/web-map-specification/objects/esriPFS_symbol/
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        {"type": "esriPMS", "url": "471E7E31", "contentType": "image/png", "width": 15},
+        {"type": "esriPFS", "url": "866880A0", "contentType": "image/png", "outline": {}},
+        {"type": "esriPMS", "url": "marker-icon_2.png"},
+    ],
+    ids=["marker-resource-id", "fill-resource-id", "marker-image-filename"],
+)
+def test_picture_symbol_image_resources_are_not_unknown_references(symbol):
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {"layers": [{"itemId": B, "drawingInfo": {"renderer": {"symbol": symbol}}}]}
+    )
+    assert extraction.limited is False and extraction.notes == []
+    assert [(reference.kind, reference.target) for reference in extraction.references] == [("item", B)]
+
+
+def test_picture_symbol_subtrees_are_still_inspected_for_independent_references():
+    service = "https://services.test/server/rest/services/S/FeatureServer"
+    extraction = ReferenceExtractor(PORTAL).inspect(
+        {
+            "known": {"itemId": B},
+            "symbol": {
+                "type": "esriPMS",
+                "url": "471E7E31",
+                "nested": {"itemId": C, "layer": {"url": service}},
+            },
+        }
+    )
+    assert extraction.limited is False and extraction.notes == []
+    assert sorted((reference.kind, reference.target) for reference in extraction.references) == [
+        ("item", B),
+        ("item", C),
+        ("url", service),
+    ]
+
+
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        # A structured url under a picture symbol is the wrong native type: limited, yet the
+        # recognized item inside it is still observed.
+        {"type": "esriPMS", "url": {"itemId": C}},
+        {"type": "esriPFS", "url": [{"itemId": C}]},
+        # Only a simple relative resource name is exempt; service or item links are not.
+        {"type": "esriPMS", "url": "../rest/services/S/FeatureServer"},
+        {"type": "esriPMS", "url": "home/item.html?id=" + C},
+        {"type": "esriPFS", "url": "https://synthetic-user:synthetic-secret@uncontacted.test/fill.png"},
+        {"type": "esriPMS", "url": "{icon}.png"},
+        {"type": "esriPMS", "url": "p" * 4096 + ".png"},
+        # Other or inexact symbol types never exempt a bare name.
+        {"type": "esriSMS", "url": "471E7E31"},
+        {"type": "ESRIPMS", "url": "471E7E31"},
+        {"url": "471E7E31"},
+    ],
+    ids=[
+        "object-url",
+        "list-url",
+        "relative-service",
+        "relative-item-link",
+        "credential-absolute",
+        "template",
+        "overlong-name",
+        "simple-marker-type",
+        "inexact-type",
+        "no-symbol-type",
+    ],
+)
+def test_other_picture_symbol_addresses_remain_limited_with_independent_references(symbol):
+    extraction = ReferenceExtractor(PORTAL).inspect({"known": {"itemId": B}, "symbol": symbol})
+    assert extraction.limited is True
+    found = [(reference.kind, reference.target) for reference in extraction.references]
+    assert ("item", B) in found
+    if isinstance(symbol["url"], (dict, list)):
+        assert ("item", C) in found
+    assert extraction.notes
+    joined = " ".join(extraction.notes)
+    assert "synthetic-secret" not in joined and "uncontacted.test" not in joined and C not in joined
 
 
 def test_unavailable_configuration_does_not_claim_sharing_completeness():

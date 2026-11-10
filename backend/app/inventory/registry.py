@@ -1,6 +1,7 @@
 """Explicit backend connection configuration; reported addresses never become targets."""
 
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -35,6 +36,26 @@ class InventoryTarget(BaseModel):
     def admin(self) -> TrustedTarget | None:
         return TrustedTarget(self.admin_url) if self.admin_url else None
 
+    @property
+    def admin_site(self) -> TrustedTarget | None:
+        """The documented registration site base: the configured Administrator API root without
+        its single terminal /admin, when a context segment remains. Used only for comparison;
+        every request still uses the configured admin root itself."""
+        if self.admin_url is None:
+            return None
+        parts = urlsplit(self.admin_url).path.split("/")[1:]
+        if len(parts) < 2 or parts[-1] != "admin":
+            return None
+        return TrustedTarget(self.admin_url.removesuffix("/admin"))
+
+    def reported_admin(self, value: object) -> bool:
+        """Whether a reported admin address names this configured site: the exact configured
+        API root, or the site base derived from it. The value never becomes a target."""
+        if not isinstance(value, str) or self.admin is None:
+            return False
+        site = self.admin_site
+        return self.admin.matches(value) or (site is not None and site.matches(value))
+
 
 class TargetRegistry:
     def __init__(self, targets: list[InventoryTarget]):
@@ -62,8 +83,7 @@ class TargetRegistry:
                 for target in self._targets
                 if target.kind == "server"
                 and target.public.matches(public_url)
-                and target.admin is not None
-                and target.admin.matches(admin_url)
+                and target.reported_admin(admin_url)
             ),
             None,
         )

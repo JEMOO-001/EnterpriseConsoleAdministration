@@ -1,4 +1,5 @@
 import { readPortal } from './session-read.ts'
+import { baselineBoundary, comparisonBoundaryMatches } from './baseline-boundary.ts'
 
 export type ComparisonReason =
   | 'eligible'
@@ -9,6 +10,7 @@ export type ComparisonReason =
   | 'invalid_capture_time'
   | 'invalid_value'
   | 'unverified_unit'
+  | 'before_declared_boundary'
 
 export interface ComparisonHour {
   start_at: string
@@ -29,6 +31,8 @@ export interface UsageComparison {
   hour_start: string
   hour_end: string
   source_checked_at: string
+  baseline_since?: string | null
+  boundary_basis?: 'operator_declared' | 'not_supplied'
   selected: ComparisonHour
   prior_hours: ComparisonHour[]
   baseline: {
@@ -58,15 +62,32 @@ export interface UsageComparison {
 }
 
 export const usageComparisonApi = {
-  read: (
+  read: async (
     source: string,
     report_ref: string,
     resource_ref: string,
     hour_start: string,
     signal: AbortSignal,
-  ) =>
-    readPortal<UsageComparison>(
-      `/api/monitoring/history/comparison?${new URLSearchParams({ source, report_ref, resource_ref, hour_start })}`,
+    baseline_since: string | null = null,
+  ) => {
+    signal.throwIfAborted()
+    const boundary = baselineBoundary(baseline_since, hour_start)
+    if (boundary === undefined)
+      throw new Error('Choose a valid UTC change boundary at or before the selected hour begins.')
+    const params = new URLSearchParams({ source, report_ref, resource_ref, hour_start })
+    if (boundary !== null) params.set('baseline_since', boundary)
+    const report = await readPortal<UsageComparison>(
+      `/api/monitoring/history/comparison?${params}`,
       signal,
-    ),
+    )
+    signal.throwIfAborted()
+    if (!comparisonBoundaryMatches(report, boundary, hour_start))
+      throw new Error('The Console did not return the selected comparison change boundary.')
+    return {
+      ...report,
+      baseline_since: boundary,
+      boundary_basis:
+        boundary === null ? ('not_supplied' as const) : ('operator_declared' as const),
+    }
+  },
 }

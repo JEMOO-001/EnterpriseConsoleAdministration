@@ -1,7 +1,7 @@
 # Enterprise inventory and health: acceptance contract
 
 Roadmap step 5 follows durable operation records and workers. The local implementation
-now wires trusted targets, actual bounded inventory reads, private snapshots, five UI
+now wires trusted targets, actual bounded inventory reads, private snapshots, six UI
 sections and separately authenticated collectors. This contract defines its acceptance
 boundaries; [implementation evidence](inventory-increment.md) records what is verified
 and what requires real-environment setup. The full specification remains authoritative,
@@ -41,6 +41,9 @@ to a configured HTTPS origin, port, and base path; reject user info, fragments,
 query credentials, path traversal, protocol changes, and encoded path escapes.
 Use fixed endpoint constructors, TLS verification, no redirects, bounded response
 sizes, the shared outbound concurrency gate, and total request deadlines.
+A reported Server admin address is compared with the configured admin API root, or with
+the documented registration site base derived from it by removing one terminal `/admin`
+when a context segment remains; requests always use the configured bases.
 Configured internal Enterprise hosts require explicit configuration, not general
 permission to scan the internal network. DNS/TCP/TLS observations target only
 these configured hosts and ports.
@@ -86,6 +89,24 @@ stored snapshots and collector results.
   is part of discovery.
   [Esri: Server SSL Certificates](https://developers.arcgis.com/rest/enterprise-administration/server/sslcertificates/),
   [Esri: Portal SSL Certificates](https://developers.arcgis.com/rest/enterprise-administration/portal/ssl-certificates/)
+
+- Portal platform: documented `portaladmin/system/indexer/status` counts for `users`,
+  `groups` and `search` with independent top-level `syncStatus`, and
+  `portaladmin/license` member counts, version and per-entitlement expirations. Both
+  are strictly projected, keep health unknown and derive no cause, reindex need,
+  capacity or usability verdict. These two reads are GETs and add no POST or control;
+  the inspection's separately governed federated server-token exchange is unchanged. See [Portal platform observations](portal-platform-observations.md).
+  [Esri: Indexer Status](https://developers.arcgis.com/rest/enterprise-administration/portal/indexer-status/),
+  [Esri: License](https://developers.arcgis.com/rest/enterprise-administration/portal/license/)
+
+- Federation validation: Portal-reported `portaladmin/federation/servers/{serverId}/validate`
+  GETs only for at most 10 selected registrations matching configuration with an ID unique
+  across at most 256 scanned rows. A status is admitted only with the requested `serverId`
+  and the configured administrative site in `adminUrl`, from a closed list; health stays
+  unknown and readiness, health, current identity or cause are never derived. No aggregate
+  validate-all call, Data Store validation POST or federation change. See
+  [Federation validation](federation-validation.md).
+  [Esri: Validate Server](https://developers.arcgis.com/rest/enterprise-administration/portal/validate-server/)
 
 Every observation includes its source, time, visibility, measured response time,
 and failure classification. Distinguish healthy, degraded, down, and unknown.

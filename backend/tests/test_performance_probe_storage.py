@@ -598,7 +598,7 @@ def test_migration_rolls_back_to_0005_and_reupgrades_without_touching_prior_rows
             gates = (await connection.execute(select(admission_gates.c.name))).scalars().all()
             assert sorted(gates) == ["inventory", "metrics", "monitoring", "work"]
             await connection.run_sync(lambda sync: migrator.upgrade(sync))
-            assert await connection.run_sync(migrator.current) == "0006_performance_probes"
+            assert await connection.run_sync(migrator.current) == migrator.head
             drift = await connection.run_sync(
                 lambda sync: compare_metadata(MigrationContext.configure(sync), metadata)
             )

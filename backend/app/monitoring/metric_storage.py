@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
 from app.monitoring.database_models import DatabaseMetricResult
+from app.monitoring.host_models import HostMetricResult
 from app.monitoring.metric_collector_models import MetricCollectionKind, MetricReport, StoredMetricCollection
 from app.monitoring.metric_schema import metric_collections as collections
 from app.operations.policy import OperationsError
@@ -53,11 +54,16 @@ class MetricCollectionRepository:
             telemetry = report.telemetry
             if not allowed(report.sampled_at) or not allowed(telemetry.checked_at):
                 report.telemetry, report.sampled_at = None, None
+                # The clock's accepted-sample state described this omitted telemetry. A
+                # freshness-only clock never had telemetry and is not reached here.
+                report.clock = None
                 omitted = True
             else:
-                windows, iis = telemetry.windows, telemetry.iis
+                windows, iis, pools = telemetry.windows, telemetry.iis, telemetry.iis_pools
                 if windows is not None and not allowed(windows.checked_at):
                     windows, omitted = None, True
+                if pools is not None and not allowed(pools.checked_at):
+                    pools, omitted = None, True
                 if iis is not None:
                     if not allowed(iis.checked_at):
                         iis, omitted = None, True
@@ -73,7 +79,9 @@ class MetricCollectionRepository:
                                 else file
                             )
                         iis = iis.model_copy(update={"files": tuple(files)})
-                report.telemetry = telemetry.model_copy(update={"windows": windows, "iis": iis})
+                report.telemetry = telemetry.model_copy(
+                    update={"windows": windows, "iis": iis, "iis_pools": pools}
+                )
         if omitted:
             report.complete = False
             report.availability = (
@@ -88,6 +96,9 @@ class MetricCollectionRepository:
             report.message = "Retained metric evidence is incomplete because native values were omitted."
             if OMITTED_NOTE not in saved.limitations:
                 saved.limitations.append(OMITTED_NOTE)
+        if isinstance(saved.report, HostMetricResult):
+            # In-place retention edits bypass validation; recheck the complete carrier.
+            saved.report = HostMetricResult.model_validate(saved.report)
         return saved
 
     @staticmethod
@@ -100,6 +111,8 @@ class MetricCollectionRepository:
         times = [telemetry.checked_at]
         if telemetry.windows is not None:
             times.append(telemetry.windows.checked_at)
+        if telemetry.iis_pools is not None:
+            times.append(telemetry.iis_pools.checked_at)
         if telemetry.iis is not None:
             times.append(telemetry.iis.checked_at)
             times.extend(record.timestamp for file in telemetry.iis.files for record in file.records)

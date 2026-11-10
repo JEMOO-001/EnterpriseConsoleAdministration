@@ -7,7 +7,9 @@ specification and [acceptance contract](inventory-acceptance.md) remain authorit
 ## Operator workflow
 
 Sign in, open an inventory section and select **Inspect environment**. One inspection
-updates Servers & services, Machines, Data stores, Gateways and Certificates. Each
+updates Servers & services (with [federation validation](federation-validation.md)),
+Machines, Data stores, Gateways, Certificates and Portal
+platform ([index and license observations](portal-platform-observations.md)). Each
 resource has its own health, safe facts, source, time and request outcome. Catalog
 visibility/completeness is separate. A denied catalog can preserve earlier observations.
 
@@ -29,8 +31,12 @@ Set backend-only `CONSOLE_INVENTORY_TARGETS` to a JSON list, for example:
 
 These addresses are illustrative. At most50 unique keys are accepted. Servers require
 both bases; gateways omit admin_url. HTTPS bases are canonical and bounded; credentials,
-queries, fragments, encoded escapes and ambiguous paths are rejected. Both Server bases
-must exactly match its reported federation registration before exchange/contact.
+queries, fragments, encoded escapes and ambiguous paths are rejected. A Server's public
+base must exactly match its reported federation registration before exchange/contact. Its
+reported admin address must equal the configured admin_url, or the documented site base
+derived from it by removing one terminal lowercase /admin when a context segment remains
+(see [federation validation](federation-validation.md)). Requests always use the configured
+bases; a reported address is only compared.
 Discovery, browser input, machine URLs and redirects never extend trust. Internal hosts
 require explicit configuration. Configure a trusted CA bundle when needed; TLS stays on.
 
@@ -75,13 +81,21 @@ The implementation uses resources documented before or at Enterprise11.4:
 | Server certificates | machines/{machine}/sslcertificates | Machine-scoped safe metadata |
 | Public Server health | rest/info/healthcheck | Independent public endpoint response |
 | Gateways | DNS/verifiedTLS socket to configured host/port | Console-host reachability, not IIS/proxy/LB internals |
+| Portal indexes | portaladmin/system/indexer/status | Reported counts and syncStatus; no cause or health |
+| Portal license | portaladmin/license | Reported entitlements and expirations; no usability verdict |
+| Federation validation | portaladmin/federation/servers/{serverId}/validate, configured registrations only | Portal-reported status; not readiness, health or cause |
 
 Epoch certificate dates precede11.4. Expired, not-yet-valid, within30-day expiry and missing
 dates remain distinct; metadata validity does not prove deployed TLS trust. Gateway sockets
 verify TLS and close after observation. No general scan occurs.
 
 Inspection bounds:90 seconds,120 admitted checks,300 resources, four shared outbound slots,
-12 seconds/request including admission/body/final span write, and2MiB JSON. Per-catalog
+12 seconds/request including admission/body/final span write, and2MiB JSON. The two
+Portal platform reads run first and share these bounds (two checks, at most 69 resources);
+their catalogs are pre-registered as uninspected so an interrupted run stays explicit.
+Federation validation runs after the selected registration rows and before Server reads,
+within a nested 30-second pass deadline (at most 10 checks and 10 resources), with its
+catalog likewise pre-registered. Per-catalog
 bounds/interruption remain explicit. Completed service runtime survives later metadata
 timeout or request exhaustion. Data searches cover enterpriseDatabases, fileShares,
 cloudStores, rasterStores, bigDataFileShares and arcgisdata; other roots are not inspected.
@@ -110,6 +124,20 @@ metadata compatibility, inventory restart/private projection, concurrent caps an
 expiry. Disposable database/role/container credentials were removed. Dependencies did not
 change from the clean step4 audits. [Independent review](inventory-review.md) is scoped;
 whole-roadmap consolidated verification remains pending.
+
+Federation validation (2026-10-21, author run through the lean-ctx CLI): the `inventory`
+slice passed 348 tests (72 new) with Ruff and 13-file formatting clear; frontend 235 tests,
+lint, format check, TypeScript and build passed. After review round 1 (author proof): 350
+passed (74 new, adding distinct configured-site isolation) with the same gates clear. The only existing-test change is the
+bounds test's request cap and count, 13 to 14, for the one added request.
+
+Independent proof (Codex) on the frozen round 1 source, tests and runner:
+- **Backend:** the `inventory` slice passed 350 in 36.63 s, Ruff clear, 13 files formatted.
+- **Frontend:** 235 tests, lint, Prettier, TypeScript and build passed.
+- **Review:** Codex reviewed and accepted the round 1 diff.
+
+Native 11.4 acceptance, mounted proof and full consolidated verification remain pending; see
+[federation validation](federation-validation.md).
 
 Actual browser fixtures use real clients/registry/service/traces/snapshots/worker with only
 upstream HTTP replaced. They show stopped runtime, denied/unconfigured catalogs, expired

@@ -5,6 +5,7 @@ import type { AuthStatus } from '../src/api/auth-types.ts'
 import { purgeSessionQueries } from '../src/features/auth/session-cache.ts'
 
 const features = [
+  'item-sharing',
   'content',
   'item',
   'dependencies',
@@ -155,6 +156,7 @@ test('anonymous verification clears directory and operation evidence even with u
   client.setQueryData(['health-overview'], 'public health')
   await purgeSessionQueries(client, status('anonymous'))
   for (const feature of [
+    'item-sharing',
     'users',
     'user',
     'groups',

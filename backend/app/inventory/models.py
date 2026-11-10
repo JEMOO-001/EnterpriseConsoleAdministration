@@ -6,7 +6,18 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Health = Literal["healthy", "degraded", "down", "unknown"]
-Category = Literal["servers", "services", "data_stores", "machines", "certificates", "gateways"]
+Category = Literal[
+    "servers",
+    "services",
+    "data_stores",
+    "machines",
+    "certificates",
+    "gateways",
+    "indexes",
+    "licenses",
+    "federation_validation",
+]
+Availability = Literal["observed", "unavailable", "not_configured", "limited"]
 
 
 class Observation(BaseModel):
@@ -14,7 +25,7 @@ class Observation(BaseModel):
     checked_at: datetime
     duration_ms: int | None = None
     health: Health = "unknown"
-    availability: Literal["observed", "unavailable", "not_configured", "limited"] = "observed"
+    availability: Availability = "observed"
     http_status: int | None = None
     arcgis_code: int | None = None
     failure: str | None = None

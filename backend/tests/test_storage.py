@@ -50,7 +50,7 @@ def test_fresh_file_migrates_to_head_and_matches_the_application_schema(tmp_path
     drift, gates = asyncio.run(run())
     # The revision creates exactly the tables, columns, indexes, and constraints the code uses.
     assert drift == []
-    assert sorted(gates) == ["inventory", "metrics", "monitoring", "work"]
+    assert sorted(gates) == ["inventory", "metrics", "monitoring", "references", "work"]
 
 
 def test_records_survive_close_and_reopen_without_remigrating(tmp_path):

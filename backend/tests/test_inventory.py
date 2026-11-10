@@ -39,10 +39,59 @@ class EnterprisePortal(FakePortal):
             "serverRole": "HOSTING_SERVER",
             "serverFunction": "",
         }
+        self.indexer = {
+            "indexes": [
+                {"name": "users", "databaseCount": 51, "indexCount": 51},
+                {"name": "groups", "databaseCount": 325, "indexCount": 325},
+                {"name": "search", "databaseCount": 8761, "indexCount": 8760},
+            ],
+            "syncStatus": True,
+        }
+        expires = int((time.time() + 180 * 86400) * 1000)
+        self.license = {
+            "currentRegisteredMembers": 12,
+            "maximumRegisteredMembers": 100,
+            "version": "11.4",
+            "userTypes": [
+                {
+                    "id": "creatorUT",
+                    "expiration": expires,
+                    "currentRegisteredMembers": 5,
+                    "maximumRegisteredMembers": 50,
+                    "itemId": SENTINEL,
+                }
+            ],
+            "appBundles": [{"id": "fieldApps", "expiration": expires, "maximumRegisteredMembers": 50}],
+            "apps": [{"id": "arcgisNavigator", "expiration": expires, "maximumRegisteredMembers": 10}],
+            "extensions": [{"id": "workflowManager", "expiration": expires, "maximumRegisteredMembers": 5}],
+            "portalCapabilities": [{"id": "notebooks", "expiration": expires, "licenseString": SENTINEL}],
+            "licenseManagerInfo": {"url": f"https://{SENTINEL}.test", "owner": SENTINEL},
+            "purchase": {"contact": SENTINEL},
+        }
+        # Native validation of a registration; each registration ID gets its own response.
+        self.validations = {"federation-1": self.validation("federation-1")}
+
+    @staticmethod
+    def validation(identifier: str, status: str = "success") -> dict:
+        return {
+            "serverId": identifier,
+            "status": status,
+            "adminUrl": "https://admin.test:6443/arcgis",
+            "messages": [SENTINEL],
+            "detail": {"url": f"https://{SENTINEL}.test", "token": SENTINEL},
+        }
 
     def default(self, request):
         if request.url.host == "example.test":
             path = self.path(request)
+            if path.startswith("portaladmin/federation/servers/") and path.endswith("/validate"):
+                identifier = path.removeprefix("portaladmin/federation/servers/").removesuffix("/validate")
+                if identifier in self.validations:
+                    return ok(self.validations[identifier])
+            if path == "portaladmin/system/indexer/status":
+                return ok(self.indexer)
+            if path == "portaladmin/license":
+                return ok(self.license)
             if (
                 path == "sharing/rest/community/self"
                 and request.headers.get("X-Esri-Authorization") == "Bearer backend-inventory-token"
