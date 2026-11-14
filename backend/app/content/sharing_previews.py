@@ -1,0 +1,200 @@
+"""Current-policy and native-evidence-bound saved previews; no native mutation transport."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from hashlib import sha256
+
+from app.auth.connections import ConnectionFactory
+from app.auth.store import SessionLease
+from app.clients.observer import RequestObserver
+from app.clients.sharing import PortalAuthenticationError
+from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
+from app.content.sharing_action_store import GroupSharingActionStore
+from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
+from app.content.sharing_permissions import GroupSharingPolicy
+from app.content.sharing_preview_models import (
+    SharingPreviewRequest,
+    SharingRequestsPage,
+    SharingRequestView,
+    public_record,
+)
+from app.core.clock import Clock
+from app.core.config import Settings
+from app.inventory.targets import TrustedTarget
+from app.operations.policy import OperationsError, not_found
+from app.operations.records import Actor
+from app.storage.database import Database
+
+
+def changed() -> OperationsError:
+    return OperationsError(
+        409,
+        "GROUP_SHARING_CONFIGURATION_CHANGED",
+        "Current sharing configuration changed. Read a new preview.",
+    )
+
+
+@dataclass(frozen=True, repr=False)
+class SavedSharingPreview:
+    view: SharingRequestView
+    confirm_current: Callable[[], None]
+
+
+class GroupSharingPreviewService:
+    def __init__(
+        self,
+        store: GroupSharingActionStore,
+        actor: Actor,
+        session_ref: str,
+        impact: GroupSharingImpactService,
+        owner: Callable[[], Settings],
+    ):
+        self._store, self._actor, self._session_ref = store, actor, session_ref
+        self._impact, self._owner = impact, owner
+
+    def _policy(self, request: SharingPreviewRequest) -> GroupSharingPolicy:
+        settings = self._owner()
+        try:
+            policy = GroupSharingPolicy(
+                settings.group_sharing_enabled,
+                settings.group_sharing_read_only,
+                settings.portal_url,
+                settings.group_sharing_grants,
+            )
+        except ValueError:
+            raise changed() from None
+        # Recovery capacity is reserved later at claim; establish its current exact grant now too.
+        for operation in ("share", "unshare"):
+            policy.require(self._actor, request.item_id, request.group_id, operation)
+        return policy
+
+    async def preview(self, request: SharingPreviewRequest) -> SavedSharingPreview:
+        policy = self._policy(request)
+        inspection = await self._impact.prepare(request.item_id, request.group_id, request.username)
+
+        def current() -> None:
+            if self._policy(request).fingerprint != policy.fingerprint:
+                raise changed()
+            inspection.native.confirm_current()
+
+        current()
+        original = _original(request, inspection, policy.fingerprint)
+        record = await self._store.create_preview(self._actor, self._session_ref, original, confirm=current)
+        current()
+        return SavedSharingPreview(public_record(record), current)
+
+    async def status(self, identifier: str) -> SharingRequestView:
+        return public_record(await self._store.owned(self._actor, identifier, confirm=self._owner))
+
+    async def history(self, start: int) -> SharingRequestsPage:
+        page = await self._store.history(self._actor, start=start, confirm=self._owner)
+        return SharingRequestsPage(
+            records=tuple(public_record(row) for row in page.records),
+            next_start=page.next_start,
+            limited=page.limited,
+        )
+
+
+def _original(
+    request: SharingPreviewRequest, inspection: GroupSharingInspection, policy_ref: str
+) -> SharingActionOriginal:
+    report, native = inspection.report, inspection.native
+    item, group = native.snapshot.item, native.snapshot.group
+    if (
+        item.id,
+        group.id,
+        report.item_id,
+        report.group_id,
+        report.subject.username,
+        report.subject.group_id,
+    ) != (
+        request.item_id,
+        request.group_id,
+        request.item_id,
+        request.group_id,
+        request.username,
+        request.group_id,
+    ):
+        raise OperationsError(
+            409, "GROUP_SHARING_EVIDENCE_UNVERIFIED", "Selected sharing evidence is unverified."
+        )
+    return SharingActionOriginal(
+        operation="share",
+        item_id=item.id,
+        group_id=group.id,
+        subject=request.username,
+        item_title=item.title,
+        item_type=item.kind,
+        item_modified_ms=item.modified_ms,
+        group_modified_ms=group.modified_ms,
+        group_title=group.title,
+        group_owner=group.owner,
+        group_access=group.access,
+        caller_membership=group.caller_membership,
+        before_groups=(),
+        membership=report.subject.state,
+        memberships_truncated=report.subject.memberships_truncated,
+        dependencies=tuple(
+            SharingDependencyOriginal(
+                key=sha256(row.key.encode("utf-8")).hexdigest() if row.kind == "url" else row.key,
+                kind=row.kind,
+                state=row.state,
+                depth=row.depth,
+                sharing=row.sharing,
+            )
+            for row in report.dependencies
+        ),
+        dependency_edges=report.dependency_edges,
+        dependencies_truncated=report.dependencies_truncated,
+        policy_ref=policy_ref,
+        evidence_ref=native.fingerprint,
+    )
+
+
+class GroupSharingPreviewFactory:
+    def __init__(
+        self,
+        database: Database,
+        connections: ConnectionFactory,
+        current_settings: Callable[[], Settings],
+        *,
+        clock: Clock | None = None,
+    ):
+        self._database, self._connections, self._settings = database, connections, current_settings
+        self._clock = clock or Clock()
+        initial = current_settings()
+        self._portal, self._origin = TrustedTarget(initial.portal_url), initial.console_origin
+
+    def for_session(
+        self, lease: SessionLease, observer: RequestObserver | None = None
+    ) -> GroupSharingPreviewService:
+        if not isinstance(lease, SessionLease):
+            raise PortalAuthenticationError()
+        actor = Actor(self._portal.base_url, lease.username)
+        session_ref = lease.session_reference()
+
+        def owner() -> Settings:
+            lease.confirm()
+            settings = self._settings()
+            try:
+                same = (
+                    TrustedTarget(settings.portal_url) == self._portal
+                    and settings.console_origin == self._origin
+                )
+            except ValueError:
+                same = False
+            if not same:
+                raise changed()
+            if lease.username != actor.username or lease.session_reference() != session_ref:
+                raise not_found()
+            return settings
+
+        owner()
+        impact = self._connections.for_session(
+            lease, observer, sharing_clock=self._clock
+        ).group_sharing_impact
+        if impact is None:
+            raise RuntimeError("Signed-in group-sharing evidence is required.")
+        return GroupSharingPreviewService(
+            GroupSharingActionStore(self._database, self._clock), actor, session_ref, impact, owner
+        )

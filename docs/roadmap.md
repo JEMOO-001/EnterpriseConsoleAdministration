@@ -1,5 +1,31 @@
 # Ordered implementation roadmap
 
+## CURRENT —2026-11-11 07:47UTC
+
+Governed sharing preview service/API and owner-only public request inspection are
+implemented locally under current exact write+recovery grants, reused bounded native
+impact evidence, CSRF and final storage/trace/session/config/freshness guards. No
+native mutation or UI is enabled.365focused and387alert regressions pass in
+separate overlapping suites, one retained cache warning each; Ruff/format clear.
+See group-sharing-previews.md. Actual fixed dispatch/apply/recheck/supported recovery,
+native11.4 compatibility and UI remain next; broader6–13 and independent/native/
+mounted/consolidated acceptance are unfinished. Older dated reports are historical.
+
+## CURRENT —2026-11-10 14:18UTC
+
+Internal durable sharing storage/schema0028 now has local synthetic proof:
+338focused sharing/storage tests and387alert/migration regression tests pass as
+separate overlapping suites, each with one retained pytest cache warning. Ruff/
+format clear; no production change this verification increment. The SAME fixed
+runners executed with approved normal process permissions; no host settings or
+dependencies changed. Commit9863a8a preserves the human-requested checkpoint;
+new test/doc corrections are saved after it.
+
+Actual policy/native-impact-bound durable preview integration, dispatch/recheck/
+recovery/API/UI remain unfinished. See current continuation and
+group-sharing-durable-storage.md. Independent/mounted/native/consolidated acceptance
+and broader6–13 remain pending. Older dated entries are historical where superseded.
+
 ## CURRENT —2026-11-10 12:42UTC
 
 Internal durable sharing storage, schema0028 and synthetic tests are saved with

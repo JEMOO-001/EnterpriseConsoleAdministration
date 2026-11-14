@@ -1,5 +1,27 @@
 # Web Application Security Checks
 
+CURRENT2026-11-11 07:47UTC: guarded sharing PREVIEW API has real SessionStore/ASGI/
+migrated SQLite/MockTransport local proof. Exact current share+unshare grants before
+native reads; actual Changer/CSRF/closed body/owned trace; same bounded authority
+evidence and freshness callback reused. Final source/policy/fingerprint/Portal/
+origin/session checks after storage and trace waits; owner-only non-activity
+records survive disable/new sign-in, late401 withholds responses. No private
+witness/raw URL/body exported, no native sharing POST or restored consent/current
+health/access assertion.365focused and387alert regressions pass in OVERLAPPING
+suites (never sum), Ruff/format clear, one retained pytest cache warning each.
+No live/mounted/native/independent/consolidated acceptance. See group-sharing-previews.md.
+
+CURRENT2026-11-10 14:18UTC: internal sharing store/migration checks pass338focused
+and387alert/migration tests in separate OVERLAPPING suites; never total them.
+Each retains one pytest cache warning. Same fixed runners, approved normal process
+permissions, no host/config/dependency changes. Strict corrupted-original-witness
+query correctly refuses409 before intent; NEW test now checks that exact refusal.
+Other production behavior unchanged. Source/history/migration/cap/rollback/race/
+cancellation checks are local SQLite/callback proof, not native or actual
+SessionStore/action API proof. No writer/policy integration/action route/UI is
+enabled. See group-sharing-durable-storage.md. Independent/consolidated/native/
+mounted acceptance remains pending; older blocked-run notes are historical.
+
 CURRENT2026-11-10 12:42UTC: sharing storage source adds bounded immutable originals,
 once-only claims, reserved recovery and non-expiring item fences, with current/final
 callbacks and wall/monotonic guards. It is NOT runtime accepted: Windows Python

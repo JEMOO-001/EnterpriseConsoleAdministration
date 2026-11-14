@@ -6,17 +6,24 @@ It never changes sharing, predicts effective access, or makes dependency items c
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.access.service import AccessService
 from app.clients.sharing import SharingError
 from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
-from app.content.sharing_authority import SharingEvidenceReader, SharingItem, stale
+from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
 from app.content.sharing_evidence import selected_id
 from app.dependencies.service import DependencyService
 from app.directory.query import normalize_username
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
+
+
+@dataclass(frozen=True, repr=False)
+class GroupSharingInspection:
+    report: GroupSharingImpactReport
+    native: NativeSharingEvidence
 
 
 class GroupSharingImpactService:
@@ -37,6 +44,10 @@ class GroupSharingImpactService:
         self._current = current
 
     async def inspect(self, item_id: str, group_id: str, username: str) -> GroupSharingImpactReport:
+        return (await self.prepare(item_id, group_id, username)).report
+
+    async def prepare(self, item_id: str, group_id: str, username: str) -> GroupSharingInspection:
+        """Retain the same private evidence/freshness witness for preview persistence."""
         self._current()
         try:
             item_id, group_id = selected_id(item_id), selected_id(group_id)
@@ -73,7 +84,7 @@ class GroupSharingImpactService:
             raise stale()
 
         dependency_rows = [_dependency(node) for node in dependency_report.nodes if node.key != item_id]
-        return GroupSharingImpactReport(
+        report = GroupSharingImpactReport(
             item_id=item_id,
             item_title=candidate.snapshot.item.title,
             item_type=candidate.snapshot.item.kind,
@@ -96,6 +107,7 @@ class GroupSharingImpactService:
                 "Dependency URLs are not contacted, and their raw addresses are not included in this report.",
             ),
         )
+        return GroupSharingInspection(report, candidate)
 
 
 def _same_private_root(node: DependencyNode | None, candidate: SharingItem) -> bool:

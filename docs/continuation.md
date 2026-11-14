@@ -1,13 +1,92 @@
 # Unattended continuation
 
-Publishing update2026-11-10: human requested GitHub push with exact commit message
-`[ CHK1-ARGON-USE ]`. Existing Git metadata is available; prior Windows account
-ownership requires an exact-workspace command-only safe.directory exception.
-Historical815 staged files are present/cached whitespace clear. No remote is
-configured; repository URL requested while local checkpoint is prepared. No
-global Git setting, host setting, runtime acceptance or product status change.
+## CURRENT: GOVERNED SHARING PREVIEW API —2026-11-11 07:47UTC
 
-## CURRENT: DURABLE SHARING STORAGE SOURCE / CHECKS BLOCKED —2026-11-10 12:42UTC
+CODEX DIRECT/English; no Claude/subagents. Current-policy/native-impact-bound
+durable preview service, closed public projection and guarded API are implemented/
+local-green. POST /api/group-sharing/previews requires actual Changer/CSRF/body/
+owned trace plus exact CURRENT share AND unshare grants before source reads.
+Same inspection's8authority GETs/native freshness callback are reused; no extra
+independent observation. Original policy/source/session witnesses stay private;
+opaque url: reference keys become digests, no raw URL/contact/persistence.
+
+Final policy/actor/session/Portal/origin/native checks after BOTH storage and trace
+waits. Late refusal can retain a saved historical preview but never sends native
+sharing. GET /api/group-sharing/requests/{id} and explicit20-position consumed-
+request pages use owner-only storage/non-activity/current-final reads, survive
+disable/new sign-in, restore no consent. Public apply_available/current sharing/
+effective access flags remainfalse; no apply/dispatch/recheck/recovery/UI yet.
+No schema, caps, receipts, retention, real config or frontend change.
+
+First owned26130:TERMINAL1/1failed/358passed/2cache warnings/77.21s; NEW test
+expected flat operation instead of existing trace.trace.operation. Corrected new
+assertion; final trace privacy/later added guards final-green only. No production
+red/old assertion changes. FINAL owned75590 TERMINAL0:365passed/93.55s/Ruff21/
+format clear. FINAL owned77610 TERMINAL0:387passed/286.22s/Ruff98/format clear.
+Both one retained pytest cache warning WinError183/nodeids; no cleanup/suppression.
+Suites OVERLAP/NEVER sum; older338/387 historical, no settled rerun after unchanged
+final source. Real SessionStore/ASGI/migrated SQLite/MockTransport positive preview,
+exact source/ownership/CSRF, final insert rollback/trace withholding, mode/grant/
+fingerprint/time/Portal/origin/session changes, storage-only late401/new-sign-in/
+disable/non-activity and membership uncertainty pass. Consumed Unknown request is
+an INTERNAL store fixture, not a public/native apply. Source/test diffs self-reviewed,
+NOT independent acceptance. See docs/group-sharing-previews.md for exact scope.
+
+All old checkpoints and six prior unstaged files preserved. Current source/tests/
+docs SAVED UNSTAGED after human-requested commit9863a8a; no new staging/commit.
+GitHub URL remains absent and human informed; no repeated publishing notification.
+NEXT fixed documented share/unshare transport with committed intent and final
+native/config/session fence, then actual apply/recheck/supported recovery and UI.
+Native11.4 wire compatibility and known-recovery fence-release policy still need
+establishing; never guess or release/replay Unknown. Broader6–13/relatedItems wire
+remain unfinished. No independent/mounted/native/PostgreSQL/consolidated/product/
+deployment acceptance. NativeGoal inspected old paused unfinished unchanged.
+Ordinary allowed1%primary/35%secondary USED at run start. Hourly same-chat active.
+Automation refresh review timed out once; no action assumed. ONE identical
+same-tool/path retry succeeded, schedule unchanged; no approval bypass.
+
+## CURRENT: DURABLE SHARING STORAGE LOCAL PROOF —2026-11-10 14:18UTC
+
+CODEX DIRECT/English; no Claude/subagents. The SAME fixed synthetic runners now
+execute with approved normal process permissions. No host/firewall/event-loop/
+dependency/configuration change. Earlier normal-permission hangs are historical.
+
+Final owned75949/group-sharing-impact exit0:338passed/66.44s, Ruff/16-file format
+clear. Final owned13959/saved-health-alerts exit0:387passed/274.96s, Ruff/98-file
+format clear. Each has one pytest cache warning WinError183/nodeids; retained,
+not cleaned/suppressed. Suites overlap, NEVER sum. First diagnostic owned92682:
+exit1/1failed/32passed/2errors/2warnings/16.36s/maxfail3. NEW witness-corruption test
+expected the wrong exception: actual strict receipt query correctly refused409
+GROUP_SHARING_REQUEST_CHANGED. New test now asserts exact409 plus all original
+owned-read/row-count guards. Short parameter IDs avoid65KiB diagnostic names.
+Initial error traces were tool-truncated; no artifact recovery or inferred red
+production claim. Production source unchanged this increment; old assertions kept.
+
+Internal storage/schema0028 now has local proof for once-only bounded originals,
+atomic reserved recovery/item fences, final guards/rollback, restart/races/cancel,
+owner/history/unknown/cleanup and physical0027 preservation/downgrade refusal.
+99/900 primary+reserve and492 preview rows are COUNT fixtures, not public/native
+lifecycles. Synthetic callbacks do not prove actual SessionStore/action integration.
+No writer/current-policy integration/action API/UI/fence release is installed.
+No independent/mounted/native/PostgreSQL/consolidated/product/deployment acceptance.
+
+Human-requested commit9863a8a `[ CHK1-ARGON-USE ]` preserves820files, author taken
+from project history. It was verified clean; current new test/doc changes are saved
+UNSTAGED after it, with no additional commit/staging. Git works with exact-workspace
+command-only safe.directory; no global settings. GitHub push still pending: no
+remote/URL, gh unavailable; human already informed, do not guess/re-notify unchanged.
+
+NEXT implement actual current-policy/native-impact-bound durable preview service
+and guarded API/public projection, then fixed single dispatch/recheck/explicit
+supported recovery/UI. Source-backed next manifest/seams and exact proof in
+docs/group-sharing-durable-storage.md. Current impact's opaque url: key must become
+a digest in stored originals without persisting raw URLs. Preserve Unknown and
+non-expiring fences; no new routes are claimed yet. Broader6–13 and relatedItems11.4
+wire remain unfinished. NativeGoal inspected old paused unfinished unchanged.
+Ordinary usage allowed13%primary/31%secondary USED at run start. Hourly same-chat
+continuation remains active; no per-section progression gate.
+
+## HISTORICAL: DURABLE SHARING STORAGE SOURCE / CHECKS BLOCKED —2026-11-10 12:42UTC
 
 Latest human: "Let's Continue Then for now". CODEX DIRECT / English; no Claude or
 subagents. New sharing_action_models.py + sharing_action_store.py, schema0028 and
