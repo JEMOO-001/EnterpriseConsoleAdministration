@@ -373,6 +373,7 @@ def test_cancelled_claim_is_drained_and_remains_once_only(tmp_path):
 @pytest.mark.parametrize(
     "change",
     [dict(payload="{}"), dict(original_ref="0" * 64), dict(state="completed"), dict(receipt="accepted")],
+    ids=["payload", "original-witness", "state", "receipt"],
 )
 def test_corrupt_action_is_withheld_and_cannot_become_sendable(tmp_path, change):
     async def run():
@@ -382,8 +383,13 @@ def test_corrupt_action_is_withheld_and_cannot_become_sendable(tmp_path, change)
                 await session.execute(update(actions).where(actions.c.id == claim.id).values(**change))
             with pytest.raises(StorageUnavailable):
                 await store.owned(ALICE, claim.id, confirm=allow)
-            with pytest.raises(StorageUnavailable):
-                await store.record_intent(claim, confirm=allow)
+            if "original_ref" in change:
+                with pytest.raises(OperationsError) as error:
+                    await store.record_intent(claim, confirm=allow)
+                assert error.value.code == "GROUP_SHARING_REQUEST_CHANGED"
+            else:
+                with pytest.raises(StorageUnavailable):
+                    await store.record_intent(claim, confirm=allow)
             page = await store.history(ALICE, confirm=allow)
             assert page.records == () and page.limited
             assert await counts(database) == (0, 2, 1)
@@ -537,6 +543,7 @@ def test_empty_limited_history_can_continue_and_reads_remain_owner_only(tmp_path
         '{"unexpected":NaN}',
         "x" * (64 * 1024 + 1),
     ],
+    ids=["duplicate-key", "escaped-duplicate-key", "non-json-constant", "oversized"],
 )
 def test_ambiguous_non_json_and_oversized_originals_are_never_admitted(tmp_path, payload):
     async def run():

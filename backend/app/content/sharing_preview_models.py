@@ -1,0 +1,113 @@
+"""Closed public preview/record projections; backend witnesses never leave storage."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import Field, field_validator
+
+from app.content.sharing_action_models import (
+    Identifier,
+    SharingDependencyOriginal,
+    SharingProjection,
+    SharingStoredRecord,
+)
+from app.content.sharing_evidence import selected_id
+from app.directory.query import normalize_username
+
+
+class SharingPreviewRequest(SharingProjection):
+    item_id: Identifier
+    group_id: Identifier
+    username: Annotated[str, Field(min_length=1, max_length=128)]
+
+    @field_validator("item_id", "group_id")
+    @classmethod
+    def exact_id(cls, value: str) -> str:
+        return selected_id(value)
+
+    @field_validator("username")
+    @classmethod
+    def subject(cls, value: str) -> str:
+        return normalize_username(value)
+
+
+class SharingRequestView(SharingProjection):
+    id: Identifier
+    preview_id: Identifier
+    operation: Literal["share", "unshare"]
+    state: Literal["preview", "unknown", "receipt_observed"]
+    item_id: Identifier
+    item_title: str
+    item_type: Literal["Web Map", "Web Mapping Application"]
+    group_id: Identifier
+    group_title: str
+    group_owner: str
+    group_access: Literal["private", "org", "public"]
+    username: str
+    membership: Literal["reported_member", "not_reported", "unavailable"]
+    memberships_truncated: bool
+    before_groups: tuple[Identifier, ...]
+    requested_groups: tuple[Identifier, ...]
+    dependencies: tuple[SharingDependencyOriginal, ...] = Field(max_length=24)
+    dependency_edges: int = Field(ge=0, le=80)
+    dependencies_truncated: bool
+    created_at: datetime
+    expires_at: datetime
+    claimed_at: datetime | None
+    intent_at: datetime | None
+    completed_at: datetime | None
+    native_receipt: Literal["accepted", "refused", "unknown"] | None
+    confirmation_consumed: bool
+    apply_available: Literal[False] = False
+    consent_restored: Literal[False] = False
+    sharing_state_verified: Literal[False] = False
+    effective_access_tested: Literal[False] = False
+    limitations: tuple[str, ...] = (
+        "This is the saved original preview or request, not a fresh sharing-state observation.",
+        "The proposed change concerns only the selected root item; dependencies remain unchanged.",
+        "Reported membership and bounded dependencies do not prove effective user or service access.",
+        "A native receipt does not establish current sharing, health, or who caused an observed change.",
+        "Reading a record restores no consent and sends no change; missing records do not prove noncommit.",
+        "Native share/unshare dispatch is not available through this preview API.",
+    )
+
+
+class SharingRequestsPage(SharingProjection):
+    records: tuple[SharingRequestView, ...] = Field(max_length=20)
+    next_start: int | None
+    limited: bool
+
+
+def public_record(record: SharingStoredRecord) -> SharingRequestView:
+    original = record.original
+    state = "preview" if record.state == "preview" else "unknown"
+    if record.state == "completed" and record.receipt in ("accepted", "refused"):
+        state = "receipt_observed"
+    return SharingRequestView(
+        id=record.id,
+        preview_id=record.preview_id,
+        operation=original.operation,
+        state=state,
+        item_id=original.item_id,
+        item_title=original.item_title,
+        item_type=original.item_type,
+        group_id=original.group_id,
+        group_title=original.group_title,
+        group_owner=original.group_owner,
+        group_access=original.group_access,
+        username=original.subject,
+        membership=original.membership,
+        memberships_truncated=original.memberships_truncated,
+        before_groups=original.before_groups,
+        requested_groups=(original.group_id,) if original.operation == "share" else (),
+        dependencies=original.dependencies,
+        dependency_edges=original.dependency_edges,
+        dependencies_truncated=original.dependencies_truncated,
+        created_at=record.created_at,
+        expires_at=record.expires_at,
+        claimed_at=record.claimed_at,
+        intent_at=record.intent_at,
+        completed_at=record.completed_at,
+        native_receipt=record.receipt,
+        confirmation_consumed=record.state != "preview",
+    )

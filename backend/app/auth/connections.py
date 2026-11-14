@@ -17,6 +17,7 @@ from app.content.service import ContentService
 from app.content.sharing import ItemSharingService
 from app.content.sharing_authority import SharingEvidenceReader
 from app.content.sharing_impact import GroupSharingImpactService
+from app.core.clock import Clock
 from app.dependencies.reverse_index import ReverseIndexer
 from app.dependencies.reverse_lookup import ReverseLookup
 from app.dependencies.reverse_refresh import ReverseSourceRefresher
@@ -106,6 +107,7 @@ class ConnectionFactory:
         probe_writer: Callable[[PerformanceProbeResult], Awaitable[None]] | None = None,
         cohort_writer: CohortWriter | None = None,
         reference_owner: ReverseIndexOwner | None = None,
+        sharing_clock: Clock | None = None,
     ) -> ReadServices:
         """Per-request services; nothing is cached, so no identity outlives its request.
         `observer` records each outbound Portal request in the request's trace. Reverse-reference
@@ -224,7 +226,7 @@ class ConnectionFactory:
             services.item_sharing,
             reverse_url_lookup,
             GroupSharingImpactService(
-                SharingEvidenceReader(inventory_client, lease.confirm),
+                SharingEvidenceReader(inventory_client, lease.confirm, clock=sharing_clock),
                 services.dependencies,
                 services.access,
                 Actor.of(inventory_client.portal_target.base_url, lease.username),

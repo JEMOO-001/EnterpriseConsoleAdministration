@@ -24,6 +24,7 @@ class Operation(StrEnum):
     CONTENT_DETAIL = "content.detail"
     CONTENT_SHARING = "content.sharing"
     GROUP_SHARING_IMPACT = "content.group_sharing_impact"
+    GROUP_SHARING_PREVIEW = "content.group_sharing_preview"
     DEPENDENCIES_INSPECT = "dependencies.inspect"
     REFERENCE_INDEX_BATCH = "references.index_batch"
     REFERENCE_LOOKUP = "references.lookup"
@@ -103,6 +104,7 @@ READ_OPERATIONS = frozenset(
     if not operation.startswith("jobs.")
     and operation not in LOG_DEBUG_OPERATIONS
     and operation not in DATA_VALIDATION_OPERATIONS
+    and operation != Operation.GROUP_SHARING_PREVIEW
 )
 
 OPERATION_TITLES = {
@@ -116,6 +118,7 @@ OPERATION_TITLES = {
     Operation.CONTENT_DETAIL: "Item details",
     Operation.CONTENT_SHARING: "Visible item group sharing",
     Operation.GROUP_SHARING_IMPACT: "Read-only group sharing impact inspection",
+    Operation.GROUP_SHARING_PREVIEW: "Save governed group sharing preview",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
     Operation.REFERENCE_INDEX_BATCH: "Reverse-reference index batch",
     Operation.REFERENCE_LOOKUP: "Reverse-reference lookup",

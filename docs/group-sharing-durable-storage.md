@@ -1,9 +1,79 @@
 # Durable group-sharing storage
 
-SOURCE SAVED / RUNTIME VERIFICATION BLOCKED — 2026-11-10 12:42 UTC, Codex direct.
-The internal repository is written and statically checked; it is unfinished until
-the synthetic lifecycle and migration checks execute. No sharing writer or usable
-action is claimed yet.
+CURRENT UPDATE —2026-11-11 07:47UTC: the current-policy/native-impact-bound preview
+service, guarded API and public owner-only records are now locally implemented and
+verified. See group-sharing-previews.md for365focused/387alert overlapping proof
+and limits. Native dispatch/apply/recheck/recovery/UI remain unfinished. The14:18
+storage proof and subsequent design notes below are historical where superseded.
+
+LOCALLY VERIFIED INTERNAL STORAGE — 2026-11-10 14:18 UTC, Codex direct.
+The SAME fixed runners now execute with approved normal process permissions.
+Internal storage/migration has local synthetic proof; the governed sharing action
+is still unfinished. No host configuration was changed to resume verification.
+
+This verification increment changes only backend/tests/test_group_sharing_store.py
+and status documentation. Production storage/schema source is unchanged from
+human-requested checkpoint9863a8a `[ CHK1-ARGON-USE ]`.
+
+## Current executed proof
+
+First diagnostic owned92682 collected338 and ended exit1:1failed/32passed/2errors/
+2warnings in16.36s, maxfail3. Changed-original-witness expected StorageUnavailable,
+but the exact receipt query correctly refused409 GROUP_SHARING_REQUEST_CHANGED
+before intent. The NEW test now requires that exact refusal while retaining
+owned-read withholding and row-count assertions. No production behavior changed.
+Automatic naming of the65KiB oversized parameter overwhelmed diagnostic output;
+explicit short parameter IDs were added. Initial error traces were not recovered
+from artifacts; no specific cause or production regression is asserted for them.
+
+Final SAME fixed group-sharing-impact runner owned75949 exit0:338passed/66.44s,
+Ruff/16-file format clear. Fixed saved-health-alerts runner owned13959 exit0:
+387passed/274.96s, Ruff/98-file format clear. Each has one retained pytest cache
+warning (WinError183 writing nodeids). No ignored-cache cleanup or suppression.
+These suites overlap and MUST NOT be added into a total.
+
+Actual new tests cover restart/no replay, same-ID and separate-engine SQLite races,
+final authority/time rollback, cancellation drain, exact original/receipt witnesses,
+owner/case/Portal/session isolation, corrupt/oversized originals, explicit empty/
+limited pages, recovery lookup by original preview ID, and physical0027 preservation/
+new schema parity/downgrade-before-DDL/offline refusal.99/900 primary+reserve and492
+preview rows are count fixtures, not hundreds of public/native action lifecycles.
+New callbacks are synthetic guards, not actual SessionStore/action API integration.
+Existing auth regressions do not substitute for missing new integration. No native,
+mounted or PostgreSQL concurrency proof; self-review is not independent acceptance.
+
+Human-requested local commit9863a8a preserves820files and was verified clean before
+this test/doc correction. Author came from project history for that command only.
+Git works with an exact-workspace command-only safe.directory exception, without
+global settings. GitHub push remains pending: no remote/URL, gh unavailable. Human
+already informed; do not guess a destination or re-notify unchanged. Current new
+test/doc changes are saved after the commit without new staging or another commit.
+
+## Next integration scope — design only
+
+Next prospective manifest: focused sharing preview service/public projection,
+API route and synthetic tests, with necessary composition in sharing_impact.py,
+auth/connections.py, operations/runtime.py, main.py and the operation catalog.
+Reuse the observed candidate AND freshness callback from the actual bounded impact
+inspection. Do not add an independent observation or treat an old report as authority.
+Persist only under exact current share AND unshare grants, current actor/session/
+Portal/origin and fresh evidence; recheck policy fingerprint and evidence after
+storage waits. No real configuration read or enablement is authorized.
+
+Current dependency URL keys are opaque `url:` identifiers, not64-hex digests.
+Derive a stored digest from the opaque identifier; never persist/contact the raw
+URL, and preserve limited/unknown facts. POST preview needs existing Changer/CSRF
+body checks and owned trace. Status/history uses Reader/non-activity/current-final
+authority and stays readable after disable. Main holds a configuration closure,
+not an assumed app.state.settings: reuse the current-settings factory pattern.
+No new service, route, transport or UI is claimed by these notes.
+
+Fixed single dispatch, distinct receipt/re-observation, explicit supported unshare,
+and a justified known-recovery fence-release policy remain subsequent work. Unknown
+fences never expire or become replayable. Independent/native/product acceptance
+remains pending.
+
+## Historical source and blocked-run checkpoint —12:42UTC
 
 Minimal changed manifest: new backend/app/content/sharing_action_models.py,
 sharing_action_store.py; backend/app/storage/schema.py; migrations 0027 and new
@@ -34,7 +104,7 @@ session and fresh native evidence immediately before a fixed single POST.
 Migration 0028 must preflight all older duties and all new rows before any
 downgrade DDL; the source includes that preflight and offline refusal. Seven old
 current-head assertions were updated from 0027 to 0028; no other edits to those
-old tests were intended. A complete Git diff review is unavailable in this host.
+old tests were intended. A complete Git diff review was unavailable at this earlier checkpoint.
 
 ## Saved behavior and checks
 

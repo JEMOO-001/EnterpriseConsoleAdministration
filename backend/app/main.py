@@ -15,6 +15,7 @@ from app.api import (
     data_validation,
     database_metrics,
     directory,
+    group_sharing,
     host_metrics,
     incidents,
     inventory,
@@ -46,6 +47,7 @@ from app.clients.portal import PortalClient
 from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
+from app.content.sharing_previews import GroupSharingPreviewFactory
 from app.core.config import Settings
 from app.health.service import HealthService
 from app.inventory.registry import InventoryTarget, TargetRegistry
@@ -148,6 +150,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 host_metrics=app.state.host_metrics,
             ) as runtime:
                 app.state.operations = runtime
+                app.state.group_sharing_previews = GroupSharingPreviewFactory(
+                    runtime.database, connections, lambda: configuration
+                )
                 yield
 
     app = FastAPI(
@@ -213,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (performance.router, performance.INPUT_ERROR),
         (cohort_probes.router, cohort_probes.INPUT_ERROR),
         (data_validation.router, data_validation.INPUT_ERROR),
+        (group_sharing.router, group_sharing.INPUT_ERROR),
         (reverse_references.router, reverse_references.INPUT_ERROR),
     )
     app.include_router(alerts.router)
@@ -229,6 +235,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(performance.router)
     app.include_router(cohort_probes.router)
     app.include_router(data_validation.router)
+    app.include_router(group_sharing.router)
     app.include_router(inventory.router)
     app.include_router(monitoring.router)
     app.include_router(log_settings.router)

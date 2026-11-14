@@ -1,5 +1,35 @@
 # Implementation status
 
+## CURRENT —2026-11-11 07:47UTC
+
+Added POST /api/group-sharing/previews and GET owned request ID/20-position history
+through current-policy/native-impact-bound service/factory and safe public models.
+Actual exact share+unshare grants, Changer/CSRF, immutable originals and final
+policy/source/session/Portal/origin fences are exercised with real SessionStore,
+ASGI and temporary migrated SQLite. No native POST/apply/recheck/recovery/UI.
+Final365focused/93.55s and387alert/286.22s are separate overlapping suites; never
+sum. Ruff21/98 and format clear; one retained cache warning each. No frontend,
+schema, budget, retention, actual config or dependency change. Source/tests/docs
+saved unstaged after9863a8a. Self-review only; independent/mounted/native/optional
+PostgreSQL/consolidated/product/deployment acceptance remains pending. See
+group-sharing-previews.md. Earlier dated status is historical where superseded.
+
+## CURRENT —2026-11-10 14:18UTC
+
+Internal sharing storage and migration0028 are locally verified: fixed focused
+runner338passed/66.44s; existing alert/migration runner387passed/274.96s. They
+overlap, never sum. Each retains one pytest cache warning; Ruff/format clear.
+This increment corrects only a NEW test expectation and oversized parameter IDs,
+not production behavior. Both fixed runners executed with approved normal process
+permissions; host/event-loop/dependency settings were not changed.
+
+Commit9863a8a `[ CHK1-ARGON-USE ]` preserves820files; new test/docs remain saved
+after that checkpoint. GitHub push is still awaiting a repository URL. Current
+policy/native-bound preview integration, sharing writer, API/UI, recheck, supported
+recovery and fence release remain unfinished. Actual SessionStore/action integration,
+independent/mounted/native/PostgreSQL/consolidated/product acceptance remain pending.
+See group-sharing-durable-storage.md. Older dated reports are historical.
+
 ## CURRENT —2026-11-10 12:42UTC
 
 Durable sharing originals/reserved recovery/item-fence repository and migration0028

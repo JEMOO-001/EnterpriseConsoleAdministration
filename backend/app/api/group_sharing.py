@@ -1,0 +1,55 @@
+"""Explicit saved sharing previews and owner-only records; no native mutation endpoint."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+
+from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.auth.errors import invalid_input
+from app.content.sharing_preview_models import SharingPreviewRequest, SharingRequestsPage, SharingRequestView
+from app.operations.catalog import Operation
+
+router = APIRouter(prefix="/api/group-sharing", tags=["content"])
+INPUT_ERROR = "Choose one valid item, group, username, or explicit saved-record page."
+
+
+def _no_query(request: Request) -> None:
+    if request.query_params:
+        raise invalid_input(INPUT_ERROR)
+
+
+@router.post("/previews", response_model=SharingRequestView, status_code=201)
+async def preview(request: Request, lease: Changer, operations: Ops) -> SharingRequestView:
+    async with operations.traces.record_request(
+        operations.actor(lease), Operation.GROUP_SHARING_PREVIEW, confirm=lease.confirm
+    ) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        _no_query(request)
+        body = await request_body(request, SharingPreviewRequest)
+        service = request.app.state.group_sharing_previews.for_session(lease, recorder)
+        pending = await service.preview(body)
+    # The trace itself can wait on storage; do not return stale policy/source/session evidence.
+    pending.confirm_current()
+    return pending.view
+
+
+@router.get("/requests", response_model=SharingRequestsPage)
+async def history(
+    request: Request,
+    lease: Reader,
+    start: Annotated[int, Query(ge=0, le=180)] = 0,
+) -> SharingRequestsPage:
+    pairs = list(request.query_params.multi_items())
+    if len(pairs) > 1 or any(key != "start" for key, _ in pairs):
+        raise invalid_input(INPUT_ERROR)
+    result = await request.app.state.group_sharing_previews.for_session(lease).history(start)
+    lease.confirm()
+    return result
+
+
+@router.get("/requests/{identifier}", response_model=SharingRequestView)
+async def status(identifier: str, request: Request, lease: Reader) -> SharingRequestView:
+    _no_query(request)
+    result = await request.app.state.group_sharing_previews.for_session(lease).status(record_id(identifier))
+    lease.confirm()
+    return result
