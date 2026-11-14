@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import httpx
 import pytest
 from sqlalchemy import Insert, func, select
+from tests.test_group_sharing_store import AfterWrite
 
 from app.content.sharing_action_models import SharingActionOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
@@ -33,7 +34,6 @@ from tests.operations_support import (
     sign_in,
     sign_out,
 )
-from tests.test_group_sharing_store import AfterWrite
 
 GROUP = "b" * 32
 PREFIX = "/api/group-sharing"
@@ -149,7 +149,8 @@ def test_real_preview_binds_current_exact_grants_and_same_native_inspection_with
             assert body["state"] == "preview" and body["before_groups"] == []
             assert body["requested_groups"] == [GROUP] and body["group_title"] == "Planning"
             assert body["membership"] == "not_reported" and not body["memberships_truncated"]
-            assert body["apply_available"] is False and body["consent_restored"] is False
+            # A saved preview can now be applied once through its confirmation endpoint.
+            assert body["apply_available"] is True and body["consent_restored"] is False
             assert body["sharing_state_verified"] is False and body["effective_access_tested"] is False
             assert body["confirmation_consumed"] is False and body["native_receipt"] is None
             assert URL not in response.text and SECRET not in response.text
@@ -430,6 +431,6 @@ def test_positive_or_missing_membership_keeps_original_evidence_without_an_acces
             body = response.json()
             assert body["membership"] == membership
             assert not body["effective_access_tested"] and not body["sharing_state_verified"]
-            assert not body["apply_available"]
+            assert body["apply_available"] is True
 
     asyncio.run(run())

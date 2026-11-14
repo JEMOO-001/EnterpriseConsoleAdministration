@@ -31,7 +31,9 @@ def check_targets(scope: str) -> tuple[str, ...]:
                 "app/storage/schema.py", "migrations/versions/0027_notice_archives.py",
                 "migrations/versions/0028_group_sharing_actions.py", "tests/test_group_sharing_store.py",
                 "app/content/sharing_preview_models.py", "app/content/sharing_previews.py",
-                "app/api/group_sharing.py", "app/main.py", "tests/test_group_sharing_previews.py")
+                "app/content/sharing_dispatch.py", "app/content/sharing_authority.py",
+                "app/inventory/client.py", "app/api/group_sharing.py", "app/main.py",
+                "tests/test_group_sharing_previews.py", "tests/test_group_sharing_actions.py")
     if scope == "saved-health-alerts":
         return ("app/alerts", "app/incidents", "app/api/alerts.py", "app/api/incidents.py", "app/api/job_notices.py", "app/api/certificate_notices.py", "app/api/notice_archives.py", "app/operations/runtime.py", "app/operations/worker.py", "app/main.py",
                 "app/storage/schema.py", "migrations/versions/0014_saved_health_alerts.py",
@@ -510,7 +512,7 @@ def main() -> None:
             "inventory": ("test_inventory.py", "test_inventory_*.py"),
             "gateway-evidence": ("test_inventory.py", "test_inventory_*.py", "test_health.py", "test_traces.py",
                                  "test_performance_probes.py", "test_storage.py"),
-            "group-sharing-impact": ("test_group_sharing_previews.py", "test_group_sharing_store.py", "test_group_sharing_impact.py", "test_sharing_authority.py",
+            "group-sharing-impact": ("test_group_sharing_previews.py", "test_group_sharing_actions.py", "test_group_sharing_store.py", "test_group_sharing_impact.py", "test_sharing_authority.py",
                                      "test_dependency_sharing.py", "test_access.py", "test_content_sharing.py",
                                      "test_auth.py", "test_traces.py", "test_trace_cancellation.py",
                                      "test_storage.py", "test_storage_shielding.py"),
