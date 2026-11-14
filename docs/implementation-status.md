@@ -1,5 +1,22 @@
 # Implementation status
 
+## CURRENT —2026-11-14
+
+Finished sharing actions on the `muse` branch: one-shot apply of a saved preview
+(actual native share/unshare POST, literal `{"confirmed": true}` only), fresh
+recheck after an accepted receipt, supported recovery as a new explicit unshare
+preview, and the Console UI (preview, confirm, apply, receipt/recheck, recovery,
+refresh) lazy-mounted on the item detail page. No retries, no rollback, no fence
+release: a refused/unknown apply leaves the item fenced. Backend actions/previews
+tests 41 passed; full group-sharing-impact slice 342 passed, with 37 failures
+all in test_auth/test_dependency_sharing reproduced identically on pristine main
+in this Linux VM (sandbox proxy breaks fake Portal IPv6 URLs), not regressions.
+Frontend 471 passed, tsc/build clean; ruff format clean on changed files, 2
+pre-existing I001 findings left untouched. No schema/migration/config change.
+Self-review only; independent/mounted/native 11.4/PostgreSQL/consolidated/product/
+deployment acceptance remains pending. See group-sharing-actions.md. Earlier dated
+status is historical where superseded.
+
 ## CURRENT —2026-11-11 07:47UTC
 
 Added POST /api/group-sharing/previews and GET owned request ID/20-position history
