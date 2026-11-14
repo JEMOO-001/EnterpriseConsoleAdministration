@@ -15,6 +15,11 @@ const MetadataReview = lazy(() =>
 const ItemSharingPanel = lazy(() =>
   import('./ItemSharingPanel').then((module) => ({ default: module.ItemSharingPanel })),
 )
+const GroupSharingActionsPanel = lazy(() =>
+  import('./GroupSharingActionsPanel').then((module) => ({
+    default: module.GroupSharingActionsPanel,
+  })),
+)
 
 export function ItemDetailPage() {
   const session = useConsoleSession()
@@ -99,6 +104,9 @@ export function ItemDetailPage() {
           </div>
           <Suspense fallback={<p role="status">Loading group sharing…</p>}>
             <ItemSharingPanel itemId={id} />
+          </Suspense>
+          <Suspense fallback={<p role="status">Loading sharing actions…</p>}>
+            <GroupSharingActionsPanel itemId={id} itemOwner={query.data.item.owner} />
           </Suspense>
           <Suspense fallback={<p role="status">Loading metadata review…</p>}>
             <MetadataReview checks={query.data.metadata_checks} />
