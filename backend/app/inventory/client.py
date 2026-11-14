@@ -159,6 +159,56 @@ def _log_settings_acknowledgement(body: dict) -> None:
         raise ValueError("A native success acknowledgement is required.")
 
 
+_SELECTED_ID = re.compile(r"[0-9a-f]{32}")
+
+
+def _sharing_form(operation: str, username: str, item_id: str, group_id: str) -> dict:
+    """One fixed owner share/unshare form; no audience flag is ever reconstructed.
+
+    The Console only ever shares a verified private item with one exact ordinary
+    group: everyone/org stay false and confirmItemControl stays false because the
+    evidence subset requires a group with no update capability. Unshare sends only
+    the exact group. The caller supplies no URL, body field or audience value.
+    """
+    if operation not in ("share", "unshare"):
+        raise ValueError("A fixed owner sharing operation is required.")
+    if (
+        type(username) is not str
+        or not 1 <= len(username) <= 128
+        or username.strip() != username
+        or not username.isprintable()
+        or not _SELECTED_ID.fullmatch(item_id)
+        or not _SELECTED_ID.fullmatch(group_id)
+    ):
+        raise ValueError("A verified owner, item and group are required for sharing.")
+    form = {"groups": group_id}
+    if operation == "share":
+        form.update({"everyone": "false", "org": "false", "confirmItemControl": "false"})
+    return form
+
+
+def _sharing_acknowledgement(operation: str, item_id: str, group_id: str) -> Callable[[dict], None]:
+    """Shape-only check of a share/unshare receipt; refusal stays projectable.
+
+    The target group listed under notSharedWith/notUnsharedFrom is a native
+    refusal, not a malformed body, so it must not raise here: the dispatch
+    service projects accepted/refused from the admitted body. Anything else
+    that does not fit the documented response shape is invalid.
+    """
+    refused_key = "notSharedWith" if operation == "share" else "notUnsharedFrom"
+
+    def validate(body: dict) -> None:
+        refused = body.get(refused_key)
+        if (
+            body.get("itemId") != item_id
+            or type(refused) is not list
+            or any(type(entry) is not str for entry in refused)
+        ):
+            raise ValueError("A native sharing receipt for this item and group is required.")
+
+    return validate
+
+
 _DATA_ROOTS = frozenset(("enterpriseDatabases", "nosqlDatabases", "cloudStores"))
 
 
@@ -343,6 +393,46 @@ class InventoryClient:
             form=_log_settings_form(fields, server=False, before_dispatch=before_dispatch),
             portal_credential=True,
             validate=_log_settings_acknowledgement,
+            before_dispatch=before_dispatch,
+        )
+
+    async def portal_share_item(
+        self, username: str, item_id: str, group_id: str, *, before_dispatch: BeforeNativeDispatch
+    ) -> Exchange:
+        """Internal fixed owner share POST; the caller must commit authorized intent before dispatch.
+
+        POST sharing/rest/content/users/{username}/items/{item_id}/share with one exact
+        group and no broader audience. Documented response: {"notSharedWith": [...],
+        "itemId": ...}; a listed group is a native refusal, projected by the caller.
+        """
+        return await self._send(
+            "POST",
+            self._portal.endpoint("sharing", "rest", "content", "users", username, "items", item_id, "share"),
+            "sharing/rest/content/users/{userName}/items/{itemId}/share",
+            form=_sharing_form("share", username, item_id, group_id),
+            portal_credential=True,
+            validate=_sharing_acknowledgement("share", item_id, group_id),
+            before_dispatch=before_dispatch,
+        )
+
+    async def portal_unshare_item(
+        self, username: str, item_id: str, group_id: str, *, before_dispatch: BeforeNativeDispatch
+    ) -> Exchange:
+        """Internal fixed owner unshare POST; the caller must commit authorized intent before dispatch.
+
+        POST sharing/rest/content/users/{username}/items/{item_id}/unshare with one exact
+        group. Documented response: {"notUnsharedFrom": [...], "itemId": ...}; a listed
+        group is a native refusal, projected by the caller.
+        """
+        return await self._send(
+            "POST",
+            self._portal.endpoint(
+                "sharing", "rest", "content", "users", username, "items", item_id, "unshare"
+            ),
+            "sharing/rest/content/users/{userName}/items/{itemId}/unshare",
+            form=_sharing_form("unshare", username, item_id, group_id),
+            portal_credential=True,
+            validate=_sharing_acknowledgement("unshare", item_id, group_id),
             before_dispatch=before_dispatch,
         )
 

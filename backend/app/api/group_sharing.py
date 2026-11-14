@@ -1,12 +1,18 @@
-"""Explicit saved sharing previews and owner-only records; no native mutation endpoint."""
+"""Explicit saved sharing previews, one-shot apply and supported recovery; no replay."""
 
 from typing import Annotated
 
+from app.auth.errors import invalid_input
 from fastapi import APIRouter, Query, Request
 
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
-from app.auth.errors import invalid_input
-from app.content.sharing_preview_models import SharingPreviewRequest, SharingRequestsPage, SharingRequestView
+from app.content.sharing_preview_models import (
+    SharingApplyRequest,
+    SharingApplyView,
+    SharingPreviewRequest,
+    SharingRequestsPage,
+    SharingRequestView,
+)
 from app.operations.catalog import Operation
 
 router = APIRouter(prefix="/api/group-sharing", tags=["content"])
@@ -31,6 +37,33 @@ async def preview(request: Request, lease: Changer, operations: Ops) -> SharingR
     # The trace itself can wait on storage; do not return stale policy/source/session evidence.
     pending.confirm_current()
     return pending.view
+
+
+@router.post("/requests/{identifier}/apply", response_model=SharingApplyView, status_code=200)
+async def apply(request: Request, identifier: str, lease: Changer, operations: Ops) -> SharingApplyView:
+    async with operations.traces.record_request(
+        operations.actor(lease), Operation.GROUP_SHARING_APPLY, confirm=lease.confirm
+    ) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        _no_query(request)
+        body = await request_body(request, SharingApplyRequest)
+        service = request.app.state.group_sharing_previews.actions_for_session(lease, recorder)
+        result = await service.apply(record_id(identifier), confirmed=body.confirmed)
+    lease.confirm()
+    return result
+
+
+@router.post("/requests/{identifier}/recovery", response_model=SharingRequestView, status_code=201)
+async def recovery(request: Request, identifier: str, lease: Changer, operations: Ops) -> SharingRequestView:
+    async with operations.traces.record_request(
+        operations.actor(lease), Operation.GROUP_SHARING_RECOVERY, confirm=lease.confirm
+    ) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        _no_query(request)
+        if await request.body():
+            raise invalid_input(INPUT_ERROR)
+        service = request.app.state.group_sharing_previews.actions_for_session(lease, recorder)
+        return await service.recovery_preview(record_id(identifier))
 
 
 @router.get("/requests", response_model=SharingRequestsPage)

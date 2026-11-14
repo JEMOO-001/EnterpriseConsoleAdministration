@@ -4,12 +4,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 
-from app.auth.connections import ConnectionFactory
 from app.auth.store import SessionLease
 from app.clients.observer import RequestObserver
+from app.core.clock import Clock
+from app.operations.policy import OperationsError, not_found
+from app.storage.database import Database
+
+from app.auth.connections import ConnectionFactory
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
+from app.content.sharing_dispatch import GroupSharingDispatchService
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy
 from app.content.sharing_preview_models import (
@@ -18,12 +23,9 @@ from app.content.sharing_preview_models import (
     SharingRequestView,
     public_record,
 )
-from app.core.clock import Clock
 from app.core.config import Settings
 from app.inventory.targets import TrustedTarget
-from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor
-from app.storage.database import Database
 
 
 def changed() -> OperationsError:
@@ -165,9 +167,8 @@ class GroupSharingPreviewFactory:
         initial = current_settings()
         self._portal, self._origin = TrustedTarget(initial.portal_url), initial.console_origin
 
-    def for_session(
-        self, lease: SessionLease, observer: RequestObserver | None = None
-    ) -> GroupSharingPreviewService:
+    def _session_scope(self, lease: SessionLease):
+        """Actor, session reference and current-settings fence for one signed-in lease."""
         if not isinstance(lease, SessionLease):
             raise PortalAuthenticationError()
         actor = Actor(self._portal.base_url, lease.username)
@@ -190,6 +191,12 @@ class GroupSharingPreviewFactory:
             return settings
 
         owner()
+        return actor, session_ref, owner
+
+    def for_session(
+        self, lease: SessionLease, observer: RequestObserver | None = None
+    ) -> GroupSharingPreviewService:
+        actor, session_ref, owner = self._session_scope(lease)
         impact = self._connections.for_session(
             lease, observer, sharing_clock=self._clock
         ).group_sharing_impact
@@ -197,4 +204,22 @@ class GroupSharingPreviewFactory:
             raise RuntimeError("Signed-in group-sharing evidence is required.")
         return GroupSharingPreviewService(
             GroupSharingActionStore(self._database, self._clock), actor, session_ref, impact, owner
+        )
+
+    def actions_for_session(
+        self, lease: SessionLease, observer: RequestObserver | None = None
+    ) -> GroupSharingDispatchService:
+        """One-shot apply/recovery service for the same signed-in lease."""
+        actor, session_ref, owner = self._session_scope(lease)
+        services = self._connections.for_session(lease, observer, sharing_clock=self._clock)
+        if services.group_sharing_impact is None or services.item_sharing is None:
+            raise RuntimeError("Signed-in group-sharing evidence is required.")
+        return GroupSharingDispatchService(
+            GroupSharingActionStore(self._database, self._clock),
+            actor,
+            session_ref,
+            services.group_sharing_impact,
+            services.item_sharing,
+            owner,
+            clock=self._clock,
         )

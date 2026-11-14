@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
+from app.directory.query import normalize_username
 from pydantic import Field, field_validator
 
 from app.content.sharing_action_models import (
@@ -12,7 +13,12 @@ from app.content.sharing_action_models import (
     SharingStoredRecord,
 )
 from app.content.sharing_evidence import selected_id
-from app.directory.query import normalize_username
+
+
+class SharingApplyRequest(SharingProjection):
+    """Literal once-only confirmation; no other field may select an operation, grant or target."""
+
+    confirmed: Literal[True]
 
 
 class SharingPreviewRequest(SharingProjection):
@@ -58,7 +64,10 @@ class SharingRequestView(SharingProjection):
     completed_at: datetime | None
     native_receipt: Literal["accepted", "refused", "unknown"] | None
     confirmation_consumed: bool
-    apply_available: Literal[False] = False
+    # True only while the saved preview is still unconsumed: one literal confirmation
+    # applies it once through POST /requests/{id}/apply. Claimed, completed and
+    # unknown records cannot be applied again.
+    apply_available: bool = False
     consent_restored: Literal[False] = False
     sharing_state_verified: Literal[False] = False
     effective_access_tested: Literal[False] = False
@@ -68,7 +77,26 @@ class SharingRequestView(SharingProjection):
         "Reported membership and bounded dependencies do not prove effective user or service access.",
         "A native receipt does not establish current sharing, health, or who caused an observed change.",
         "Reading a record restores no consent and sends no change; missing records do not prove noncommit.",
-        "Native share/unshare dispatch is not available through this preview API.",
+        "Apply a saved preview once through its confirmation endpoint; the Console never retries it.",
+    )
+
+
+class SharingApplyView(SharingProjection):
+    """The single apply outcome: saved request, projected native receipt and live recheck.
+
+    The recheck is a fresh observation made immediately after dispatch, never a
+    stored verdict: a later read of the same request reports it as unknown again.
+    """
+
+    request: SharingRequestView
+    native_receipt: Literal["accepted", "refused", "unknown"]
+    recheck: Literal["verified", "unverified", "not_attempted"]
+    recheck_checked_at: datetime | None
+    limitations: tuple[str, ...] = (
+        "A native receipt is Portal's reply to one request, not current sharing or proof of who caused an observed change.",
+        "A verified recheck only observed the expected group list at that moment; it does not test effective user or service access.",
+        "An unverified or unknown outcome leaves the item fenced; do not repeat the apply. Inspect the saved request and use the supported recovery path.",
+        "Recovery is a new explicit unshare, not guaranteed rollback after external edits.",
     )
 
 
@@ -110,4 +138,5 @@ def public_record(record: SharingStoredRecord) -> SharingRequestView:
         completed_at=record.completed_at,
         native_receipt=record.receipt,
         confirmation_consumed=record.state != "preview",
+        apply_available=record.state == "preview",
     )

@@ -10,13 +10,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.access.service import AccessService
-from app.clients.sharing import SharingError
 from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
-from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
-from app.content.sharing_evidence import selected_id
 from app.dependencies.service import DependencyService
 from app.directory.query import normalize_username
 from app.operations.policy import OperationsError
+
+from app.clients.sharing import SharingError
+from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
+from app.content.sharing_evidence import selected_id
+from app.inventory.client import InventoryClient
 from app.operations.records import Actor
 
 
@@ -42,6 +44,10 @@ class GroupSharingImpactService:
         self._access = access
         self._actor = actor
         self._current = current
+
+    def dispatch_client(self) -> InventoryClient:
+        """Session-bound native client for the one fixed dispatch POST, via the evidence reader."""
+        return self._evidence.native_client()
 
     async def inspect(self, item_id: str, group_id: str, username: str) -> GroupSharingImpactReport:
         return (await self.prepare(item_id, group_id, username)).report

@@ -12,6 +12,9 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from hashlib import sha256
 
+from app.core.clock import Clock
+from app.operations.policy import OperationsError
+
 from app.clients.sharing import SharingError
 from app.content.sharing_evidence import (
     SharingGroup,
@@ -24,9 +27,7 @@ from app.content.sharing_evidence import (
     selected_id,
     text,
 )
-from app.core.clock import Clock
 from app.inventory.client import InventoryClient
-from app.operations.policy import OperationsError
 from app.operations.records import Actor
 
 
@@ -70,6 +71,14 @@ class SharingEvidenceReader:
     def __init__(self, client: InventoryClient, current: Callable[[], None], *, clock: Clock | None = None):
         self._client = client.with_confirmation(current, strict_json=True)
         self._current, self._clock = current, clock or Clock()
+
+    def native_client(self) -> InventoryClient:
+        """The same session-bound client, for the one fixed dispatch POST.
+
+        Only the governed dispatch service may use it, and only after a committed
+        intent; it never widens the read evidence or its freshness fence.
+        """
+        return self._client
 
     async def observe(self, actor: Actor, item_id: str, group_id: str) -> NativeSharingEvidence:
         self._current()
