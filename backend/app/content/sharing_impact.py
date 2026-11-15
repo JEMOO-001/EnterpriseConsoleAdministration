@@ -14,6 +14,7 @@ from app.clients.sharing import SharingError
 from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
 from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
 from app.content.sharing_evidence import selected_id
+from app.content.sharing_preview_models import require_subject_is_actor
 from app.dependencies.service import DependencyService
 from app.directory.query import normalize_username
 from app.inventory.client import InventoryClient
@@ -63,6 +64,11 @@ class GroupSharingImpactService:
             username = normalize_username(username)
         except ValueError:
             raise SharingError("INVALID_INPUT", "Choose one valid item, group, and username.", 422) from None
+        # The membership evidence below is only meaningful for the operator who acts:
+        # a preview for another username would misattribute the record and the
+        # "reported member" prerequisite. This also binds the standalone impact
+        # endpoint and the apply-time re-evidence, which both flow through here.
+        require_subject_is_actor(self._actor.username, username)
         deadline = asyncio.timeout(self.DEADLINE_SECONDS)
         try:
             async with deadline:

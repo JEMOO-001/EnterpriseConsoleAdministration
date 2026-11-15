@@ -132,7 +132,7 @@ def test_impact_report_keeps_candidate_before_state_and_never_promises_access():
         service = GroupSharingImpactService(
             evidence, Dependencies(), Access(), Actor("https://portal.example/portal", "alice"), lambda: None
         )
-        report = await service.inspect(ITEM, GROUP, "carol")
+        report = await service.inspect(ITEM, GROUP, "alice")
         assert isinstance(report, GroupSharingImpactReport)
         assert report.observed_item_sharing == "private"
         assert report.sharing_applied is False and report.effective_access_tested is False
@@ -156,7 +156,7 @@ def test_impact_report_for_unshare_keeps_shared_before_state():
             Actor("https://portal.example/portal", "alice"),
             lambda: None,
         )
-        report = await service.inspect(ITEM, GROUP, "carol", "unshare")
+        report = await service.inspect(ITEM, GROUP, "alice", "unshare")
         assert isinstance(report, GroupSharingImpactReport)
         assert report.observed_item_sharing == "shared"
         assert report.sharing_applied is False and report.effective_access_tested is False
@@ -178,7 +178,7 @@ def test_signed_in_group_impact_route_returns_bounded_report_without_a_write():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client:
-            response = await client.get(f"/api/content/{ITEM}/sharing-impact?group_id={GROUP}&username=carol")
+            response = await client.get(f"/api/content/{ITEM}/sharing-impact?group_id={GROUP}&username=alice")
 
         assert response.status_code == 200
         payload = response.json()
@@ -255,7 +255,7 @@ def test_conflicting_root_observation_withholds_impact_report(sharing):
             lambda: None,
         )
         with pytest.raises(OperationsError) as error:
-            await service.inspect(ITEM, GROUP, "carol")
+            await service.inspect(ITEM, GROUP, "alice")
         assert error.value.code == "GROUP_SHARING_EVIDENCE_STALE"
 
     asyncio.run(run())
@@ -268,8 +268,25 @@ def test_invalid_exact_group_input_is_refused_before_parallel_portal_reads():
             evidence, dependencies, access, Actor("https://portal.example/portal", "alice"), lambda: None
         )
         with pytest.raises(SharingError) as error:
-            await service.inspect(ITEM, "Z" * 32, "carol")
+            await service.inspect(ITEM, "Z" * 32, "alice")
         assert error.value.code == "INVALID_INPUT"
+        assert evidence.confirmed == 0
+        assert dependencies.calls == 0
+        assert access.calls == 0
+
+    asyncio.run(run())
+
+
+def test_impact_for_another_username_is_refused_before_any_portal_read():
+    async def run():
+        evidence, dependencies, access = Evidence(), Dependencies(), Access()
+        service = GroupSharingImpactService(
+            evidence, dependencies, access, Actor("https://portal.example/portal", "alice"), lambda: None
+        )
+        with pytest.raises(OperationsError) as error:
+            await service.inspect(ITEM, GROUP, "carol")
+        assert error.value.status == 403
+        assert error.value.code == "GROUP_SHARING_SUBJECT_MISMATCH"
         assert evidence.confirmed == 0
         assert dependencies.calls == 0
         assert access.calls == 0

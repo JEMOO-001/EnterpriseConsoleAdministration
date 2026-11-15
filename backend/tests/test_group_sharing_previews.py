@@ -37,7 +37,7 @@ from tests.test_group_sharing_store import AfterWrite
 
 GROUP = "b" * 32
 PREFIX = "/api/group-sharing"
-BODY = {"item_id": ITEM, "group_id": GROUP, "username": "carol"}
+BODY = {"item_id": ITEM, "group_id": GROUP, "username": "alice"}
 SECRET = "synthetic-native-description-no-export"
 URL = "https://uncontacted.example.test/private/FeatureServer/0"
 
@@ -183,7 +183,7 @@ def test_real_preview_binds_current_exact_grants_and_same_native_inspection_with
             async with app.state.operations.database.transaction() as session:
                 row = (await session.execute(select(previews))).one()
                 original = SharingActionOriginal.decode(row.payload)
-                assert original.subject == "carol" and original.before_groups == ()
+                assert original.subject == "alice" and original.before_groups == ()
                 assert original.policy_ref and original.evidence_ref and row.session_ref
                 assert SECRET not in row.payload and URL not in row.payload
                 assert await session.scalar(select(func.count()).select_from(actions)) == 0
@@ -231,7 +231,7 @@ def test_unshare_preview_succeeds_when_item_is_shared_with_exactly_the_target_gr
             async with app.state.operations.database.transaction() as session:
                 row = (await session.execute(select(previews))).one()
                 original = SharingActionOriginal.decode(row.payload)
-                assert original.operation == "unshare" and original.subject == "carol"
+                assert original.operation == "unshare" and original.subject == "alice"
                 assert original.before_groups == (GROUP,) and original.recovery_of is None
                 assert original.policy_ref and original.evidence_ref
                 assert await session.scalar(select(func.count()).select_from(actions)) == 0
@@ -469,17 +469,35 @@ def test_positive_or_missing_membership_keeps_original_evidence_without_an_acces
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
             await sign_in(client)
-            profile = {"username": "carol", "fullName": "Synthetic", "privileges": []}
+            profile = {"username": "alice", "fullName": "Synthetic", "privileges": []}
             if membership == "reported_member":
                 profile["groups"] = [
-                    {**peer.group, "userMembership": {"username": "carol", "memberType": "member"}}
+                    {**peer.group, "userMembership": {"username": "alice", "memberType": "member"}}
                 ]
-            peer.overrides["sharing/rest/community/users/carol"] = lambda request: ok(profile)
+            peer.overrides["sharing/rest/community/users/alice"] = lambda request: ok(profile)
             response = await post(client, PREFIX + "/previews", BODY)
             assert response.status_code == 201, response.text
             body = response.json()
             assert body["membership"] == membership
             assert not body["effective_access_tested"] and not body["sharing_state_verified"]
             assert body["apply_available"] is True
+
+    asyncio.run(run())
+
+
+def test_preview_for_another_username_is_refused_before_native_reads(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.calls.clear()
+            response = await post(client, PREFIX + "/previews", {**BODY, "username": "carol"})
+            assert response.status_code == 403, response.text
+            assert response.json()["code"] == "GROUP_SHARING_SUBJECT_MISMATCH"
+            assert peer.calls == [] and await saved_count(app) == 0
+            # The subject check is case-insensitive: the actor's own name in
+            # another case is still the actor, never someone else.
+            response = await post(client, PREFIX + "/previews", {**BODY, "username": "ALICE"})
+            assert response.status_code == 201, response.text
+            assert response.json()["username"] == "ALICE"
 
     asyncio.run(run())

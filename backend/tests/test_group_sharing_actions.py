@@ -546,3 +546,37 @@ def test_apply_share_reports_unverified_recheck_when_group_not_observed(peer):
             assert len(peer.posts(SHARE)) == 1
 
     asyncio.run(run())
+
+
+def test_recovery_from_a_record_naming_another_user_is_refused(peer):
+    """A pre-fix record that named someone else can never be recovered by this operator."""
+    from app.content.sharing_action_store import GroupSharingActionStore
+    from app.operations.records import Actor
+    from tests.test_group_sharing_previews import PORTAL
+    from tests.test_group_sharing_store import original
+
+    def allow():
+        pass
+
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            store = GroupSharingActionStore(app.state.operations.database, clock)
+            parent = await store.create_preview(
+                Actor(PORTAL, "alice"), "f" * 64, original(subject="reader"), confirm=allow
+            )
+            claim = await store.claim(
+                Actor(PORTAL, "alice"),
+                "f" * 64,
+                parent.id,
+                parent.original,
+                confirmed=True,
+                confirm=allow,
+            )
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            response = await recovery(client, parent.id)
+            assert response.status_code == 403, response.text
+            assert response.json()["code"] == "GROUP_SHARING_SUBJECT_MISMATCH"
+
+    asyncio.run(run())

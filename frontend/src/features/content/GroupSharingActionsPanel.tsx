@@ -25,8 +25,14 @@ export function GroupSharingActionsPanel({
   const session = useConsoleSession()
   const signedIn = session.canRead && session.status?.state === 'authenticated'
   const csrfToken = session.status?.csrf_token ?? ''
+  const signedInUsername = session.status?.identity?.username ?? ''
   const [groupId, setGroupId] = useState('')
-  const [username, setUsername] = useState(itemOwner)
+  const [username, setUsername] = useState(signedInUsername || itemOwner)
+  // The server records every sharing change for the signed-in operator only, so
+  // the subject defaults to them (not the item owner) once the identity loads.
+  useEffect(() => {
+    if (signedInUsername) setUsername(signedInUsername)
+  }, [signedInUsername])
   const [operation, setOperation] = useState<'share' | 'unshare'>('share')
   const [groups, setGroups] = useState<PortalGroup[] | null>(null)
   const [users, setUsers] = useState<PortalUser[] | null>(null)
@@ -264,9 +270,9 @@ export function GroupSharingActionsPanel({
               </label>
             )}
             <p>
-              The exact group and the Portal username the change is recorded for. Saving a preview
-              sends no change. Share needs a private item with no groups yet; unshare needs the item
-              shared with exactly this group.
+              The exact group and the Portal username the change is recorded for — always the
+              signed-in operator. Saving a preview sends no change. Share needs a private item with
+              no groups yet; unshare needs the item shared with exactly this group.
             </p>
             <fieldset>
               <legend>Operation</legend>

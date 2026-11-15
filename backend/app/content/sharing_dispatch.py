@@ -23,7 +23,12 @@ from app.content.sharing_action_models import SharingActionOriginal, SharingStor
 from app.content.sharing_action_store import GroupSharingActionStore, SharingIntent
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
-from app.content.sharing_preview_models import SharingApplyView, SharingRequestView, public_record
+from app.content.sharing_preview_models import (
+    SharingApplyView,
+    SharingRequestView,
+    public_record,
+    require_subject_is_actor,
+)
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.inventory.client import InventoryClient, InventoryRequestError
@@ -154,6 +159,9 @@ class GroupSharingDispatchService:
             )
         original = parent.original
         policy = self._policy("unshare", original.item_id, original.group_id)
+        # A recovery built from a pre-fix record that named someone else must not
+        # be applied by this operator: the unshare would be recorded for them.
+        require_subject_is_actor(self._actor.username, original.subject)
         groups = await self._item_sharing.read(original.item_id)
         observed = {row.id: row.title for row in groups.groups}
         if original.group_id not in observed:

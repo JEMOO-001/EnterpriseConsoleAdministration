@@ -13,6 +13,22 @@ from app.content.sharing_action_models import (
 )
 from app.content.sharing_evidence import selected_id
 from app.directory.query import normalize_username
+from app.operations.policy import OperationsError
+
+
+def require_subject_is_actor(actor_username: str, username: str) -> None:
+    """A sharing preview, impact report or recovery names the operator who acted.
+
+    Acting "for" another user would need its own grant dimension; until one exists
+    the subject must be the signed-in actor (case-insensitive), so the durable
+    record and the membership evidence can never name the wrong person.
+    """
+    if username.casefold() != actor_username.casefold():
+        raise OperationsError(
+            403,
+            "GROUP_SHARING_SUBJECT_MISMATCH",
+            "Group sharing records the signed-in operator only. Choose your own username.",
+        )
 
 
 class SharingApplyRequest(SharingProjection):
