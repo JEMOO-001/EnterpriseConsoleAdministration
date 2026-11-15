@@ -187,8 +187,8 @@ def test_registration_final_session_expiry_rolls_back_claim_and_history(peer, mo
             store = app.state.auth_service._store
             original = MaintenanceRequestRepository.consume
 
-            async def expired(self, *args):
-                await original(self, *args)
+            async def expired(self, *args, **kwargs):
+                await original(self, *args, **kwargs)
                 store.expire(store.find(client.cookies.get(COOKIE)).key)
 
             monkeypatch.setattr(MaintenanceRequestRepository, "consume", expired)
@@ -415,8 +415,8 @@ def test_cancelled_client_drains_registration_and_exact_change_once(peer, monkey
             entered, release = asyncio.Event(), asyncio.Event()
             original = MaintenanceRequestRepository.consume
 
-            async def held(self, *args):
-                await original(self, *args)
+            async def held(self, *args, **kwargs):
+                await original(self, *args, **kwargs)
                 entered.set()
                 await release.wait()
 

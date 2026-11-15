@@ -6,11 +6,8 @@ from sqlalchemy import and_, delete, func, insert, or_, select, update
 
 from app.alerts.models import Evaluation, RuleState
 from app.operations.job_store import TERMINAL
+from app.operations.request_repository import owned
 from app.storage.schema import alert_archives, alert_events, alert_heads, alert_previews, jobs
-
-
-def owned(table, actor):
-    return and_(table.c.portal == actor.portal, table.c.actor_key == actor.key)
 
 
 class AlertRepository:

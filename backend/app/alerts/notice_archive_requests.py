@@ -1,15 +1,10 @@
 """Optional immutable originals never gate archive or establish noncommit."""
 
-from hashlib import sha256
-
 from app.alerts.notice_archive_models import NoticeArchiveAttempt, NoticeArchiveAttempts
 from app.alerts.notice_archive_source import changed
 from app.operations.job_store import lock_admission
 from app.operations.policy import not_found
-
-
-def request_witness(preview):
-    return sha256(preview.model_dump_json().encode()).hexdigest()
+from app.operations.request_repository import proposal_witness as request_witness
 
 
 class NoticeArchiveRequests:

@@ -5,6 +5,7 @@ from sqlalchemy import func, insert, select, update
 from app.alerts.notice_archive_models import NoticeArchiveCounts
 from app.alerts.notice_limits import ARCHIVE_REQUEST_GLOBAL_LIMIT, ARCHIVE_REQUEST_OWNER_LIMIT
 from app.alerts.store import owned
+from app.operations.request_repository import RequestRepository
 from app.storage.schema import (
     alert_previews,
     certificate_notice_archive_members,
@@ -20,6 +21,16 @@ TABLES = {
     "job": (job_failure_notices, job_notice_archive_members),
     "certificate": (certificate_notices, certificate_notice_archive_members),
 }
+
+
+class _NoticeArchiveRequests(RequestRepository):
+    """The claim/request pair inside the archive store; the claims table has no family column."""
+
+    claims = notice_archive_claims
+    requests = notice_archive_requests
+    owner_limit = ARCHIVE_REQUEST_OWNER_LIMIT
+    global_limit = ARCHIVE_REQUEST_GLOBAL_LIMIT
+    requests_family = True
 
 
 class NoticeArchiveRepository:
@@ -141,58 +152,19 @@ class NoticeArchiveRepository:
         ).all()
 
     async def claim(self, session, actor, identifier):
-        return (
-            await session.execute(
-                select(notice_archive_claims).where(
-                    owned(notice_archive_claims, actor), notice_archive_claims.c.id == identifier
-                )
-            )
-        ).first()
+        return await _NoticeArchiveRequests().claim(session, actor, identifier)
 
     async def consume(self, session, actor, preview, now, witness):
-        owner = dict(portal=actor.portal, actor_key=actor.key, actor=actor.username)
-        await session.execute(
-            insert(notice_archive_claims).values(id=preview.id, **owner, requested_at=now, witness=witness)
-        )
-        own = (
-            await session.execute(
-                select(func.count())
-                .select_from(notice_archive_requests)
-                .where(owned(notice_archive_requests, actor))
-            )
-        ).scalar_one()
-        total = (
-            await session.execute(select(func.count()).select_from(notice_archive_requests))
-        ).scalar_one()
-        if own < ARCHIVE_REQUEST_OWNER_LIMIT and total < ARCHIVE_REQUEST_GLOBAL_LIMIT:
-            await session.execute(
-                insert(notice_archive_requests).values(
-                    id=preview.id,
-                    **owner,
-                    family=preview.family,
-                    requested_at=now,
-                    payload=preview.model_dump_json(),
-                )
-            )
+        # The claim is always recorded; the permanent request row only when
+        # admission allows it, exactly as the other request services do at
+        # their register step — here atomically inside the same transaction.
+        requests = _NoticeArchiveRequests()
+        await requests.consume(session, actor, preview, now, witness)
+        if await requests.available(session, actor):
+            await requests.save(session, actor, preview, now)
 
     async def request(self, session, actor, family, identifier):
-        return (
-            await session.execute(
-                select(notice_archive_requests).where(
-                    owned(notice_archive_requests, actor),
-                    notice_archive_requests.c.family == family,
-                    notice_archive_requests.c.id == identifier,
-                )
-            )
-        ).first()
+        return await _NoticeArchiveRequests().record(session, actor, identifier, family=family)
 
     async def requests(self, session, actor, family, start):
-        return (
-            await session.execute(
-                select(notice_archive_requests)
-                .where(owned(notice_archive_requests, actor), notice_archive_requests.c.family == family)
-                .order_by(notice_archive_requests.c.requested_at.desc(), notice_archive_requests.c.id.desc())
-                .offset(start)
-                .limit(21)
-            )
-        ).all()
+        return await _NoticeArchiveRequests().page(session, actor, start, family=family)

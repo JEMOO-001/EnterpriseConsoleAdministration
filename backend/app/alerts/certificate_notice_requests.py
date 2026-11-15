@@ -1,15 +1,10 @@
 """Nonblocking immutable certificate request recovery, never replay or noncommit inference."""
 
-from hashlib import sha256
-
 from app.alerts.certificate_notice_models import CertificateNoticeAttempt, CertificateNoticeAttempts
 from app.alerts.certificate_notice_source import changed
 from app.operations.job_store import lock_admission
 from app.operations.policy import not_found
-
-
-def witness(proposal):
-    return sha256(proposal.model_dump_json().encode()).hexdigest()
+from app.operations.request_repository import proposal_witness as witness
 
 
 class CertificateNoticeRequests:

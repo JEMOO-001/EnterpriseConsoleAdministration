@@ -1,7 +1,6 @@
 """Bounded request recovery never adds a capacity gate to alert settlement."""
 
 from datetime import timedelta
-from hashlib import sha256
 
 from pydantic import ValidationError
 
@@ -13,10 +12,7 @@ from app.alerts.service import refused
 from app.alerts.store import AlertRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import not_found
-
-
-def witness(proposal):
-    return sha256(proposal.model_dump_json().encode()).hexdigest()
+from app.operations.request_repository import proposal_witness as witness
 
 
 def original_request(row):

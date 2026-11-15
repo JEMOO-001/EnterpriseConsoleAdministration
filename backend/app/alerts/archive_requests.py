@@ -1,12 +1,11 @@
 """Nonblocking once-only archive requests and storage-only positive recovery."""
 
-from hashlib import sha256
-
 from app.alerts.archive_models import ArchivePreview, ArchiveResult
 from app.alerts.archive_request_models import ArchiveRequestPage, ArchiveRequestRecord
 from app.alerts.archive_request_store import ArchiveRequestRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
+from app.operations.request_repository import proposal_witness as witness
 
 
 def changed():
@@ -15,10 +14,6 @@ def changed():
         "ARCHIVE_REQUEST_UNVERIFIED",
         "The archive request cannot be verified or sent again. Keep uncertain outcomes unknown.",
     )
-
-
-def witness(proposal):
-    return sha256(proposal.model_dump_json().encode()).hexdigest()
 
 
 class ArchiveRequestService:

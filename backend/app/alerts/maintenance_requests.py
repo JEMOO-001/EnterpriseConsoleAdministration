@@ -1,13 +1,12 @@
 """Nonblocking durable request recovery for both existing maintenance namespaces."""
 
-from hashlib import sha256
-
 from pydantic import ValidationError
 
 from app.alerts.maintenance_request_models import MaintenanceRequestPage, MaintenanceRequestRecord
 from app.alerts.maintenance_request_store import MaintenanceRequestRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
+from app.operations.request_repository import proposal_witness
 
 
 def changed():
@@ -16,10 +15,6 @@ def changed():
         "MAINTENANCE_REQUEST_UNVERIFIED",
         "The request cannot be verified or sent again. Keep uncertain outcomes unknown and inspect exact records.",
     )
-
-
-def witness(family, proposal):
-    return sha256((family + ":" + proposal.model_dump_json()).encode()).hexdigest()
 
 
 class MaintenanceRequestService:
@@ -60,22 +55,26 @@ class MaintenanceRequestService:
                 or proposal.id != ticket.id
                 or proposal.created_at != ticket.created_at
                 or proposal.expires_at != ticket.expires_at
-                or await self.repository.claim(session, actor, self.family, identifier) is not None
+                or await self.repository.claim(session, actor, identifier, family=self.family) is not None
             ):
                 raise changed()
             await self.repository.consume(
-                session, actor, self.family, proposal, now, witness(self.family, proposal)
+                session, actor, proposal, now, proposal_witness(proposal, self.family), family=self.family
             )
             if await self.repository.available(session, actor):
-                await self.repository.save(session, actor, self.family, proposal, now)
+                await self.repository.save(session, actor, proposal, now, family=self.family)
             confirm()
             if not now <= self.clock.now() < proposal.expires_at:
                 raise changed()
         confirm()
 
     async def require_claim(self, session, actor, proposal, now):
-        claim = await self.repository.claim(session, actor, self.family, proposal.id)
-        if claim is None or claim.requested_at > now or claim.witness != witness(self.family, proposal):
+        claim = await self.repository.claim(session, actor, proposal.id, family=self.family)
+        if (
+            claim is None
+            or claim.requested_at > now
+            or claim.witness != proposal_witness(proposal, self.family)
+        ):
             raise changed()
 
     async def project(self, session, actor, row):
@@ -91,7 +90,7 @@ class MaintenanceRequestService:
 
     async def record(self, actor, identifier, confirm):
         async with self.database.transaction() as session:
-            row = await self.repository.record(session, actor, self.family, identifier)
+            row = await self.repository.record(session, actor, identifier, family=self.family)
             if row is None:
                 raise not_found()
             try:
@@ -104,7 +103,7 @@ class MaintenanceRequestService:
 
     async def page(self, actor, start, confirm):
         async with self.database.transaction() as session:
-            rows = await self.repository.page(session, actor, self.family, start)
+            rows = await self.repository.page(session, actor, start, family=self.family)
             records, limited = [], False
             for row in rows[:20]:
                 try:
