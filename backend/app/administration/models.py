@@ -1,12 +1,11 @@
 """Webhook contracts for the administration API.
 
 A webhook is a Console-side delivery definition only: the Console never sends a
-request to it in this revision. The signing secret itself is never stored or
-returned -- only its SHA-256 digest, so a future sender can verify a supplied
-secret without the stored value ever leaving the database.
+request to it in this revision. A signing secret may be supplied for a future
+sender, but it is accepted and then discarded: only whether one was supplied is
+recorded, never the secret or any digest of it.
 """
 
-import hashlib
 from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -59,16 +58,12 @@ def validate_webhook_url(value: str) -> str:
     return value
 
 
-def secret_digest(secret: str | None) -> str | None:
-    if secret is None:
-        return None
-    return hashlib.sha256(secret.encode("utf-8")).hexdigest()
-
-
 class WebhookCreate(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=MAX_NAME_LENGTH)]
     url: str
     events: list[WebhookEvent] = Field(min_length=1, max_length=len(WEBHOOK_EVENTS))
+    # A signing secret for a future sender. Accepted for forward compatibility,
+    # then discarded: only its presence is recorded, never the value.
     secret: str | None = Field(default=None, min_length=1, max_length=MAX_SECRET_LENGTH)
 
     @field_validator("name")

@@ -16,7 +16,6 @@ from app.administration.models import (
     Webhook,
     WebhookCreate,
     WebhookDelivery,
-    secret_digest,
 )
 from app.core.clock import Clock
 from app.operations.policy import OperationsError, not_found
@@ -46,7 +45,7 @@ def _row_to_webhook(row) -> Webhook:
         name=row.name,
         url=row.url,
         events=json.loads(row.events),
-        has_secret=row.secret_digest is not None,
+        has_secret=row.has_secret,
         active=row.active,
         created_at=row.created_at,
     )
@@ -99,7 +98,7 @@ class WebhookStore:
                     name=record.name,
                     url=record.url,
                     events=json.dumps(record.events),
-                    secret_digest=secret_digest(body.secret),
+                    has_secret=body.secret is not None,
                     active=True,
                     created_at=record.created_at,
                 )

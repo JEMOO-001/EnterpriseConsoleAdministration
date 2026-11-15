@@ -917,8 +917,9 @@ webhooks = Table(
     Column("name", String(128), nullable=False),
     Column("url", String(2048), nullable=False),
     Column("events", Text, nullable=False),
-    # SHA-256 hex of the signing secret, if one was supplied. The secret itself is never stored.
-    Column("secret_digest", String(64)),
+    # Whether a signing secret was supplied at creation. The secret itself is
+    # never stored, and no digest of it is kept either.
+    Column("has_secret", Boolean, nullable=False),
     Column("active", Boolean, nullable=False),
     Column("created_at", UTCDateTime(), nullable=False),
     Index("ix_webhooks_owner", "portal", "actor_key"),

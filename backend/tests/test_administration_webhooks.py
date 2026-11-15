@@ -1,13 +1,12 @@
 """Administration webhooks and licensing summary through the real routes.
 
-Webhooks are durable Console-side definitions: creation stores only a SHA-256
-digest of any secret, a test records the payload that would be sent without
+Webhooks are durable Console-side definitions: creation records only whether a
+secret was supplied, a test records the payload that would be sent without
 sending anything, and records are isolated per operator. Licensing is read-only
 from the latest saved inventory run; with no saved run every count stays absent.
 """
 
 import asyncio
-import hashlib
 from datetime import UTC, datetime
 
 import pytest
@@ -123,19 +122,34 @@ def test_webhook_lifecycle_is_owner_scoped_and_never_sends(portal):
     asyncio.run(run())
 
 
-def test_webhook_secret_is_stored_only_as_a_digest(portal):
+def test_webhook_secret_is_never_stored_only_its_presence(portal):
     async def run():
         async with console() as app, browser(app) as client:
             await sign_in(client)
             created = await post(client, "/api/webhooks", HOOK)
             assert created.status_code == 201
             hook_id = created.json()["id"]
+            from sqlalchemy import inspect
+
             from app.storage.schema import webhooks
 
             async with app.state.operations.database.transaction() as session:
                 row = (await session.execute(select(webhooks).where(webhooks.c.id == hook_id))).first()
-            assert row.secret_digest == hashlib.sha256(HOOK["secret"].encode()).hexdigest()
+            assert row.has_secret is True
             assert HOOK["secret"] not in str(row)
+            async with app.state.operations.database._engine.begin() as connection:
+                columns = await connection.run_sync(
+                    lambda sync: {column["name"] for column in inspect(sync).get_columns("webhooks")}
+                )
+            assert "secret_digest" not in columns and "has_secret" in columns
+            plain = await post(
+                client, "/api/webhooks", {key: value for key, value in HOOK.items() if key != "secret"}
+            )
+            assert plain.status_code == 201
+            plain_id = plain.json()["id"]
+            async with app.state.operations.database.transaction() as session:
+                plain_row = (await session.execute(select(webhooks).where(webhooks.c.id == plain_id))).first()
+            assert plain_row.has_secret is False
 
     asyncio.run(run())
 
@@ -208,7 +222,7 @@ def test_licensing_reports_saved_inventory_facts_and_stays_private(portal):
     asyncio.run(run())
 
 
-def test_migration_head_is_0031_and_tables_exist(monkeypatch):
+def test_migration_head_is_0032_and_tables_exist(monkeypatch):
     from tests.operations_support import FakePortal
 
     route_outbound(monkeypatch, FakePortal())
@@ -216,7 +230,7 @@ def test_migration_head_is_0031_and_tables_exist(monkeypatch):
     async def run():
         async with console() as app:
             database = app.state.operations.database
-            assert (await database.status()).schema_version == "0031_config_snapshots"
+            assert (await database.status()).schema_version == "0032_webhook_secret_not_stored"
             from sqlalchemy import inspect
 
             async with database._engine.begin() as connection:
