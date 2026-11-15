@@ -21,6 +21,7 @@ from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing import ItemSharingService
 from app.content.sharing_action_models import SharingActionOriginal, SharingStoredRecord
 from app.content.sharing_action_store import GroupSharingActionStore, SharingIntent
+from app.content.sharing_authority import SharingEvidenceReader
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
 from app.content.sharing_preview_models import (
@@ -92,7 +93,7 @@ class GroupSharingDispatchService:
         policy = self._policy(original.operation, original.item_id, original.group_id)
         if policy.fingerprint != original.policy_ref:
             raise _changed()
-        inspection = await self._fresh_evidence(original)
+        inspection = await self._fresh_evidence(original, created_at=record.created_at)
         claim = await self._store.claim(
             self._actor,
             self._session_ref,
@@ -214,9 +215,23 @@ class GroupSharingDispatchService:
         current()
         return public_record(record)
 
-    async def _fresh_evidence(self, original: SharingActionOriginal) -> GroupSharingInspection | None:
+    async def _fresh_evidence(
+        self, original: SharingActionOriginal, *, created_at: datetime | None = None
+    ) -> GroupSharingInspection | None:
+        if created_at is not None:
+            # The preview's own evidence is still inside its freshness fence:
+            # re-reading it would only re-prove the same snapshot, so accept it
+            # without fresh Portal reads. The policy fingerprint above and the
+            # post-dispatch recheck still run. The observation began slightly
+            # before the preview was created, so this window is a conservative
+            # bound on the evidence age, not an exact one.
+            age = (self._clock.now() - created_at).total_seconds()
+            if 0 <= age < SharingEvidenceReader.USE_SECONDS:
+                return None
         if original.operation == "share":
-            inspection = await self._impact.prepare(original.item_id, original.group_id, original.subject)
+            inspection = await self._impact.prepare(
+                original.item_id, original.group_id, original.subject, include_dependencies=False
+            )
             report = inspection.report
             if (
                 inspection.native.fingerprint != original.evidence_ref

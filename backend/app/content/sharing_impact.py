@@ -50,12 +50,28 @@ class GroupSharingImpactService:
         return self._evidence.native_client()
 
     async def inspect(
-        self, item_id: str, group_id: str, username: str, operation: str = "share"
+        self,
+        item_id: str,
+        group_id: str,
+        username: str,
+        operation: str = "share",
+        *,
+        include_dependencies: bool = True,
     ) -> GroupSharingImpactReport:
-        return (await self.prepare(item_id, group_id, username, operation)).report
+        return (
+            await self.prepare(
+                item_id, group_id, username, operation, include_dependencies=include_dependencies
+            )
+        ).report
 
     async def prepare(
-        self, item_id: str, group_id: str, username: str, operation: str = "share"
+        self,
+        item_id: str,
+        group_id: str,
+        username: str,
+        operation: str = "share",
+        *,
+        include_dependencies: bool = True,
     ) -> GroupSharingInspection:
         """Retain the same private evidence/freshness witness for preview persistence."""
         self._current()
@@ -76,7 +92,11 @@ class GroupSharingImpactService:
                     candidate_task = tasks.create_task(
                         self._evidence.observe(self._actor, item_id, group_id, operation)
                     )
-                    dependency_task = tasks.create_task(self._dependencies.inspect(item_id))
+                    dependency_task = (
+                        tasks.create_task(self._dependencies.inspect(item_id))
+                        if include_dependencies
+                        else None
+                    )
                     membership_task = tasks.create_task(self._access.group_membership(username, group_id))
         except BaseExceptionGroup as failure:
             raise _first_failure(failure) from None
@@ -91,39 +111,62 @@ class GroupSharingImpactService:
             ) from None
 
         candidate = candidate_task.result()
-        dependency_report = dependency_task.result()
         subject = membership_task.result()
         candidate.confirm_current()
         self._current()
 
-        root = next((node for node in dependency_report.nodes if node.key == item_id), None)
-        if not _same_private_root(root, candidate.snapshot.item, operation):
-            raise stale()
+        if dependency_task is None:
+            # Apply-time re-evidence: the dependency tree was already inspected
+            # for the preview, and the native fingerprint below covers the root
+            # item, so re-walking it would only repeat the same Portal reads.
+            # The root sharing follows from the evidence itself: a share
+            # candidate has no groups yet, an unshare candidate lists the group.
+            dependency_rows: list[SharingImpactDependency] = []
+            dependency_edges, dependencies_truncated = 0, False
+            scope = "root_only"
+            observed_item_sharing = "shared" if candidate.snapshot.item.groups else "private"
+            dependency_limitation = (
+                "Dependencies were not re-inspected at apply; the native evidence "
+                "fingerprint already covers the root item."
+            )
+        else:
+            dependency_report = dependency_task.result()
+            root = next((node for node in dependency_report.nodes if node.key == item_id), None)
+            if not _same_private_root(root, candidate.snapshot.item, operation):
+                raise stale()
+            dependency_rows = [_dependency(node) for node in dependency_report.nodes if node.key != item_id]
+            dependency_edges = len(dependency_report.edges)
+            dependencies_truncated = dependency_report.truncated
+            scope = dependency_report.scope
+            observed_item_sharing = (
+                "shared"
+                if root is not None and root.item is not None and root.item.sharing == "shared"
+                else "private"
+            )
+            dependency_limitation = (
+                "Dependency evidence is bounded to 25 nodes, 80 links, depth 3 and 20 seconds; "
+                "truncation is explicit."
+            )
 
-        dependency_rows = [_dependency(node) for node in dependency_report.nodes if node.key != item_id]
         report = GroupSharingImpactReport(
             item_id=item_id,
             item_title=candidate.snapshot.item.title,
             item_type=candidate.snapshot.item.kind,
-            observed_item_sharing=(
-                "shared"
-                if root is not None and root.item is not None and root.item.sharing == "shared"
-                else "private"
-            ),
+            observed_item_sharing=observed_item_sharing,
             group_id=group_id,
             group_title=candidate.snapshot.group.title,
             group_access=candidate.snapshot.group.access,
             subject=subject,
             dependencies=dependency_rows,
-            dependency_edges=len(dependency_report.edges),
-            dependencies_truncated=dependency_report.truncated,
+            dependency_edges=dependency_edges,
+            dependencies_truncated=dependencies_truncated,
             checked_at=datetime.now(UTC),
-            scope=dependency_report.scope,
+            scope=scope,
             limitations=(
                 "Read-only inspection only: no share, unshare, grant, or other Portal change was requested.",
                 "A reported group membership is only a sharing prerequisite; it does not test sign-in or effective access.",
                 "Only the selected root item is a future change candidate. Dependency items remain unchanged.",
-                "Dependency evidence is bounded to 25 nodes, 80 links, depth 3 and 20 seconds; truncation is explicit.",
+                dependency_limitation,
                 "Service security, custom code, embedded resources, hidden references, and native external edits are not tested.",
                 "Dependency URLs are not contacted, and their raw addresses are not included in this report.",
             ),

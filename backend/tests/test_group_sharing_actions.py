@@ -580,3 +580,75 @@ def test_recovery_from_a_record_naming_another_user_is_refused(peer):
             assert response.json()["code"] == "GROUP_SHARING_SUBJECT_MISMATCH"
 
     asyncio.run(run())
+
+
+def test_apply_within_window_skips_fresh_evidence_reads(peer):
+    """An apply straight after its preview reuses the preview evidence: the only
+    Portal calls are the native POST and the post-dispatch recheck."""
+
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            assert response.json()["native_receipt"] == "accepted"
+            assert response.json()["recheck"] == "verified"
+            paths = sorted((request.method, peer.path(request)) for request in peer.calls)
+            assert paths == sorted(
+                [
+                    ("POST", SHARE),
+                    ("GET", f"sharing/rest/content/items/{ITEM}"),
+                    ("GET", GROUPS),
+                ]
+            )
+
+    asyncio.run(run())
+
+
+def test_apply_after_window_re_runs_evidence_without_dependency_inspection(peer):
+    """Sixteen seconds after its preview, an apply re-reads the evidence (the
+    fingerprint still has to match) but does not re-walk dependencies."""
+
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            clock.advance(16)
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            assert response.json()["native_receipt"] == "accepted"
+            assert response.json()["recheck"] == "verified"
+            paths = [(request.method, peer.path(request)) for request in peer.calls]
+            # Two snapshots of four parallel reads each.
+            assert paths.count(("GET", "sharing/rest/portals/self")) == 2
+            assert paths.count(("GET", "sharing/rest/community/self")) == 2
+            assert paths.count(("GET", f"sharing/rest/content/users/alice/items/{ITEM}")) == 2
+            assert paths.count(("GET", f"sharing/rest/community/groups/{GROUP}")) == 2
+            # The dependency walk reads the item data; the recheck does not.
+            assert ("GET", f"sharing/rest/content/items/{ITEM}/data") not in paths
+            assert ("POST", SHARE) in paths
+            assert len(peer.posts(SHARE)) == 1
+
+    asyncio.run(run())
+
+
+def test_apply_after_window_refuses_when_evidence_changed_without_a_post(peer):
+    """Re-evidence after the window still guards the apply: an externally
+    shared item no longer matches the preview, so nothing is posted."""
+
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            peer.shared = True
+            clock.advance(16)
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 409, response.text
+            assert response.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert peer.posts(SHARE) == []
+
+    asyncio.run(run())

@@ -147,43 +147,48 @@ class SharingEvidenceReader:
         self, username: str, item_id: str, group_id: str, operation: str = "share"
     ) -> SharingSnapshot:
         self._current()
-        org = organization(
-            (
-                await self._client.portal_read(
-                    ("sharing", "rest", "portals", "self"), "sharing/rest/portals/self"
+        # The four reads are independent: the portal, the operator, the item and
+        # the group. Run them together and parse only after all four bodies are
+        # in hand, so a slow read no longer serialises the others.
+        try:
+            async with asyncio.TaskGroup() as tasks:
+                org_task = tasks.create_task(
+                    self._client.portal_read(
+                        ("sharing", "rest", "portals", "self"), "sharing/rest/portals/self"
+                    )
                 )
-            ).body
-        )
-        user = principal(
-            (
-                await self._client.portal_read(
-                    ("sharing", "rest", "community", "self"), "sharing/rest/community/self"
+                user_task = tasks.create_task(
+                    self._client.portal_read(
+                        ("sharing", "rest", "community", "self"), "sharing/rest/community/self"
+                    )
                 )
-            ).body,
-            username,
-            org,
-        )
+                item_task = tasks.create_task(
+                    self._client.portal_read(
+                        ("sharing", "rest", "content", "users", username, "items", item_id),
+                        "sharing/rest/content/users/{userName}/items/{itemId}",
+                    )
+                )
+                group_task = tasks.create_task(
+                    self._client.portal_read(
+                        ("sharing", "rest", "community", "groups", group_id),
+                        "sharing/rest/community/groups/{groupId}",
+                    )
+                )
+        except BaseExceptionGroup as failure:
+            raise _first_failure(failure) from None
+        org = organization(org_task.result().body)
+        user = principal(user_task.result().body, username, org)
         item = owned_private_item(
-            (
-                await self._client.portal_read(
-                    ("sharing", "rest", "content", "users", username, "items", item_id),
-                    "sharing/rest/content/users/{userName}/items/{itemId}",
-                )
-            ).body,
+            item_task.result().body,
             item_id,
             username,
             (group_id,) if operation == "unshare" else (),
         )
-        group = ordinary_group(
-            (
-                await self._client.portal_read(
-                    ("sharing", "rest", "community", "groups", group_id),
-                    "sharing/rest/community/groups/{groupId}",
-                )
-            ).body,
-            group_id,
-            username,
-            org,
-        )
+        group = ordinary_group(group_task.result().body, group_id, username, org)
         self._current()
         return SharingSnapshot(org, user, item, group)
+
+
+def _first_failure(group: BaseExceptionGroup) -> BaseException:
+    failure = group.exceptions[0]
+    return _first_failure(failure) if isinstance(failure, BaseExceptionGroup) else failure

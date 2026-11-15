@@ -201,7 +201,9 @@ def test_item_owner_link_cannot_substitute_broader_sharing_or_unusable_item_meta
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP)
             assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
-        assert len(peer.seen) == 3
+        # The four reads are issued together, so the group read runs even though
+        # the item body is what refuses the candidate.
+        assert len(peer.seen) == 4
 
     asyncio.run(run())
 
@@ -251,8 +253,9 @@ def test_unshare_evidence_refuses_any_other_observed_group_list(part, changes):
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP, "unshare")
             assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
-        # The item read itself refused the candidate; the group read never ran.
-        assert len(peer.seen) == 3
+        # The item read itself refused the candidate, but the group read was
+        # already issued with the other three before any body was parsed.
+        assert len(peer.seen) == 4
 
     asyncio.run(run())
 
@@ -461,7 +464,10 @@ def test_cancelled_observation_stops_and_no_mutation_or_followup_read_is_started
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
-        assert len(peer.seen) == 1
+        # At most the one in-flight snapshot's four reads started; cancellation
+        # stops the second snapshot, but up to the gate's two concurrent reads
+        # may already have entered before the cancel lands.
+        assert len(peer.seen) <= 4
 
     asyncio.run(run())
 
@@ -487,7 +493,9 @@ def test_native_authentication_ends_session_but_unreadable_native_evidence_stays
             else:
                 assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
                 assert session.live
-        assert len(seen) == 1
+        # The four reads race: the first failure cancels the rest, but the
+        # gate already admitted up to two, so the exact count is not fixed.
+        assert 1 <= len(seen) <= 4
 
     asyncio.run(run())
 
@@ -577,6 +585,35 @@ def test_flat_owner_link_example_without_explicit_wrapped_sharing_is_not_substit
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP)
             assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
-        assert len(peer.seen) == 3
+        # All four reads are issued before the flat item body is parsed.
+        assert len(peer.seen) == 4
+
+    asyncio.run(run())
+
+
+def test_snapshot_reads_all_four_resources_concurrently():
+    """Each snapshot issues the portal, operator, item and group reads together.
+
+    Every read waits until all four of its snapshot round have entered; a
+    sequential snapshot would deadlock on the first read instead. The gate is
+    widened to four so it cannot serialize the reads under test.
+    """
+
+    async def run():
+        entered: dict[int, set[str]] = {1: set(), 2: set()}
+        release: dict[int, asyncio.Event] = {1: asyncio.Event(), 2: asyncio.Event()}
+
+        async def barrier(path, body, round_number):
+            entered[round_number].add(path)
+            if len(entered[round_number]) == 4:
+                release[round_number].set()
+            await asyncio.wait_for(release[round_number].wait(), 5)
+
+        peer = Peer(barrier)
+        async with scope(peer, gate=asyncio.Semaphore(4)) as (reader, _):
+            evidence = await asyncio.wait_for(reader.observe(ACTOR, ITEM, GROUP), 10)
+            assert evidence.snapshot.item.id == ITEM
+        assert entered[1] == set(PATHS) and entered[2] == set(PATHS)
+        assert len(peer.seen) == 8
 
     asyncio.run(run())
