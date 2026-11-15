@@ -150,6 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request_gate,
                 database_metrics=app.state.database_metrics,
                 host_metrics=app.state.host_metrics,
+                latest_health=app.state.health_service.latest,
             ) as runtime:
                 app.state.operations = runtime
                 app.state.group_sharing_previews = GroupSharingPreviewFactory(

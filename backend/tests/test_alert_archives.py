@@ -586,7 +586,7 @@ def test_upgrade_from0014_preserves_full_active_history_and_both_ticket_kinds_of
         await previous.close()
         upgraded = Database(location)
         assert await upgraded.open()
-        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
+        assert (await upgraded.status()).schema_version == "0031_config_snapshots"
         async with upgraded.transaction() as session:
             assert [
                 (await session.execute(select(*columns))).all() for columns in old_columns.values()
@@ -608,7 +608,7 @@ def test_upgrade_from0014_preserves_full_active_history_and_both_ticket_kinds_of
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0014_saved_health_alerts")
                 )
-        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
+        assert (await upgraded.status()).schema_version == "0031_config_snapshots"
         await upgraded.close()
 
     asyncio.run(run())

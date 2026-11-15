@@ -349,6 +349,13 @@ def check_targets(scope: str) -> tuple[str, ...]:
                 "app/operations/runtime.py", "app/operations/models.py", "app/operations/records.py",
                 "app/operations/catalog.py", "app/operations/self_health.py", "app/api/monitoring.py",
                 "migrations/versions/0005_metric_collections.py", "tests/test_monitoring_metric_collector.py")
+    if scope == "operations-readiness":
+        return ("app/operations/explorer.py", "app/operations/readiness.py",
+                "app/operations/config_drift.py", "app/operations/config_drift_store.py",
+                "app/operations/runtime.py", "app/operations/models.py", "app/api/operations.py",
+                "app/health/service.py", "app/main.py", "app/storage/schema.py",
+                "migrations/versions/0031_config_snapshots.py", "tests/test_operations_readiness.py",
+                "tests/test_storage.py", "tests/test_health.py")
     return ("app", "tests", "migrations")
 
 
@@ -364,7 +371,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--port", type=int, help="Override the loopback development server port.")
-    parser.add_argument("--slice", choices=["all", "item-sharing-authority", "group-sharing-impact", "saved-health-alerts", "resource-table", "cohort-history", "hour-statistics", "cohort-probes", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "metric-history", "metric-history-fixture", "host-network", "host-disk-latency", "host-handles", "host-clock", "host-restart", "host-iis-pools", "logging-changes", "usage-associations", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "log-debug-authority", "log-debug-inspection", "log-debug-storage", "log-debug-writer", "log-debug-reconciliation", "log-debug-native-authority", "log-debug-recovery-identity", "log-debug-recovery-storage", "log-debug-restorer", "log-debug-recovery-coordinator", "log-debug-api", "log-debug-fixture", "directory-browse", "content-browse", "reverse-references", "data-validation", "gateway-evidence"], default="all",
+    parser.add_argument("--slice", choices=["all", "item-sharing-authority", "group-sharing-impact", "saved-health-alerts", "resource-table", "cohort-history", "hour-statistics", "cohort-probes", "monitoring", "agent", "database", "hosts", "inventory", "rollup", "oracle", "history", "metric-collector", "metric-history", "metric-history-fixture", "host-network", "host-disk-latency", "host-handles", "host-clock", "host-restart", "host-iis-pools", "logging-changes", "usage-associations", "console-logs", "iis-logs", "log-center", "oracle-setup", "sqlserver", "sqlserver-setup", "performance", "performance-domain", "performance-phases", "performance-probes", "performance-https", "performance-connected", "performance-storage", "performance-fixture", "comparison", "comparison-fixture", "server-probes", "service-probes", "performance-admission", "service-fixture", "native-log-collector", "log-context", "log-context-fixture", "log-codes", "log-settings", "log-settings-fixture", "storage-cancellation", "log-debug-authority", "log-debug-inspection", "log-debug-storage", "log-debug-writer", "log-debug-reconciliation", "log-debug-native-authority", "log-debug-recovery-identity", "log-debug-recovery-storage", "log-debug-restorer", "log-debug-recovery-coordinator", "log-debug-api", "log-debug-fixture", "directory-browse", "content-browse", "reverse-references", "data-validation", "gateway-evidence", "operations-readiness"], default="all",
                         help="Run one bounded backend test group while building; all remains the default.")
     arguments = parser.parse_args()
     if arguments.port is not None and (
@@ -512,6 +519,8 @@ def main() -> None:
             "inventory": ("test_inventory.py", "test_inventory_*.py"),
             "gateway-evidence": ("test_inventory.py", "test_inventory_*.py", "test_health.py", "test_traces.py",
                                  "test_performance_probes.py", "test_storage.py"),
+            "operations-readiness": ("test_operations_readiness.py", "test_storage.py", "test_health.py",
+                                     "test_jobs.py", "test_traces.py"),
             "group-sharing-impact": ("test_group_sharing_previews.py", "test_group_sharing_actions.py", "test_group_sharing_store.py", "test_group_sharing_impact.py", "test_sharing_authority.py",
                                      "test_dependency_sharing.py", "test_access.py", "test_content_sharing.py",
                                      "test_auth.py", "test_traces.py", "test_trace_cancellation.py",

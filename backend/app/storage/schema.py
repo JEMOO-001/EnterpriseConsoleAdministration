@@ -897,6 +897,18 @@ group_sharing_item_fences = Table(
 )
 
 
+config_snapshots = Table(
+    "config_snapshots",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("created_at", UTCDateTime(), nullable=False),
+    # One SHA-256 digest per configuration key as JSON text; never a value or a secret.
+    Column("fingerprint", Text, nullable=False),
+    Index("ix_config_snapshots_owner", "portal", "actor_key", "created_at"),
+)
+
+
 webhooks = Table(
     "webhooks",
     metadata,

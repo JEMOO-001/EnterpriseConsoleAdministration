@@ -233,7 +233,7 @@ def test_upgrade0017_preserves_legacy_payload_and_refuses_correlation_loss_befor
                 lambda sync: {column["name"] for column in inspect(sync).get_columns("alert_events")}
             )
             assert {"preview_id", "preview_payload"} <= names
-        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
+        assert (await upgraded.status()).schema_version == "0031_config_snapshots"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(*columns))).all() == before
         await upgraded.close()

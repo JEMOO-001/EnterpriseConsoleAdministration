@@ -21,6 +21,10 @@ class HealthService:
         self._refresh_after = 0.0
         self._lock = asyncio.Lock()
 
+    def latest(self) -> HealthOverview | None:
+        """The most recent Portal health overview observed in this process, if any."""
+        return self._latest
+
     async def overview(self, refresh: bool = False) -> HealthOverview:
         async with self._lock:
             now = monotonic()

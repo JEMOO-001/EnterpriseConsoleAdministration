@@ -129,7 +129,7 @@ async def set_quiet_hours(client, body):
 def test_schema_head_is_quiet_hours_notifications_migration():
     from app.storage.migrations import SchemaMigrator
 
-    assert SchemaMigrator().head == "0030_alert_quiet_hours_notifications"
+    assert SchemaMigrator().head == "0031_config_snapshots"
 
 
 def test_is_quiet_same_day_and_overnight_spans():

@@ -7,6 +7,7 @@ session ends while storage is answering. Reading history never records a trace.
 """
 
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
@@ -18,10 +19,15 @@ from app.api.dependencies import get_operations
 from app.auth.errors import invalid_input
 from app.auth.store import SessionLease
 from app.operations.catalog import Operation
+from app.operations.explorer import explore_operations
 from app.operations.models import (
+    ConfigDriftReport,
+    ConfigSnapshot,
     Job,
     JobRequest,
     JobsPage,
+    OperationsCatalog,
+    ReadinessReport,
     Schedule,
     ScheduleChange,
     ScheduleRequest,
@@ -78,15 +84,51 @@ async def request_body(request: Request, model: type[Model]) -> Model:
         raise invalid_input("The request body does not match the expected fields and value ranges.") from None
 
 
+@router.get("/operations/catalog", response_model=OperationsCatalog)
+async def operations_catalog(request: Request, lease: Reader, operations: Ops) -> OperationsCatalog:
+    """Read-only export of the registered operation catalog, built from this app's own routes."""
+    catalog = OperationsCatalog(
+        operations=explore_operations(request.app),
+        checked_at=datetime.now(UTC),
+        scope=(f"Operation catalog for signed-in Portal user {lease.username} on {operations.portal_url}."),
+    )
+    lease.confirm()
+    return catalog
+
+
+@router.get("/operations/readiness", response_model=ReadinessReport)
+async def operations_readiness(lease: Reader, operations: Ops) -> ReadinessReport:
+    """Deployment readiness from existing evidence; Unknown is preserved where it is missing."""
+    report = await operations.readiness.report(operations.actor(lease))
+    lease.confirm()
+    return report
+
+
+@router.post("/operations/config-snapshots", response_model=ConfigSnapshot, status_code=201)
+async def create_config_snapshot(lease: Changer, operations: Ops) -> ConfigSnapshot:
+    """Record a hash-only fingerprint of the current configuration for later drift checks."""
+    snapshot = await operations.config_drift.record(operations.actor(lease))
+    lease.confirm()
+    return snapshot
+
+
+@router.get("/operations/config-drift", response_model=ConfigDriftReport)
+async def config_drift(lease: Reader, operations: Ops) -> ConfigDriftReport:
+    """Changed configuration keys since the latest snapshot; values and secrets are never shown."""
+    report = await operations.config_drift.report(operations.actor(lease))
+    lease.confirm()
+    return report
+
+
 @router.get("/traces", response_model=TracesPage)
 async def traces(
     lease: Reader,
     operations: Ops,
     status: StatusFilter = "",
     operation: OperationFilter = "",
-    target: str = "",
     start: Start = 1,
     num: Num = 20,
+    target: str = "",
 ) -> TracesPage:
     if target and not RECORD_ID.fullmatch(target):
         raise invalid_input(INPUT_ERROR)
