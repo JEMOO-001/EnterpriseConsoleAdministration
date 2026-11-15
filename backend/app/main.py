@@ -20,6 +20,7 @@ from app.api import (
     host_metrics,
     incidents,
     inventory,
+    investigations,
     job_notices,
     log_debug,
     log_settings,
@@ -215,6 +216,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (usage_associations.router, usage_associations.INPUT_ERROR),
         (database_metrics.router, database_metrics.INPUT_ERROR),
         (host_metrics.router, host_metrics.INPUT_ERROR),
+        (investigations.router, investigations.INPUT_ERROR),
         (usage_history.router, usage_history.INPUT_ERROR),
         (performance.router, performance.INPUT_ERROR),
         (cohort_probes.router, cohort_probes.INPUT_ERROR),
@@ -248,6 +250,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(usage_associations.router)
     app.include_router(database_metrics.router)
     app.include_router(host_metrics.router)
+    app.include_router(investigations.router)
     app.include_router(usage_history.router)
     app.add_api_websocket_route("/api/logs/tail", serve_tail)
     return app

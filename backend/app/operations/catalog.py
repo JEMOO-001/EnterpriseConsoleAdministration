@@ -41,6 +41,7 @@ class Operation(StrEnum):
     DIRECTORY_ROLES = "directory.roles"
     DIRECTORY_ORGANIZATION = "directory.organization"
     DIRECTORY_IDENTITY_PROVIDERS = "directory.identity_providers"
+    INVESTIGATION_TIMELINE = "monitoring.investigation_timeline"
     INVENTORY_COLLECT = "inventory.collect"
     LOGS_QUERY = "logs.query"
     MONITORING_REPORTS = "monitoring.reports"
@@ -156,6 +157,7 @@ OPERATION_TITLES = {
     Operation.MONITORING_REPORTS: "Existing usage report catalog",
     Operation.MONITORING_REPORT: "Existing usage report inspection",
     Operation.MONITORING_LOG_SETTINGS: "Current native logging settings",
+    Operation.INVESTIGATION_TIMELINE: "Unified item investigation timeline",
     Operation.LOG_DEBUG_PREVIEW: "Preview temporary detailed logging",
     Operation.LOG_DEBUG_APPLY: "Apply temporary detailed logging",
     Operation.LOG_DEBUG_RECHECK: "Recheck temporary logging evidence",

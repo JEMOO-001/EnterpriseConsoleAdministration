@@ -84,11 +84,14 @@ async def traces(
     operations: Ops,
     status: StatusFilter = "",
     operation: OperationFilter = "",
+    target: str = "",
     start: Start = 1,
     num: Num = 20,
 ) -> TracesPage:
+    if target and not RECORD_ID.fullmatch(target):
+        raise invalid_input(INPUT_ERROR)
     page = await operations.traces.page(
-        operations.actor(lease), status or None, operation or None, start, num
+        operations.actor(lease), status or None, operation or None, start, num, target or None
     )
     lease.confirm()
     return page

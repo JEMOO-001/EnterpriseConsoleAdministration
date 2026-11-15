@@ -286,10 +286,16 @@ class TraceService:
             )
 
     async def page(
-        self, actor: Actor, status: str | None, operation: str | None, start: int, num: int
+        self,
+        actor: Actor,
+        status: str | None,
+        operation: str | None,
+        start: int,
+        num: int,
+        target: str | None = None,
     ) -> TracesPage:
         async with self._database.transaction() as session:
-            rows, total = await self._repository.page(session, actor, status, operation, start, num)
+            rows, total = await self._repository.page(session, actor, status, operation, start, num, target)
         return TracesPage(
             traces=rows,
             total=total,

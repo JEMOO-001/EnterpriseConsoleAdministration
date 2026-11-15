@@ -216,12 +216,17 @@ class TraceRepository:
         operation: str | None,
         start: int,
         num: int,
+        target: str | None = None,
     ) -> tuple[list[TraceSummary], int]:
         conditions = [_owned_by(actor)]
         if status:
             conditions.append(traces.c.status == status)
         if operation:
             conditions.append(traces.c.operation == operation)
+        if target:
+            conditions.append(
+                traces.c.id.in_(select(trace_steps.c.trace_id).where(trace_steps.c.target == target))
+            )
         total = (
             await session.execute(select(func.count()).select_from(traces).where(*conditions))
         ).scalar_one()
