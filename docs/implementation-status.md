@@ -1,5 +1,44 @@
 # Implementation status
 
+## CURRENT —2026-11-15
+
+All remaining logic is done on the `muse` branch; main untouched at
+`f6077932`. Item 1 direct unshare (e56a164c): operation-aware evidence,
+preview and claim — share requires empty groups, unshare requires exactly
+the target group, access `private`/`shared`; preview request carries
+`operation` (default `share`); Sharing actions form has a Share/Unshare
+selector. Item 2 monitoring (fe5e0d5a): unified investigation timeline,
+trace `target` filter. Item 3 content analysis (68ade4e6): validation,
+reference coverage, sharing matrix. Item 4 alerts (b0108772): dependency
+dedupe, quiet hours, recorded notifications. Item 5 administration
+(73bec3b8): organization summary, licensing from the latest inventory
+snapshot, dry-run webhooks (secret never stored). Item 6 operations
+(d362468b): API explorer, readiness, config drift snapshots. Item 7
+acceptance (this batch): consolidated suite 95 failed / 5684 passed / 14
+skipped, all triaged as environment (59 sandbox-proxy IPv6, 35 Oracle
+driver absent) or known timing flake (1), 0 regressions; independent
+review finding 1 FIXED (route + `_settle` guards keep a recorded receipt
+when the session ends after the native POST; the deliberate fence — a
+session ending inside the POST still 401s with receipt `unknown` — is
+kept and tested); finding 2 documented as a known limitation (the final
+fence must stay synchronous, a re-read needs async); 4 of 7 review test
+gaps now covered. Selection-first pickers (this batch): `GET
+/api/groups?mine=true` lists the signed-in user's owned/member groups
+from their own profile with `member_count` + `member_type` (fixes the
+"0 of 0" groups list), items/users pickers verified, Sharing actions
+form picks group + subject from lists with the ID only as small grey
+text + copy button. Sharing slices 320 passed (directory, content
+browsing, actions, previews, authority, impact, store); frontend 472
+passed before the picker hook, plus the picker-label unit test. A
+pre-existing store test was fixed: the item-6 migration 0031 made the
+downgrade test's head assertion stale (0031's diagnostics drop runs
+before 0030 refuses; now asserts 0030 + snapshots dropped). Live Portal
+11.4 verification still PENDING (the maintainer only, see
+acceptance-2026-11-15.md §6); mounted UI NOT CHECKED (no browser mount
+in this VM); PostgreSQL/deployment acceptance PENDING. See
+acceptance-2026-11-15.md, picker-lists-2026-11-15.md. Earlier dated
+status is historical where superseded.
+
 ## CURRENT —2026-11-14
 
 Finished sharing actions on the `muse` branch: one-shot apply of a saved preview

@@ -78,9 +78,10 @@ async def groups(
     num: Num = 20,
     sort: Annotated[GroupSort, Query()] = "title",
     order: Annotated[SortOrder, Query()] = "asc",
+    mine: Annotated[bool, Query()] = False,
 ) -> GroupsPage:
     _single_sort_parameters(request)
-    return await directory.groups(q, start, num, sort, order)
+    return await directory.groups(q, start, num, sort, order, mine=mine)
 
 
 @router.get("/groups/{group_id}", response_model=GroupDetail, name=Operation.DIRECTORY_GROUP)

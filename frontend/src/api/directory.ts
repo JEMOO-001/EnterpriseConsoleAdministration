@@ -28,7 +28,7 @@ export const directoryApi = {
     readPortal<UserDetail>(`/api/users/detail?${new URLSearchParams({ username })}`, signal),
   groups: (params: URLSearchParams, signal: AbortSignal) =>
     readPortal<GroupsPage>(
-      `/api/groups?${pageParams(params, ['q', 'start', 'sort', 'order'])}`,
+      `/api/groups?${pageParams(params, ['q', 'start', 'sort', 'order', 'mine'])}`,
       signal,
     ),
   group: (id: string, signal: AbortSignal) => readPortal<GroupDetail>(`/api/groups/${id}`, signal),

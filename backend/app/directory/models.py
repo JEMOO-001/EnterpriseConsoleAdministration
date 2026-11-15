@@ -5,6 +5,7 @@ from pydantic import BaseModel, StringConstraints
 
 GroupId = Annotated[str, StringConstraints(pattern=r"^[a-fA-F0-9]{32}$")]
 Visibility = Literal["private", "org", "public", "unknown"]
+MemberType = Literal["owner", "admin", "member", "none", "unknown"]
 UserSort = Literal["username", "fullname", "created"]
 GroupSort = Literal["title", "owner", "created", "modified"]
 SortOrder = Literal["asc", "desc"]
@@ -36,11 +37,16 @@ class PortalGroup(BaseModel):
     modified_ms: int | None
     is_invitation_only: bool | None
     is_view_only: bool | None
+    # Reported member count when Portal supplied it; None means unknown, never zero.
+    member_count: int | None = None
+    # The signed-in user's membership in this group, when the listing knows it
+    # (the "mine" listing); None means the listing did not establish it.
+    member_type: MemberType | None = None
 
 
 class UserMembership(BaseModel):
     group: PortalGroup
-    member_type: Literal["owner", "admin", "member", "none", "unknown"]
+    member_type: MemberType
 
 
 class UserDetail(BaseModel):

@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { directoryApi } from '../../api/directory'
+import type { PortalGroup, PortalUser } from '../../api/directory-types'
 import {
   groupSharingApi,
   validIdentifier,
@@ -7,6 +9,7 @@ import {
   type SharingRequestView,
 } from '../../api/group-sharing'
 import { useConsoleSession } from '../auth/session-context'
+import { groupOptionLabel, userOptionLabel } from './sharing-pickers'
 
 function groupList(groups: string[]): string {
   return groups.length ? groups.join(', ') : 'none'
@@ -25,6 +28,40 @@ export function GroupSharingActionsPanel({
   const [groupId, setGroupId] = useState('')
   const [username, setUsername] = useState(itemOwner)
   const [operation, setOperation] = useState<'share' | 'unshare'>('share')
+  const [groups, setGroups] = useState<PortalGroup[] | null>(null)
+  const [users, setUsers] = useState<PortalUser[] | null>(null)
+  const [listsError, setListsError] = useState<string | null>(null)
+  const [manualGroupId, setManualGroupId] = useState(false)
+  const [copied, setCopied] = useState(false)
+  // Selection-first: the group and the subject user are picked from lists, never typed
+  // as an ID. The lists load once after sign-in; a failed load falls back to typing.
+  useEffect(() => {
+    if (!signedIn) return
+    const controller = new AbortController()
+    void Promise.all([
+      directoryApi.groups(new URLSearchParams({ mine: 'true' }), controller.signal),
+      directoryApi.users(new URLSearchParams(), controller.signal),
+    ])
+      .then(([mine, directoryUsers]) => {
+        if (controller.signal.aborted) return
+        setGroups(mine.groups)
+        setUsers(directoryUsers.users)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setListsError('The group and user lists could not be loaded; type the values instead.')
+      })
+    return () => controller.abort()
+  }, [signedIn])
+  async function copyGroupId() {
+    if (!groupId) return
+    try {
+      await navigator.clipboard.writeText(groupId)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
   const [record, setRecord] = useState<SharingRequestView | null>(null)
   const [outcome, setOutcome] = useState<SharingApplyView | null>(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -39,7 +76,7 @@ export function GroupSharingActionsPanel({
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!validIdentifier(groupId)) {
-      setError('Enter a valid 32-character group ID.')
+      setError(groups ? 'Choose a group.' : 'Enter a valid 32-character group ID.')
       return
     }
     if (!validUsername(username)) {
@@ -110,35 +147,126 @@ export function GroupSharingActionsPanel({
       {signedIn ? (
         <>
           <form className="inspection-form" onSubmit={(event) => void preview(event)}>
-            <label htmlFor="group-sharing-group-id">
-              Group ID
-              <input
-                id="group-sharing-group-id"
-                name="group-id"
-                value={groupId}
-                onChange={(event) => setGroupId(event.currentTarget.value.trim())}
-                placeholder="32-character group ID"
-                maxLength={32}
-                required
-                disabled={working}
-              />
-            </label>
-            <label htmlFor="group-sharing-username">
-              Subject username
-              <input
-                id="group-sharing-username"
-                name="username"
-                value={username}
-                onChange={(event) => setUsername(event.currentTarget.value)}
-                maxLength={128}
-                required
-                disabled={working}
-              />
-            </label>
+            {listsError ? <p className="muted">{listsError}</p> : null}
+            {groups !== null && groups.length > 0 && !manualGroupId ? (
+              <>
+                <label htmlFor="group-sharing-group">
+                  Group
+                  <select
+                    id="group-sharing-group"
+                    name="group"
+                    value={groupId}
+                    onChange={(event) => {
+                      setGroupId(event.currentTarget.value)
+                      setCopied(false)
+                    }}
+                    required
+                    disabled={working}
+                  >
+                    <option value="">Choose a group…</option>
+                    {groups.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {groupOptionLabel(group)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {groupId ? (
+                  <p className="muted">
+                    <span style={{ color: 'grey' }}>{groupId}</span>{' '}
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      disabled={working}
+                      onClick={() => void copyGroupId()}
+                    >
+                      {copied ? 'Copied' : 'Copy ID'}
+                    </button>
+                  </p>
+                ) : null}
+                <p>
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    disabled={working}
+                    onClick={() => setManualGroupId(true)}
+                  >
+                    Enter a group ID instead
+                  </button>
+                </p>
+              </>
+            ) : (
+              <>
+                <label htmlFor="group-sharing-group-id">
+                  Group ID
+                  <input
+                    id="group-sharing-group-id"
+                    name="group-id"
+                    value={groupId}
+                    onChange={(event) => setGroupId(event.currentTarget.value.trim())}
+                    placeholder="32-character group ID"
+                    maxLength={32}
+                    required
+                    disabled={working}
+                  />
+                </label>
+                {groups !== null && groups.length > 0 ? (
+                  <p>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      disabled={working}
+                      onClick={() => {
+                        setManualGroupId(false)
+                        setGroupId('')
+                        setCopied(false)
+                      }}
+                    >
+                      Choose from my groups
+                    </button>
+                  </p>
+                ) : null}
+              </>
+            )}
+            {users !== null && users.length > 0 ? (
+              <label htmlFor="group-sharing-username">
+                Subject user
+                <select
+                  id="group-sharing-username"
+                  name="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.currentTarget.value)}
+                  required
+                  disabled={working}
+                >
+                  {users.some((user) => user.username === itemOwner) ? null : (
+                    <option value={itemOwner}>{itemOwner}</option>
+                  )}
+                  {users.map((user) => (
+                    <option key={user.username} value={user.username}>
+                      {userOptionLabel(user)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label htmlFor="group-sharing-username">
+                Subject username
+                <input
+                  id="group-sharing-username"
+                  name="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.currentTarget.value)}
+                  maxLength={128}
+                  required
+                  disabled={working}
+                />
+              </label>
+            )}
             <p>
               The exact group and the Portal username the change is recorded for. Saving a preview
-              sends no change. Share needs a private item with no groups yet; unshare needs the
-              item shared with exactly this group.
+              sends no change. Share needs a private item with no groups yet; unshare needs the item
+              shared with exactly this group.
             </p>
             <fieldset>
               <legend>Operation</legend>

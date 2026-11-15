@@ -21,7 +21,9 @@ from app.directory.models import (
     GroupSort,
     GroupsPage,
     IdentityProvidersPage,
+    MemberType,
     OrganizationSummary,
+    PortalGroup,
     RolesPage,
     SortOrder,
     UserDetail,
@@ -31,13 +33,34 @@ from app.directory.models import (
 )
 from app.directory.organization import project_organization
 from app.directory.query import literal_query
+from app.operations.policy import OperationsError
+
+
+def _group_sort_key(sort: GroupSort):
+    """Sort key for one group field; unknown values sort last in ascending order."""
+
+    def key(row: PortalGroup):
+        value = {
+            "title": row.title,
+            "owner": row.owner,
+            "created": row.created_ms,
+            "modified": row.modified_ms,
+        }[sort]
+        if isinstance(value, str):
+            return (False, value.casefold())
+        return (value is None, value if value is not None else 0)
+
+    return key
 
 
 class DirectoryService:
     """Read-only users, groups, and roles exactly as Portal reports them to one signed-in identity."""
 
-    def __init__(self, client: DirectoryClient):
+    def __init__(self, client: DirectoryClient, username: str | None = None):
         self._client = client
+        # The signed-in username, when this service was built for a session; the
+        # "mine" listing needs it to read the caller's own profile groups.
+        self._username = username
 
     @property
     def scope(self) -> str:
@@ -106,11 +129,59 @@ class DirectoryService:
         )
 
     async def groups(
-        self, query: str, start: int, num: int, sort: GroupSort = "title", order: SortOrder = "asc"
+        self,
+        query: str,
+        start: int,
+        num: int,
+        sort: GroupSort = "title",
+        order: SortOrder = "asc",
+        *,
+        mine: bool = False,
     ) -> GroupsPage:
+        if mine:
+            return await self.my_groups(query, start, num, sort, order)
         body = await self._client.search_groups(literal_query(query), start, num, sort, order)
         rows, total, next_start = page_rows(body, "results", start, num, "group search results")
         return GroupsPage(groups=[parse_group(row) for row in rows], **self._paging(start, total, next_start))
+
+    async def my_groups(
+        self, query: str, start: int, num: int, sort: GroupSort = "title", order: SortOrder = "asc"
+    ) -> GroupsPage:
+        """Groups the signed-in user owns or belongs to, from their own profile.
+
+        The global group search is index-based and may miss a private group the
+        caller owns; the profile list is authoritative for owned/member groups,
+        which are also the only groups an item can be shared to. Member counts
+        are filled from the member list total where Portal did not report one.
+        """
+        if self._username is None:
+            raise OperationsError(401, "SIGN_IN_REQUIRED", "Sign in to list your groups.")
+        body = await self._client.user(self._username)
+        parse_user(body)
+        raw_groups, _truncated = bounded_list(body, "groups", MAX_GROUPS, "group memberships")
+        rows: list[PortalGroup] = []
+        for raw in raw_groups or []:
+            member_type: MemberType = membership_type(raw, self._username)
+            rows.append(parse_group(raw).model_copy(update={"member_type": member_type}))
+        needle = query.strip().casefold()
+        if needle:
+            rows = [row for row in rows if needle in row.title.casefold()]
+        rows.sort(key=_group_sort_key(sort), reverse=order == "desc")
+        total = len(rows)
+        page_rows_list = rows[start - 1 : start - 1 + num]
+        for index, row in enumerate(page_rows_list):
+            if row.member_count is None:
+                try:
+                    members = await self.group_members(row.id, 1, 1)
+                except Exception:
+                    members = None
+                if members is not None:
+                    page_rows_list[index] = row.model_copy(update={"member_count": members.total})
+        next_start = start + num if start + num - 1 < total else -1
+        return GroupsPage(
+            groups=page_rows_list,
+            **self._paging(start, total, next_start),
+        )
 
     async def group(self, group_id: str) -> GroupDetail:
         group_id = group_id.lower()

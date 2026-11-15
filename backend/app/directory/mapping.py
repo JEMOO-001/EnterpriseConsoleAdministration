@@ -123,6 +123,7 @@ def parse_group(raw: object) -> PortalGroup:
     group_id = raw.get("id")
     if not isinstance(group_id, str) or not GROUP_ID.fullmatch(group_id):
         raise malformed("group metadata")
+    member_count = raw.get("memberCount")
     return PortalGroup(
         id=group_id.lower(),
         title=_required(raw, "title", MAX_LABEL, "group metadata"),
@@ -134,6 +135,7 @@ def parse_group(raw: object) -> PortalGroup:
         modified_ms=_timestamp(raw.get("modified")),
         is_invitation_only=_flag(raw.get("isInvitationOnly")),
         is_view_only=_flag(raw.get("isViewOnly")),
+        member_count=member_count if type(member_count) is int and member_count >= 0 else None,
     )
 
 

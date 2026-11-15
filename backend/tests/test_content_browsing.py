@@ -207,3 +207,25 @@ def test_synthetic_browse_has_exact_native_expression_and_keeps_visibility(calle
         response = ui_fixture.handler(request)
         assert response.json()["total"] == expected
         assert len(response.json()["results"]) == expected
+
+
+def test_item_picker_searches_by_title_and_type_and_returns_selection_fields():
+    """Selection-first: the sharing form picks an item from this list, never by typing its ID.
+
+    Each row must carry everything the picker shows — name, type, owner and
+    sharing state — with the ID underneath.
+    """
+
+    async def test(app, portal):
+        async with browser(app) as client:
+            assert (await sign_in(client)).status_code == 200
+            response = await client.get("/api/content", params={"q": 'title:"Water"', "item_type": "Web Map"})
+        assert response.status_code == 200
+        body = response.json()
+        assert [row["id"] for row in body["items"]] == [A, D, F]
+        for row in body["items"]:
+            assert row["title"] == "Water" and row["item_type"] == "Web Map"
+            assert row["owner"] and row["sharing"] in ("public", "org", "private")
+        assert (body["total"], body["next_start"]) == (3, -1)
+
+    scenario(test)

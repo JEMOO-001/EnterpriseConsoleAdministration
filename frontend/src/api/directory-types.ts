@@ -25,6 +25,11 @@ export interface PortalGroup {
   modified_ms: number | null
   is_invitation_only: boolean | null
   is_view_only: boolean | null
+  // Reported member count when Portal supplied it; null means unknown, never zero.
+  member_count: number | null
+  // The signed-in user's membership, when the listing knows it (the "mine"
+  // listing); null means the listing did not establish it.
+  member_type: MembershipType | null
 }
 
 export interface DirectoryEvidence {

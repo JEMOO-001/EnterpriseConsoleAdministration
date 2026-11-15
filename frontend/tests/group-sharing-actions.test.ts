@@ -176,7 +176,12 @@ test('preview sends the selected unshare operation', async (t) => {
       options.body,
       JSON.stringify({ item_id: ID, group_id: GROUP, username: 'alice', operation: 'unshare' }),
     )
-    return Response.json({ ...view, operation: 'unshare', before_groups: [GROUP], requested_groups: [] })
+    return Response.json({
+      ...view,
+      operation: 'unshare',
+      before_groups: [GROUP],
+      requested_groups: [],
+    })
   })
   const result = await groupSharingApi.preview(ID, GROUP, 'alice', CSRF, 'unshare')
   assert.equal(result.operation, 'unshare')
@@ -233,4 +238,73 @@ test('status sends one fixed GET and a 401 expires the session', async (t) => {
   await assert.rejects(groupSharingApi.status(ID, controller.signal), /Sign in again/)
   assert.equal(expired, 1)
   assert.equal(calls, 1)
+})
+
+test('picker labels show name, owner, access, membership and member count', async () => {
+  const { groupOptionLabel, userOptionLabel } =
+    await import('../src/features/content/sharing-pickers.ts')
+  assert.equal(
+    groupOptionLabel({
+      id: GROUP,
+      title: 'Sample Group',
+      owner: 'alice',
+      access: 'private',
+      snippet: null,
+      org_id: null,
+      created_ms: null,
+      modified_ms: null,
+      is_invitation_only: true,
+      is_view_only: false,
+      member_count: 1,
+      member_type: 'owner',
+    }),
+    'Sample Group — alice · private · owner · 1 member',
+  )
+  assert.equal(
+    groupOptionLabel({
+      id: GROUP,
+      title: 'Water Team',
+      owner: 'bob',
+      access: 'org',
+      snippet: null,
+      org_id: null,
+      created_ms: null,
+      modified_ms: null,
+      is_invitation_only: null,
+      is_view_only: null,
+      member_count: null,
+      member_type: null,
+    }),
+    'Water Team — bob · org',
+  )
+  assert.equal(
+    userOptionLabel({
+      username: 'alice',
+      full_name: 'Alice A',
+      role: null,
+      role_id: null,
+      access: 'org',
+      provider: null,
+      disabled: false,
+      last_login_ms: null,
+      created_ms: null,
+      org_id: null,
+    }),
+    'Alice A (alice)',
+  )
+  assert.equal(
+    userOptionLabel({
+      username: 'bob',
+      full_name: null,
+      role: null,
+      role_id: null,
+      access: 'org',
+      provider: null,
+      disabled: false,
+      last_login_ms: null,
+      created_ms: null,
+      org_id: null,
+    }),
+    'bob',
+  )
 })

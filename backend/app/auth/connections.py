@@ -121,7 +121,7 @@ class ConnectionFactory:
             gate=self._request_gate,
             observer=observer,
         )
-        services = self._build(client, signed_in=True)
+        services = self._build(client, signed_in=True, username=lease.username)
         reverse_index = reverse_lookup = reverse_refresh = reverse_url_lookup = None
         if reference_owner is not None:
             reverse_index = ReverseIndexer(client, services.content, reference_owner, self._traversal_gate)
@@ -243,10 +243,12 @@ class ConnectionFactory:
             for probe in self._service_probe_registry.probes
         ]
 
-    def _build(self, client: SharingClient, signed_in: bool = False) -> ReadServices:
+    def _build(
+        self, client: SharingClient, signed_in: bool = False, username: str | None = None
+    ) -> ReadServices:
         content = ContentService(client, self._extractor)
         dependencies = DependencyService(content, gate=self._traversal_gate)
-        directory = DirectoryService(DirectoryClient(client))
+        directory = DirectoryService(DirectoryClient(client), username=username)
         # Membership evidence needs a verified identity; anonymous investigations are never enriched.
         evidence = MembershipEvidenceService(directory, AccessEvidenceClient(client)) if signed_in else None
         return ReadServices(
