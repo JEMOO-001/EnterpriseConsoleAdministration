@@ -4,7 +4,13 @@ from datetime import UTC, datetime
 from hashlib import sha256
 
 from app.clients.sharing import SharingError
-from app.content.models import DependencyEdge, DependencyNode, DependencyReport, ItemDetail
+from app.content.models import (
+    DependencyEdge,
+    DependencyNode,
+    DependencyReport,
+    ItemDetail,
+    ReferenceCoverage,
+)
 from app.content.service import ContentService
 from app.dependencies.sharing import review_sharing
 
@@ -90,6 +96,7 @@ class DependencyService:
             warnings.append("The inspection time budget ended. Remaining references are unverified.")
         if truncated:
             warnings.append("Inspection was bounded; this report is not a complete dependency index.")
+        coverage = _coverage(list(nodes.values()), truncated)
         return DependencyReport(
             root_id=item_id,
             nodes=list(nodes.values()),
@@ -101,6 +108,7 @@ class DependencyService:
             max_depth=max_depth,
             max_nodes=self.MAX_NODES,
             sharing_checks=review_sharing(list(nodes.values()), edges),
+            coverage=coverage,
         )
 
     @staticmethod
@@ -117,3 +125,18 @@ class DependencyService:
                     paths[target] = [*paths[source], target]
                     queue.append(target)
         return paths
+
+
+def _coverage(nodes: list[DependencyNode], truncated: bool) -> ReferenceCoverage:
+    """Non-root references by inspection outcome; URL nodes are never contacted."""
+    others = [node for node in nodes if node.depth > 0]
+    inspected = sum(1 for node in others if node.state == "observed")
+    unavailable = sum(1 for node in others if node.state == "unavailable")
+    unverified = sum(1 for node in others if node.state == "unverified")
+    return ReferenceCoverage(
+        references=len(others),
+        inspected=inspected,
+        unavailable=unavailable,
+        unverified=unverified,
+        complete=not truncated and unavailable == 0 and unverified == 0,
+    )

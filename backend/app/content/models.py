@@ -82,6 +82,21 @@ class DependencySharingCheck(BaseModel):
     ]
 
 
+class ReferenceCoverage(BaseModel):
+    """How much of one dependency inspection was actually resolved.
+
+    `references` counts distinct non-root nodes. `inspected` counts observed item nodes;
+    URL nodes are never contacted, so they stay `unverified`. `complete` is true only when
+    the inspection was not bounded and every reference was inspected.
+    """
+
+    references: int = Field(default=0, ge=0)
+    inspected: int = Field(default=0, ge=0)
+    unavailable: int = Field(default=0, ge=0)
+    unverified: int = Field(default=0, ge=0)
+    complete: bool = False
+
+
 class DependencyReport(BaseModel):
     root_id: str
     nodes: list[DependencyNode]
@@ -93,6 +108,85 @@ class DependencyReport(BaseModel):
     max_depth: int
     max_nodes: int = 25
     sharing_checks: list[DependencySharingCheck] | None = None
+    # Summary of which references were actually inspected; older constructions without it
+    # still validate, and the per-node states remain the detailed evidence.
+    coverage: ReferenceCoverage = Field(default_factory=ReferenceCoverage)
+
+
+class ValidationCheck(BaseModel):
+    """One fixed content-validation finding; `detail` is a fixed sentence, never raw Portal text."""
+
+    subject: str
+    state: Literal["ok", "attention", "unknown", "broken"]
+    detail: str
+
+
+class ContentValidationReport(BaseModel):
+    """Read-only validation of one item's metadata and references.
+
+    Verdict `ok` means every check passed. `needs_attention` means a reference is broken or
+    metadata is missing. `incomplete` means something could not be determined (unknown
+    metadata, an unreadable configuration, or an unverified/unresolved reference) and no
+    check was worse. External URL references are never fetched, so they are always unverified.
+    """
+
+    item_id: ItemId
+    item_title: str
+    item_type: str
+    sharing: Sharing
+    verdict: Literal["ok", "needs_attention", "incomplete"]
+    checks: list[ValidationCheck]
+    references_total: int = Field(ge=0)
+    references_resolved: int = Field(ge=0)
+    references_broken: int = Field(ge=0)
+    references_unverified: int = Field(ge=0)
+    scope: str
+    checked_at: datetime
+    limitations: tuple[str, ...]
+
+
+class SharingMatrixColumn(BaseModel):
+    """One sharing-matrix audience: a broad level, or one group observed on any listed item."""
+
+    key: str
+    label: str
+    kind: Literal["audience", "group"]
+    group_id: GroupId | None = None
+
+
+class SharingMatrixRow(BaseModel):
+    """One item's observed sharing across every matrix column.
+
+    A cell is `observed` when the item is shared with that audience or group, `not_observed`
+    when the item's sharing is known and the audience or group is not among it, and
+    `unavailable` when the evidence for that row or column could not be read.
+    """
+
+    item_id: ItemId
+    title: str | None = None
+    sharing: Sharing | None = None
+    item_evidence: Literal["observed", "unavailable"]
+    group_evidence: Literal["observed", "unavailable"]
+    groups_truncated: bool = False
+    cells: dict[str, Literal["observed", "not_observed", "unavailable"]]
+
+
+class SharingMatrixReport(BaseModel):
+    """Bounded, read-only items-by-audience sharing matrix from current visible evidence.
+
+    Only groups visible to the signed-in operator appear as columns; absent groups may be
+    hidden. This is not a complete sharing ACL and never tests effective access.
+    """
+
+    columns: list[SharingMatrixColumn]
+    rows: list[SharingMatrixRow]
+    items_requested: int = Field(ge=0)
+    items_observed: int = Field(ge=0)
+    items_unavailable: int = Field(ge=0)
+    groups_truncated: bool = False
+    scope: str
+    checked_at: datetime
+    limitations: tuple[str, ...]
 
 
 class AccessGroup(BaseModel):

@@ -8,13 +8,17 @@ from app.auth.errors import invalid_input
 from app.content.models import (
     AccessReport,
     ContentPage,
+    ContentValidationReport,
     DependencyReport,
     GroupSharingImpactReport,
     ItemDetail,
     ItemId,
     ItemSharingReport,
+    SharingMatrixReport,
 )
 from app.content.service import ContentService
+from app.content.sharing_matrix import SharingMatrixService
+from app.content.validation import ContentValidationService
 from app.dependencies.service import DependencyService
 from app.operations.catalog import Operation
 
@@ -46,9 +50,39 @@ async def search(
     return await service.search(q, start, num, owner, item_type, sharing)
 
 
+@router.get(
+    "/content/sharing-matrix",
+    response_model=SharingMatrixReport,
+    name=Operation.CONTENT_SHARING_MATRIX,
+)
+async def sharing_matrix(
+    request: Request,
+    services: SignedInServices,
+    item_id: Annotated[list[ItemId], Query(min_length=1, max_length=20)],
+) -> SharingMatrixReport:
+    if {key for key, _ in request.query_params.multi_items()} != {"item_id"}:
+        raise invalid_input("Choose one to twenty items without extra sharing-matrix parameters.")
+    if services.item_sharing is None:
+        raise RuntimeError("Signed-in item sharing evidence is required.")
+    return await SharingMatrixService(services.content, services.item_sharing).inspect(
+        [value.lower() for value in item_id]
+    )
+
+
 @router.get("/content/{item_id}", response_model=ItemDetail, name=Operation.CONTENT_DETAIL)
 async def detail(item_id: ItemId, service: Annotated[ContentService, Depends(get_content)]) -> ItemDetail:
     return await service.detail(item_id.lower())
+
+
+@router.get(
+    "/content/{item_id}/validation",
+    response_model=ContentValidationReport,
+    name=Operation.CONTENT_VALIDATION,
+)
+async def validation(
+    item_id: ItemId, service: Annotated[ContentService, Depends(get_content)]
+) -> ContentValidationReport:
+    return await ContentValidationService(service).validate(item_id.lower())
 
 
 @router.get("/content/{item_id}/sharing", response_model=ItemSharingReport, name=Operation.CONTENT_SHARING)

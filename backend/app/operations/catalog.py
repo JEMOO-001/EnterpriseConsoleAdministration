@@ -23,6 +23,8 @@ class Operation(StrEnum):
     CONTENT_SEARCH = "content.search"
     CONTENT_DETAIL = "content.detail"
     CONTENT_SHARING = "content.sharing"
+    CONTENT_VALIDATION = "content.validation"
+    CONTENT_SHARING_MATRIX = "content.sharing_matrix"
     GROUP_SHARING_IMPACT = "content.group_sharing_impact"
     GROUP_SHARING_PREVIEW = "content.group_sharing_preview"
     GROUP_SHARING_APPLY = "content.group_sharing_apply"
@@ -130,6 +132,8 @@ OPERATION_TITLES = {
     Operation.CONTENT_SEARCH: "Content search",
     Operation.CONTENT_DETAIL: "Item details",
     Operation.CONTENT_SHARING: "Visible item group sharing",
+    Operation.CONTENT_VALIDATION: "Content validation",
+    Operation.CONTENT_SHARING_MATRIX: "Content sharing matrix",
     Operation.GROUP_SHARING_IMPACT: "Read-only group sharing impact inspection",
     Operation.GROUP_SHARING_PREVIEW: "Save governed group sharing preview",
     Operation.GROUP_SHARING_APPLY: "Apply governed group sharing change",
