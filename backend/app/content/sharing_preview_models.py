@@ -3,7 +3,6 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from app.directory.query import normalize_username
 from pydantic import Field, field_validator
 
 from app.content.sharing_action_models import (
@@ -13,6 +12,7 @@ from app.content.sharing_action_models import (
     SharingStoredRecord,
 )
 from app.content.sharing_evidence import selected_id
+from app.directory.query import normalize_username
 
 
 class SharingApplyRequest(SharingProjection):

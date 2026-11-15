@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from app.auth.errors import invalid_input
 from fastapi import APIRouter, Query, Request
 
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.auth.errors import invalid_input
 from app.content.sharing_preview_models import (
     SharingApplyRequest,
     SharingApplyView,

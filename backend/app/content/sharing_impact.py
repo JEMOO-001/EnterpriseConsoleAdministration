@@ -10,15 +10,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.access.service import AccessService
-from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
-from app.dependencies.service import DependencyService
-from app.directory.query import normalize_username
-from app.operations.policy import OperationsError
-
 from app.clients.sharing import SharingError
+from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
 from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
 from app.content.sharing_evidence import selected_id
+from app.dependencies.service import DependencyService
+from app.directory.query import normalize_username
 from app.inventory.client import InventoryClient
+from app.operations.policy import OperationsError
 from app.operations.records import Actor
 
 

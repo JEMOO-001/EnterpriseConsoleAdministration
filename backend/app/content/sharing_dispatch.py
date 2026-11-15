@@ -16,10 +16,6 @@ from collections.abc import Callable
 from datetime import datetime
 from hashlib import sha256
 
-from app.core.clock import Clock
-from app.operations.policy import OperationsError
-from app.storage.database import StorageUnavailable
-
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing import ItemSharingService
 from app.content.sharing_action_models import SharingActionOriginal
@@ -27,9 +23,12 @@ from app.content.sharing_action_store import GroupSharingActionStore, SharingInt
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
 from app.content.sharing_preview_models import SharingApplyView, SharingRequestView, public_record
+from app.core.clock import Clock
 from app.core.config import Settings
 from app.inventory.client import InventoryClient, InventoryRequestError
+from app.operations.policy import OperationsError
 from app.operations.records import Actor
+from app.storage.database import StorageUnavailable
 
 
 def _changed() -> OperationsError:

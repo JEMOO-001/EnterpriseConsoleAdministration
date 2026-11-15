@@ -6,7 +6,6 @@ from contextlib import asynccontextmanager
 import httpx
 import pytest
 from sqlalchemy import Insert, func, select
-from tests.test_group_sharing_store import AfterWrite
 
 from app.content.sharing_action_models import SharingActionOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
@@ -34,6 +33,7 @@ from tests.operations_support import (
     sign_in,
     sign_out,
 )
+from tests.test_group_sharing_store import AfterWrite
 
 GROUP = "b" * 32
 PREFIX = "/api/group-sharing"

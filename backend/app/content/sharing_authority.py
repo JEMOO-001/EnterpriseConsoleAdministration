@@ -12,9 +12,6 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from hashlib import sha256
 
-from app.core.clock import Clock
-from app.operations.policy import OperationsError
-
 from app.clients.sharing import SharingError
 from app.content.sharing_evidence import (
     SharingGroup,
@@ -27,7 +24,9 @@ from app.content.sharing_evidence import (
     selected_id,
     text,
 )
+from app.core.clock import Clock
 from app.inventory.client import InventoryClient
+from app.operations.policy import OperationsError
 from app.operations.records import Actor
 
 

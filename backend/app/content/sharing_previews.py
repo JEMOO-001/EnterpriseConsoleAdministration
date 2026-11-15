@@ -4,13 +4,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 
+from app.auth.connections import ConnectionFactory
 from app.auth.store import SessionLease
 from app.clients.observer import RequestObserver
-from app.core.clock import Clock
-from app.operations.policy import OperationsError, not_found
-from app.storage.database import Database
-
-from app.auth.connections import ConnectionFactory
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
@@ -23,9 +19,12 @@ from app.content.sharing_preview_models import (
     SharingRequestView,
     public_record,
 )
+from app.core.clock import Clock
 from app.core.config import Settings
 from app.inventory.targets import TrustedTarget
+from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor
+from app.storage.database import Database
 
 
 def changed() -> OperationsError:
