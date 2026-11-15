@@ -10,6 +10,7 @@ import pytest
 
 from app.operations.catalog import Operation
 from app.operations.config_drift import fingerprint
+from tests.conftest import sqlite_url
 from tests.operations_support import (
     FakePortal,
     browser,
@@ -34,13 +35,15 @@ def portal(monkeypatch) -> FakePortal:
     return fake
 
 
-def test_fingerprint_excludes_secret_values():
+def test_fingerprint_excludes_secret_values(tmp_path):
     """Different token and database URL values fingerprint identically; a scalar change does not."""
     assert fingerprint(settings(portal_token="first-token")) == fingerprint(
         settings(portal_token="second-token")
     )
-    assert fingerprint(settings(database_url="sqlite+aiosqlite:////tmp/first")) == fingerprint(
-        settings(database_url="sqlite+aiosqlite:////tmp/second")
+    # The two database URLs must be real absolute paths: a Unix-only "/tmp/..."
+    # literal is not absolute on Windows, and Settings rejects it.
+    assert fingerprint(settings(database_url=sqlite_url(tmp_path / "first.sqlite3"))) == fingerprint(
+        settings(database_url=sqlite_url(tmp_path / "second.sqlite3"))
     )
     assert fingerprint(settings()) != fingerprint(settings(health_cache_seconds=60))
     assert fingerprint(settings()) != fingerprint(settings(group_sharing_enabled=True))
