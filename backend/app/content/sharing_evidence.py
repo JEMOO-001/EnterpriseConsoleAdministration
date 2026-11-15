@@ -7,29 +7,13 @@ dependency safety, native transactions or effective access for an investigated u
 import re
 from dataclasses import dataclass
 
-from app.clients.sharing import scalar_text
+from app.core.identifiers import scalar_text as scalar_text
+from app.core.identifiers import selected_id as selected_id
+from app.core.identifiers import text as text
 
 _IDENTIFIER = re.compile(r"[0-9a-f]{32}")
 _ORGANIZATION = re.compile(r"[A-Za-z0-9_-]{1,64}")
 MAX_INTEGER = 2**53 - 1
-
-
-def selected_id(value: object) -> str:
-    if type(value) is not str or not _IDENTIFIER.fullmatch(value):
-        raise ValueError("An exact canonical item or group identifier is required.")
-    return value
-
-
-def text(value: object, maximum: int = 256) -> str:
-    if (
-        type(value) is not str
-        or not 1 <= len(value) <= maximum
-        or not value.isprintable()
-        or not scalar_text(value)
-        or value.strip() != value
-    ):
-        raise ValueError("Required native text is unavailable.")
-    return value
 
 
 def integer(value: object) -> int:

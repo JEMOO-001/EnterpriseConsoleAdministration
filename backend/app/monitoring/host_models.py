@@ -2,16 +2,17 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.agent.models import AgentTelemetry
-from app.inventory.targets import TrustedTarget
+from app.core.config_models import ConfiguredHostReadGrant as ConfiguredHostReadGrant
+from app.core.config_models import ConfiguredHostSource as ConfiguredHostSource
+from app.core.config_models import HostConnectionSettings as HostConnectionSettings
+from app.core.config_models import HostSourceRef as HostSourceRef
 from app.monitoring.host_clock_models import MAX_POST_RECEIPT_US, HostClockObservation, micros
 
-HostSourceRef = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 NETWORK_INTERPRETATION = (
     "Network values are native cumulative counter observations for explicitly configured interfaces; "
     "reset time and counter lifetime are unknown, and no rates, loss percentages, utilization, "
@@ -81,57 +82,6 @@ def with_iis_pool_note(notes: tuple[str, ...]) -> tuple[str, ...]:
     if notes and notes[-1] == NETWORK_INTERPRETATION:
         return (*notes[:-1], IIS_POOL_INTERPRETATION, NETWORK_INTERPRETATION)
     return (*notes, IIS_POOL_INTERPRETATION)
-
-
-class HostConnectionSettings(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    base_url: str = Field(repr=False, exclude=True)
-    read_key: SecretStr = Field(repr=False, exclude=True)
-
-    @field_validator("base_url")
-    @classmethod
-    def configured_origin(cls, value: str) -> str:
-        target = TrustedTarget(value)
-        if urlsplit(target.base_url).path:
-            raise ValueError("An origin-only configured HTTPS agent target is required.")
-        return target.base_url
-
-    @field_validator("read_key")
-    @classmethod
-    def bounded_separate_key(cls, value: SecretStr) -> SecretStr:
-        key = value.get_secret_value()
-        if (
-            not 32 <= len(key) <= 256
-            or not key.isascii()
-            or any(ord(char) <= 32 or ord(char) == 127 for char in key)
-        ):
-            raise ValueError("A bounded separate agent read credential is required.")
-        return value
-
-
-class ConfiguredHostSource(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    key: HostSourceRef
-    connection: HostConnectionSettings | None = Field(default=None, repr=False, exclude=True)
-
-
-class ConfiguredHostReadGrant(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    source: HostSourceRef
-    portal_url: str = Field(repr=False)
-    username: str = Field(min_length=1, max_length=128, repr=False)
-
-    @field_validator("portal_url")
-    @classmethod
-    def canonical_portal(cls, value: str) -> str:
-        return TrustedTarget(value).base_url
-
-    @field_validator("username")
-    @classmethod
-    def exact_username(cls, value: str) -> str:
-        if not value.isprintable() or value != value.strip():
-            raise ValueError("An exact printable agent reader account is required.")
-        return value
 
 
 @dataclass(frozen=True)

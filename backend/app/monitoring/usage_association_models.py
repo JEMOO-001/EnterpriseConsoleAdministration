@@ -4,9 +4,9 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from app.monitoring.metric_collector_models import MetricCollectionPlan
+from app.core.config_models import MetricCollectionPlan
+from app.core.config_models import ServerSource as ServerSource
 
-ServerSource = Annotated[str, Field(strict=True, pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 ReportRef = Annotated[str, Field(strict=True, pattern=r"^report-[a-f0-9]{16}$")]
 ResourceRef = Annotated[str, Field(strict=True, pattern=r"^resource-[a-f0-9]{16}$")]
 

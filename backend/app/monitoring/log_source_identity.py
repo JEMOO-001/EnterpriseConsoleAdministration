@@ -2,7 +2,7 @@
 
 import hashlib
 
-from app.inventory.targets import TrustedTarget
+from app.core.targets import TrustedTarget
 
 
 def iis_source_selector(source_key: str, base_url_or_none: str | None) -> str:

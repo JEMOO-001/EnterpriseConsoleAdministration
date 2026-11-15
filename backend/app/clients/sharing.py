@@ -10,6 +10,7 @@ from pydantic import SecretStr
 
 from app.clients.endpoints import sharing_endpoint
 from app.clients.observer import RequestObserver, arcgis_error_code, unobserved
+from app.core.identifiers import scalar_text as scalar_text
 
 
 class SharingError(Exception):
@@ -36,12 +37,6 @@ class SessionCredential(Protocol):
 
     def reject(self) -> None:
         """Invalidate the owning session after Portal rejected its token."""
-
-
-def scalar_text(value: str) -> bool:
-    """A projected native string must be encodable as UTF-8. JSON escapes can carry lone
-    surrogates; valid escaped pairs have already become one scalar during JSON decoding."""
-    return not any(0xD800 <= ord(char) <= 0xDFFF for char in value)
 
 
 def safe_url(value: object) -> str | None:

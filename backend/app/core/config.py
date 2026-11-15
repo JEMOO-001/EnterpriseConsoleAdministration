@@ -6,22 +6,25 @@ from urllib.parse import urlsplit
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.content.sharing_permissions import ConfiguredGroupSharingGrant, GroupSharingPolicy
-from app.inventory.data_validation_models import ConfiguredDataStoreMachine, ConfiguredDataValidationGrant
-from app.inventory.registry import InventoryTarget, TargetRegistry
-from app.monitoring.collector_models import CollectionPlan
-from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
-from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
-from app.monitoring.log_debug_models import ConfiguredLogDebugGrant
-from app.monitoring.log_debug_recovery_models import ConfiguredLogDebugRecovery
-from app.monitoring.log_source_identity import iis_source_selector
-from app.monitoring.metric_collector_models import MetricCollectionPlan
-from app.monitoring.usage_association_config import (
+from app.core.config_models import (
+    CollectionPlan,
+    ConfiguredDatabaseReadGrant,
+    ConfiguredDatabaseSource,
+    ConfiguredDataStoreMachine,
+    ConfiguredDataValidationGrant,
+    ConfiguredGroupSharingGrant,
+    ConfiguredHostReadGrant,
+    ConfiguredHostSource,
+    ConfiguredLogDebugGrant,
+    ConfiguredLogDebugRecovery,
+    ConfiguredServiceProbe,
     ConfiguredUsageResourceAssociation,
+    InventoryTarget,
+    MetricCollectionPlan,
+    ServiceProbeRegistry,
+    TargetRegistry,
     UsageAssociationRegistry,
 )
-from app.performance.service_probe_config import ConfiguredServiceProbe, ServiceProbeRegistry
-from app.storage.location import DatabaseLocation
 
 ROOT = Path(__file__).resolve().parents[3]
 # Ignored by Git; resolved from this file, so the location does not depend on the working directory.
@@ -153,7 +156,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_log_debug_grants(self) -> "Settings":
-        from app.inventory.targets import TrustedTarget
+        from app.core.targets import TrustedTarget
 
         if not self.log_debug_grants:
             return self
@@ -168,6 +171,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_group_sharing(self) -> "Settings":
+        from app.content.sharing_permissions import GroupSharingPolicy
+
         if self.group_sharing_grants:
             GroupSharingPolicy(
                 self.group_sharing_enabled,
@@ -179,7 +184,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_data_validation(self) -> "Settings":
-        from app.inventory.targets import TrustedTarget
+        from app.core.targets import TrustedTarget
 
         if not self.data_validation_grants and not self.data_validation_machines:
             return self
@@ -240,6 +245,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_monitoring_collection_plans(self) -> "Settings":
+        from app.monitoring.log_source_identity import iis_source_selector
+
         servers = {target.key for target in self.inventory_targets if target.kind == "server"}
         local_logs = {"Console"} | {
             iis_source_selector(source.key, source.connection.base_url if source.connection else None)
@@ -316,11 +323,15 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def validate_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+        from app.storage.location import DatabaseLocation
+
         if value is not None:
             DatabaseLocation.parse(value.get_secret_value())
         return value
 
-    def database_location(self) -> DatabaseLocation:
+    def database_location(self):
+        from app.storage.location import DatabaseLocation
+
         if self.database_url is None:
             return DatabaseLocation.sqlite_file(LOCAL_DATABASE)
         return DatabaseLocation.parse(self.database_url.get_secret_value())

@@ -5,11 +5,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.config_models import SourceKey as SourceKey
+from app.core.config_models import UsageRequest as UsageRequest
 from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import LogPattern, LogQuery, LogSourceResult
-from app.monitoring.usage_models import UsageQuery
-
-SourceKey = Annotated[str, Field(pattern=r"^(Portal|Console|IIS:[a-f0-9]{40}|[a-z][a-z0-9_-]{0,47})$")]
 
 
 class MonitoringSource(BaseModel):
@@ -24,10 +23,6 @@ class MonitoringSource(BaseModel):
 
 class LogRequest(LogQuery):
     source: SourceKey = "Portal"
-
-
-class UsageRequest(UsageQuery):
-    source: SourceKey
 
 
 class SourceRequest(BaseModel):

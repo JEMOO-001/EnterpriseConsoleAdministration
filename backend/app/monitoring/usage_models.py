@@ -3,8 +3,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, Field
 
+from app.core.config_models import UsageQuery as UsageQuery
 from app.inventory.models import Observation
 
 UsageMetric = Literal[
@@ -16,20 +17,6 @@ UsageMetric = Literal[
     "ServiceRunningInstancesMax",
 ]
 ReportPeriod = Literal["LAST_DAY", "LAST_WEEK", "LAST_MONTH", "CUSTOM", "unverified"]
-
-
-class UsageQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
-
-    report_ref: Annotated[str, Field(pattern=r"^report-[a-f0-9]{16}$")]
-    machine: Annotated[str, Field(max_length=128)] = ""
-
-    @field_validator("machine")
-    @classmethod
-    def printable_machine(cls, value: str) -> str:
-        if value and not value.isprintable():
-            raise ValueError("Machine filters require printable text.")
-        return value.strip()
 
 
 class ReportDescriptor(BaseModel):

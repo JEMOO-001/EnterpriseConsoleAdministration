@@ -1,16 +1,17 @@
 """Safe database metric output and backend-only connection configuration."""
 
-import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.inventory.targets import TrustedTarget
+from app.core.config_models import ConfiguredDatabaseReadGrant as ConfiguredDatabaseReadGrant
+from app.core.config_models import ConfiguredDatabaseSource as ConfiguredDatabaseSource
+from app.core.config_models import DatabaseConnectionSettings as DatabaseConnectionSettings
+from app.core.config_models import DatabaseEngine as DatabaseEngine
+from app.core.config_models import DatabaseSourceRef as DatabaseSourceRef
 
-DatabaseEngine = Literal["postgresql", "sqlserver", "oracle"]
-DatabaseSourceRef = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 MetricName = Literal[
     "sessions_total",
     "sessions_active",
@@ -51,49 +52,6 @@ Failure = Literal[
 MAX_COUNTER = 2**63 - 1
 
 
-class DatabaseConnectionSettings(BaseModel):
-    """Injected server configuration; never accepted in an HTTP metric request or returned."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    engine: DatabaseEngine
-    host: str = Field(min_length=1, max_length=253, repr=False)
-    port: int = Field(ge=1, le=65535)
-    database: str = Field(min_length=1, max_length=128, repr=False)
-    username: str = Field(min_length=1, max_length=128, repr=False)
-    password: SecretStr = Field(repr=False, exclude=True)
-    # Expected Oracle server certificate subject; the Oracle transport refuses to connect without it.
-    oracle_server_cert_dn: str | None = Field(default=None, max_length=2048, repr=False, exclude=True)
-
-    @field_validator("oracle_server_cert_dn")
-    @classmethod
-    def printable_server_name(cls, value: str | None) -> str | None:
-        if value is not None and (not value.isprintable() or value != value.strip()):
-            raise ValueError("A printable configured server certificate name is required.")
-        return value
-
-    @field_validator("password")
-    @classmethod
-    def bounded_password(cls, value: SecretStr) -> SecretStr:
-        if not 1 <= len(value.get_secret_value()) <= 4096:
-            raise ValueError("A bounded backend database credential is required.")
-        return value
-
-    @field_validator("host")
-    @classmethod
-    def host_only(cls, value: str) -> str:
-        # An authority is configured separately from driver options, SQL, URLs and paths.
-        if not re.fullmatch(r"[A-Za-z0-9_.:-]+", value) or value.startswith((".", "-")):
-            raise ValueError("A configured database host is required.")
-        return value
-
-    @field_validator("database", "username")
-    @classmethod
-    def printable_identifier(cls, value: str) -> str:
-        if not value.isprintable() or value != value.strip():
-            raise ValueError("A printable configured database identifier is required.")
-        return value
-
-
 @dataclass(frozen=True)
 class DatabaseActor:
     # Construct from the verified session and canonical configured Portal, never request fields.
@@ -105,32 +63,6 @@ class DatabaseActor:
 class DatabaseReadGrant:
     actor: DatabaseActor
     source_ref: str
-
-
-class ConfiguredDatabaseSource(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    key: DatabaseSourceRef
-    engine: DatabaseEngine
-    connection: DatabaseConnectionSettings | None = Field(default=None, repr=False, exclude=True)
-
-
-class ConfiguredDatabaseReadGrant(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    source: DatabaseSourceRef
-    portal_url: str = Field(min_length=1, max_length=2048, repr=False)
-    username: str = Field(min_length=1, max_length=128, repr=False)
-
-    @field_validator("portal_url")
-    @classmethod
-    def canonical_portal(cls, value: str) -> str:
-        return TrustedTarget(value).base_url
-
-    @field_validator("username")
-    @classmethod
-    def exact_printable_username(cls, value: str) -> str:
-        if not value.isprintable() or value != value.strip():
-            raise ValueError("A printable exact database reader account is required.")
-        return value
 
 
 class DatabaseSource(BaseModel):

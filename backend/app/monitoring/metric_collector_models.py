@@ -4,16 +4,11 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.monitoring.database_models import DatabaseMetricResult, DatabaseSourceRef
+from app.core.config_models import DatabaseSourceRef
+from app.core.config_models import MetricCollectionKind as MetricCollectionKind
+from app.core.config_models import MetricCollectionPlan as MetricCollectionPlan
+from app.monitoring.database_models import DatabaseMetricResult
 from app.monitoring.host_models import HostMetricResult
-
-MetricCollectionKind = Literal["database", "host"]
-
-
-class MetricCollectionPlan(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    kind: MetricCollectionKind
-    source: DatabaseSourceRef
 
 
 class LatestMetricRequest(MetricCollectionPlan):

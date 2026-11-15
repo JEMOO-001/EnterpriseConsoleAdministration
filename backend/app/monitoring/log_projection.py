@@ -6,6 +6,7 @@ import math
 import re
 from datetime import UTC, datetime
 
+from app.core.identifiers import opaque_reference as opaque_reference
 from app.monitoring.log_codes import parse_log_codes
 from app.monitoring.log_models import DiagnosticLog, LogPattern, LogQuery
 
@@ -143,14 +144,6 @@ def project_log(
 def row_fingerprint(row: object) -> str:
     """Ephemeral dedup key; the raw row and this hash are never returned or persisted."""
     return hashlib.sha256(json.dumps(row, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
-
-
-def opaque_reference(value: object, target: str, kind: str) -> str | None:
-    """Private correlation label, never the raw machine name or request identifier."""
-    if not isinstance(value, str) or not value or len(value) > 256 or not value.isprintable():
-        return None
-    digest = hashlib.sha256(f"{target}:{kind}:{value}".encode()).hexdigest()[:16]
-    return f"{kind}-{digest}"
 
 
 def group_logs(logs: list[DiagnosticLog]) -> list[LogPattern]:

@@ -6,45 +6,13 @@ Future actions must reread this policy before preview/claim/dispatch, not trust 
 
 import json
 from hashlib import sha256
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-from app.content.sharing_evidence import selected_id, text
-from app.inventory.targets import TrustedTarget
+from app.core.config_models import ConfiguredGroupSharingGrant as ConfiguredGroupSharingGrant
+from app.core.config_models import SharingOperation as SharingOperation
+from app.core.identifiers import selected_id
+from app.core.targets import TrustedTarget
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
-
-SharingOperation = Literal["share", "unshare"]
-
-
-class ConfiguredGroupSharingGrant(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True, hide_input_in_errors=True)
-
-    portal_url: str = Field(repr=False)
-    username: str = Field(repr=False)
-    item_id: str = Field(repr=False)
-    group_id: str = Field(repr=False)
-    operation: SharingOperation
-
-    @field_validator("portal_url")
-    @classmethod
-    def portal(cls, value: str) -> str:
-        return TrustedTarget(value).base_url
-
-    @field_validator("username")
-    @classmethod
-    def operator(cls, value: str) -> str:
-        return text(value, 128)
-
-    @field_validator("item_id", "group_id")
-    @classmethod
-    def identifier(cls, value: str) -> str:
-        return selected_id(value)
-
-    @property
-    def key(self) -> tuple[str, str, str, str, str]:
-        return self.portal_url, self.username, self.item_id, self.group_id, self.operation
 
 
 class GroupSharingPolicy:
