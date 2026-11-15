@@ -15,15 +15,33 @@ def correlated(row) -> Preview | None:
         return None
     preview = Preview.model_validate_json(row.preview_payload, strict=True)
     event = Evaluation.model_validate_json(row.payload, strict=True)
+    # Legacy stored evaluations predate suppressed_by; a legacy suppressed
+    # evaluation is a maintenance suppression (its maintenance_window_id is set).
+    reason = event.suppressed_by
+    if reason is None and event.suppressed:
+        reason = "maintenance"
+    deduped = event.deduplicated
     if (
         (event.active_alert is None) != (event.active_since is None)
         or event.inbox != (event.outcome in ("opened", "recovered") and not event.suppressed)
+        or (event.suppressed and event.outcome not in ("opened", "recovered"))
+        or event.suppressed != (reason is not None)
+        or (reason == "maintenance" and event.maintenance_window_id is None)
+        or (reason in ("quiet_hours", "dedupe") and event.maintenance_window_id is not None)
+        or (reason == "dedupe") != deduped
+        or (deduped and (event.dedupe_key is None or event.root_alert_id is None))
+        or (deduped and event.dedupe_key != f"portal:{event.root_alert_id}")
+        or (not deduped and (event.dedupe_key is not None or event.root_alert_id is not None))
         or (
-            event.suppressed
-            and (event.outcome not in ("opened", "recovered") or event.maintenance_window_id is None)
+            event.outcome == "opened"
+            and not deduped
+            and (event.active_alert != event.id or event.alert_id != event.id)
         )
-        or (not event.suppressed and event.maintenance_window_id is not None)
-        or (event.outcome == "opened" and (event.active_alert != event.id or event.alert_id != event.id))
+        or (
+            event.outcome == "opened"
+            and deduped
+            and (event.active_alert is not None or event.alert_id != event.root_alert_id)
+        )
         or (event.outcome == "recovered" and (event.active_alert is not None or event.alert_id is None))
         or (event.outcome not in ("opened", "recovered") and event.alert_id != event.active_alert)
         or preview.id != row.preview_id
@@ -38,7 +56,12 @@ def correlated(row) -> Preview | None:
         or preview.evidence != event.evidence
         or event.outcome != preview.proposed
         or preview.suppressed != event.suppressed
+        or preview.suppressed_by != event.suppressed_by
         or preview.maintenance_window_id != event.maintenance_window_id
+        or preview.deduplicated != event.deduplicated
+        or preview.dedupe_key != event.dedupe_key
+        or preview.root_alert_id != event.root_alert_id
+        or preview.quiet_hours_revision != event.quiet_hours_revision
         or preview.expires_at - preview.created_at != timedelta(minutes=2)
         or not preview.created_at <= event.evaluated_at < preview.expires_at
     ):

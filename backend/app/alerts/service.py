@@ -17,7 +17,9 @@ from app.alerts.models import (
     Preview,
     PreviewRequest,
     RuleState,
+    dedupe_key_for,
 )
+from app.alerts.quiet_hours import is_quiet
 from app.alerts.store import AlertRepository
 from app.core.clock import Clock
 from app.operations.job_store import lock_admission
@@ -72,6 +74,31 @@ def notification_window(state, outcome, now):
     ):
         return window.id
     return None
+
+
+def suppression(state, root_state, rule, probe, outcome, now):
+    """One inbox decision per root cause, in precedence order.
+
+    Maintenance first (existing behaviour), then dependency dedupe, then quiet
+    hours. Returns (suppressed, suppressed_by, maintenance_window_id,
+    deduplicated, dedupe_key, root_alert_id). Dedupe only applies to a fresh
+    "sharing" opening while the "portal" root alert is active with down
+    evidence: both probes run against the same Portal host and the same
+    portal_health job stream, so the sharing failure is the same root cause.
+    The dedupe lasts while the root alert stays active; once the portal
+    recovers, a still-down sharing probe opens as its own alert.
+    """
+    window = notification_window(state, outcome, now)
+    if window is not None:
+        return True, "maintenance", window, False, None, None
+    if probe == "sharing" and outcome == "opened" and root_state is not None:
+        root = root_state.active_alert
+        opening = root_state.active_evidence
+        if root is not None and opening is not None and opening.decision == "down":
+            return True, "dedupe", None, True, dedupe_key_for(root), root
+    if outcome in ("opened", "recovered") and rule is not None and is_quiet(rule, now):
+        return True, "quiet_hours", None, False, None, None
+    return False, None, None, False, None, None
 
 
 def witness(rows: Sequence[Row]) -> str:
@@ -145,11 +172,25 @@ class AlertService:
 
         return MaintenanceService(self.database, self.clock, self.repository)
 
+    @property
+    def quiet_hours(self):
+        from app.alerts.quiet_hours import QuietHoursService
+
+        return QuietHoursService(self.database, self.clock)
+
+    @property
+    def notifications(self):
+        from app.alerts.notifications import NotificationService
+
+        return NotificationService(self.database, self.clock)
+
     async def status(self, actor: Actor, confirm: Callable[[], None]) -> AlertsStatus:
         async with self.database.transaction() as session:
-            states = [
-                await self.repository.state_for(session, actor, probe) for probe in ("portal", "sharing")
-            ]
+            states = []
+            for probe in ("portal", "sharing"):
+                state = await self.repository.state_for(session, actor, probe)
+                rule = await self.quiet_hours.repository.read(session, actor, probe)
+                states.append(state.model_copy(update={"quiet_hours": rule}))
             rows = await self.repository.latest(session, actor)
             confirm()
         return AlertsStatus(
@@ -208,6 +249,13 @@ class AlertService:
             facts = evidence(rows, actor, body.probe, now)
             outcome = proposed(state, facts)
             require_capacity(state, outcome)
+            root_state = None
+            if body.probe == "sharing" and outcome == "opened":
+                root_state = await self.repository.state_for(session, actor, "portal")
+            rule = await self.quiet_hours.repository.read(session, actor, body.probe)
+            suppressed, reason, window_id, deduplicated, dedupe_key, root_alert = suppression(
+                state, root_state, rule, body.probe, outcome, now
+            )
             result = Preview(
                 id=new_id(),
                 probe=body.probe,
@@ -217,8 +265,13 @@ class AlertService:
                 evidence=facts,
                 proposed=outcome,
                 maintenance_revision=state.maintenance.revision,
-                maintenance_window_id=notification_window(state, outcome, now),
-                suppressed=notification_window(state, outcome, now) is not None,
+                maintenance_window_id=window_id,
+                suppressed=suppressed,
+                suppressed_by=reason,
+                deduplicated=deduplicated,
+                dedupe_key=dedupe_key,
+                root_alert_id=root_alert,
+                quiet_hours_revision=rule.revision if rule else 0,
                 state="preview",
             )
             accepted = await self.repository.create_ticket(
@@ -308,11 +361,24 @@ class AlertService:
                 raise refused()
             rows = await self.repository.latest(session, actor)
             facts = evidence(rows, actor, preview.probe, now) if rows else None
+            root_state = None
+            if preview.probe == "sharing" and preview.proposed == "opened":
+                root_state = await self.repository.state_for(session, actor, "portal")
+            rule = await self.quiet_hours.repository.read(session, actor, preview.probe)
+            current = suppression(state, root_state, rule, preview.probe, preview.proposed, now)
             if (
                 state.revision != preview.revision
                 or state.maintenance.revision != preview.maintenance_revision
-                or notification_window(state, preview.proposed, now) != preview.maintenance_window_id
-                or preview.suppressed != (notification_window(state, preview.proposed, now) is not None)
+                or current
+                != (
+                    preview.suppressed,
+                    preview.suppressed_by,
+                    preview.maintenance_window_id,
+                    preview.deduplicated,
+                    preview.dedupe_key,
+                    preview.root_alert_id,
+                )
+                or (rule.revision if rule else 0) != preview.quiet_hours_revision
                 or witness(rows) != ticket.witness
                 or facts != preview.evidence
                 or proposed(state, facts) != preview.proposed
@@ -324,7 +390,7 @@ class AlertService:
             active = state.active_alert
             since = state.active_since
             opening = state.active_evidence
-            if preview.proposed == "opened":
+            if preview.proposed == "opened" and not preview.deduplicated:
                 active, since, opening = identifier, now, facts
             elif preview.proposed == "recovered":
                 active, since, opening = None, None, None
@@ -337,17 +403,25 @@ class AlertService:
                 outcome=preview.proposed,
                 inbox=preview.proposed in ("opened", "recovered") and not preview.suppressed,
                 suppressed=preview.suppressed,
+                suppressed_by=preview.suppressed_by,
                 maintenance_window_id=preview.maintenance_window_id,
-                alert_id=active or state.active_alert,
+                deduplicated=preview.deduplicated,
+                dedupe_key=preview.dedupe_key,
+                root_alert_id=preview.root_alert_id,
+                quiet_hours_revision=preview.quiet_hours_revision,
+                alert_id=preview.root_alert_id if preview.deduplicated else (active or state.active_alert),
                 active_alert=active,
                 active_since=since,
             )
             await self.repository.save(session, actor, head, event, ticket.id, opening)
+            await self.notifications.record(session, actor, event, now)
             confirm()
             final = self.clock.now()
+            final_suppression = suppression(state, root_state, rule, preview.probe, preview.proposed, final)
             if (
                 not now <= final < preview.expires_at
-                or notification_window(state, preview.proposed, final) != preview.maintenance_window_id
+                or final_suppression[2] != preview.maintenance_window_id
+                or final_suppression[0] != preview.suppressed
             ):
                 raise refused()
         confirm()

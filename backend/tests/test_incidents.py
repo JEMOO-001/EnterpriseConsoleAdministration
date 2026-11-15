@@ -69,9 +69,13 @@ def test_group_note_and_operator_resolution_preserve_underlying_alerts_and_exact
                 await evaluate(client, await evaluation_preview(client, anchor, probe="sharing"))
             ).json()
             before = await snapshot(app)
+            # The sharing opening is a dependent duplicate of the portal root
+            # alert, so it is not its own incident opening.
+            assert sharing["deduplicated"] is True and sharing["root_alert_id"] == portal["id"]
             choices = (await client.get("/api/incidents/openings")).json()
-            assert {item["id"] for item in choices["members"]} == {portal["id"], sharing["id"]}
-            ticket = await preview(client, [portal["id"], sharing["id"]])
+            assert {item["id"] for item in choices["members"]} == {portal["id"]}
+            assert choices["limited"] is False
+            ticket = await preview(client, [portal["id"]])
             assert ticket["proposed_status"] == "open" and all(
                 member["verified_opening"] for member in ticket["members"]
             )
@@ -99,7 +103,7 @@ def test_group_note_and_operator_resolution_preserve_underlying_alerts_and_exact
             record = next(response.json() for response in responses if response.status_code == 200)
             assert record["revision"] == 3 and record["status"] == "resolved"
             detail = (await client.get(f"/api/incidents/{identifier}")).json()
-            assert detail["incident"]["status"] == "resolved" and detail["incident"]["member_count"] == 2
+            assert detail["incident"]["status"] == "resolved" and detail["incident"]["member_count"] == 1
             assert [event["action"] for event in detail["events"]] == ["resolve", "note", "create"]
             assert all(member["current_state"] == "active" for member in detail["members"])
             assert (await client.get(f"/api/incidents/previews/{resolution['id']}")).json()[
@@ -472,7 +476,7 @@ def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_recei
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0016_alert_maintenance")
                 )
-        assert (await upgraded.status()).schema_version == "0029_administration_webhooks"
+        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(incident_heads))).all() == []
         await upgraded.close()

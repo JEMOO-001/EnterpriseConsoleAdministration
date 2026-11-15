@@ -372,7 +372,7 @@ def test_upgrade0015_preserves_archived_payloads_and_same_session_applied_ticket
         async with upgraded._engine.begin() as connection:
             with pytest.raises(RuntimeError, match="archive duties"):
                 await connection.run_sync(lambda sync: SchemaMigrator().downgrade(sync, "0015_alert_archive"))
-        assert (await upgraded.status()).schema_version == "0029_administration_webhooks"
+        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert [(await session.execute(select(*old_columns[table]))).all() for table in tables] == before
         await upgraded.close()

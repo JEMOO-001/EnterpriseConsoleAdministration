@@ -19,7 +19,22 @@ from app.alerts.maintenance_request_models import (
     MaintenanceRequestPage,
     MaintenanceRequestRecord,
 )
-from app.alerts.models import AlertsStatus, ApplyRequest, Evaluation, History, Preview, PreviewRequest
+from app.alerts.models import (
+    AlertsStatus,
+    ApplyRequest,
+    Evaluation,
+    History,
+    Preview,
+    PreviewRequest,
+    Probe,
+    QuietHoursRule,
+)
+from app.alerts.notifications import (
+    NOTIFICATION_START_MAX,
+    Delivery,
+    NotificationDeliveryPage,
+)
+from app.alerts.quiet_hours_models import QuietHoursPreview, QuietHoursRequest, QuietHoursResult
 from app.alerts.recovery_models import OUTCOME_START_MAX, SavedOutcome, SavedOutcomePage
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input
@@ -169,6 +184,70 @@ async def evaluate(request: Request, lease: Changer, operations: Ops):
     result = await operations.alerts.apply(
         operations.actor(lease), lease.session_reference(), body.preview_id, lease.confirm
     )
+    lease.confirm()
+    return result
+
+
+@router.get("/notifications", response_model=NotificationDeliveryPage)
+async def notifications(
+    request: Request,
+    lease: Reader,
+    operations: Ops,
+    start: Annotated[int, Query(ge=0, le=NOTIFICATION_START_MAX)] = 0,
+):
+    if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
+        raise invalid_input(INPUT_ERROR)
+    result = await operations.alerts.notifications.page(operations.actor(lease), start, lease.confirm)
+    lease.confirm()
+    return result
+
+
+@router.get("/notifications/{identifier}", response_model=Delivery)
+async def notification_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.notifications.record_for(
+        operations.actor(lease), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/quiet-hours/preview", response_model=QuietHoursPreview, status_code=201)
+async def quiet_hours_preview(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, QuietHoursRequest)
+    result = await operations.alerts.quiet_hours.preview(
+        operations.actor(lease), lease.session_reference(), body, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.post("/quiet-hours/apply", response_model=QuietHoursResult)
+async def quiet_hours_apply(request: Request, lease: Changer, operations: Ops):
+    no_query(request)
+    body = await request_body(request, ApplyRequest)
+    result = await operations.alerts.quiet_hours.apply(
+        operations.actor(lease), lease.session_reference(), body.preview_id, lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/quiet-hours/previews/{identifier}", response_model=QuietHoursPreview)
+async def quiet_hours_receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.quiet_hours.receipt(
+        operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
+    )
+    lease.confirm()
+    return result
+
+
+@router.get("/quiet-hours/{probe}", response_model=QuietHoursRule)
+async def quiet_hours_rule(probe: Probe, request: Request, lease: Reader, operations: Ops):
+    no_query(request)
+    result = await operations.alerts.quiet_hours.read(operations.actor(lease), probe, lease.confirm)
     lease.confirm()
     return result
 

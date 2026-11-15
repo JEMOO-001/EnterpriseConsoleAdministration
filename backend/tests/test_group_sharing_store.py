@@ -440,7 +440,10 @@ def test_downgrade_refuses_new_and_older_duties_before_any_ddl(tmp_path):
                     )
                 tables = await connection.run_sync(lambda sync: inspect(sync).get_table_names())
                 assert all(table.name in tables for table in (actions, previews, fences))
-                assert await connection.run_sync(SchemaMigrator.current) == "0029_administration_webhooks"
+                assert (
+                    await connection.run_sync(SchemaMigrator.current)
+                    == "0030_alert_quiet_hours_notifications"
+                )
 
     asyncio.run(run())
 

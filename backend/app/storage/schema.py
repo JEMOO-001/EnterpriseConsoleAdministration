@@ -605,6 +605,40 @@ alert_maintenance_events = Table(
     UniqueConstraint("portal", "actor_key", "probe", "revision"),
     Index("ix_alert_maintenance_owner", "portal", "actor_key", "probe", "action"),
 )
+# Recurring UTC quiet-hours rules, one per alert probe. The payload is the whole
+# QuietHoursRule JSON; revision is the compare-and-swap counter.
+alert_quiet_hours = Table(
+    "alert_quiet_hours",
+    metadata,
+    Column("portal", String(PORTAL_LENGTH), primary_key=True),
+    Column("actor_key", String(ACTOR_LENGTH), primary_key=True),
+    Column("actor", String(ACTOR_LENGTH), nullable=False),
+    Column("probe", String(16), primary_key=True),
+    Column("revision", Integer, nullable=False),
+    Column("updated_at", UTCDateTime(), nullable=False),
+    Column("payload", Text, nullable=False),
+    Index("ix_alert_quiet_hours_owner", "portal", "actor_key", "updated_at"),
+)
+# Recorded (dry-run only) notification deliveries for saved-health evaluations.
+# Nothing here was ever sent anywhere; each row is the recorded intent for one
+# inbox evaluation, kept to the latest 100 per owner and 10,000 globally.
+alert_notification_deliveries = Table(
+    "alert_notification_deliveries",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("evaluation_id", String(ID_LENGTH), nullable=False),
+    Column("probe", String(16), nullable=False),
+    Column("outcome", String(16), nullable=False),
+    Column("alert_id", String(ID_LENGTH)),
+    Column("dedupe_key", String(64)),
+    Column("adapter", String(16), nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("recorded_at", UTCDateTime(), nullable=False),
+    Column("payload", Text, nullable=False),
+    UniqueConstraint("portal", "actor_key", "evaluation_id"),
+    Index("ix_alert_notification_deliveries_owner", "portal", "actor_key", "recorded_at"),
+)
 incident_heads = Table(
     "incident_heads",
     metadata,

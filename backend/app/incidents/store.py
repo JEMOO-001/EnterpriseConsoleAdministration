@@ -34,6 +34,10 @@ def opening(row):
     event = Evaluation.model_validate_json(row.payload)
     if event.outcome != "opened":
         return None
+    if event.deduplicated:
+        # A verified dependent duplicate is not its own opening; the root alert
+        # it points at is the opening. It is skipped, not treated as incoherent.
+        return None
     if (
         event.id != row.id
         or event.probe != row.probe
