@@ -39,6 +39,8 @@ class Operation(StrEnum):
     DIRECTORY_GROUP = "directory.group"
     DIRECTORY_GROUP_MEMBERS = "directory.group_members"
     DIRECTORY_ROLES = "directory.roles"
+    DIRECTORY_ORGANIZATION = "directory.organization"
+    DIRECTORY_IDENTITY_PROVIDERS = "directory.identity_providers"
     INVENTORY_COLLECT = "inventory.collect"
     LOGS_QUERY = "logs.query"
     MONITORING_REPORTS = "monitoring.reports"
@@ -143,6 +145,8 @@ OPERATION_TITLES = {
     Operation.DIRECTORY_GROUP: "Group details",
     Operation.DIRECTORY_GROUP_MEMBERS: "Group members",
     Operation.DIRECTORY_ROLES: "Custom roles",
+    Operation.DIRECTORY_ORGANIZATION: "Portal organization summary",
+    Operation.DIRECTORY_IDENTITY_PROVIDERS: "Portal identity providers",
     Operation.PORTAL_HEALTH: "Portal health collection",
     Operation.INVENTORY_COLLECT: "Enterprise inventory collection",
     Operation.ENTERPRISE_INVENTORY: "Enterprise inventory collector",

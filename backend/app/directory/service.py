@@ -20,6 +20,8 @@ from app.directory.models import (
     GroupMembersPage,
     GroupSort,
     GroupsPage,
+    IdentityProvidersPage,
+    OrganizationSummary,
     RolesPage,
     SortOrder,
     UserDetail,
@@ -27,6 +29,7 @@ from app.directory.models import (
     UserSort,
     UsersPage,
 )
+from app.directory.organization import project_organization
 from app.directory.query import literal_query
 
 
@@ -137,3 +140,27 @@ class DirectoryService:
         body = await self._client.roles(start, num)
         rows, total, next_start = page_rows(body, "roles", start, num, "roles")
         return RolesPage(roles=[parse_role(row) for row in rows], **self._paging(start, total, next_start))
+
+    async def organization(self) -> OrganizationSummary:
+        return await self._organization()
+
+    async def _organization(self) -> OrganizationSummary:
+        # Read once; the identity-provider listing below reuses the same projection.
+        body = await self._client.organization()
+        if not isinstance(body, dict):
+            raise SharingError("INVALID_RESPONSE", "Portal returned malformed organization metadata.")
+        projected = project_organization(body)
+        return OrganizationSummary(
+            scope=self.scope,
+            checked_at=datetime.now(UTC),
+            **projected,
+        )
+
+    async def identity_providers(self) -> IdentityProvidersPage:
+        summary = await self._organization()
+        return IdentityProvidersPage(
+            providers=[summary.identity_provider] if summary.identity_provider else [],
+            scope=summary.scope,
+            checked_at=summary.checked_at,
+            notes=summary.notes,
+        )

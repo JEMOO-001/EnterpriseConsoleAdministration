@@ -59,3 +59,6 @@ class DirectoryClient:
         return await self._sharing.read(
             "portals/self/roles", {"start": start, "num": num, "returnPrivileges": "true"}
         )
+
+    async def organization(self) -> dict:
+        return await self._sharing.read("portals/self")

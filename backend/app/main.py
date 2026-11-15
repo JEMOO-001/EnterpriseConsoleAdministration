@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import (
+    administration,
     alerts,
     certificate_notices,
     cohort_probes,
@@ -220,7 +221,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         (data_validation.router, data_validation.INPUT_ERROR),
         (group_sharing.router, group_sharing.INPUT_ERROR),
         (reverse_references.router, reverse_references.INPUT_ERROR),
+        (administration.router, administration.INPUT_ERROR),
     )
+    app.include_router(administration.router)
     app.include_router(alerts.router)
     app.include_router(job_notices.router)
     app.include_router(certificate_notices.router)

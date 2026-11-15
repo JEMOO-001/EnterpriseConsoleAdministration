@@ -861,3 +861,33 @@ group_sharing_item_fences = Table(
         "action_id", String(ID_LENGTH), ForeignKey("group_sharing_actions.id"), nullable=False, unique=True
     ),
 )
+
+
+webhooks = Table(
+    "webhooks",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("name", String(128), nullable=False),
+    Column("url", String(2048), nullable=False),
+    Column("events", Text, nullable=False),
+    # SHA-256 hex of the signing secret, if one was supplied. The secret itself is never stored.
+    Column("secret_digest", String(64)),
+    Column("active", Boolean, nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Index("ix_webhooks_owner", "portal", "actor_key"),
+)
+
+webhook_deliveries = Table(
+    "webhook_deliveries",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    Column("webhook_id", String(ID_LENGTH), ForeignKey("webhooks.id", ondelete="CASCADE"), nullable=False),
+    *_owner_columns(),
+    Column("event", String(64), nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("payload", Text, nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Index("ix_webhook_deliveries_owner", "portal", "actor_key", "created_at"),
+    Index("ix_webhook_deliveries_webhook", "webhook_id", "created_at"),
+)

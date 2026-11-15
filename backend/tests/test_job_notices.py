@@ -484,7 +484,7 @@ def test_upgrade0018_preserves_correlated_payload_index_and_refuses_before_first
             assert "job_failure_notices" in await connection.run_sync(
                 lambda sync: inspect(sync).get_table_names()
             )
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        assert (await upgraded.status()).schema_version == "0029_administration_webhooks"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(alert_events))).all() == before
         await upgraded.close()

@@ -472,7 +472,7 @@ def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_recei
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0016_alert_maintenance")
                 )
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        assert (await upgraded.status()).schema_version == "0029_administration_webhooks"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(incident_heads))).all() == []
         await upgraded.close()

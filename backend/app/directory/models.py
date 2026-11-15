@@ -108,3 +108,32 @@ class GroupMembersPage(DirectoryPage):
 
 class RolesPage(DirectoryPage):
     roles: list[PortalRole]
+
+
+class OrganizationIdentityProvider(BaseModel):
+    """One identity provider as Portal reports it in portals/self.idp; never a completeness claim."""
+
+    name: str | None
+    type: str | None
+
+
+class OrganizationSummary(BaseModel):
+    """Allowlisted organization facts; a missing field is unknown, never invented."""
+
+    org_id: str | None
+    name: str | None
+    description: str | None
+    access: Visibility
+    identity_provider: OrganizationIdentityProvider | None
+    scope: str
+    checked_at: datetime
+    notes: list[str]
+
+
+class IdentityProvidersPage(BaseModel):
+    """The identity providers Portal reported to the signed-in identity (zero or one in 11.4)."""
+
+    providers: list[OrganizationIdentityProvider]
+    scope: str
+    checked_at: datetime
+    notes: list[str]
