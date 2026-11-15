@@ -476,7 +476,13 @@ def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_recei
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0016_alert_maintenance")
                 )
-        assert (await upgraded.status()).schema_version == "0031_config_snapshots"
+        # The refused downgrade drops the diagnostics-only 0031 snapshots first,
+        # then the guard refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(incident_heads))).all() == []
         await upgraded.close()

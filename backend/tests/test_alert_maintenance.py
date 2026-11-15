@@ -372,7 +372,13 @@ def test_upgrade0015_preserves_archived_payloads_and_same_session_applied_ticket
         async with upgraded._engine.begin() as connection:
             with pytest.raises(RuntimeError, match="archive duties"):
                 await connection.run_sync(lambda sync: SchemaMigrator().downgrade(sync, "0015_alert_archive"))
-        assert (await upgraded.status()).schema_version == "0031_config_snapshots"
+        # The refused downgrade drops the diagnostics-only 0031 snapshots first,
+        # then 0030 refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert [(await session.execute(select(*old_columns[table]))).all() for table in tables] == before
         await upgraded.close()

@@ -208,7 +208,7 @@ def test_licensing_reports_saved_inventory_facts_and_stays_private(portal):
     asyncio.run(run())
 
 
-def test_migration_head_is_0029_and_tables_exist(monkeypatch):
+def test_migration_head_is_0031_and_tables_exist(monkeypatch):
     from tests.operations_support import FakePortal
 
     route_outbound(monkeypatch, FakePortal())
@@ -216,7 +216,7 @@ def test_migration_head_is_0029_and_tables_exist(monkeypatch):
     async def run():
         async with console() as app:
             database = app.state.operations.database
-            assert (await database.status()).schema_version == "0029_administration_webhooks"
+            assert (await database.status()).schema_version == "0031_config_snapshots"
             from sqlalchemy import inspect
 
             async with database._engine.begin() as connection:
