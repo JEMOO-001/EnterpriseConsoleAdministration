@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Request
 
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input
+from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing_preview_models import (
     SharingApplyRequest,
     SharingApplyView,
@@ -41,15 +42,29 @@ async def preview(request: Request, lease: Changer, operations: Ops) -> SharingR
 
 @router.post("/requests/{identifier}/apply", response_model=SharingApplyView, status_code=200)
 async def apply(request: Request, identifier: str, lease: Changer, operations: Ops) -> SharingApplyView:
-    async with operations.traces.record_request(
-        operations.actor(lease), Operation.GROUP_SHARING_APPLY, confirm=lease.confirm
-    ) as recorder:
-        request.state.console_trace_id = recorder.trace_id
-        _no_query(request)
-        body = await request_body(request, SharingApplyRequest)
-        service = request.app.state.group_sharing_previews.actions_for_session(lease, recorder)
-        result = await service.apply(record_id(identifier), confirmed=body.confirmed)
-    lease.confirm()
+    result: SharingApplyView | None = None
+    try:
+        async with operations.traces.record_request(
+            operations.actor(lease), Operation.GROUP_SHARING_APPLY, confirm=lease.confirm
+        ) as recorder:
+            request.state.console_trace_id = recorder.trace_id
+            _no_query(request)
+            body = await request_body(request, SharingApplyRequest)
+            service = request.app.state.group_sharing_previews.actions_for_session(lease, recorder)
+            result = await service.apply(record_id(identifier), confirmed=body.confirmed)
+    except PortalAuthenticationError:
+        # The trace finish re-confirms the lease; a session that ended after the
+        # native POST must not lose the recorded receipt. Only recover when the
+        # dispatch itself returned a result; otherwise the 401 stands.
+        if result is None:
+            raise
+    try:
+        lease.confirm()
+    except PortalAuthenticationError:
+        # The receipt is already recorded by the dispatch; a session that ended
+        # mid-apply must not turn the completed apply into a 401 with no receipt.
+        pass
+    assert result is not None
     return result
 
 

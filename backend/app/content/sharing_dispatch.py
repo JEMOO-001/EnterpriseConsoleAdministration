@@ -13,12 +13,13 @@ share, not guaranteed rollback after external edits.
 import asyncio
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from hashlib import sha256
 
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing import ItemSharingService
-from app.content.sharing_action_models import SharingActionOriginal
+from app.content.sharing_action_models import SharingActionOriginal, SharingStoredRecord
 from app.content.sharing_action_store import GroupSharingActionStore, SharingIntent
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
@@ -129,7 +130,7 @@ class GroupSharingDispatchService:
             receipt = _failure_receipt(error)
         else:
             receipt = _project_receipt(exchange.body, original)
-        view, receipt = await self._settle(intents[0], receipt, original)
+        view, receipt = await self._settle(intents[0], receipt, original, fallback=record)
         recheck, checked_at = ("not_attempted", None)
         if receipt == "accepted":
             recheck, checked_at = await self._recheck(original)
@@ -246,14 +247,34 @@ class GroupSharingDispatchService:
             pass  # The intent stays visibly unresolved; it never becomes sendable again.
 
     async def _settle(
-        self, intent: SharingIntent, receipt: str, original: SharingActionOriginal
+        self,
+        intent: SharingIntent,
+        receipt: str,
+        original: SharingActionOriginal,
+        *,
+        fallback: SharingStoredRecord,
     ) -> tuple[SharingRequestView, str]:
         try:
             await self._store.complete(intent, receipt)
         except (OperationsError, StorageUnavailable):
             # The receipt could not be durably recorded; do not claim it.
             receipt = "unknown"
-        view = public_record(await self._store.owned(self._actor, intent.claim.id, confirm=self._owner))
+        try:
+            view = public_record(await self._store.owned(self._actor, intent.claim.id, confirm=self._owner))
+        except (OperationsError, StorageUnavailable, PortalAuthenticationError):
+            # The receipt is durably recorded above. A failed re-read (storage
+            # unavailable, or the session ending after the native POST) must not
+            # lose it: project the view from the already-read record instead.
+            view = public_record(
+                replace(
+                    fallback,
+                    state="completed",
+                    receipt=receipt,
+                    completed_at=self._clock.now(),
+                    intent_at=intent.intent_at,
+                    claimed_at=intent.claim.claimed_at,
+                )
+            )
         return view, receipt
 
     async def _recheck(self, original: SharingActionOriginal) -> tuple[str, datetime | None]:

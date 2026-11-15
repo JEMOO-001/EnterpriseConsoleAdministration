@@ -429,7 +429,10 @@ def test_exact_receipt_witness_and_final_read_authority(tmp_path):
     asyncio.run(run())
 
 
-def test_downgrade_refuses_new_and_older_duties_before_any_ddl(tmp_path):
+def test_downgrade_drops_diagnostics_then_refuses_older_duties(tmp_path):
+    """A downgrade drops the diagnostics-only 0031 snapshots, then 0030 refuses: the governed
+    sharing duties (a claimed preview) must survive, so the revision stops at 0030."""
+
     async def run():
         async with storage(tmp_path / "downgrade.sqlite3") as (store, _, database):
             await claimed(store)
@@ -440,7 +443,11 @@ def test_downgrade_refuses_new_and_older_duties_before_any_ddl(tmp_path):
                     )
                 tables = await connection.run_sync(lambda sync: inspect(sync).get_table_names())
                 assert all(table.name in tables for table in (actions, previews, fences))
-                assert await connection.run_sync(SchemaMigrator.current) == "0031_config_snapshots"
+                assert "config_snapshots" not in tables
+                assert (
+                    await connection.run_sync(SchemaMigrator.current)
+                    == "0030_alert_quiet_hours_notifications"
+                )
 
     asyncio.run(run())
 

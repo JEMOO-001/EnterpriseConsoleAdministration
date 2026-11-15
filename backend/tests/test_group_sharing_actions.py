@@ -39,9 +39,18 @@ class ActionPeer(SharingPeer):
         self.shared = False
         self.refuse_group = False
         self.fail_share: str | None = None
+        self.fail_groups = False
+        self.hide_groups = False
+        self.fail_item = False
+        self.fail_item_after_post = False
+        self.expire_on_recheck_groups = False
+        self.expire_on_post = False
+        self.expire_session = None
 
     def default(self, request):
         path = self.path(request)
+        if path == f"sharing/rest/content/items/{ITEM}" and self.fail_item:
+            return httpx.Response(503, json={"error": {"code": 500}})
         if path == SHARE and request.method == "POST":
             form = parse_qs(request.content.decode())
             assert form["everyone"] == ["false"] and form["org"] == ["false"]
@@ -54,6 +63,10 @@ class ActionPeer(SharingPeer):
             if self.refuse_group:
                 return ok({"notSharedWith": [GROUP], "itemId": ITEM})
             self.shared = True
+            if self.expire_on_post and self.expire_session is not None:
+                self.expire_session()
+            if self.fail_item_after_post:
+                self.fail_item = True
             return ok({"notSharedWith": [], "itemId": ITEM})
         if path == UNSHARE and request.method == "POST":
             form = parse_qs(request.content.decode())
@@ -64,7 +77,12 @@ class ActionPeer(SharingPeer):
             self.shared = False
             return ok({"notUnsharedFrom": [], "itemId": ITEM})
         if path == GROUPS:
-            member = [{"id": GROUP, "title": "Planning"}] if self.shared else []
+            if self.fail_groups:
+                return httpx.Response(503, json={"error": {"code": 500}})
+            if self.expire_on_recheck_groups and self.shared and self.expire_session is not None:
+                # The recheck is the only group read after the native POST.
+                self.expire_session()
+            member = [{"id": GROUP, "title": "Planning"}] if self.shared and not self.hide_groups else []
             return ok({"admin": [], "member": member, "other": []})
         return super().default(request)
 
@@ -336,5 +354,195 @@ def test_recovery_refuses_when_group_is_no_longer_observed(peer):
             assert response.status_code == 409, response.text
             assert response.json()["code"] == "GROUP_SHARING_RECOVERY_UNVERIFIED"
             assert peer.posts(UNSHARE) == []
+
+    asyncio.run(run())
+
+
+def test_apply_keeps_receipt_when_session_ends_during_recheck(peer):
+    """Review finding 1 (route layer): the receipt is recorded and the recheck
+    verifies, but the session ends before the response returns. The trace
+    finish and the trailing lease confirm must not turn it into a 401."""
+
+    from hashlib import sha256
+
+    from tests.operations_support import COOKIE
+
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            session_id = client.cookies[COOKIE]
+            key = sha256(session_id.encode()).hexdigest()
+            peer.expire_session = lambda: app.state.auth_service._store.expire(key)
+            peer.expire_on_recheck_groups = True
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["native_receipt"] == "accepted"
+            # The recheck read itself needs the dead session, so it cannot
+            # verify; the receipt is still returned instead of a 401.
+            assert body["recheck"] == "unverified" and body["recheck_checked_at"] is None
+            assert body["request"]["state"] == "receipt_observed"
+            assert body["request"]["native_receipt"] == "accepted"
+            assert body["request"]["apply_available"] is False
+            assert body["request"]["confirmation_consumed"] is True
+            assert len(peer.posts(SHARE)) == 1 and peer.posts(UNSHARE) == []
+            assert peer.shared is True
+            assert await counts(app) == (0, 2, 1)
+
+    asyncio.run(run())
+
+
+def test_apply_reports_session_expired_when_session_ends_before_native_result_returns(peer):
+    """Deliberate fence, not finding 1: the session ends inside the native POST,
+    before the client returns the validated receipt. The result is withheld,
+    the intent settles unknown, and the 401 stands."""
+
+    from hashlib import sha256
+
+    from app.content.sharing_action_store import GroupSharingActionStore
+    from app.operations.records import Actor
+    from tests.operations_support import COOKIE
+    from tests.test_group_sharing_previews import PORTAL
+
+    def allow():
+        pass
+
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            session_id = client.cookies[COOKIE]
+            key = sha256(session_id.encode()).hexdigest()
+            peer.expire_session = lambda: app.state.auth_service._store.expire(key)
+            peer.expire_on_post = True
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 401, response.text
+            assert response.json()["code"] == "SESSION_EXPIRED"
+            assert len(peer.posts(SHARE)) == 1 and peer.posts(UNSHARE) == []
+            store = GroupSharingActionStore(app.state.operations.database, clock)
+            saved = await store.owned(Actor(PORTAL, "alice"), identifier, confirm=allow)
+            assert saved.state == "completed" and saved.receipt == "unknown"
+            assert await counts(app) == (0, 2, 1)
+
+    asyncio.run(run())
+
+
+def test_settle_projects_recorded_receipt_when_reread_fails(peer):
+    """Review finding 1 (dispatch layer): the receipt is durably recorded, then
+    the settle re-read fails. The view is projected from the already-read
+    record instead of losing the receipt."""
+
+    from app.clients.sharing import PortalAuthenticationError
+    from app.content.sharing_action_store import GroupSharingActionStore
+    from app.content.sharing_dispatch import GroupSharingDispatchService
+    from app.operations.records import Actor
+    from tests.test_group_sharing_previews import PORTAL
+    from tests.test_group_sharing_store import original
+
+    def allow():
+        pass
+
+    class FailingRereadStore:
+        """Real store, except the settle re-read raises like an ended session."""
+
+        def __init__(self, store):
+            self._store = store
+
+        def __getattr__(self, name):
+            return getattr(self._store, name)
+
+        async def owned(self, *args, **kwargs):
+            raise PortalAuthenticationError()
+
+    async def run():
+        async with app_scope() as (app, _, clock):
+            store = GroupSharingActionStore(app.state.operations.database, clock)
+            preview = await store.create_preview(Actor(PORTAL, "alice"), "f" * 64, original(), confirm=allow)
+            claim = await store.claim(
+                Actor(PORTAL, "alice"),
+                "f" * 64,
+                preview.id,
+                preview.original,
+                confirmed=True,
+                confirm=allow,
+            )
+            intent = await store.record_intent(claim, confirm=allow)
+            service = GroupSharingDispatchService(
+                FailingRereadStore(store),
+                Actor(PORTAL, "alice"),
+                "f" * 64,
+                None,
+                None,
+                lambda: None,
+                clock=clock,
+            )
+            view, receipt = await service._settle(intent, "accepted", preview.original, fallback=preview)
+            assert receipt == "accepted"
+            assert view.state == "receipt_observed" and view.native_receipt == "accepted"
+            assert view.apply_available is False and view.confirmation_consumed is True
+            saved = await store.owned(Actor(PORTAL, "alice"), claim.id, confirm=allow)
+            assert saved.state == "completed" and saved.receipt == "accepted"
+
+    asyncio.run(run())
+
+
+def test_apply_share_reports_unverified_recheck_when_group_read_fails(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            peer.fail_groups = True
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["native_receipt"] == "accepted"
+            # The group read fails, so the report carries no groups; the read
+            # itself still completes, so the recheck is timestamped.
+            assert body["recheck"] == "unverified" and body["recheck_checked_at"] is not None
+            assert body["request"]["state"] == "receipt_observed"
+            assert len(peer.posts(SHARE)) == 1
+
+    asyncio.run(run())
+
+
+def test_apply_share_reports_unverified_recheck_when_item_read_fails(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            peer.fail_item_after_post = True
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["native_receipt"] == "accepted"
+            # The item read itself fails, so the recheck cannot run at all.
+            assert body["recheck"] == "unverified" and body["recheck_checked_at"] is None
+            assert body["request"]["state"] == "receipt_observed"
+            assert len(peer.posts(SHARE)) == 1
+
+    asyncio.run(run())
+
+
+def test_apply_share_reports_unverified_recheck_when_group_not_observed(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            peer.hide_groups = True
+            peer.calls.clear()
+            response = await apply(client, identifier, {"confirmed": True})
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["native_receipt"] == "accepted"
+            # The read completes but the group is absent, so the recheck is
+            # timestamped and unverified.
+            assert body["recheck"] == "unverified" and body["recheck_checked_at"] is not None
+            assert body["request"]["state"] == "receipt_observed"
+            assert len(peer.posts(SHARE)) == 1
 
     asyncio.run(run())
