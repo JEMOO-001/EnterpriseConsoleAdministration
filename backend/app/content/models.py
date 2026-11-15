@@ -205,6 +205,9 @@ class VisibleItemGroup(BaseModel):
 
 class ItemSharingReport(BaseModel):
     item_id: ItemId
+    # Title from the same item read that produced the sharing evidence; callers must not
+    # re-fetch the item just for it (see SharingMatrixService).
+    title: str | None = None
     sharing: Sharing
     groups: list[VisibleItemGroup] = Field(max_length=100)
     group_evidence: Literal["observed", "unavailable"]

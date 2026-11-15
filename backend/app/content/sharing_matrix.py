@@ -33,6 +33,9 @@ LIMITATIONS = (
 MAX_ITEMS = 20
 # Cooperative budget for the whole matrix; remaining items are reported unavailable, never dropped.
 READ_SECONDS = 60
+# Rows run concurrently, bounded to the shared Portal gate's width so one matrix cannot
+# starve interactive reads.
+ROW_CONCURRENCY = 4
 
 
 class SharingMatrixService:
@@ -42,27 +45,37 @@ class SharingMatrixService:
 
     async def inspect(self, item_ids: list[str]) -> SharingMatrixReport:
         requested = list(dict.fromkeys(item_ids))[:MAX_ITEMS]
+        # Rows are independent Portal reads: run them concurrently, bounded to the gate
+        # width, and keep each result in request order. A row that never finishes inside
+        # the budget is reported unavailable, never dropped.
+        results: list[tuple[SharingMatrixRow, list[VisibleItemGroup]] | None] = [None] * len(requested)
+        semaphore = asyncio.Semaphore(ROW_CONCURRENCY)
+        deadline = asyncio.timeout(READ_SECONDS)
+        try:
+            async with deadline:
+                async with asyncio.TaskGroup() as tasks:
+                    for index, item_id in enumerate(requested):
+                        tasks.create_task(self._bounded_row(index, item_id, semaphore, results))
+        except TimeoutError:
+            if not deadline.expired():
+                raise
         rows: list[SharingMatrixRow] = []
         row_groups: list[list[VisibleItemGroup]] = []
         observed_groups: dict[str, str] = {}
         groups_truncated = False
-        deadline = asyncio.timeout(READ_SECONDS)
-        try:
-            async with deadline:
-                for item_id in requested:
-                    row, groups = await self._row(item_id)
-                    rows.append(row)
-                    row_groups.append(groups)
-                    if row.groups_truncated:
-                        groups_truncated = True
-                    for group in groups:
-                        observed_groups.setdefault(group.id, group.title)
-        except TimeoutError:
-            if not deadline.expired():
-                raise
-            for item_id in requested[len(rows) :]:
+        for index, item_id in enumerate(requested):
+            result = results[index]
+            if result is None:
                 rows.append(_unavailable_row(item_id))
                 row_groups.append([])
+                continue
+            row, groups = result
+            rows.append(row)
+            row_groups.append(groups)
+            if row.groups_truncated:
+                groups_truncated = True
+            for group in groups:
+                observed_groups.setdefault(group.id, group.title)
         columns = [
             SharingMatrixColumn(key="public", label="Public", kind="audience"),
             SharingMatrixColumn(key="org", label="Organization", kind="audience"),
@@ -88,19 +101,26 @@ class SharingMatrixService:
             limitations=LIMITATIONS,
         )
 
+    async def _bounded_row(
+        self,
+        index: int,
+        item_id: str,
+        semaphore: asyncio.Semaphore,
+        results: list[tuple[SharingMatrixRow, list[VisibleItemGroup]] | None],
+    ) -> None:
+        async with semaphore:
+            results[index] = await self._row(item_id)
+
     async def _row(self, item_id: str) -> tuple[SharingMatrixRow, list[VisibleItemGroup]]:
         try:
             report = await self._item_sharing.read(item_id)
         except SharingError:
             return _unavailable_row(item_id), []
-        title = None
-        try:
-            title = (await self._content.item(item_id)).title
-        except SharingError:
-            pass
+        # The title comes from the same item read that produced the sharing evidence;
+        # a second item fetch per row was the third Portal call in every row.
         return SharingMatrixRow(
             item_id=report.item_id,
-            title=title,
+            title=report.title,
             sharing=report.sharing,
             item_evidence="observed",
             group_evidence=report.group_evidence,

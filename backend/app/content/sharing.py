@@ -49,6 +49,7 @@ class ItemSharingService:
         self._client.confirm_session()
         return ItemSharingReport(
             item_id=item.id,
+            title=item.title,
             sharing=item.sharing,
             groups=[
                 VisibleItemGroup(id=key, title=value)

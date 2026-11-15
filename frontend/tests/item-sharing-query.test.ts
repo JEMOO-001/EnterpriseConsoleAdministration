@@ -66,7 +66,7 @@ test('offline browser status neither pauses a sharing read nor shows or replays 
   assert.equal(settledItemSharing(observer.getCurrentResult(), true), undefined)
   reads[0](Response.json(report))
   await until(() => observer.getCurrentResult().fetchStatus === 'idle')
-  assert.deepEqual(settledItemSharing(observer.getCurrentResult(), true), report)
+  assert.deepEqual(settledItemSharing(observer.getCurrentResult(), true), { ...report, title: null })
   assert.equal(settledItemSharing(observer.getCurrentResult(), false), undefined)
 
   onlineManager.setOnline(false)
@@ -82,7 +82,7 @@ test('offline browser status neither pauses a sharing read nor shows or replays 
   assert.equal(failed.fetchStatus, 'idle')
   assert.match(String(failed.error), /Portal unavailable/)
   // The cache still holds the earlier report, but a failed read never displays it.
-  assert.deepEqual(failed.data, report)
+  assert.deepEqual(failed.data, { ...report, title: null })
   assert.equal(settledItemSharing(failed, true), undefined)
 
   onlineManager.setOnline(true)

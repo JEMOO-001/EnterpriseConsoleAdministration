@@ -3,6 +3,7 @@ import { readPortal } from './session-read.ts'
 
 export interface ItemSharingReport {
   item_id: string
+  title: string | null
   sharing: Sharing
   groups: { id: string; title: string }[]
   group_evidence: 'observed' | 'unavailable'
@@ -92,6 +93,12 @@ export function itemSharingReport(value: unknown, expectedId: string): ItemShari
     return refuse()
   return {
     item_id: expectedId,
+    title:
+      data.title === null || data.title === undefined
+        ? null
+        : typeof data.title === 'string' && data.title.length > 0 && data.title.length <= 2048
+          ? data.title
+          : refuse(),
     sharing: data.sharing as Sharing,
     groups,
     group_evidence: data.group_evidence as ItemSharingReport['group_evidence'],

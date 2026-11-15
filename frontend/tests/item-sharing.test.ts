@@ -35,7 +35,7 @@ test('sharing projection keeps minimal group links and honest incomplete evidenc
       { ...report, raw: 'private', groups: [{ ...report.groups[0], members: ['private'] }] },
       ID,
     ),
-    report,
+    { ...report, title: null },
   )
   assert.deepEqual(
     itemSharingReport({ ...report, groups: [], group_evidence: 'unavailable' }, ID).groups,
@@ -125,7 +125,10 @@ test('actual sharing read normalizes only a valid ID, sends one fixed GET and pr
     assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
     return Response.json(report)
   })
-  assert.deepEqual(await itemSharingApi.read(ID.toUpperCase(), controller.signal), report)
+  assert.deepEqual(await itemSharingApi.read(ID.toUpperCase(), controller.signal), {
+    ...report,
+    title: null,
+  })
   await assert.rejects(
     itemSharingApi.read('../private', controller.signal),
     /could not be verified/,
@@ -178,4 +181,10 @@ test('anonymous verification with unchanged context cancels a real sharing read 
   assert.equal(client.getQueryData(key), undefined)
   assert.equal(client.getQueryData(['item-sharing', 'same-context', GROUP]), undefined)
   assert.equal(client.getQueryData(['item', 'same-context', ID]), 'public-capable metadata')
+})
+
+test('item title passes through the report contract', () => {
+  assert.equal(itemSharingReport({ ...report, title: 'Water' }, ID).title, 'Water')
+  assert.equal(itemSharingReport(report, ID).title, null)
+  assert.throws(() => itemSharingReport({ ...report, title: '' }, ID), /could not be verified/)
 })
