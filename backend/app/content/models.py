@@ -167,7 +167,7 @@ class GroupSharingImpactReport(BaseModel):
     item_id: ItemId
     item_title: str
     item_type: str
-    observed_item_sharing: Literal["private"]
+    observed_item_sharing: Literal["private", "shared"]
     group_id: GroupId
     group_title: str
     group_access: Literal["private", "org", "public"]

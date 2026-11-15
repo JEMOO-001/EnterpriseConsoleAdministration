@@ -38,14 +38,22 @@ class Evidence:
     def __init__(self):
         self.confirmed = 0
 
-    async def observe(self, actor, item_id, group_id):
+    async def observe(self, actor, item_id, group_id, operation="share"):
         assert actor == Actor("https://portal.example/portal", "alice")
         assert (item_id, group_id) == (ITEM, GROUP)
         return NativeSharingEvidence(
             SharingSnapshot(
                 "org_example",
                 SharingPrincipal("alice", "publisher", None, ("portal:user:shareToGroup",)),
-                SharingItem(ITEM, "alice", "Private map", "Web Map", 100, ("Web Map",)),
+                SharingItem(
+                    ITEM,
+                    "alice",
+                    "Private map",
+                    "Web Map",
+                    100,
+                    ("Web Map",),
+                    (GROUP,) if operation == "unshare" else (),
+                ),
                 SharingGroup(GROUP, "bob", "Planning", 100, "org", "member", False),
             ),
             "f" * 64,
@@ -133,6 +141,25 @@ def test_impact_report_keeps_candidate_before_state_and_never_promises_access():
         assert report.dependencies[0].note.startswith("Portal reports broad item sharing")
         assert report.dependencies[1].key == "url:0123456789abcdef0123"
         assert "service.example" not in report.model_dump_json()
+        assert evidence.confirmed == 1
+
+    asyncio.run(run())
+
+
+def test_impact_report_for_unshare_keeps_shared_before_state():
+    async def run():
+        evidence = Evidence()
+        service = GroupSharingImpactService(
+            evidence,
+            Dependencies(root_sharing="shared"),
+            Access(),
+            Actor("https://portal.example/portal", "alice"),
+            lambda: None,
+        )
+        report = await service.inspect(ITEM, GROUP, "carol", "unshare")
+        assert isinstance(report, GroupSharingImpactReport)
+        assert report.observed_item_sharing == "shared"
+        assert report.sharing_applied is False and report.effective_access_tested is False
         assert evidence.confirmed == 1
 
     asyncio.run(run())

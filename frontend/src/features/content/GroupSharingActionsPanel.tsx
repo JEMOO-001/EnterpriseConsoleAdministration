@@ -24,6 +24,7 @@ export function GroupSharingActionsPanel({
   const csrfToken = session.status?.csrf_token ?? ''
   const [groupId, setGroupId] = useState('')
   const [username, setUsername] = useState(itemOwner)
+  const [operation, setOperation] = useState<'share' | 'unshare'>('share')
   const [record, setRecord] = useState<SharingRequestView | null>(null)
   const [outcome, setOutcome] = useState<SharingApplyView | null>(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -50,7 +51,7 @@ export function GroupSharingActionsPanel({
     setConfirmed(false)
     setBusy('preview')
     try {
-      setRecord(await groupSharingApi.preview(itemId, groupId, username, csrfToken))
+      setRecord(await groupSharingApi.preview(itemId, groupId, username, csrfToken, operation))
     } catch (failure) {
       setError(failureMessage(failure))
     } finally {
@@ -136,10 +137,40 @@ export function GroupSharingActionsPanel({
             </label>
             <p>
               The exact group and the Portal username the change is recorded for. Saving a preview
-              sends no change.
+              sends no change. Share needs a private item with no groups yet; unshare needs the
+              item shared with exactly this group.
             </p>
+            <fieldset>
+              <legend>Operation</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="group-sharing-operation"
+                  value="share"
+                  checked={operation === 'share'}
+                  onChange={() => setOperation('share')}
+                  disabled={working}
+                />{' '}
+                Share
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="group-sharing-operation"
+                  value="unshare"
+                  checked={operation === 'unshare'}
+                  onChange={() => setOperation('unshare')}
+                  disabled={working}
+                />{' '}
+                Unshare
+              </label>
+            </fieldset>
             <button className="button button-primary" type="submit" disabled={working}>
-              {busy === 'preview' ? 'Saving preview…' : 'Save share preview'}
+              {busy === 'preview'
+                ? 'Saving preview…'
+                : operation === 'share'
+                  ? 'Save share preview'
+                  : 'Save unshare preview'}
             </button>
           </form>
           {error ? (

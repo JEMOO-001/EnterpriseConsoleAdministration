@@ -87,30 +87,61 @@ class SharingItem:
     kind: str
     modified_ms: int
     keywords: tuple[str, ...]
+    groups: tuple[str, ...] = ()
 
 
-def owned_private_item(body: dict, identifier: str, username: str) -> SharingItem:
+def owned_private_item(
+    body: dict, identifier: str, username: str, expected_groups: tuple[str, ...] = ()
+) -> SharingItem:
+    """Verify an owner item as a candidate for one exact group-sharing change.
+
+    Share candidates must have no groups shared yet (``expected_groups`` empty).
+    Unshare candidates must be shared with exactly the selected group and no
+    other group (``expected_groups`` holds that one group id). Portal 11.4
+    reports a group-shared item with ``access``/``sharing.access`` of either
+    "private" or "shared", so the unshare candidate accepts either; an
+    org/public item is never a candidate for either operation.
+    """
     item, sharing = body.get("item"), body.get("sharing")
     if type(item) is not dict or type(sharing) is not dict:
         raise ValueError("An explicit owner-link item and sharing snapshot is required.")
     keywords = strings(item.get("typeKeywords"), 100)
     if (
+        type(expected_groups) is not tuple
+        or len(expected_groups) > 1
+        or any(type(entry) is not str or not _IDENTIFIER.fullmatch(entry) for entry in expected_groups)
+        or len(set(expected_groups)) != len(expected_groups)
+    ):
+        raise ValueError("An exact expected group list is required.")
+    groups = sharing.get("groups")
+    item_access = item.get("access")
+    sharing_access = sharing.get("access")
+    if expected_groups:
+        item_access_ok = item_access in ("private", "shared")
+        sharing_access_ok = sharing_access in ("private", "shared")
+    else:
+        item_access_ok = item_access == "private"
+        sharing_access_ok = sharing_access == "private"
+    if (
         item.get("id") != identifier
         or item.get("owner") != username
         or item.get("type") not in ("Web Map", "Web Mapping Application")
-        or item.get("access") != "private"
+        or not item_access_ok
         or item.get("itemControl") != "admin"
         or item.get("protected") is not False
         or item.get("classification") not in (None, {})
         or item.get("groupDesignations") not in (None, "", [])
-        or sharing.get("access") != "private"
-        or type(sharing.get("groups")) is not list
-        or sharing["groups"]
+        or not sharing_access_ok
+        or type(groups) is not list
+        or any(type(entry) is not str for entry in groups)
+        or tuple(groups) != expected_groups
         or any(
             keyword.casefold() in ("hosted", "hosted service", "distributed collaboration")
             for keyword in keywords
         )
     ):
+        if expected_groups:
+            raise ValueError("The selected item is not a verified shared owner candidate.")
         raise ValueError("The selected item is not a verified private owner candidate.")
     return SharingItem(
         identifier,
@@ -119,6 +150,7 @@ def owned_private_item(body: dict, identifier: str, username: str) -> SharingIte
         item["type"],
         integer(item.get("modified")),
         keywords,
+        tuple(groups),
     )
 
 

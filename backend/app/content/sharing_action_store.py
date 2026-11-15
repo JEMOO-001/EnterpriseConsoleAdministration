@@ -94,7 +94,13 @@ def _record(row, *, preview: bool = False) -> SharingStoredRecord:
         if (
             row.item_id != original.item_id
             or row.group_id != original.group_id
-            or row.recovery_of != original.recovery_of
+            # A direct unshare original names no parent (recovery_of None), but
+            # its claim occupies the reserved recovery row, whose recovery_of
+            # is the completed accepted share it recovers.
+            or (
+                row.recovery_of != original.recovery_of
+                and not (original.operation == "unshare" and original.recovery_of is None)
+            )
             or row.state not in ("claimed", "intent", "completed")
             or not row.created_at <= row.claimed_at < row.expires_at
         ):
@@ -299,14 +305,41 @@ class GroupSharingActionStore:
                         )
                     )
                 else:
-                    parent_row = (
-                        await session.execute(
-                            select(*_columns(actions)).where(
-                                actions.c.id == expected.recovery_of,
-                                _owner(actions, actor),
+                    if expected.recovery_of is None:
+                        # Direct unshare preview: no parent is named, so resolve
+                        # the reserved recovery for this exact item and group.
+                        # Its parent must be the completed accepted share; the
+                        # same parent/reserved checks below still apply.
+                        direct_reserved = (
+                            await session.execute(
+                                select(actions).where(
+                                    actions.c.recovery_of.is_not(None),
+                                    actions.c.state == "reserved",
+                                    actions.c.item_id == expected.item_id,
+                                    actions.c.group_id == expected.group_id,
+                                    _owner(actions, actor),
+                                )
                             )
-                        )
-                    ).first()
+                        ).first()
+                        if direct_reserved is None:
+                            raise _conflict("GROUP_SHARING_RECOVERY_UNVERIFIED")
+                        parent_row = (
+                            await session.execute(
+                                select(*_columns(actions)).where(
+                                    actions.c.id == direct_reserved.recovery_of,
+                                    _owner(actions, actor),
+                                )
+                            )
+                        ).first()
+                    else:
+                        parent_row = (
+                            await session.execute(
+                                select(*_columns(actions)).where(
+                                    actions.c.id == expected.recovery_of,
+                                    _owner(actions, actor),
+                                )
+                            )
+                        ).first()
                     if parent_row is None:
                         raise not_found()
                     parent = _record(parent_row)

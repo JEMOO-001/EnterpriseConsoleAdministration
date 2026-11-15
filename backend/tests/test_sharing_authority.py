@@ -206,6 +206,57 @@ def test_item_owner_link_cannot_substitute_broader_sharing_or_unusable_item_meta
     asyncio.run(run())
 
 
+@pytest.mark.parametrize(
+    "access,sharing_access",
+    [("shared", "shared"), ("private", "private"), ("private", "shared")],
+)
+def test_unshare_evidence_accepts_an_item_shared_with_exactly_the_target_group(access, sharing_access):
+    def share_it(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["access"] = access
+            body["sharing"] = {"access": sharing_access, "groups": [GROUP]}
+
+    async def run():
+        async with scope(Peer(share_it)) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP, "unshare")
+            assert evidence.snapshot.item.groups == (GROUP,)
+            # The same observed state is not a share candidate: it is already shared.
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP)
+            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("sharing", {"groups": []}),
+        ("sharing", {"groups": ["c" * 32]}),
+        ("sharing", {"groups": [GROUP, "c" * 32]}),
+        ("sharing", {"access": "org", "groups": [GROUP]}),
+        ("item", {"access": "org"}),
+    ],
+)
+def test_unshare_evidence_refuses_any_other_observed_group_list(part, changes):
+    def share_it(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["access"] = "shared"
+            body["sharing"] = {"access": "shared", "groups": [GROUP]}
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(share_it)
+        async with scope(peer) as (reader, _):
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP, "unshare")
+            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+        # The item read itself refused the candidate; the group read never ran.
+        assert len(peer.seen) == 3
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("resource", ["organization", "privileges", "item", "group"])
 def test_changed_current_evidence_between_complete_reads_is_withheld(resource):
     def modify(path, body, round_number):

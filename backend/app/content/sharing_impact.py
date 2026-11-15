@@ -48,10 +48,14 @@ class GroupSharingImpactService:
         """Session-bound native client for the one fixed dispatch POST, via the evidence reader."""
         return self._evidence.native_client()
 
-    async def inspect(self, item_id: str, group_id: str, username: str) -> GroupSharingImpactReport:
-        return (await self.prepare(item_id, group_id, username)).report
+    async def inspect(
+        self, item_id: str, group_id: str, username: str, operation: str = "share"
+    ) -> GroupSharingImpactReport:
+        return (await self.prepare(item_id, group_id, username, operation)).report
 
-    async def prepare(self, item_id: str, group_id: str, username: str) -> GroupSharingInspection:
+    async def prepare(
+        self, item_id: str, group_id: str, username: str, operation: str = "share"
+    ) -> GroupSharingInspection:
         """Retain the same private evidence/freshness witness for preview persistence."""
         self._current()
         try:
@@ -63,7 +67,9 @@ class GroupSharingImpactService:
         try:
             async with deadline:
                 async with asyncio.TaskGroup() as tasks:
-                    candidate_task = tasks.create_task(self._evidence.observe(self._actor, item_id, group_id))
+                    candidate_task = tasks.create_task(
+                        self._evidence.observe(self._actor, item_id, group_id, operation)
+                    )
                     dependency_task = tasks.create_task(self._dependencies.inspect(item_id))
                     membership_task = tasks.create_task(self._access.group_membership(username, group_id))
         except BaseExceptionGroup as failure:
@@ -85,7 +91,7 @@ class GroupSharingImpactService:
         self._current()
 
         root = next((node for node in dependency_report.nodes if node.key == item_id), None)
-        if not _same_private_root(root, candidate.snapshot.item):
+        if not _same_private_root(root, candidate.snapshot.item, operation):
             raise stale()
 
         dependency_rows = [_dependency(node) for node in dependency_report.nodes if node.key != item_id]
@@ -93,7 +99,11 @@ class GroupSharingImpactService:
             item_id=item_id,
             item_title=candidate.snapshot.item.title,
             item_type=candidate.snapshot.item.kind,
-            observed_item_sharing="private",
+            observed_item_sharing=(
+                "shared"
+                if root is not None and root.item is not None and root.item.sharing == "shared"
+                else "private"
+            ),
             group_id=group_id,
             group_title=candidate.snapshot.group.title,
             group_access=candidate.snapshot.group.access,
@@ -115,8 +125,13 @@ class GroupSharingImpactService:
         return GroupSharingInspection(report, candidate)
 
 
-def _same_private_root(node: DependencyNode | None, candidate: SharingItem) -> bool:
+def _same_private_root(node: DependencyNode | None, candidate: SharingItem, operation: str = "share") -> bool:
     item = node.item if node is not None else None
+    # The evidence reader already proved the exact group list for this operation;
+    # the dependency root only has to cohere with the same item. A share root is
+    # private; an unshare root is group-shared ("shared", or "private" where
+    # Portal keeps the item access private while listing the group).
+    expected_sharing = ("private",) if operation == "share" else ("private", "shared")
     return bool(
         node is not None
         and node.state == "observed"
@@ -126,7 +141,7 @@ def _same_private_root(node: DependencyNode | None, candidate: SharingItem) -> b
         and item.title == candidate.title
         and item.item_type == candidate.kind
         and item.modified_ms == candidate.modified_ms
-        and item.sharing == "private"
+        and item.sharing in expected_sharing
     )
 
 

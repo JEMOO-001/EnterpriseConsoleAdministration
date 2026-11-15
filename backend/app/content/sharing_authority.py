@@ -79,11 +79,15 @@ class SharingEvidenceReader:
         """
         return self._client
 
-    async def observe(self, actor: Actor, item_id: str, group_id: str) -> NativeSharingEvidence:
+    async def observe(
+        self, actor: Actor, item_id: str, group_id: str, operation: str = "share"
+    ) -> NativeSharingEvidence:
         self._current()
         try:
             item_id, group_id = selected_id(item_id), selected_id(group_id)
             username = text(actor.username, 128)
+            if operation not in ("share", "unshare"):
+                raise ValueError("An exact sharing operation is required.")
             if actor.portal != self._client.portal_target.base_url:
                 raise ValueError("Selected Portal does not match.")
             # Validate the complete owner path before any native read; no arbitrary URL or query.
@@ -114,8 +118,8 @@ class SharingEvidenceReader:
         deadline = asyncio.timeout(self.DEADLINE_SECONDS)
         try:
             async with deadline:
-                before = await self._snapshot(username, item_id, group_id)
-                after = await self._snapshot(username, item_id, group_id)
+                before = await self._snapshot(username, item_id, group_id, operation)
+                after = await self._snapshot(username, item_id, group_id, operation)
                 if after != before:
                     raise unverified()
                 confirm()
@@ -139,7 +143,9 @@ class SharingEvidenceReader:
         confirm()
         return NativeSharingEvidence(after, fingerprint, checked, confirm)
 
-    async def _snapshot(self, username: str, item_id: str, group_id: str) -> SharingSnapshot:
+    async def _snapshot(
+        self, username: str, item_id: str, group_id: str, operation: str = "share"
+    ) -> SharingSnapshot:
         self._current()
         org = organization(
             (
@@ -166,6 +172,7 @@ class SharingEvidenceReader:
             ).body,
             item_id,
             username,
+            (group_id,) if operation == "unshare" else (),
         )
         group = ordinary_group(
             (

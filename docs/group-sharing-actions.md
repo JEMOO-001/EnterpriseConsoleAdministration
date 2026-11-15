@@ -1,10 +1,28 @@
 # Governed sharing actions
 
-LOCALLY VERIFIED — 2026-11-14, synthetic proof only. This increment finishes the
+LOCALLY VERIFIED — 2026-11-15, synthetic proof only. This increment finishes the
 sharing-action lifecycle the previews increment left open: one-shot apply of a
 saved preview (actual native share/unshare POST), a fresh recheck after dispatch,
 supported recovery as a new explicit unshare preview, and the Console UI for the
 whole flow. It does not implement fence release, retries, or rollback.
+
+Direct unshare preview (2026-11-15): the live Portal 11.4 test on 2026-11-15
+proved share works end to end (Sample Web Map shared with Sample Group, Portal
+replied accepted, recheck verified), but the unshare half could not even save a
+preview: the evidence reader only accepted items with no groups shared yet, and
+the preview service hardcoded every original to operation "share". A direct
+unshare preview now exists alongside the recovery path: `POST
+/api/group-sharing/previews` accepts `operation` ("share" default, "unshare"),
+the evidence candidate for unshare is an owner item shared with exactly the
+selected group and no other group, the impact report carries
+`observed_item_sharing` "shared" for that case, and the saved original is
+operation "unshare" with `before_groups=(group_id,)` and `recovery_of` empty.
+At claim time a direct unshare occupies the reserved recovery row of the
+completed accepted share for the same item and group, so the one-shot apply,
+fence and receipt rules are unchanged; the recovery endpoint is unchanged and
+still builds its unshare preview from a completed accepted share. No live
+Portal dispatch was executed from this machine for the fix; live retest by
+the maintainer on localhost is still pending.
 
 Minimal changed manifest: new backend/app/content/sharing_dispatch.py and
 backend/tests/test_group_sharing_actions.py; existing
@@ -72,11 +90,11 @@ read of the same request reports it as unknown again.
 
 `GroupSharingActionsPanel` is lazy-mounted on the item detail page below the
 read-only group-sharing panel. It takes the exact group ID and subject username
-(the item owner is prefilled), saves a share preview, shows the saved original
-with its limitations and expiry, requires a literal confirmation checkbox, then
-applies once and shows the native receipt and recheck as separate facts. An
-accepted share offers supported recovery; a refresh button re-reads the saved
-record. Signed-out users see the sign-in prompt; loading, empty, error and
+(the item owner is prefilled) and an operation selector (Share / Unshare),
+saves the selected preview, shows the saved original with its limitations and
+expiry, requires a literal confirmation checkbox, then applies once and shows
+the native receipt and recheck as separate facts. An accepted share offers
+supported recovery; a refresh button re-reads the saved record. Signed-out users see the sign-in prompt; loading, empty, error and
 unavailable states are explicit, and an unverified outcome is never shown as
 verified. The API module validates every response strictly (closed shapes, exact
 IDs, bounded dependencies, honest timestamps) and sends the CSRF token exactly
@@ -95,6 +113,22 @@ and the full recovery path (share, recovery preview, unshare apply) with final
 counts. One test expectation was corrected during this increment: a missing JSON
 body returns 415 from the existing guard, not 422; no production behavior was
 changed for it.
+
+Direct unshare proof (2026-11-15): sharing slices
+`test_sharing_authority.py`, `test_group_sharing_previews.py`,
+`test_group_sharing_actions.py`, `test_group_sharing_impact.py`,
+`test_group_sharing_store.py`: 159 passed in 166.12s (146 before this fix; 13
+new). New coverage: unshare evidence accepts an item shared with exactly the
+target group (access "shared" or "private") and refuses any other observed
+group list; unshare preview saves with `before_groups=(group_id,)` and
+`requested_groups=[]`, share preview on an already-shared item and unshare
+preview on an unshared item both refuse with
+`GROUP_SHARING_EVIDENCE_UNVERIFIED` and save nothing; the direct unshare
+applies once after an accepted share (one unshare POST, accepted receipt,
+verified recheck, no second POST on re-apply); the impact report carries
+`observed_item_sharing` "shared" for an unshare candidate. Frontend `npm
+test`: 472 passed, 0 failed (471 before; 1 new unshare-operation test).
+`ruff format --check` and `ruff check` clean on the changed files.
 
 Full `group-sharing-impact` slice: 342 passed, 92.40s. 37 failures remain, all in
 `tests/test_auth.py` and `tests/test_dependency_sharing.py`, and all 37 reproduce

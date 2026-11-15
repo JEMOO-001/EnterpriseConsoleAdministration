@@ -279,6 +279,38 @@ def test_recovery_unshares_after_accepted_share_and_recheck_verifies(peer):
     asyncio.run(run())
 
 
+def test_direct_unshare_preview_applies_once_after_accepted_share_and_recheck_verifies(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            assert (await apply(client, identifier, {"confirmed": True})).status_code == 200
+            assert peer.shared is True
+            peer.calls.clear()
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            direct = response.json()
+            assert direct["operation"] == "unshare"
+            assert direct["before_groups"] == [GROUP] and direct["requested_groups"] == []
+            assert direct["id"] != identifier and direct["apply_available"] is True
+            assert peer.posts(SHARE) == [] and peer.posts(UNSHARE) == []
+            applied = await apply(client, direct["id"], {"confirmed": True})
+            assert applied.status_code == 200, applied.text
+            body = applied.json()
+            assert body["native_receipt"] == "accepted" and body["recheck"] == "verified"
+            assert body["request"]["operation"] == "unshare"
+            assert body["request"]["state"] == "receipt_observed"
+            assert len(peer.posts(UNSHARE)) == 1 and len(peer.posts(SHARE)) == 0
+            assert peer.shared is False
+            assert await counts(app) == (0, 2, 1)
+            # A consumed direct unshare cannot be applied again; no second native POST.
+            again = await apply(client, direct["id"], {"confirmed": True})
+            assert again.status_code == 409
+            assert len(peer.posts(UNSHARE)) == 1
+
+    asyncio.run(run())
+
+
 def test_recovery_requires_completed_accepted_share(peer):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:

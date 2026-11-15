@@ -75,8 +75,12 @@ class SharingActionOriginal(SharingProjection):
         if self.operation == "share":
             if self.before_groups or self.recovery_of is not None:
                 raise ValueError("Primary sharing requires an observed private item.")
-        elif self.before_groups != (self.group_id,) or self.recovery_of is None:
-            raise ValueError("Recovery requires the exact original selected group.")
+        # An unshare always removes exactly the selected group. A recovery
+        # unshare names its completed accepted share in recovery_of; a direct
+        # unshare preview has no parent and claims the reserved recovery at
+        # apply time instead (see GroupSharingActionStore.claim).
+        elif self.before_groups != (self.group_id,):
+            raise ValueError("Unshare requires the exact selected group before the change.")
         if len({row.key for row in self.dependencies}) != len(self.dependencies):
             raise ValueError("Dependency originals must be distinct.")
         return self

@@ -25,6 +25,10 @@ class SharingPreviewRequest(SharingProjection):
     item_id: Identifier
     group_id: Identifier
     username: Annotated[str, Field(min_length=1, max_length=128)]
+    # Share previews a private item with no groups yet; unshare previews an
+    # item shared with exactly this group. Defaults to share so existing
+    # callers keep their behaviour.
+    operation: Literal["share", "unshare"] = "share"
 
     @field_validator("item_id", "group_id")
     @classmethod

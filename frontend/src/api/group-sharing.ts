@@ -271,6 +271,7 @@ export const groupSharingApi = {
     groupId: string,
     username: string,
     csrfToken: string,
+    operation: 'share' | 'unshare' = 'share',
   ): Promise<SharingRequestView> {
     if (!validIdentifier(itemId) || !validIdentifier(groupId) || !validUsername(username))
       return refuse()
@@ -281,6 +282,7 @@ export const groupSharingApi = {
         item_id: itemId.toLowerCase(),
         group_id: groupId.toLowerCase(),
         username: username.trim(),
+        operation,
       },
       (value) => sharingRequestView(value, itemId),
     )

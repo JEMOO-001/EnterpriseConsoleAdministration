@@ -45,6 +45,8 @@ URL = "https://uncontacted.example.test/private/FeatureServer/0"
 class SharingPeer(FakePortal):
     def __init__(self):
         super().__init__()
+        # Portal state after a share apply: the item is group-shared.
+        self.shared = False
         self.items[ITEM] = dict(
             id=ITEM,
             owner="alice",
@@ -90,7 +92,16 @@ class SharingPeer(FakePortal):
         if path == "sharing/rest/portals/self":
             return ok({"id": "org_example"})
         if path == f"sharing/rest/content/users/alice/items/{ITEM}":
-            return ok({"item": self.items[ITEM], "sharing": {"access": "private", "groups": []}})
+            access = "shared" if self.shared else "private"
+            groups = [GROUP] if self.shared else []
+            return ok(
+                {
+                    "item": dict(self.items[ITEM], access=access),
+                    "sharing": {"access": access, "groups": groups},
+                }
+            )
+        if path == f"sharing/rest/content/items/{ITEM}":
+            return ok(dict(self.items[ITEM], access="shared" if self.shared else "private"))
         if path == f"sharing/rest/community/groups/{GROUP}":
             return ok(self.group)
         if path == f"sharing/rest/content/items/{ITEM}/data":
@@ -205,6 +216,44 @@ def test_missing_current_write_or_recovery_grant_refuses_before_native_reads(pee
     asyncio.run(run())
 
 
+def test_unshare_preview_succeeds_when_item_is_shared_with_exactly_the_target_group(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.shared = True
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            body = response.json()
+            assert body["operation"] == "unshare"
+            assert body["state"] == "preview" and body["before_groups"] == [GROUP]
+            assert body["requested_groups"] == [] and body["group_title"] == "Planning"
+            assert body["apply_available"] is True and body["confirmation_consumed"] is False
+            async with app.state.operations.database.transaction() as session:
+                row = (await session.execute(select(previews))).one()
+                original = SharingActionOriginal.decode(row.payload)
+                assert original.operation == "unshare" and original.subject == "carol"
+                assert original.before_groups == (GROUP,) and original.recovery_of is None
+                assert original.policy_ref and original.evidence_ref
+                assert await session.scalar(select(func.count()).select_from(actions)) == 0
+                assert await session.scalar(select(func.count()).select_from(fences)) == 0
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("operation,shared", [("unshare", False), ("share", True)])
+def test_preview_refuses_a_change_that_does_not_match_the_observed_group_list(peer, operation, shared):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.shared = shared
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": operation})
+            assert response.status_code == 409, response.text
+            assert response.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert await saved_count(app) == 0
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -212,7 +261,7 @@ def test_missing_current_write_or_recovery_grant_refuses_before_native_reads(pee
         {**BODY, "item_id": ITEM.upper()},
         {**BODY, "username": 3},
         {**BODY, "group_id": "../groups"},
-        {**BODY, "operation": "unshare"},
+        {**BODY, "operation": "delete"},
     ],
 )
 def test_closed_body_and_query_refuse_before_source_reads(peer, body):

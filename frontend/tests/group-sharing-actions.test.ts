@@ -146,7 +146,10 @@ test('preview sends one fixed POST with exact ids and the CSRF token', async (t)
     assert.equal(options.credentials, 'same-origin')
     assert.equal(new Headers(options.headers).get('Content-Type'), 'application/json')
     assert.equal(new Headers(options.headers).get('X-CSRF-Token'), CSRF)
-    assert.equal(options.body, JSON.stringify({ item_id: ID, group_id: GROUP, username: 'alice' }))
+    assert.equal(
+      options.body,
+      JSON.stringify({ item_id: ID, group_id: GROUP, username: 'alice', operation: 'share' }),
+    )
     return Response.json(view)
   })
   assert.deepEqual(
@@ -160,6 +163,24 @@ test('preview sends one fixed POST with exact ids and the CSRF token', async (t)
   )
   await assert.rejects(groupSharingApi.preview(ID, GROUP, 'a/b', CSRF), /could not be verified/)
   await assert.rejects(groupSharingApi.preview(ID, GROUP, 'alice', ''), /could not be verified/)
+  assert.equal(calls, 1)
+})
+
+test('preview sends the selected unshare operation', async (t) => {
+  browserWindow(t)
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    calls++
+    assert.equal(path, '/api/group-sharing/previews')
+    assert.equal(
+      options.body,
+      JSON.stringify({ item_id: ID, group_id: GROUP, username: 'alice', operation: 'unshare' }),
+    )
+    return Response.json({ ...view, operation: 'unshare', before_groups: [GROUP], requested_groups: [] })
+  })
+  const result = await groupSharingApi.preview(ID, GROUP, 'alice', CSRF, 'unshare')
+  assert.equal(result.operation, 'unshare')
+  assert.deepEqual(result.before_groups, [GROUP])
   assert.equal(calls, 1)
 })
 

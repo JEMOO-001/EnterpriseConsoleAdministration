@@ -71,7 +71,9 @@ class GroupSharingPreviewService:
 
     async def preview(self, request: SharingPreviewRequest) -> SavedSharingPreview:
         policy = self._policy(request)
-        inspection = await self._impact.prepare(request.item_id, request.group_id, request.username)
+        inspection = await self._impact.prepare(
+            request.item_id, request.group_id, request.username, request.operation
+        )
 
         def current() -> None:
             if self._policy(request).fingerprint != policy.fingerprint:
@@ -108,6 +110,7 @@ def _original(
         report.group_id,
         report.subject.username,
         report.subject.group_id,
+        tuple(item.groups),
     ) != (
         request.item_id,
         request.group_id,
@@ -115,12 +118,13 @@ def _original(
         request.group_id,
         request.username,
         request.group_id,
+        (request.group_id,) if request.operation == "unshare" else (),
     ):
         raise OperationsError(
             409, "GROUP_SHARING_EVIDENCE_UNVERIFIED", "Selected sharing evidence is unverified."
         )
     return SharingActionOriginal(
-        operation="share",
+        operation=request.operation,
         item_id=item.id,
         group_id=group.id,
         subject=request.username,
@@ -132,7 +136,7 @@ def _original(
         group_owner=group.owner,
         group_access=group.access,
         caller_membership=group.caller_membership,
-        before_groups=(),
+        before_groups=(group.id,) if request.operation == "unshare" else (),
         membership=report.subject.state,
         memberships_truncated=report.subject.memberships_truncated,
         dependencies=tuple(
