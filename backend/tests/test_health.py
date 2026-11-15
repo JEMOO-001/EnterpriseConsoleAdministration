@@ -197,6 +197,11 @@ def test_api_uses_injected_service_and_security_headers(monkeypatch):
                 assert response.json()["status"] == "healthy"
                 assert response.headers["cache-control"] == "no-store"
                 assert response.headers["x-content-type-options"] == "nosniff"
+                assert response.headers["content-security-policy"] == (
+                    "default-src 'self'; script-src 'self'; style-src 'self'; "
+                    "img-src 'self'; font-src 'self'; connect-src 'self'; "
+                    "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+                )
                 clock[0] += 6
                 refreshed = await client.get("/api/health/overview?refresh=true")
                 assert refreshed.json()["trace_id"] != response.json()["trace_id"]

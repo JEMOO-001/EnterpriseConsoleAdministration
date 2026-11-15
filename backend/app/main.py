@@ -178,6 +178,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # The Console loads only its own scripts, styles, fonts and images and
+        # talks only to its own origin (including the same-origin log-tail
+        # WebSocket). No inline script or style, object, frame or form target
+        # outside this origin is allowed.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self'; font-src 'self'; connect-src 'self'; "
+            "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        )
         # Recorded operations name their trace, on success and on failure.
         trace_id = getattr(request.state, "console_trace_id", None)
         if trace_id:
