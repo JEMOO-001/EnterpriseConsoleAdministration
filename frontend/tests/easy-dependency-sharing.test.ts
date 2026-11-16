@@ -215,6 +215,10 @@ test('batch share applies each item in turn and reports verified and unverified'
     results.map((entry) => entry.status),
     ['accepted_verified', 'accepted_unverified'],
   )
+  assert.deepEqual(
+    results.map((entry) => entry.itemType),
+    ['Web Map', 'Web Map'],
+  )
   assert.deepEqual(calls, [`preview:${ID}`, `apply:${ID}`, `preview:${DEP}`, `apply:${DEP}`])
   assert.equal(
     results[1].detail,

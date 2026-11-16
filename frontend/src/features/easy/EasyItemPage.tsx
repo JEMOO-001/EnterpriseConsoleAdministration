@@ -17,7 +17,7 @@ import {
   sharingWords,
   type UserTraceView,
 } from './easy-builders'
-import { CopyId, StatusPill } from './easy-kit'
+import { CopyId, StatusPill, TypeBadge } from './easy-kit'
 
 type DepChip = {
   key: string
@@ -27,6 +27,9 @@ type DepChip = {
   status: 'ok' | 'broken' | 'check'
   to: string | null
   actionLabel: string | null
+  // Portal item type for the badge; undefined means this chip is not an item
+  // (a group), null means it is an item whose type the Console does not know.
+  itemType?: string | null
 }
 
 export function EasyItemPage() {
@@ -88,6 +91,7 @@ export function EasyItemPage() {
       status: 'ok' as const,
       to: node.kind === 'item' ? `/items/${node.key}` : null,
       actionLabel: null,
+      itemType: node.kind === 'item' ? (node.item?.item_type ?? null) : undefined,
     }))
   const rightChips: DepChip[] = [
     ...broken.map((node) => ({
@@ -98,6 +102,7 @@ export function EasyItemPage() {
       status: 'broken' as const,
       to: node.kind === 'item' ? `/items/${node.key}` : null,
       actionLabel: 'Check layer again',
+      itemType: node.kind === 'item' ? (node.item?.item_type ?? null) : undefined,
     })),
     ...groups.map((group) => ({
       key: group.id,
@@ -133,6 +138,7 @@ export function EasyItemPage() {
             </Link>
             <div className="easy-item-head-main">
               <h1>{item.title}</h1>
+              <TypeBadge type={item.item_type} />
               {broken.length > 0 ? (
                 <StatusPill
                   status="broken"
@@ -186,6 +192,7 @@ export function EasyItemPage() {
               <div className="easy-dep-centre" aria-label="This item">
                 <span className="easy-dep-centre-label">This item (center)</span>
                 <strong>{item.title}</strong>
+                <TypeBadge type={item.item_type} />
                 <span>
                   {item.item_type} · {nodes.length}{' '}
                   {nodes.length === 1 ? 'dependency' : 'dependencies'} · {groups.length}{' '}
@@ -333,10 +340,13 @@ function UserTraceCard({ view }: { view: UserTraceView }) {
           >
             <StatusPill status={row.status} />
             <div>
-              <strong>
-                {row.isCut ? '✕  First cut: ' : ''}
-                {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
-              </strong>
+              <span className="easy-item-name">
+                <strong>
+                  {row.isCut ? '✕  First cut: ' : ''}
+                  {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
+                </strong>
+                {row.kind === 'item' ? <TypeBadge type={row.itemType} /> : null}
+              </span>
               <p>{row.sentence}</p>
               <p>
                 How: {row.howDetail} · Next step: {row.nextStep}
@@ -365,7 +375,10 @@ function DepChipCard({ chip, onCheck }: { chip: DepChip; onCheck: () => void }) 
   const body = (
     <>
       <span className="easy-dep-chip-head">
-        <strong>{chip.name}</strong>
+        <span className="easy-item-name">
+          <strong>{chip.name}</strong>
+          {chip.itemType !== undefined ? <TypeBadge type={chip.itemType} /> : null}
+        </span>
         <StatusPill status={chip.status} />
       </span>
       <span className="easy-dep-chip-type">{chip.typeLine}</span>

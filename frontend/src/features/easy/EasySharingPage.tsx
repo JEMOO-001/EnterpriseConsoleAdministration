@@ -24,7 +24,7 @@ import {
   runDependencyShare,
   type DependencyShareResult,
 } from './dependency-sharing'
-import { CopyId, StatusPill } from './easy-kit'
+import { CopyId, StatusPill, TypeBadge } from './easy-kit'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
   if (ids.length === 0) return 'none'
@@ -269,7 +269,10 @@ export function EasySharingPage() {
       <section className="easy-card easy-lookup" aria-label="Quick lookup">
         <div className="easy-lookup-panel">
           <span className="easy-muted">Inspect an item&apos;s current sharing:</span>
-          <strong>{item ? item.title : 'No item picked yet'}</strong>
+          <span className="easy-item-name">
+            <strong>{item ? item.title : 'No item picked yet'}</strong>
+            {item ? <TypeBadge type={item.item_type} /> : null}
+          </span>
           {item && itemSharing.data ? (
             <>
               <StatusPill
@@ -359,7 +362,10 @@ export function EasySharingPage() {
                       resetBatch()
                     }}
                   >
-                    <strong>{entry.title}</strong>
+                    <span className="easy-item-name">
+                      <strong>{entry.title}</strong>
+                      <TypeBadge type={entry.item_type} />
+                    </span>
                     <span className="easy-muted">
                       {entry.item_type} · Owner: {entry.owner}
                     </span>
@@ -375,7 +381,10 @@ export function EasySharingPage() {
             {item ? (
               <div className="easy-selected-card">
                 <span className="easy-selected-label">Selected Item:</span>
-                <strong>{item.title}</strong>
+                <span className="easy-item-name">
+                  <strong>{item.title}</strong>
+                  <TypeBadge type={item.item_type} />
+                </span>
                 <span className="easy-muted">
                   Type: {item.item_type} · Owner: {item.owner}
                 </span>
@@ -636,7 +645,10 @@ export function EasySharingPage() {
                     style={{ paddingLeft: `${entry.depth * 16}px` }}
                   >
                     <div>
-                      <strong>{entry.title ?? 'External service address'}</strong>
+                      <span className="easy-item-name">
+                        <strong>{entry.title ?? 'External service address'}</strong>
+                        {entry.kind === 'item' ? <TypeBadge type={entry.item_type} /> : null}
+                      </span>
                       <span className="easy-muted">
                         {entry.kind === 'url'
                           ? 'Service address'
@@ -760,7 +772,10 @@ export function EasySharingPage() {
                     {batchResults.map((result) => (
                       <li key={result.itemId} className="easy-dep-row">
                         <div>
-                          <strong>{result.title}</strong>
+                          <span className="easy-item-name">
+                            <strong>{result.title}</strong>
+                            <TypeBadge type={result.itemType} />
+                          </span>
                           <StatusPill
                             status={
                               result.status === 'accepted_verified'

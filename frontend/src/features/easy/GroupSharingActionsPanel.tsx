@@ -9,6 +9,7 @@ import {
   type SharingRequestView,
 } from '../../api/group-sharing'
 import { useConsoleSession } from '../auth/session-context'
+import { TypeBadge } from './easy-kit'
 import { groupOptionLabel, userOptionLabel } from './sharing-pickers'
 
 function groupList(groups: string[]): string {
@@ -327,11 +328,11 @@ export function GroupSharingActionsPanel({
           {record ? (
             <>
               <p>
-                {record.operation === 'share' ? 'Share' : 'Unshare'} {record.item_title} (
-                {record.item_type}) with {record.group_title} for {record.username}. Membership:{' '}
-                {record.membership.replaceAll('_', ' ')}. Before: {groupList(record.before_groups)};
-                after: {groupList(record.requested_groups)}. Saved until{' '}
-                {new Date(record.expires_at).toLocaleString()}.
+                {record.operation === 'share' ? 'Share' : 'Unshare'} {record.item_title}{' '}
+                <TypeBadge type={record.item_type} /> with {record.group_title} for{' '}
+                {record.username}. Membership: {record.membership.replaceAll('_', ' ')}. Before:{' '}
+                {groupList(record.before_groups)}; after: {groupList(record.requested_groups)}.
+                Saved until {new Date(record.expires_at).toLocaleString()}.
               </p>
               <ul className="inspection-notes">
                 {record.limitations.map((note, index) => (

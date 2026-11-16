@@ -330,11 +330,25 @@ describe('buildUserTrace', () => {
         ['broken', true],
       ],
     )
+    // The timeline rows carry the item type for the badge; the root is a Web
+    // Map and the cut is a Feature Service.
+    assert.deepEqual(
+      view.rows.map((row) => row.itemType),
+      ['Web Map', 'Feature Service'],
+    )
     assert.match(view.rows[0].sentence, /bob can open Sample Web Map/)
     assert.match(view.rows[1].sentence, /bob cannot reach Parcel layer/)
     assert.match(view.rows[1].nextStep, /Add bob to one of the groups/)
     assert.equal(view.rows[1].to, `/items/${DEP}`)
     assert.equal(view.fixTo, `/sharing?item=${ITEM}`)
+  })
+
+  it('carries no type for a URL step, which is an address, not an item', () => {
+    const base = trace()
+    const urlStep = { ...base.steps[0], kind: 'url' as const, item_id: null, item_type: null }
+    const view = buildUserTrace(trace({ steps: [urlStep] }))
+    assert.equal(view.rows[0].kind, 'url')
+    assert.equal(view.rows[0].itemType, null)
   })
 
   it('says the user can reach everything when nothing cuts', () => {

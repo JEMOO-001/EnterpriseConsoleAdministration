@@ -248,6 +248,7 @@ export interface UserTraceRow {
   title: string
   depth: number
   kind: 'item' | 'url'
+  itemType: string | null
   status: EasyStatus
   sentence: string
   howDetail: string
@@ -295,6 +296,8 @@ export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
       title: step.title,
       depth: step.depth,
       kind: step.kind,
+      // Only item steps have a type; a URL step is an address, not an item.
+      itemType: step.kind === 'item' ? step.item_type : null,
       status: traceStatus(step.access),
       sentence: step.sentence,
       howDetail: step.how_detail,

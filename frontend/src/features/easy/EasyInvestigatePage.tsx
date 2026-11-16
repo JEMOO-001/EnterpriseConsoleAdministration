@@ -7,7 +7,7 @@ import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
 import { buildInvestigate } from './easy-builders'
-import { StatusPill } from './easy-kit'
+import { StatusPill, TypeBadge } from './easy-kit'
 
 export function EasyInvestigatePage() {
   const session = useConsoleSession()
@@ -120,7 +120,10 @@ export function EasyInvestigatePage() {
                   setRan(false)
                 }}
               >
-                <strong>{entry.title}</strong>
+                <span className="easy-item-name">
+                  <strong>{entry.title}</strong>
+                  <TypeBadge type={entry.item_type} />
+                </span>
                 <span className="easy-muted">
                   {entry.item_type} · Owner: {entry.owner}
                 </span>
@@ -130,7 +133,11 @@ export function EasyInvestigatePage() {
         </ul>
         {item ? (
           <p className="easy-muted">
-            Investigating: <strong>{item.title}</strong>
+            Investigating:{' '}
+            <span className="easy-item-name">
+              <strong>{item.title}</strong>
+              <TypeBadge type={item.item_type} />
+            </span>
             {report.trim() ? ` — report: “${report.trim()}”` : ''}
           </p>
         ) : null}
@@ -142,7 +149,10 @@ export function EasyInvestigatePage() {
           {result ? (
             <>
               <section className="easy-card" aria-label="Diagnostic timeline">
-                <h2>Diagnostic Timeline for &lsquo;{item.title}&rsquo;</h2>
+                <h2>
+                  Diagnostic Timeline for &lsquo;{item.title}&rsquo;{' '}
+                  <TypeBadge type={item.item_type} />
+                </h2>
                 <ol className="easy-timeline">
                   {result.steps.map((step, index) => (
                     <li

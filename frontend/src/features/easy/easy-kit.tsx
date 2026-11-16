@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { EasyStatus } from './easy-builders'
+import { typeBadgeStyle } from './type-badge'
 
 const pillText: Record<EasyStatus, string> = {
   ok: '●  OK',
@@ -14,6 +15,17 @@ export function StatusPill({ status, label }: { status: EasyStatus; label?: stri
       {label ?? pillText[status]}
     </span>
   )
+}
+
+/**
+ * Coloured type badge beside an item name. The type → colour map lives in
+ * type-badge.ts; this only renders it, so every screen shows the same colour
+ * for the same type. Unknown types get a neutral grey badge with the type
+ * name; a missing type reads "Item", never blank.
+ */
+export function TypeBadge({ type }: { type: string | null | undefined }) {
+  const style = typeBadgeStyle(type)
+  return <span className={`easy-type-badge ${style.className}`}>{style.label}</span>
 }
 
 export function CopyId({ id, label = 'Copy ID' }: { id: string; label?: string }) {

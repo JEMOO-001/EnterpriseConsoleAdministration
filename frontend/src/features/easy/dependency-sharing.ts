@@ -93,6 +93,7 @@ export type DependencyShareStatus =
 export interface DependencyShareResult {
   itemId: string
   title: string
+  itemType: string | null
   status: DependencyShareStatus
   detail: string
 }
@@ -128,6 +129,7 @@ export async function runDependencyShare(
         results.push({
           itemId: target.itemId,
           title: target.title,
+          itemType: target.itemType,
           status: 'failed',
           detail: 'The saved preview can no longer be applied. Save a fresh preview for this item.',
         })
@@ -138,6 +140,7 @@ export async function runDependencyShare(
         results.push({
           itemId: target.itemId,
           title: target.title,
+          itemType: target.itemType,
           status: outcome.recheck === 'verified' ? 'accepted_verified' : 'accepted_unverified',
           detail:
             outcome.recheck === 'verified'
@@ -148,6 +151,7 @@ export async function runDependencyShare(
         results.push({
           itemId: target.itemId,
           title: target.title,
+          itemType: target.itemType,
           status: 'refused',
           detail: 'Portal refused the share. Inspect the saved request for this item.',
         })
@@ -155,6 +159,7 @@ export async function runDependencyShare(
         results.push({
           itemId: target.itemId,
           title: target.title,
+          itemType: target.itemType,
           status: 'failed',
           detail:
             'Portal’s reply was unknown. Do not repeat the apply — inspect the saved request for this item.',
@@ -164,6 +169,7 @@ export async function runDependencyShare(
       results.push({
         itemId: target.itemId,
         title: target.title,
+        itemType: target.itemType,
         status: 'failed',
         detail:
           failure instanceof Error

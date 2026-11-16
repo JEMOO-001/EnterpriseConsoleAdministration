@@ -6,7 +6,7 @@ import type { PortalItem } from '../../api/content-types'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
 import { sharingWords } from './easy-builders'
-import { StatusPill } from './easy-kit'
+import { StatusPill, TypeBadge } from './easy-kit'
 
 function sharingPill(item: PortalItem) {
   if (item.sharing === 'private') return <StatusPill status="unknown" label="○  Private" />
@@ -80,7 +80,10 @@ export function EasyItemsPage() {
           <li key={item.id} className="easy-card easy-item-row">
             <div className="easy-item-row-main">
               <div>
-                <h2>{item.title}</h2>
+                <div className="easy-item-name">
+                  <h2>{item.title}</h2>
+                  <TypeBadge type={item.item_type} />
+                </div>
                 <p className="easy-muted">
                   {item.item_type} · Owner: {item.owner}
                 </p>
