@@ -44,6 +44,22 @@ class JobNoticeResult(ClosedModel):
         return self
 
 
+def correlated(row):
+    """Validate that a saved notice row is exactly the applied preview it claims
+    to be; lives with the model so job attempts and archive sources can use it
+    without importing the job-notices service (which imports them back)."""
+    preview = JobNoticePreview.model_validate_json(row.payload, strict=True)
+    if (
+        preview.state != "applied"
+        or preview.id != row.id
+        or preview.job.id != row.job_id
+        or preview.job.kind != row.kind
+        or preview.result.evaluated_at != row.evaluated_at
+    ):
+        raise ValueError("The saved notice is not exactly correlated.")
+    return preview
+
+
 class JobNoticePreview(ClosedModel):
     id: RecordId
     job: JobFailure

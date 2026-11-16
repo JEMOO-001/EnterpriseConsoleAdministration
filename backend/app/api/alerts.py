@@ -119,7 +119,7 @@ async def requests(
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
         raise invalid_input(INPUT_ERROR)
-    result = await operations.alerts.requests.page(operations.actor(lease), start, lease.confirm)
+    result = await operations.alerts.evaluation_requests_page(operations.actor(lease), start, lease.confirm)
     lease.confirm()
     return result
 
@@ -127,7 +127,7 @@ async def requests(
 @router.get("/requests/{identifier}", response_model=EvaluationRequest)
 async def evaluation_request(identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    result = await operations.alerts.requests.record(
+    result = await operations.alerts.evaluation_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
     )
     lease.confirm()
@@ -263,7 +263,7 @@ async def maintenance_requests(
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
         raise invalid_input(INPUT_ERROR)
-    result = await operations.alerts.maintenance.requests.page(operations.actor(lease), start, lease.confirm)
+    result = await operations.alerts.maintenance_requests_page(operations.actor(lease), start, lease.confirm)
     lease.confirm()
     return result
 
@@ -271,7 +271,7 @@ async def maintenance_requests(
 @router.get("/maintenance/requests/{identifier}", response_model=MaintenanceRequestRecord)
 async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    result = await operations.alerts.maintenance.requests.record(
+    result = await operations.alerts.maintenance_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
     )
     lease.confirm()
@@ -329,7 +329,7 @@ async def archive_requests(
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
         raise invalid_input(INPUT_ERROR)
-    result = await operations.alerts.archives.requests.page(operations.actor(lease), start, lease.confirm)
+    result = await operations.alerts.archive_requests_page(operations.actor(lease), start, lease.confirm)
     lease.confirm()
     return result
 
@@ -337,7 +337,7 @@ async def archive_requests(
 @router.get("/archive/requests/{identifier}", response_model=ArchiveRequestRecord)
 async def archive_request(identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    result = await operations.alerts.archives.requests.record(
+    result = await operations.alerts.archive_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
     )
     lease.confirm()

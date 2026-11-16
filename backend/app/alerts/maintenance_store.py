@@ -3,7 +3,7 @@
 from sqlalchemy import func, insert, select, update
 
 from app.alerts.models import MaintenanceState, MaintenanceWindow
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.operations.policy import OperationsError
 from app.storage.schema import alert_maintenance_events, alert_maintenance_heads, alert_previews
 

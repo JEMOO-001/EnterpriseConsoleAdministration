@@ -2,7 +2,7 @@
 
 from sqlalchemy import func, insert, select, update
 
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.storage.schema import alert_previews, job_failure_notices
 
 

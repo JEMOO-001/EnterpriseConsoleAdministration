@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, insert, select, update
 
 from app.alerts.models import QuietHoursRule
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.operations.policy import OperationsError
 from app.storage.schema import alert_quiet_hours
 

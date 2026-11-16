@@ -167,7 +167,7 @@ async def maintenance_requests(
     request: Request, lease: Reader, operations: Ops, start: Annotated[int, Query(ge=0, le=1500)] = 0
 ):
     page_query(request, start)
-    result = await operations.alerts.certificate_notices.maintenance.requests.page(
+    result = await operations.alerts.certificate_maintenance_requests_page(
         operations.actor(lease), start, lease.confirm
     )
     lease.confirm()
@@ -177,7 +177,7 @@ async def maintenance_requests(
 @router.get("/maintenance/requests/{identifier}", response_model=CertificateMaintenanceRequestRecord)
 async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    result = await operations.alerts.certificate_notices.maintenance.requests.record(
+    result = await operations.alerts.certificate_maintenance_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
     )
     lease.confirm()

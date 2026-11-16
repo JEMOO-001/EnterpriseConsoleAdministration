@@ -3,7 +3,7 @@
 from sqlalchemy import func, insert, select, update
 
 from app.alerts.certificate_notice_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.storage.schema import (
     alert_previews,
     certificate_notice_claims,

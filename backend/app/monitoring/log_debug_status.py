@@ -129,7 +129,7 @@ class LogDebugStatusRepository:
             raise not_found()
         # Each timestamp fence follows its SQL wait; a final fence covers all reads.
         stages = await self._stages(session, record, now)
-        recovery = await self._actions._recovery(session, record)
+        recovery = await self._actions.recovery(session, record)
         progress = await _progress(session, record)
         lock = (await session.execute(select(locks).where(locks.c.action_id == record.id).limit(2))).all()
         evidence = (

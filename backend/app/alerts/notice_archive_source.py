@@ -2,7 +2,7 @@
 
 from hashlib import sha256
 
-from app.alerts.service import refused
+from app.alerts.errors import refused
 
 
 def changed():
@@ -14,7 +14,7 @@ def changed():
 
 def project(family, row):
     if family == "job":
-        from app.alerts.job_notices import correlated
+        from app.alerts.job_notice_models import correlated
 
         return correlated(row)
     from app.alerts.certificate_notices import CertificateNoticeService

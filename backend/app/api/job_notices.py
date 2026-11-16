@@ -130,7 +130,7 @@ async def maintenance_requests(
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
         raise invalid_input(INPUT_ERROR)
-    result = await operations.alerts.notices.maintenance.requests.page(
+    result = await operations.alerts.job_notice_maintenance_requests_page(
         operations.actor(lease), start, lease.confirm
     )
     lease.confirm()
@@ -140,7 +140,7 @@ async def maintenance_requests(
 @router.get("/maintenance/requests/{identifier}", response_model=MaintenanceRequestRecord)
 async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    result = await operations.alerts.notices.maintenance.requests.record(
+    result = await operations.alerts.job_notice_maintenance_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
     )
     lease.confirm()

@@ -9,37 +9,9 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import (
-    administration,
-    alerts,
-    certificate_notices,
-    cohort_probes,
-    data_validation,
-    database_metrics,
-    directory,
-    group_sharing,
-    host_metrics,
-    incidents,
-    inventory,
-    investigations,
-    job_notices,
-    log_debug,
-    log_settings,
-    logging_changes,
-    metric_history,
-    monitoring,
-    notice_archives,
-    operations,
-    performance,
-    reverse_references,
-    usage_associations,
-    usage_history,
-)
+from app.api import ROUTERS
 from app.api.auth import register_auth_errors
-from app.api.auth import router as auth_router
-from app.api.content import router as content_router
 from app.api.errors import register_input_errors
-from app.api.health import router as health_router
 from app.api.operations import register_operations_errors
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
@@ -216,58 +188,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_auth_errors(app)
     register_operations_errors(app)
-    register_input_errors(
-        app,
-        (alerts.router, alerts.INPUT_ERROR),
-        (job_notices.router, job_notices.INPUT_ERROR),
-        (certificate_notices.router, certificate_notices.INPUT_ERROR),
-        (notice_archives.router, notice_archives.INPUT_ERROR),
-        (directory.router, directory.INPUT_ERROR),
-        (operations.router, operations.INPUT_ERROR),
-        (monitoring.router, monitoring.INPUT_ERROR),
-        (log_settings.router, log_settings.INPUT_ERROR),
-        (log_debug.router, log_debug.INPUT_ERROR),
-        (metric_history.router, metric_history.INPUT_ERROR),
-        (logging_changes.router, logging_changes.INPUT_ERROR),
-        (usage_associations.router, usage_associations.INPUT_ERROR),
-        (database_metrics.router, database_metrics.INPUT_ERROR),
-        (host_metrics.router, host_metrics.INPUT_ERROR),
-        (investigations.router, investigations.INPUT_ERROR),
-        (usage_history.router, usage_history.INPUT_ERROR),
-        (performance.router, performance.INPUT_ERROR),
-        (cohort_probes.router, cohort_probes.INPUT_ERROR),
-        (data_validation.router, data_validation.INPUT_ERROR),
-        (group_sharing.router, group_sharing.INPUT_ERROR),
-        (reverse_references.router, reverse_references.INPUT_ERROR),
-        (administration.router, administration.INPUT_ERROR),
-    )
-    app.include_router(administration.router)
-    app.include_router(alerts.router)
-    app.include_router(job_notices.router)
-    app.include_router(certificate_notices.router)
-    app.include_router(notice_archives.router)
-    app.include_router(incidents.router)
-    app.include_router(health_router)
-    app.include_router(auth_router)
-    app.include_router(content_router)
-    app.include_router(reverse_references.router)
-    app.include_router(directory.router)
-    app.include_router(operations.router)
-    app.include_router(performance.router)
-    app.include_router(cohort_probes.router)
-    app.include_router(data_validation.router)
-    app.include_router(group_sharing.router)
-    app.include_router(inventory.router)
-    app.include_router(monitoring.router)
-    app.include_router(log_settings.router)
-    app.include_router(log_debug.router)
-    app.include_router(metric_history.router)
-    app.include_router(logging_changes.router)
-    app.include_router(usage_associations.router)
-    app.include_router(database_metrics.router)
-    app.include_router(host_metrics.router)
-    app.include_router(investigations.router)
-    app.include_router(usage_history.router)
+    # One table drives both registrations (see app/api/__init__.py): adding a
+    # router needs no further edit here.
+    register_input_errors(app, *(pair for pair in ROUTERS if pair[1] is not None))
+    for router, _message in ROUTERS:
+        app.include_router(router)
     app.add_api_websocket_route("/api/logs/tail", serve_tail)
     return app
 

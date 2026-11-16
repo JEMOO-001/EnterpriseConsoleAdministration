@@ -2,7 +2,7 @@
 
 from sqlalchemy import delete, func, insert, select
 
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.storage.schema import alert_notification_deliveries
 
 OWNER_LIMIT = 100

@@ -11,6 +11,7 @@ import httpx
 
 from app.clients import endpoints
 from app.clients.observer import RequestObserver, RequestSpan, arcgis_error_code, unobserved
+from app.clients.portal_payloads import PortalSharingInfo
 from app.health.models import HealthStatus, ProbeResult
 
 
@@ -191,7 +192,7 @@ class PortalClient:
         return bytes(content)
 
     @staticmethod
-    def _valid_sharing_info(body: dict) -> bool:
+    def _valid_sharing_info(body: PortalSharingInfo) -> bool:
         auth_info = body.get("authInfo")
         if "authInfo" in body and (
             not isinstance(auth_info, dict) or not isinstance(auth_info.get("isTokenBasedSecurity"), bool)

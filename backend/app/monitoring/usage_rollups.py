@@ -201,13 +201,15 @@ class UsageRollupBuilder:
         expected = identity.source, identity.report_ref, identity.resource_ref, "RequestCount"
         if any(_series_key(item) != expected for item in counts):
             raise ValueError("Average weights require the same native report and resource.")
-        disjoint, _ = UsageRollupBuilder._disjoint([item for item in counts if item.start_at is not None])
+        disjoint, _ = UsageRollupBuilder.disjoint([item for item in counts if item.start_at is not None])
         return {(item.start_at, item.end_at): item for item in disjoint}
 
     @staticmethod
-    def _disjoint(
+    def disjoint(
         items: Sequence[NativeUsageSlice],
     ) -> tuple[list[NativeUsageSlice], list[NativeUsageSlice]]:
+        """Split slices into non-overlapping and overlapping clusters; the public
+        split used by rollup weights and bucketing."""
         accepted: list[NativeUsageSlice] = []
         overlapping: list[NativeUsageSlice] = []
         cluster: list[NativeUsageSlice] = []
@@ -230,7 +232,7 @@ class UsageRollupBuilder:
         counts: WeightIndex,
         metric: UsageMetric,
     ) -> UsageRollupBucket:
-        accepted, overlapping = self._disjoint(candidates)
+        accepted, overlapping = self.disjoint(candidates)
         limitations = {reason for _, reason in excluded}
         if overlapping:
             limitations.add("overlapping_native_intervals")

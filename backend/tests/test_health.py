@@ -177,6 +177,9 @@ def test_portal_token_format_is_validated_at_startup():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, portal_token="has a space")
     # An empty value means unconfigured, not a malformed token.
+    # A non-ASCII token is malformed too: Portal tokens are printable ASCII.
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, portal_token="caf\u00e9-token")
     assert Settings(_env_file=None, portal_token="").portal_token is None
     assert Settings(_env_file=None, portal_token="ok-token-123").portal_token is not None
     assert Settings(_env_file=None).portal_token is None

@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import Row, and_, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.operations.catalog import ErrorClass
+from app.operations.errors import ErrorClass
 from app.operations.records import Actor, JobRecord, ScheduleRecord, new_id
 from app.storage.schema import ADMISSION_GATE, admission_gates, jobs, retention_runs, schedules
 

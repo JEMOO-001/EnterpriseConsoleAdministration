@@ -6,6 +6,7 @@ from hashlib import sha256
 
 from sqlalchemy import Row
 
+from app.alerts.errors import refused
 from app.alerts.evidence import evidence
 from app.alerts.models import (
     MAX_POLICY_REVISION,
@@ -26,13 +27,6 @@ from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor, new_id
 from app.storage.database import Database, shielded
-
-
-def refused(
-    code: str = "ALERT_CHANGED",
-    message: str = "The saved evidence or alert changed. Load status and preview again.",
-) -> OperationsError:
-    return OperationsError(409, code, message)
 
 
 def proposed(state: RuleState, facts: Evidence) -> str:
@@ -183,6 +177,46 @@ class AlertService:
         from app.alerts.notifications import NotificationService
 
         return NotificationService(self.database, self.clock)
+
+    # Flat facades over the request stores: API handlers call one level deep
+    # here instead of five (operations.alerts.<family>.requests.page). The
+    # underlying services keep their own shape; these methods only shorten
+    # the call path.
+    async def evaluation_requests_page(self, actor, start, confirm):
+        return await self.requests.page(actor, start, confirm)
+
+    async def evaluation_request_record(self, actor, identifier, confirm):
+        return await self.requests.record(actor, identifier, confirm)
+
+    async def maintenance_requests_page(self, actor, start, confirm):
+        return await self.maintenance.requests.page(actor, start, confirm)
+
+    async def maintenance_request_record(self, actor, identifier, confirm):
+        return await self.maintenance.requests.record(actor, identifier, confirm)
+
+    async def archive_requests_page(self, actor, start, confirm):
+        return await self.archives.requests.page(actor, start, confirm)
+
+    async def archive_request_record(self, actor, identifier, confirm):
+        return await self.archives.requests.record(actor, identifier, confirm)
+
+    async def certificate_maintenance_requests_page(self, actor, start, confirm):
+        return await self.certificate_notices.maintenance.requests.page(actor, start, confirm)
+
+    async def certificate_maintenance_request_record(self, actor, identifier, confirm):
+        return await self.certificate_notices.maintenance.requests.record(actor, identifier, confirm)
+
+    async def notice_archive_requests_page(self, actor, family, start, confirm):
+        return await self.notice_archives.requests.page(actor, family, start, confirm)
+
+    async def notice_archive_request_record(self, actor, family, identifier, confirm):
+        return await self.notice_archives.requests.record(actor, family, identifier, confirm)
+
+    async def job_notice_maintenance_requests_page(self, actor, start, confirm):
+        return await self.notices.maintenance.requests.page(actor, start, confirm)
+
+    async def job_notice_maintenance_request_record(self, actor, identifier, confirm):
+        return await self.notices.maintenance.requests.record(actor, identifier, confirm)
 
     async def status(self, actor: Actor, confirm: Callable[[], None]) -> AlertsStatus:
         async with self.database.transaction() as session:

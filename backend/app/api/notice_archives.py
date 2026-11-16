@@ -107,7 +107,7 @@ async def history(
 @router.get("/{family}/requests/{identifier}", response_model=NoticeArchiveAttempt)
 async def recorded_request(family: Family, identifier: str, request: Request, lease: Reader, operations: Ops):
     no_query(request)
-    return await operations.alerts.notice_archives.requests.record(
+    return await operations.alerts.notice_archive_request_record(
         operations.actor(lease), family, record_id(identifier), lease.confirm
     )
 
@@ -121,6 +121,6 @@ async def requests(
     start: Annotated[int, Query(ge=0, le=ARCHIVE_REQUEST_LAST_START)] = 0,
 ):
     page_query(request, start, {"start"})
-    return await operations.alerts.notice_archives.requests.page(
+    return await operations.alerts.notice_archive_requests_page(
         operations.actor(lease), family, start, lease.confirm
     )

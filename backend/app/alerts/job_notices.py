@@ -5,6 +5,7 @@ from hashlib import sha256
 
 from pydantic import ValidationError
 
+from app.alerts.errors import refused
 from app.alerts.job_failure_store import JobFailureRepository
 from app.alerts.job_failures import project
 from app.alerts.job_notice_models import (
@@ -15,29 +16,16 @@ from app.alerts.job_notice_models import (
     JobNoticePreview,
     JobNoticeResult,
     JobPolicyState,
+    correlated,
 )
 from app.alerts.job_notice_store import JobNoticeRepository
 from app.alerts.maintenance_store import MaintenanceRepository
 from app.alerts.notice_archive_store import NoticeArchiveRepository
-from app.alerts.service import refused
 from app.alerts.store import AlertRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import not_found
 from app.operations.records import new_id
 from app.storage.database import shielded
-
-
-def correlated(row):
-    preview = JobNoticePreview.model_validate_json(row.payload, strict=True)
-    if (
-        preview.state != "applied"
-        or preview.id != row.id
-        or preview.job.id != row.job_id
-        or preview.job.kind != row.kind
-        or preview.result.evaluated_at != row.evaluated_at
-    ):
-        raise ValueError("The saved notice is not exactly correlated.")
-    return preview
 
 
 def window_id(maintenance, now):

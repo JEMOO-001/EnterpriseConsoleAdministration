@@ -12,9 +12,9 @@ from pydantic import ValidationError
 from sqlalchemy import update
 
 from app.alerts.models import QuietHoursRule
+from app.alerts.ownership import owned
 from app.alerts.quiet_hours_models import QuietHoursPreview, QuietHoursResult
 from app.alerts.quiet_hours_store import QuietHoursRepository, changed
-from app.alerts.store import owned
 from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
 from app.operations.records import new_id

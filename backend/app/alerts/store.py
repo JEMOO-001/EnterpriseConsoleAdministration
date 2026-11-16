@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import and_, delete, func, insert, or_, select, update
 
 from app.alerts.models import Evaluation, RuleState
+from app.alerts.ownership import owned
 from app.operations.job_store import TERMINAL
-from app.operations.request_repository import owned
 from app.storage.schema import alert_archives, alert_events, alert_heads, alert_previews, jobs
 
 

@@ -4,11 +4,11 @@ from datetime import timedelta
 
 from pydantic import ValidationError
 
+from app.alerts.errors import refused
 from app.alerts.evaluation_request_models import EvaluationRequest, EvaluationRequestPage
 from app.alerts.evaluation_request_store import EvaluationRequestRepository
 from app.alerts.models import Preview
 from app.alerts.recovery import correlated
-from app.alerts.service import refused
 from app.alerts.store import AlertRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import not_found

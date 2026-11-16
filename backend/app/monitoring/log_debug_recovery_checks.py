@@ -180,7 +180,7 @@ async def _eligible(
         raise StorageUnavailable()
     if original[0] != "reported":
         raise _changed()
-    row = await repository._recovery(session, record)
+    row = await repository.recovery(session, record)
     restoration = (
         await session.execute(
             select(events.c.stage, events.c.executor)

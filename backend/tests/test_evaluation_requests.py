@@ -9,10 +9,11 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import delete, func, insert, inspect, select, update
 
+from app.alerts.errors import refused
 from app.alerts.evaluation_request_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
 from app.alerts.evaluation_request_store import EvaluationRequestRepository
 from app.alerts.evaluation_requests import EvaluationRequestService
-from app.alerts.service import AlertService, refused
+from app.alerts.service import AlertService
 from app.alerts.store import AlertRepository
 from app.storage.schema import (
     alert_events,

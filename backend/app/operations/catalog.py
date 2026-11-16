@@ -16,6 +16,8 @@ from app.auth.errors import ConsoleAuthError
 from app.clients import endpoints
 from app.clients.observer import RequestSpan
 from app.clients.sharing import PortalAuthenticationError, SharingError
+from app.operations.errors import ErrorClass as ErrorClass
+from app.operations.errors import OperationsError
 from app.storage.database import StorageUnavailable
 
 
@@ -222,28 +224,6 @@ STEP_NAMES = {
 }
 
 
-class ErrorClass(StrEnum):
-    NETWORK = "NETWORK"
-    TLS = "TLS"
-    AUTH_TOKEN = "AUTH_TOKEN"
-    SESSION_ENDED = "SESSION_ENDED"
-    PERMISSION = "PERMISSION"
-    NOT_FOUND = "NOT_FOUND"
-    NOT_VISIBLE = "NOT_VISIBLE"
-    PORTAL_API_ERROR = "PORTAL_API_ERROR"
-    SERVER_ERROR = "SERVER_ERROR"
-    HTTP_RESPONSE = "HTTP_RESPONSE"
-    INVALID_RESPONSE = "INVALID_RESPONSE"
-    RESPONSE_LIMIT = "RESPONSE_LIMIT"
-    VALIDATION = "VALIDATION"
-    TIMEOUT = "TIMEOUT"
-    CANCELLED = "CANCELLED"
-    INTERRUPTED = "INTERRUPTED"
-    STORAGE = "STORAGE"
-    CONSOLE_INTERNAL = "CONSOLE_INTERNAL"
-    SOURCE_UNVERIFIED = "SOURCE_UNVERIFIED"
-
-
 # (what happened, how to recover) for each class; fixed text only.
 GUIDANCE: dict[ErrorClass, tuple[str, str]] = {
     ErrorClass.NETWORK: (
@@ -370,7 +350,6 @@ def _tls_failure(error: BaseException) -> bool:
 
 def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass | None:
     """None when the exchange succeeded; otherwise the class of its failure."""
-    from app.operations.policy import OperationsError
 
     if isinstance(error, OperationsError) and error.code in (
         "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
@@ -413,7 +392,6 @@ def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass 
 def classify_operation(error: BaseException) -> ErrorClass:
     """The class of an exception that ended a recorded Console operation."""
     # Policy repositories depend on this catalog through record models.
-    from app.operations.policy import OperationsError
 
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_SOURCE_NOT_VERIFIED",

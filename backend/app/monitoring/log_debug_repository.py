@@ -336,7 +336,9 @@ class LogDebugRepository:
         if row is None or row.action_id != record.id:
             raise StorageUnavailable()
 
-    async def _recovery(self, session: AsyncSession, record: LogDebugRecord):
+    async def recovery(self, session: AsyncSession, record: LogDebugRecord):
+        """The saved recovery claim for a record, or None; the public read used
+        by the recovery store, checks and status views."""
         row = (await session.execute(select(recovery).where(recovery.c.action_id == record.id))).first()
         if row is None:
             return None
@@ -408,7 +410,7 @@ class LogDebugRepository:
         )
         if len(outcomes) != 1:
             raise StorageUnavailable()
-        claim = await self._recovery(session, record)
+        claim = await self.recovery(session, record)
         restoration = (
             await session.execute(
                 select(events.c.stage, events.c.executor)

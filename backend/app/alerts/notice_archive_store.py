@@ -4,7 +4,7 @@ from sqlalchemy import func, insert, select, update
 
 from app.alerts.notice_archive_models import NoticeArchiveCounts
 from app.alerts.notice_limits import ARCHIVE_REQUEST_GLOBAL_LIMIT, ARCHIVE_REQUEST_OWNER_LIMIT
-from app.alerts.store import owned
+from app.alerts.ownership import owned
 from app.operations.request_repository import RequestRepository
 from app.storage.schema import (
     alert_previews,

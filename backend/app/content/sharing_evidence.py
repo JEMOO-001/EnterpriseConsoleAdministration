@@ -7,6 +7,12 @@ dependency safety, native transactions or effective access for an investigated u
 import re
 from dataclasses import dataclass
 
+from app.clients.portal_payloads import (
+    PortalGroup,
+    PortalItemResponse,
+    PortalOrganization,
+    PortalPrincipal,
+)
 from app.core.identifiers import scalar_text as scalar_text
 from app.core.identifiers import selected_id as selected_id
 from app.core.identifiers import text as text
@@ -31,7 +37,7 @@ def strings(value: object, maximum: int, width: int = 128) -> tuple[str, ...]:
     return tuple(sorted(result))
 
 
-def organization(body: dict) -> str:
+def organization(body: PortalOrganization) -> str:
     value = body.get("id")
     if type(value) is not str or not _ORGANIZATION.fullmatch(value):
         raise ValueError("Current organization evidence is unavailable.")
@@ -46,7 +52,7 @@ class SharingPrincipal:
     privileges: tuple[str, ...]
 
 
-def principal(body: dict, username: str, org: str) -> SharingPrincipal:
+def principal(body: PortalPrincipal, username: str, org: str) -> SharingPrincipal:
     privileges = strings(body.get("privileges"), 512)
     role_id = body.get("roleId")
     if role_id not in (None, ""):
@@ -75,7 +81,7 @@ class SharingItem:
 
 
 def owned_private_item(
-    body: dict, identifier: str, username: str, expected_groups: tuple[str, ...] = ()
+    body: PortalItemResponse, identifier: str, username: str, expected_groups: tuple[str, ...] = ()
 ) -> SharingItem:
     """Verify an owner item as a candidate for one exact group-sharing change.
 
@@ -149,7 +155,7 @@ class SharingGroup:
     view_only: bool
 
 
-def ordinary_group(body: dict, identifier: str, username: str, org: str) -> SharingGroup:
+def ordinary_group(body: PortalGroup, identifier: str, username: str, org: str) -> SharingGroup:
     membership = body.get("userMembership")
     if type(membership) is not dict:
         raise ValueError("Current caller membership is unavailable.")

@@ -85,6 +85,11 @@ class ConfirmedInventoryCredential:
     def __init__(self, session: InventoryCredential, confirm: Callable[[], None]):
         self._session, self._confirm = session, confirm
 
+    @property
+    def session(self) -> InventoryCredential:
+        """The wrapped credential, for ownership comparison without unwrapping."""
+        return self._session
+
     def confirm(self) -> None:
         self._session.confirm()
         self._confirm()
@@ -99,7 +104,7 @@ class ConfirmedInventoryCredential:
 
 def _credential_owner(credential: InventoryCredential) -> InventoryCredential:
     while isinstance(credential, ConfirmedInventoryCredential):
-        credential = credential._session
+        credential = credential.session
     return credential
 
 
@@ -311,10 +316,15 @@ class InventoryClient:
         """Immutable configured Portal identity for private admission fingerprints."""
         return self._portal
 
+    @property
+    def session(self) -> InventoryCredential:
+        """The session credential this client authenticates with."""
+        return self._session
+
     def shares_credential(self, other: "InventoryClient") -> bool:
         """Private ownership comparison, preserving request-local confirmation wrappers."""
-        return isinstance(other, InventoryClient) and _credential_owner(self._session) is _credential_owner(
-            other._session
+        return isinstance(other, InventoryClient) and _credential_owner(self.session) is _credential_owner(
+            other.session
         )
 
     def with_confirmation(

@@ -207,7 +207,7 @@ class LogDebugRecoveryStore:
     ) -> LogDebugRecoveryClaim:
         await lock_admission(session)
         record = await self._load(session, expected)
-        previous = await self._repository._recovery(session, record)
+        previous = await self._repository.recovery(session, record)
         await confirm_claim_progress(session, record, self._clock.now)
         at = self._clock.now()
         if at < record.updated_at or previous is not None and at < previous.updated_at:
@@ -280,7 +280,7 @@ class LogDebugRecoveryStore:
     ) -> LogDebugRestoreReceipt:
         await lock_admission(session)
         record = await self._load(session, claim.record)
-        row = await self._repository._recovery(session, record)
+        row = await self._repository.recovery(session, record)
         if (
             row is None
             or row.state != "claimed"
@@ -369,7 +369,7 @@ class LogDebugRecoveryStore:
                 409, "LOG_DEBUG_RESTORE_NOT_PENDING", "This action has no pending restoration attempt."
             )
         await self._repository._confirm_lock(session, record)
-        row = await self._repository._recovery(session, record)
+        row = await self._repository.recovery(session, record)
         if (
             row is None
             or row.state != "restoring"
