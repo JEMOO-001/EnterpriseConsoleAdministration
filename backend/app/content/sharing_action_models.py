@@ -8,12 +8,15 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.content.sharing_evidence import MAX_INTEGER, selected_id, text
+from app.content.sharing_evidence import GOVERNED_SHARING_ITEM_TYPES, MAX_INTEGER, selected_id, text
 from app.operations.records import Actor
 
 Identifier = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 MAX_ORIGINAL_BYTES = 64 * 1024
+# The governed-sharing item type, derived from the single allowlist in
+# sharing_evidence.py — never a second hardcoded copy of the type list.
+GovernedSharingItemType = Literal[*GOVERNED_SHARING_ITEM_TYPES]
 
 
 class SharingProjection(BaseModel):
@@ -43,7 +46,7 @@ class SharingActionOriginal(SharingProjection):
     group_id: Identifier
     subject: Annotated[str, Field(min_length=1, max_length=128)]
     item_title: Annotated[str, Field(min_length=1, max_length=256)]
-    item_type: Literal["Web Map", "Web Mapping Application"]
+    item_type: GovernedSharingItemType
     item_modified_ms: int = Field(ge=0, le=MAX_INTEGER)
     group_modified_ms: int = Field(ge=0, le=MAX_INTEGER)
     group_title: Annotated[str, Field(min_length=1, max_length=256)]

@@ -24,7 +24,7 @@ from app.content.models import (
 )
 from app.content.sharing import ItemSharingService
 from app.content.sharing_action_store import GroupSharingActionStore
-from app.content.sharing_evidence import selected_id
+from app.content.sharing_evidence import GOVERNED_SHARING_ITEM_TYPES, selected_id
 from app.content.sharing_permissions import GroupSharingPolicy
 from app.content.sharing_preview_models import require_subject_is_actor
 from app.core.config import Settings
@@ -33,7 +33,6 @@ from app.directory.query import normalize_username
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 
-SHAREABLE_TYPES = ("Web Map", "Web Mapping Application")
 # Cooperative budget for the whole plan; rows that never finish inside it are
 # reported unknown, never dropped.
 READ_SECONDS = 25.0
@@ -43,6 +42,7 @@ LIMITATIONS = (
     "Read-only plan only: no share, unshare, grant, or other Portal change was requested.",
     "Each item marked to share still needs its own saved preview, confirmation, apply, and recheck; this plan does not prove the preview will succeed.",
     "A blocked item is never shared by the batch; share it in Portal itself or fix the named reason first.",
+    "A hosted service can still fail its own preview even when the plan marks it to share: the evidence check rejects hosted items, so share those in Portal itself.",
     "Dependency evidence is bounded to 25 nodes, 80 links, depth 3 and 25 seconds; truncation is explicit.",
     "Group sharing state comes from the groups Portal reported for each item; hidden groups may exist.",
     "Service security, custom code, embedded resources, hidden references, and native external edits are not tested.",
@@ -321,12 +321,13 @@ def _classify(
             "not_owned",
             f"Owned by {item.owner}. Only the owner can share it through the Console.",
         )
-    if item_type not in SHAREABLE_TYPES:
+    if item_type not in GOVERNED_SHARING_ITEM_TYPES:
+        supported = ", ".join(GOVERNED_SHARING_ITEM_TYPES)
         return row(
             "not_shared",
             "blocked",
             "unsupported_type",
-            f"Governed sharing supports Web Map and Web Mapping Application items only. A {item_type} must be shared in Portal itself.",
+            f"Governed sharing supports {supported} items only. A {item_type} must be shared in Portal itself.",
         )
     if not policy.granted(actor, node.key, group_id, "share") or not policy.granted(
         actor, node.key, group_id, "unshare"

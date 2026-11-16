@@ -52,7 +52,7 @@ export const dependencyPlanReasonText: Record<DependencyPlanReason, string> = {
   broad_sharing: 'Already open to the whole organization, so group members can already open it.',
   not_owned: 'Not owned by you — only the owner can share it through the Console.',
   unsupported_type:
-    'Governed sharing supports Web Map and Web Mapping Application items only — share this one in Portal itself.',
+    'Governed sharing supports Web Map, Web Mapping Application, Feature Service, Map Service, Image Service and Vector Tile Service items only — share this one in Portal itself.',
   shared_with_other_groups:
     'Shared with other groups, but not this one — governed sharing only shares a private item with no groups yet.',
   not_granted:

@@ -73,8 +73,11 @@ The exact11.4 native field availability remains acceptance work.
 [11.4 sharing](https://enterprise.arcgis.com/en/portal/11.4/use/share-items.htm)
 and [group creation](https://enterprise.arcgis.com/en/portal/11.4/use/create-groups.htm)
 describe update authority and coupled service exposure. Restrict this evidence
-candidate to a caller-owned private Web Map/Web Mapping Application; do not
-mutate dependencies or infer named-user service access from a group.
+candidate to a caller-owned private item of a governed-sharing type (Web Map,
+Web Mapping Application, Feature Service, Map Service, Image Service, Vector
+Tile Service — see the 2026-11-16 layer-sharing extension; the hosted
+type-keyword exclusion still applies to service items); do not mutate
+dependencies or infer named-user service access from a group.
 
 Alternatives: broad highest-access reconstruction risks wider flags; search/group
 buckets cannot prove a complete owner ACL; selected owner-link plus explicit
@@ -167,7 +170,8 @@ the existing session-bound InventoryClient. Two ordered organization/principal/
 owner-link/group passes, <=8fixedGETs, existing shared gate/TLS/body/token/observer
 rules. Require exact current owner, explicit shareToGroup privilege, private/no-
 group wrapped owner snapshot and positively present conservative group facts.
-Support only Web Map/Web Mapping Application candidates; reject protected,
+Support only governed-sharing-type candidates (Web Map, Web Mapping Application,
+Feature Service, Map Service, Image Service, Vector Tile Service); reject protected,
 classified/designated/hosted candidates. Names/role membership retain exact case.
 Missing/foreign/unreadable/special or conflicting facts are Unverified, not denied.
 15-second wall+monotonic freshness starts BEFORE first read;20-second cooperative

@@ -35,9 +35,10 @@ from tests.test_group_sharing_store import ALICE, PORTAL, claimed, storage
 ITEM, GROUP, OTHER = "a" * 32, "b" * 32, "c" * 32
 NOW = datetime(2026, 10, 26, 8, tzinfo=UTC)
 
-# Dependency ids: shareable, unsupported type, not owned, other groups, broad,
-# already in group, unreadable groups, no grant, fenced.
+# Dependency ids: shareable, layer types, unsupported type, not owned, other
+# groups, broad, already in group, unreadable groups, no grant, fenced.
 SHAREABLE, LAYER, FOREIGN, ELSEWHERE = "d" * 32, "e" * 32, "f" * 32, "1" * 32
+MAPSVC, IMAGESVC, VECTORSVC, SCENE = "ab" * 16, "cd" * 16, "ef" * 16, "12" * 16
 BROAD, IN_GROUP, UNREADABLE, UNGRANTED, FENCED = "2" * 32, "3" * 32, "4" * 32, "5" * 32, "6" * 32
 
 
@@ -90,6 +91,38 @@ class Dependencies:
                 depth=1,
                 state="observed",
                 item=_item(LAYER, title="Owned layer", item_type="Feature Service"),
+            ),
+            DependencyNode(
+                key=MAPSVC,
+                kind="item",
+                target=MAPSVC,
+                depth=1,
+                state="observed",
+                item=_item(MAPSVC, title="Owned map service", item_type="Map Service"),
+            ),
+            DependencyNode(
+                key=IMAGESVC,
+                kind="item",
+                target=IMAGESVC,
+                depth=1,
+                state="observed",
+                item=_item(IMAGESVC, title="Owned image service", item_type="Image Service"),
+            ),
+            DependencyNode(
+                key=VECTORSVC,
+                kind="item",
+                target=VECTORSVC,
+                depth=1,
+                state="observed",
+                item=_item(VECTORSVC, title="Owned vector tiles", item_type="Vector Tile Service"),
+            ),
+            DependencyNode(
+                key=SCENE,
+                kind="item",
+                target=SCENE,
+                depth=1,
+                state="observed",
+                item=_item(SCENE, title="Scene service", item_type="Scene Service"),
             ),
             DependencyNode(
                 key=FOREIGN,
@@ -202,6 +235,10 @@ class ItemSharing:
             ITEM: [],
             SHAREABLE: [],
             LAYER: [],
+            MAPSVC: [],
+            IMAGESVC: [],
+            VECTORSVC: [],
+            SCENE: [],
             FOREIGN: [],
             ELSEWHERE: [(OTHER, "Other group")],
             BROAD: [],
@@ -213,6 +250,10 @@ class ItemSharing:
             ITEM: "private",
             SHAREABLE: "private",
             LAYER: "private",
+            MAPSVC: "private",
+            IMAGESVC: "private",
+            VECTORSVC: "private",
+            SCENE: "private",
             FOREIGN: "private",
             ELSEWHERE: "shared",
             BROAD: "org",
@@ -249,7 +290,7 @@ def _settings(**changes: bool | str | list[ConfiguredGroupSharingGrant]) -> Simp
         group_sharing_enabled=True,
         group_sharing_read_only=False,
         portal_url=PORTAL,
-        group_sharing_grants=_grants(ITEM, SHAREABLE, FENCED),
+        group_sharing_grants=_grants(ITEM, SHAREABLE, LAYER, MAPSVC, IMAGESVC, VECTORSVC, FENCED),
     )
     values.update(changes)
     return SimpleNamespace(**values)
@@ -276,13 +317,20 @@ def test_plan_classifies_every_dependency_and_never_promises_a_change() -> None:
         assert plan.root.item_id == ITEM and plan.root.plan == "share"
         assert plan.root.group_sharing == "not_shared" and plan.root.plan_reason is None
         rows = {row.key: row for row in plan.dependencies}
-        assert len(plan.dependencies) == 11
+        assert len(plan.dependencies) == 15
         assert (rows[SHAREABLE].group_sharing, rows[SHAREABLE].plan, rows[SHAREABLE].plan_reason) == (
             "not_shared",
             "share",
             None,
         )
-        assert (rows[LAYER].plan, rows[LAYER].plan_reason) == ("blocked", "unsupported_type")
+        # Layer/service types a web map or app depends on are shareable now.
+        for layer in (LAYER, MAPSVC, IMAGESVC, VECTORSVC):
+            assert (rows[layer].group_sharing, rows[layer].plan, rows[layer].plan_reason) == (
+                "not_shared",
+                "share",
+                None,
+            )
+        assert (rows[SCENE].plan, rows[SCENE].plan_reason) == ("blocked", "unsupported_type")
         assert (rows[FOREIGN].plan, rows[FOREIGN].plan_reason) == ("blocked", "not_owned")
         assert (rows[ELSEWHERE].plan, rows[ELSEWHERE].plan_reason) == ("blocked", "shared_with_other_groups")
         assert (rows[BROAD].group_sharing, rows[BROAD].plan, rows[BROAD].plan_reason) == (
@@ -320,6 +368,10 @@ def test_plan_classifies_every_dependency_and_never_promises_a_change() -> None:
             ITEM,
             SHAREABLE,
             LAYER,
+            MAPSVC,
+            IMAGESVC,
+            VECTORSVC,
+            SCENE,
             FOREIGN,
             ELSEWHERE,
             BROAD,
@@ -402,7 +454,7 @@ def test_plan_route_returns_bounded_plan_without_a_write() -> None:
             payload = response.json()
             assert payload["item_id"] == ITEM and payload["group_id"] == GROUP
             assert payload["root"]["plan"] == "share"
-            assert len(payload["dependencies"]) == 11
+            assert len(payload["dependencies"]) == 15
             assert payload["sharing_applied"] is False
             refused = await client.get(
                 f"/api/group-sharing/dependencies?item_id={ITEM}&group_id={GROUP}&username=alice&extra=1"

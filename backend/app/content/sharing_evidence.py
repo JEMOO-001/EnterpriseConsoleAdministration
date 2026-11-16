@@ -21,6 +21,25 @@ _IDENTIFIER = re.compile(r"[0-9a-f]{32}")
 _ORGANIZATION = re.compile(r"[A-Za-z0-9_-]{1,64}")
 MAX_INTEGER = 2**53 - 1
 
+# The single governed-sharing item-type allowlist. Evidence, preview/action
+# models, impact and the dependency plan all use this one tuple; no other
+# module may hardcode its own copy of the supported types. Portal shares
+# every item type through the same owner share endpoint, so a service item
+# is admitted here exactly when it is a layer a web map or app depends on:
+# Feature / Map / Image / Vector Tile services. Every other safety rule
+# still applies unchanged to service items (owner, admin control, private,
+# not protected, exact grants, verified evidence), including the hosted
+# type-keyword exclusion below: a hosted service still fails evidence
+# verification, so it must be shared in Portal itself for now.
+GOVERNED_SHARING_ITEM_TYPES = (
+    "Web Map",
+    "Web Mapping Application",
+    "Feature Service",
+    "Map Service",
+    "Image Service",
+    "Vector Tile Service",
+)
+
 
 def integer(value: object) -> int:
     if type(value) is not int or not 0 <= value <= MAX_INTEGER:
@@ -115,7 +134,7 @@ def owned_private_item(
     if (
         item.get("id") != identifier
         or item.get("owner") != username
-        or item.get("type") not in ("Web Map", "Web Mapping Application")
+        or item.get("type") not in GOVERNED_SHARING_ITEM_TYPES
         or not item_access_ok
         or item.get("itemControl") != "admin"
         or item.get("protected") is not False

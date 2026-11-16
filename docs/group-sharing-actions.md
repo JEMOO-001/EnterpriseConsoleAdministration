@@ -197,3 +197,86 @@ Self-review only; independent review, mounted UI checks in a real browser,
 optional PostgreSQL, consolidated/product/deployment acceptance and real Portal
 11.4 verification remain pending. See docs/group-sharing-previews.md and
 docs/implementation-status.md.
+
+## Addendum — layer/service sharing (2026-11-16, synthetic verification only)
+
+Sharing a Web Map now also shares its feature layers and map image services
+through the Console, and sharing an app shares its web maps and layers: the
+governed-sharing type allowlist grew from {Web Map, Web Mapping Application}
+to also include Feature Service, Map Service, Image Service and Vector Tile
+Service. The allowlist lives in exactly one place,
+`GOVERNED_SHARING_ITEM_TYPES` in
+`backend/app/content/sharing_evidence.py`; the evidence check, the
+preview/action Pydantic models (`GovernedSharingItemType`, derived from the
+same tuple), the impact inspection and the dependency plan all use it, and no
+second hardcoded copy of the old pair remains.
+
+Nothing else about safety changed. A service item must still be owned by the
+signed-in actor, private with no groups shared yet, `itemControl` admin, not
+protected, with an exact share AND unshare grant, verified repeated evidence,
+and the subject must equal the signed-in actor. The native dispatch is the
+same fixed owner share/unshare POST for every item type, and the per-item
+flow is unchanged: saved preview (Before/After) → one literal confirmation →
+one apply → fresh recheck, with the per-item fence and the 20-previews/min
+session limit. The apply path still takes a fresh evidence snapshot before
+claim when the preview is older than the 15-second freshness fence
+(fix-all #31); that behaviour is untouched.
+
+The dependency plan (`GET /api/group-sharing/dependencies`, added by this
+increment — the route was missing even though the UI and its test already
+called it) no longer marks those four service types `unsupported_type`.
+A row marked `share` still goes through its own per-item preview → confirm →
+apply → recheck; the plan itself shares nothing. The Sharing screen's
+"Share with dependencies" batch already drove that per-item path, so no
+batch logic changed.
+
+Still blocked, with reasons:
+
+- Scene Service, WMS, WFS, Web Scene, Web Experience, Dashboard, StoryMap
+  and every other type: plan reason `unsupported_type`, preview refused with
+  `GROUP_SHARING_EVIDENCE_UNVERIFIED`. Share those in Portal itself.
+- Hosted services: the evidence check still rejects any item whose
+  `typeKeywords` include "Hosted Service" (or "hosted", "distributed
+  collaboration"), unchanged from the Web-Map-only rule. A hosted Feature
+  Service therefore fails its per-item preview with
+  `GROUP_SHARING_EVIDENCE_UNVERIFIED` even though the plan marks its type
+  shareable — the plan cannot see `typeKeywords` (the dependency node carries
+  no such field), and the plan limitations now say so. Only referenced
+  (non-hosted) service items can be shared through the Console today.
+  Relaxing the hosted exclusion is a separate, explicit policy decision, not
+  part of this increment.
+- A service referenced only by URL (no Portal item) stays an
+  `external_reference` row, exactly as before.
+
+Grants: no new grant dimension and no new `.env` switch. Grants are already
+per (portal, username, item, group, operation) and type-agnostic, so each
+layer item needs its own exact share AND unshare grant, appended to the
+existing `CONSOLE_GROUP_SHARING_GRANTS` JSON array in the local `.env`
+(restart the backend afterwards). For a layer with item ID
+`<layer-item-id>` shared with the Sample Group group:
+
+```text
+CONSOLE_GROUP_SHARING_GRANTS=[...existing grants...,
+  {"portal_url": "https://portal.example.com/portal", "username": "portal.admin", "item_id": "<layer-item-id>", "group_id": "ffb2221e20354674a9b96c41362d9dc9", "operation": "share"},
+  {"portal_url": "https://portal.example.com/portal", "username": "portal.admin", "item_id": "<layer-item-id>", "group_id": "ffb2221e20354674a9b96c41362d9dc9", "operation": "unshare"}]
+```
+
+Use the layer's real item ID from the Console picker (Copy ID); one such
+pair per layer item. The frontend item-type checks
+(`frontend/src/api/group-sharing.ts`, `dependency-sharing.ts`) accept the
+four new types; the "Share with dependencies" batch flow is unchanged.
+
+Verification (synthetic, mocked Portal peers only; no live Portal change):
+`test_sharing_authority.py` proves each of the six types is a verified
+candidate and that hosted services and Scene Service still fail evidence;
+`test_group_sharing_dependencies.py` proves the plan marks Feature/Map/Image/
+Vector Tile rows `share` and Scene Service `unsupported_type`, and that the
+plan route now answers 200; `backend/tests/test_group_sharing_layers.py`
+(new) proves a Feature Service shares, unshares and shares again end to end
+through the real Console fixture (accepted receipts, verified rechecks, one
+fixed POST per apply), a Map Service previews, the plan marks a web map's
+layer `share` and the per-item path then applies it, and the safety refusals
+(foreign owner, protected, non-admin, wrong subject, missing grant,
+unsupported type, hosted service) still hold. Live Portal 11.4 retest by
+the maintainer on localhost is still pending, and hosted layers will need the Portal
+itself (or a separate decision on the hosted exclusion) until then.

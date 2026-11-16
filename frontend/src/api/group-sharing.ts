@@ -15,7 +15,13 @@ export interface SharingRequestView {
   state: 'preview' | 'unknown' | 'receipt_observed'
   item_id: string
   item_title: string
-  item_type: 'Web Map' | 'Web Mapping Application'
+  item_type:
+    | 'Web Map'
+    | 'Web Mapping Application'
+    | 'Feature Service'
+    | 'Map Service'
+    | 'Image Service'
+    | 'Vector Tile Service'
   group_id: string
   group_title: string
   group_owner: string
@@ -168,7 +174,14 @@ export function sharingRequestView(value: unknown, expectedItemId?: string): Sha
     (data.operation !== 'share' && data.operation !== 'unshare') ||
     !['preview', 'unknown', 'receipt_observed'].includes(data.state as string) ||
     (expected && data.item_id !== expected) ||
-    (data.item_type !== 'Web Map' && data.item_type !== 'Web Mapping Application') ||
+    ![
+      'Web Map',
+      'Web Mapping Application',
+      'Feature Service',
+      'Map Service',
+      'Image Service',
+      'Vector Tile Service',
+    ].includes(data.item_type as string) ||
     !['private', 'org', 'public'].includes(data.group_access as string) ||
     !['reported_member', 'not_reported', 'unavailable'].includes(data.membership as string) ||
     typeof data.memberships_truncated !== 'boolean' ||

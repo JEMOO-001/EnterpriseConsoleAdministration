@@ -180,7 +180,8 @@ def test_unusable_special_or_unknown_group_evidence_never_becomes_ordinary(chang
     "part,changes",
     [
         ("item", {"owner": "Alice"}),
-        ("item", {"type": "Feature Service"}),
+        ("item", {"type": "Scene Service"}),
+        ("item", {"type": "Web Scene"}),
         ("item", {"access": "public"}),
         ("item", {"protected": True}),
         ("item", {"classification": {"classification": "Confidential"}}),
@@ -204,6 +205,57 @@ def test_item_owner_link_cannot_substitute_broader_sharing_or_unusable_item_meta
         # The four reads are issued together, so the group read runs even though
         # the item body is what refuses the candidate.
         assert len(peer.seen) == 4
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "item_type",
+    [
+        "Web Map",
+        "Web Mapping Application",
+        "Feature Service",
+        "Map Service",
+        "Image Service",
+        "Vector Tile Service",
+    ],
+)
+def test_layer_and_service_item_types_are_verified_candidates_like_web_maps(item_type):
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["type"] = item_type
+            body["item"]["typeKeywords"] = [item_type]
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP)
+            evidence.confirm_current()
+            assert evidence.snapshot.item.kind == item_type
+            assert evidence.snapshot.item.id == ITEM
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("item", {"type": "Feature Service", "typeKeywords": ["Hosted Service", "Feature Service"]}),
+        ("item", {"type": "Map Service", "typeKeywords": ["Hosted Service", "Map Service"]}),
+        ("item", {"type": "Image Service", "typeKeywords": ["Hosted Service", "Image Service"]}),
+    ],
+)
+def test_hosted_service_items_stay_unverified_even_when_the_type_is_supported(part, changes):
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP)
+            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
 
     asyncio.run(run())
 

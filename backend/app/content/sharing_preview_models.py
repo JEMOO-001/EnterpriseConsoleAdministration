@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import Field, field_validator
 
 from app.content.sharing_action_models import (
+    GovernedSharingItemType,
     Identifier,
     SharingDependencyOriginal,
     SharingProjection,
@@ -64,7 +65,7 @@ class SharingRequestView(SharingProjection):
     state: Literal["preview", "unknown", "receipt_observed"]
     item_id: Identifier
     item_title: str
-    item_type: Literal["Web Map", "Web Mapping Application"]
+    item_type: GovernedSharingItemType
     group_id: Identifier
     group_title: str
     group_owner: str
