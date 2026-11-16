@@ -10,9 +10,9 @@ from pydantic import SecretStr, ValidationError
 
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
-from app.monitoring.log_models import LogQuery
-from app.monitoring.log_projection import group_logs, project_log
-from app.monitoring.log_reader import ArcGISLogReader
+from app.monitoring.logs.log_models import LogQuery
+from app.monitoring.logs.log_projection import group_logs, project_log
+from app.monitoring.logs.log_reader import ArcGISLogReader
 from tests.test_inventory_client import NOW, PORTAL, REFERER, SERVER, SERVER_TOKEN, Recorder, Session
 
 SECRET = "must-never-return-private-log-secret"

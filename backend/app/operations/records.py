@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from app.health.models import HealthOverview
 from app.inventory.models import InventoryJobResult
 from app.monitoring.collector_models import MonitoringJobResult
-from app.monitoring.metric_collector_models import MetricJobResult
+from app.monitoring.metrics.metric_collector_models import MetricJobResult
 from app.operations.models import Job, Schedule, StepStatus, TraceStatus
 
 

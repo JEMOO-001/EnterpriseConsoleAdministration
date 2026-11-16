@@ -24,12 +24,12 @@ from app.agent.models import (
     WindowsTelemetry,
     issues,
 )
-from app.monitoring.database_models import DatabaseMetric, DatabaseMetricResult
-from app.monitoring.host_models import HostMetricResult
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_history_models import MetricCaptureHistoryRequest, completed_capture_hour
-from app.monitoring.metric_history_storage import MAX_CAPTURE_BYTES, MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionRepository, MetricCollectionStorage
+from app.monitoring.hosts.database_models import DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_history_models import MetricCaptureHistoryRequest, completed_capture_hour
+from app.monitoring.metrics.metric_history_storage import MAX_CAPTURE_BYTES, MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository, MetricCollectionStorage
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import Database

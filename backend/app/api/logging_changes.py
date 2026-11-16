@@ -7,12 +7,12 @@ from fastapi import APIRouter, Query, Request
 from app.api.operations import Ops, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
-from app.monitoring.logging_change_models import (
+from app.monitoring.logs.logging_change_models import (
     LoggingChangeHistory,
     LoggingChangeRequest,
     completed_change_hour,
 )
-from app.monitoring.logging_change_storage import LoggingChangeStorage
+from app.monitoring.logs.logging_change_storage import LoggingChangeStorage
 
 router = APIRouter(prefix="/api/monitoring/history", tags=["monitoring"])
 INPUT_ERROR = "Choose one completed aligned UTC hour within the last 90 days for recorded Console changes."

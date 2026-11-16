@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.monitoring.log_debug_api_models import LogDebugActionStatus, LogDebugPreviewResponse
+from app.monitoring.logs.log_debug_api_models import LogDebugActionStatus, LogDebugPreviewResponse
 from tests import ui_fixture
 from tests.fixture_log_debug import (
     DIRECTORY,
@@ -295,7 +295,7 @@ def test_opt_in_actual_fixture_preview_apply_status_and_recheck_preserve_fields_
             trace = await client.get("/api/traces/" + applied.headers["x-console-trace-id"])
             assert trace.status_code == 200
             assert_private(response.text + applied.text + saved.text + checked.text + trace.text)
-            assert app.state.connections._request_gate._value == 4
+            assert app.state.connections._request_gate._value == 8
             assert app.state.operations.database._engine.pool.checkedout() == 0
 
     asyncio.run(run())

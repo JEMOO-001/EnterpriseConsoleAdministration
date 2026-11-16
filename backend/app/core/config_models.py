@@ -301,7 +301,7 @@ class UsageCollectionPlan(UsageRequest):
 CollectionPlan = Annotated[LogCollectionPlan | UsageCollectionPlan, Field(discriminator="kind")]
 
 
-# ---- Database metric sources (was app.monitoring.database_models). ----
+# ---- Database metric sources (was app.monitoring.hosts.database_models). ----
 
 DatabaseEngine = Literal["postgresql", "sqlserver", "oracle"]
 DatabaseSourceRef = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
@@ -376,7 +376,7 @@ class ConfiguredDatabaseReadGrant(BaseModel):
         return value
 
 
-# ---- Host metric sources (was app.monitoring.host_models). ----
+# ---- Host metric sources (was app.monitoring.hosts.host_models). ----
 
 HostSourceRef = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 
@@ -432,7 +432,7 @@ class ConfiguredHostReadGrant(BaseModel):
         return value
 
 
-# ---- Temporary logging grants and recovery (was app.monitoring.log_debug_models /
+# ---- Temporary logging grants and recovery (was app.monitoring.logs.log_debug_models /
 # log_debug_recovery_models). ----
 
 LogDebugSource = Literal["Portal"] | Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
@@ -495,7 +495,7 @@ class ConfiguredLogDebugRecovery(BaseModel):
         return value
 
 
-# ---- Metric selections (was app.monitoring.metric_collector_models). ----
+# ---- Metric selections (was app.monitoring.metrics.metric_collector_models). ----
 
 MetricCollectionKind = Literal["database", "host"]
 
@@ -506,7 +506,7 @@ class MetricCollectionPlan(BaseModel):
     source: DatabaseSourceRef
 
 
-# ---- Usage resource associations (was app.monitoring.usage_association_config /
+# ---- Usage resource associations (was app.monitoring.usage.usage_association_config /
 # usage_association_models). ----
 
 ServerSource = Annotated[str, Field(strict=True, pattern=r"^[a-z][a-z0-9_-]{0,47}$")]

@@ -12,10 +12,10 @@ from pydantic import SecretStr, ValidationError
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.monitoring.collector import MonitoringCollector
-from app.monitoring.host_models import ConfiguredHostSource
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_center import LogCenterRuntime
-from app.monitoring.log_source_identity import iis_source_selector
+from app.monitoring.hosts.host_models import ConfiguredHostSource
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_center import LogCenterRuntime
+from app.monitoring.logs.log_source_identity import iis_source_selector
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.operations.trace_store import TraceRepository

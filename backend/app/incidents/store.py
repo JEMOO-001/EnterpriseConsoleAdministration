@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, insert, select, update
 
 from app.alerts.models import Evaluation
-from app.alerts.store import owned
+from app.alerts.rules.store import owned
 from app.incidents.models import IncidentSummary, Member
 from app.operations.policy import OperationsError
 from app.storage.schema import alert_events, alert_heads, alert_previews, incident_events, incident_heads

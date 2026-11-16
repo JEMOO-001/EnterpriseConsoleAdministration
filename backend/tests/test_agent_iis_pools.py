@@ -36,7 +36,7 @@ from app.agent.models import (
     IssueCode,
     issues,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 CHECKED_AT = datetime(2026, 10, 22, 8, 0, tzinfo=UTC)
 KEY = "synthetic-agent-read-key-00000000000000000000"

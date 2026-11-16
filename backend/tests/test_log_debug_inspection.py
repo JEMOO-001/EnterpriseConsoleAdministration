@@ -12,8 +12,8 @@ from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
 from app.inventory.registry import TargetRegistry
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
-from app.monitoring.log_settings import NativeLogSettingsService
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_settings import NativeLogSettingsService
 from app.monitoring.sources import ServerAdmissionWitness
 from app.operations.policy import OperationsError
 from tests.test_inventory_client import NOW, PORTAL, PORTAL_TOKEN, REFERER, SERVER_TOKEN, Recorder, Session

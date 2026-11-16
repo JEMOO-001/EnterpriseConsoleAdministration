@@ -13,29 +13,33 @@ import pytest
 
 from app.core.config import Settings
 from app.monitoring import native_adapters
-from app.monitoring.database_driver import NativeMetricAdapter, PostgresMetricAdapter
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_driver import NativeMetricAdapter, PostgresMetricAdapter
+from app.monitoring.hosts.database_models import (
     ConfiguredDatabaseReadGrant,
     ConfiguredDatabaseSource,
     DatabaseActor,
     DatabaseConnectionSettings,
     DatabaseReadGrant,
 )
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.database_service import DatabaseMetricService, DatabaseReadDenied, ExactDatabaseReadPolicy
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.database_service import (
+    DatabaseMetricService,
+    DatabaseReadDenied,
+    ExactDatabaseReadPolicy,
+)
+from app.monitoring.hosts.oracle_transport import WORKER_ENTRY as ORACLE_WORKER
+from app.monitoring.hosts.sqlserver_transport import (
+    BACKEND_ROOT,
+    WORKER_BOOTSTRAP,
+)
+from app.monitoring.hosts.sqlserver_transport import (
+    WORKER_ENTRY as SQLSERVER_WORKER,
+)
 from app.monitoring.native_adapters import (
     ORACLE_DRIVER_VERSION,
     SQLSERVER_DRIVER_VERSION,
     installed_metric_adapters,
     sqlserver_driver_installed,
-)
-from app.monitoring.oracle_transport import WORKER_ENTRY as ORACLE_WORKER
-from app.monitoring.sqlserver_transport import (
-    BACKEND_ROOT,
-    WORKER_BOOTSTRAP,
-)
-from app.monitoring.sqlserver_transport import (
-    WORKER_ENTRY as SQLSERVER_WORKER,
 )
 
 PORTAL = "https://example.test/portal"

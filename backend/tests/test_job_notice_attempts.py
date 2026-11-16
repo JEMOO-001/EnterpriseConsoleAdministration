@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy import delete, insert, inspect, select
 
 from app.alerts.errors import refused
-from app.alerts.job_attempt_store import JobAttemptRepository
-from app.alerts.job_attempts import JobAttemptService
-from app.alerts.job_notice_store import JobNoticeRepository
-from app.alerts.job_notices import JobNoticeService
+from app.alerts.notices.job_attempt_store import JobAttemptRepository
+from app.alerts.notices.job_attempts import JobAttemptService
+from app.alerts.notices.job_notice_store import JobNoticeRepository
+from app.alerts.notices.job_notices import JobNoticeService
 from app.storage.schema import alert_previews, job_failure_notices, job_notice_attempts
 from tests.operations_support import COOKIE, PORTAL, ManualClock, browser, console, sign_in, sign_out
 from tests.test_job_notices import BASE, failed_job, notice_apply, notice_preview

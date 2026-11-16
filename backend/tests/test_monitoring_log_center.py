@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from app.agent import IisW3cParser
 from app.agent.models import IisTelemetry
-from app.monitoring.host_models import ConfiguredHostSource, HostConnectionSettings
+from app.monitoring.hosts.host_models import ConfiguredHostSource, HostConnectionSettings
 from app.monitoring.storage import CollectionRepository
 from app.operations.records import Actor, TraceOutcome
 from app.operations.trace_store import TraceRepository

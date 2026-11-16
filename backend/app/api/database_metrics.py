@@ -6,13 +6,13 @@ from fastapi import APIRouter, Query, Request
 
 from app.api.operations import Ops, Reader
 from app.auth.errors import ConsoleAuthError, invalid_input
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_models import (
     DatabaseCatalogRequest,
     DatabaseMetricRequest,
     DatabaseMetricResult,
     DatabaseSourceCatalog,
 )
-from app.monitoring.database_service import DatabaseReadDenied
+from app.monitoring.hosts.database_service import DatabaseReadDenied
 
 router = APIRouter(prefix="/api/monitoring", tags=["database metrics"])
 INPUT_ERROR = "Select a configured database metric source and try again."

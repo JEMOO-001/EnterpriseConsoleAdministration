@@ -19,8 +19,12 @@ from app.agent.models import (
     MemoryMeasurement,
     WindowsTelemetry,
 )
-from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource, HostConnectionSettings
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_models import (
+    ConfiguredHostReadGrant,
+    ConfiguredHostSource,
+    HostConnectionSettings,
+)
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 from tests.operations_support import PORTAL, FakePortal, browser, console, route_outbound, sign_in, sign_out
 
 KEY = "agent-a"

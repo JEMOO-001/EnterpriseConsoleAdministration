@@ -8,7 +8,7 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from app.monitoring.tail import TailAdmission
+from app.monitoring.logs.tail import TailAdmission
 from tests.operations_support import COOKIE, ORIGIN, browser, console, ok, sign_in, sign_out
 from tests.test_monitoring_api import log_page
 

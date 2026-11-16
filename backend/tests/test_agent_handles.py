@@ -25,7 +25,7 @@ from app.agent.native_handles import (
     _PerformanceInformation,
     layout_verified,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 KEY = "synthetic-handle-agent-read-key-000000000000000000"
 CHECKED_AT = datetime(2026, 10, 21, 8, 0, tzinfo=UTC)

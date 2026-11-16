@@ -18,16 +18,16 @@ from app.agent.models import (
     issues,
     restart_completeness,
 )
-from app.monitoring.host_models import (
+from app.monitoring.hosts.host_models import (
     NETWORK_INTERPRETATION,
     RESTART_INDICATOR_INTERPRETATION,
     HostMetricResult,
     with_restart_note,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from tests.fixture_host_metrics import COMPLETE_SOURCE, FixtureAgentHandler, fixture_telemetry
 from tests.operations_support import (
     FakePortal,

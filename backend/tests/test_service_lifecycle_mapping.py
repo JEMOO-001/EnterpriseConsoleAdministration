@@ -326,7 +326,7 @@ def test_signout_during_mapped_native_read_withholds_events_and_releases_resourc
                 assert response.status_code == 401 and "events" not in response.json()
                 assert not query_calls(peer)
                 assert_private(response)
-                assert env.app.state.connections._request_gate._value == 4
+                assert env.app.state.connections._request_gate._value == 8
                 assert env.app.state.operations.database._engine.pool.checkedout() == 0
             finally:
                 release.set()

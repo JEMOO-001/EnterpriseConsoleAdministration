@@ -4,9 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.alerts.job_attempt_models import ATTEMPT_LAST_START, JobAttemptHistory, JobNoticeAttempt
-from app.alerts.job_failure_models import JobKind
-from app.alerts.job_notice_models import (
+from app.alerts.models import ApplyRequest
+from app.alerts.notices.job_attempt_models import ATTEMPT_LAST_START, JobAttemptHistory, JobNoticeAttempt
+from app.alerts.notices.job_failure_models import JobKind
+from app.alerts.notices.job_notice_models import (
     JobMaintenancePreview,
     JobMaintenanceRequest,
     JobMaintenanceResult,
@@ -16,15 +17,14 @@ from app.alerts.job_notice_models import (
     JobNoticeResult,
     JobPolicyState,
 )
-from app.alerts.maintenance_request_models import (
+from app.alerts.notices.maintenance_request_models import (
     REQUEST_OWNER_LIMIT as MAINTENANCE_REQUEST_OWNER_LIMIT,
 )
-from app.alerts.maintenance_request_models import (
+from app.alerts.notices.maintenance_request_models import (
     MaintenanceRequestPage,
     MaintenanceRequestRecord,
 )
-from app.alerts.models import ApplyRequest
-from app.alerts.notice_limits import NOTICE_LAST_START
+from app.alerts.notices.notice_limits import NOTICE_LAST_START
 from app.api.alerts import no_query
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input

@@ -7,8 +7,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, select
 
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
-from app.monitoring.log_debug_records import LogDebugDispatchReceipt
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_records import LogDebugDispatchReceipt
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
 from app.storage.schema import log_debug_events as events

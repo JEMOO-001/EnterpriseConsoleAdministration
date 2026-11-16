@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.inventory.registry import TargetRegistry
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
 from app.operations.records import Actor
 from app.storage.schema import monitoring_collections
 from tests.operations_support import ManualClock, browser, console, ok, sign_in

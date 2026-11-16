@@ -6,11 +6,11 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.monitoring.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import MetricCollectionPlan
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import MetricCollectionPlan
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.operations.records import Actor
 from app.storage.schema import metric_collections
 from tests import fixture_metric_history, ui_fixture

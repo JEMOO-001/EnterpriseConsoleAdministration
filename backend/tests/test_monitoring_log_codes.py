@@ -7,12 +7,12 @@ import pytest
 from pydantic import ValidationError
 
 from app.monitoring.collector_models import LogCollectionPlan
-from app.monitoring.iis_logs import IisLogProjector
-from app.monitoring.log_codes import parse_log_codes
-from app.monitoring.log_projection import group_logs, project_log
+from app.monitoring.logs.iis_logs import IisLogProjector
+from app.monitoring.logs.log_codes import parse_log_codes
+from app.monitoring.logs.log_projection import group_logs, project_log
+from app.monitoring.logs.tail import TailSelection
 from app.monitoring.models import LogInspection
 from app.monitoring.storage import StoredCollection
-from app.monitoring.tail import TailSelection
 from tests.test_monitoring_logs import query, read_with, row
 
 

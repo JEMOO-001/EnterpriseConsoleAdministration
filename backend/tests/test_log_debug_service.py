@@ -13,9 +13,9 @@ from pydantic import SecretStr
 from app.auth.store import SessionStore
 from app.clients.portal_auth import PortalIdentity
 from app.clients.sharing import PortalAuthenticationError
-from app.monitoring.log_debug_recovery_checks import LogDebugRecoveryChecks
-from app.monitoring.log_debug_recovery_worker import LogDebugRecoveryWorker
-from app.monitoring.log_debug_service_factory import LogDebugServiceFactory
+from app.monitoring.logs.log_debug_recovery_checks import LogDebugRecoveryChecks
+from app.monitoring.logs.log_debug_recovery_worker import LogDebugRecoveryWorker
+from app.monitoring.logs.log_debug_service_factory import LogDebugServiceFactory
 from app.operations.policy import OperationsError
 from tests.test_inventory_client import PORTAL, PORTAL_TOKEN, SERVER_TOKEN
 from tests.test_log_debug_recovery_checks import snapshot

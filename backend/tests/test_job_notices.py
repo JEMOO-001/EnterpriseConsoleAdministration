@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, select, update
 
-from app.alerts.job_notice_store import JobNoticeRepository
+from app.alerts.notices.job_notice_store import JobNoticeRepository
 from app.storage.schema import (
     alert_events,
     alert_maintenance_events,

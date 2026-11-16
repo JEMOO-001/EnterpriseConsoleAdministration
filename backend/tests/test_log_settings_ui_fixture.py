@@ -54,7 +54,7 @@ def assert_private(payload):
 
 
 def assert_released(app):
-    assert app.state.connections._request_gate._value == 4
+    assert app.state.connections._request_gate._value == 8
     assert app.state.operations.database._engine.pool.checkedout() == 0
 
 

@@ -7,8 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config_models import SourceKey as SourceKey
 from app.core.config_models import UsageRequest as UsageRequest
-from app.monitoring.log_codes import parse_log_codes
-from app.monitoring.log_models import LogPattern, LogQuery, LogSourceResult
+from app.monitoring.logs.log_codes import parse_log_codes
+from app.monitoring.logs.log_models import LogPattern, LogQuery, LogSourceResult
 
 
 class MonitoringSource(BaseModel):

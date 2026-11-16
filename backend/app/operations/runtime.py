@@ -19,13 +19,13 @@ from app.inventory.data_validation_store import DataValidationStore
 from app.inventory.registry import TargetRegistry
 from app.inventory.snapshots import SnapshotRepository
 from app.monitoring.collector import MonitoringCollector
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_center import LogCenterRuntime
-from app.monitoring.log_debug_recovery_worker import LogDebugRecoveryWorker
-from app.monitoring.log_debug_service_factory import LogDebugServiceFactory
-from app.monitoring.metric_collector import MetricCollector, MetricSourceAccess
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_center import LogCenterRuntime
+from app.monitoring.logs.log_debug_recovery_worker import LogDebugRecoveryWorker
+from app.monitoring.logs.log_debug_service_factory import LogDebugServiceFactory
+from app.monitoring.metrics.metric_collector import MetricCollector, MetricSourceAccess
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from app.monitoring.service import configured_sources
 from app.monitoring.storage import CollectionRepository
 from app.operations.config_drift import ConfigDriftService

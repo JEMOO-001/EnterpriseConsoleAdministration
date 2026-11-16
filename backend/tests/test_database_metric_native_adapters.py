@@ -13,15 +13,15 @@ from importlib.metadata import PackageNotFoundError
 import pytest
 
 from app.monitoring import native_adapters
-from app.monitoring.database_driver import NativeMetricAdapter, PostgresMetricAdapter
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.database_service import DatabaseReadDenied
+from app.monitoring.hosts.database_driver import NativeMetricAdapter, PostgresMetricAdapter
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.database_service import DatabaseReadDenied
+from app.monitoring.hosts.oracle_transport import WORKER_ENTRY
 from app.monitoring.native_adapters import (
     ORACLE_DRIVER_VERSION,
     installed_metric_adapters,
     oracle_driver_installed,
 )
-from app.monitoring.oracle_transport import WORKER_ENTRY
 from tests.operations_support import PORTAL, settings
 
 KEY = "enterprise-oracle"

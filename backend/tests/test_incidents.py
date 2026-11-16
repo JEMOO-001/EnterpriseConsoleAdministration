@@ -385,8 +385,8 @@ def test_empty_opening_page_requires_explicit_next_and_malformed_evidence_stays_
 
 
 def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_receipt(tmp_path):
-    from app.alerts.maintenance_models import MaintenancePreview, MaintenanceResult
     from app.alerts.models import MaintenanceWindow
+    from app.alerts.rules.maintenance_models import MaintenancePreview, MaintenanceResult
     from app.storage.database import Database
     from app.storage.location import DatabaseLocation
     from app.storage.migrations import SchemaMigrator

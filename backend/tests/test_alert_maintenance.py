@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.alerts.maintenance_store import MaintenanceRepository
+from app.alerts.rules.maintenance_store import MaintenanceRepository
 from app.operations.records import Actor
 from app.storage.schema import alert_events, alert_maintenance_events, alert_maintenance_heads, alert_previews
 from tests.operations_support import (
@@ -254,8 +254,8 @@ def test_cancelled_caller_has_exact_maintenance_receipt_without_replay(peer, mon
 def test_upgrade0015_preserves_archived_payloads_and_same_session_applied_ticket(tmp_path):
     from sqlalchemy import insert
 
-    from app.alerts.archive_models import ArchivePreview, ArchiveResult
     from app.alerts.models import Evaluation, Evidence
+    from app.alerts.rules.archive_models import ArchivePreview, ArchiveResult
     from app.storage.database import Database
     from app.storage.location import DatabaseLocation
     from app.storage.migrations import SchemaMigrator

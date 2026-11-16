@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.alerts.archive_store import ArchiveRepository
+from app.alerts.rules.archive_store import ArchiveRepository
 from app.operations.records import Actor
 from app.storage.schema import alert_archives, alert_events, alert_heads, alert_previews
 from tests.operations_support import (

@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import insert
 
-from app.alerts.job_failure_models import JobFailure
-from app.alerts.maintenance_models import MaintenanceResult
 from app.alerts.models import Evaluation, Evidence, MaintenanceWindow, Observation
+from app.alerts.notices.job_failure_models import JobFailure
+from app.alerts.rules.maintenance_models import MaintenanceResult
 from app.incidents.models import IncidentRecord, Member
 from app.monitoring.investigation_timeline_models import (
     PORTAL_WIDE_NOTE,

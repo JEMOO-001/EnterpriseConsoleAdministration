@@ -15,9 +15,9 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alerts.job_failure_models import JobFailure
-from app.alerts.maintenance_models import MaintenanceResult
 from app.alerts.models import Evaluation
+from app.alerts.notices.job_failure_models import JobFailure
+from app.alerts.rules.maintenance_models import MaintenanceResult
 from app.core.clock import Clock
 from app.incidents.models import IncidentRecord
 from app.monitoring.investigation_timeline_models import (

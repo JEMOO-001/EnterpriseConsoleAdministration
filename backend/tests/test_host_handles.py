@@ -10,16 +10,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.agent.models import IssueCode, SystemHandleMeasurement, issues
-from app.monitoring.host_models import (
+from app.monitoring.hosts.host_models import (
     DISK_LATENCY_INTERPRETATION,
     HANDLE_INTERPRETATION,
     NETWORK_INTERPRETATION,
     HostMetricResult,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from tests.fixture_host_metrics import COMPLETE_SOURCE, HANDLE_COUNT, FixtureAgentHandler, fixture_telemetry
 from tests.operations_support import (
     FakePortal,

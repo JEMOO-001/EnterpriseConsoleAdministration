@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import func, insert, inspect, select, update
 
-from app.alerts.maintenance_request_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
-from app.alerts.maintenance_request_store import MaintenanceRequestRepository
-from app.alerts.maintenance_requests import MaintenanceRequestService
-from app.alerts.maintenance_store import MaintenanceRepository
+from app.alerts.notices.maintenance_request_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
+from app.alerts.notices.maintenance_request_store import MaintenanceRequestRepository
+from app.alerts.notices.maintenance_requests import MaintenanceRequestService
+from app.alerts.rules.maintenance_store import MaintenanceRepository
 from app.storage.schema import (
     alert_maintenance_events,
     alert_maintenance_heads,
@@ -452,7 +452,7 @@ def test_cancelled_client_drains_registration_and_exact_change_once(peer, monkey
 def test_claim_parent_receipt_retains_existing_downgrade_refusal(peer, monkeypatch):
     from sqlalchemy import delete
 
-    from app.alerts.maintenance import MaintenanceService, changed
+    from app.alerts.rules.maintenance import MaintenanceService, changed
     from app.storage.migrations import SchemaMigrator
 
     async def run():
@@ -488,7 +488,7 @@ def test_claim_parent_receipt_retains_existing_downgrade_refusal(peer, monkeypat
 def test_new_maintenance_duties_refuse_before_ddl_when_older_guards_have_no_duty(peer, monkeypatch, duty):
     from sqlalchemy import delete
 
-    from app.alerts.maintenance import MaintenanceService, changed
+    from app.alerts.rules.maintenance import MaintenanceService, changed
     from app.storage.migrations import SchemaMigrator
 
     async def run():

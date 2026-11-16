@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import StorageUnavailable
@@ -300,7 +300,7 @@ def test_unknown_dispatch_stays_unresolved_past_deadline_and_after_late_remote_a
 
 def test_fresh_read_expires_while_waiting_for_sql_admission(isolated_operation_storage, monkeypatch):
     async def run():
-        from app.monitoring import log_debug_repository
+        from app.monitoring.logs import log_debug_repository
         from app.operations.job_store import lock_admission
 
         async with runtime(isolated_operation_storage) as (database, store, clock):

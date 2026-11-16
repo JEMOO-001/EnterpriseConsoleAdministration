@@ -8,7 +8,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from app.monitoring.log_debug_recovery_coordinator import LogDebugRecoveryCoordinator
+from app.monitoring.logs.log_debug_recovery_coordinator import LogDebugRecoveryCoordinator
 from app.operations.records import Actor
 from app.storage.schema import log_debug_events as events
 from app.storage.schema import log_debug_recovery_checks as checks

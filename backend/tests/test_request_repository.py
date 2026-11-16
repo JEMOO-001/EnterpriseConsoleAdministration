@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import insert
 
-from app.alerts.archive_request_store import ArchiveRequestRepository
-from app.alerts.maintenance_request_store import MaintenanceRequestRepository
-from app.alerts.notice_archive_store import NoticeArchiveRepository
+from app.alerts.notices.archive_request_store import ArchiveRequestRepository
+from app.alerts.notices.maintenance_request_store import MaintenanceRequestRepository
+from app.alerts.notices.notice_archive_store import NoticeArchiveRepository
 from app.operations.records import Actor
 from app.operations.request_repository import RequestRepository, proposal_witness
 from app.storage.schema import alert_previews

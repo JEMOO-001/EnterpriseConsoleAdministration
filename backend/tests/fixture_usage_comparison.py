@@ -18,10 +18,10 @@ from app.auth.models import LoginCredentials
 from app.auth.service import AuthService
 from app.auth.store import SessionStore
 from app.clients.portal_auth import PortalAuthClient
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.logs.log_projection import opaque_reference
 from app.monitoring.models import UsageRequest
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import UsagePoint, UsageReportResult
+from app.monitoring.usage.usage_models import UsagePoint, UsageReportResult
 from app.operations.records import Actor
 from app.storage.database import Database
 from app.storage.schema import usage_history_buckets as buckets

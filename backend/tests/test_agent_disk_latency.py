@@ -36,7 +36,7 @@ from app.agent import (
 )
 from app.agent.models import DiskLatencyMeasurement, IssueCode, WindowsTelemetry
 from app.agent.native_disk_latency import PERF_AVERAGE_TIMER, _PdhRawCounter, raw_layout_verified
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 CHECKED_AT = datetime(2026, 10, 20, tzinfo=timezone.utc)
 KEY = "synthetic-agent-read-key-00000000000000000000"

@@ -11,14 +11,14 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.sharing import PortalAuthenticationError
-from app.monitoring.log_debug_status import STAGES
-from app.monitoring.logging_change_models import (
+from app.monitoring.logs.log_debug_status import STAGES
+from app.monitoring.logs.logging_change_models import (
     LoggingChangeEvent,
     LoggingChangeRequest,
     LoggingChangeStage,
     completed_change_hour,
 )
-from app.monitoring.logging_change_storage import LoggingChangeStorage
+from app.monitoring.logs.logging_change_storage import LoggingChangeStorage
 from app.operations.policy import OperationsError
 from app.operations.records import Actor, new_id
 from app.storage.schema import log_debug_actions as actions

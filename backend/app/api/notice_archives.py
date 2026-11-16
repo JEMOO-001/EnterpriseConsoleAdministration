@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.alerts.models import ApplyRequest
-from app.alerts.notice_archive_models import (
+from app.alerts.notices.notice_archive_models import (
     Family,
     NoticeArchiveAttempt,
     NoticeArchiveAttempts,
@@ -17,7 +17,7 @@ from app.alerts.notice_archive_models import (
     NoticeArchiveState,
     View,
 )
-from app.alerts.notice_limits import ARCHIVE_LAST_START, ARCHIVE_REQUEST_LAST_START
+from app.alerts.notices.notice_limits import ARCHIVE_LAST_START, ARCHIVE_REQUEST_LAST_START
 from app.api.alerts import no_query
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input

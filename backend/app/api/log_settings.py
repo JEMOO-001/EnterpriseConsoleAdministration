@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query, Request
 from app.api.dependencies import SignedInServices
 from app.api.operations import Reader
 from app.auth.errors import invalid_input
-from app.monitoring.log_settings_models import LogSettingsRequest, LogSettingsSnapshot
+from app.monitoring.logs.log_settings_models import LogSettingsRequest, LogSettingsSnapshot
 from app.operations.catalog import Operation
 
 router = APIRouter(prefix="/api/monitoring", tags=["monitoring"])

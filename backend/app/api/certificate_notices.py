@@ -4,7 +4,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.alerts.certificate_notice_models import (
+from app.alerts.models import ApplyRequest
+from app.alerts.notices.certificate_notice_models import (
     CertificateMaintenancePreview,
     CertificateMaintenanceRequest,
     CertificateMaintenanceRequestPage,
@@ -18,8 +19,7 @@ from app.alerts.certificate_notice_models import (
     CertificateNoticeResult,
     CertificatePolicyState,
 )
-from app.alerts.models import ApplyRequest
-from app.alerts.notice_limits import NOTICE_LAST_START
+from app.alerts.notices.notice_limits import NOTICE_LAST_START
 from app.api.alerts import no_query
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input

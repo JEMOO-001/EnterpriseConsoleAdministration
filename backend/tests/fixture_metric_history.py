@@ -11,12 +11,12 @@ from app.agent.models import (
     issues,
 )
 from app.core.clock import Clock
-from app.monitoring.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
-from app.monitoring.host_models import HostMetricResult
-from app.monitoring.metric_collector_models import MetricCollectionPlan
-from app.monitoring.metric_history_models import MetricCaptureHistoryRequest
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.metrics.metric_collector_models import MetricCollectionPlan
+from app.monitoring.metrics.metric_history_models import MetricCaptureHistoryRequest
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.operations.runtime import Operations

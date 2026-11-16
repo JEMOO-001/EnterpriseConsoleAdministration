@@ -10,11 +10,11 @@ from pydantic import ValidationError
 from sqlalchemy import func, insert, select
 
 from app.clients.sharing import PortalAuthenticationError
-from app.monitoring.history_models import UsageHistoryRequest
-from app.monitoring.history_storage import UsageHistoryRepository, UsageHistoryStorage
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.logs.log_projection import opaque_reference
 from app.monitoring.storage import CollectionRepository, CollectionStorage, StoredCollection
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.history_models import UsageHistoryRequest
+from app.monitoring.usage.history_storage import UsageHistoryRepository, UsageHistoryStorage
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import Database

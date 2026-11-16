@@ -4,21 +4,6 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 
-from app.alerts.archive_models import ArchivePreview, ArchiveRequest, ArchiveResult
-from app.alerts.archive_request_models import REQUEST_OWNER_LIMIT as ARCHIVE_REQUEST_OWNER_LIMIT
-from app.alerts.archive_request_models import ArchiveRequestPage, ArchiveRequestRecord
-from app.alerts.certificate_models import LAST_START as CERTIFICATE_LAST_START
-from app.alerts.certificate_models import CertificateEvidencePage
-from app.alerts.evaluation_request_models import REQUEST_OWNER_LIMIT, EvaluationRequest, EvaluationRequestPage
-from app.alerts.job_failure_models import FAILURE_START_MAX, JobFailurePage
-from app.alerts.maintenance_models import MaintenancePreview, MaintenanceRequest, MaintenanceResult
-from app.alerts.maintenance_request_models import (
-    REQUEST_OWNER_LIMIT as MAINTENANCE_REQUEST_OWNER_LIMIT,
-)
-from app.alerts.maintenance_request_models import (
-    MaintenanceRequestPage,
-    MaintenanceRequestRecord,
-)
 from app.alerts.models import (
     HISTORY_PAGE_SIZE,
     RECENT_HISTORY_LAST_START,
@@ -31,13 +16,32 @@ from app.alerts.models import (
     Probe,
     QuietHoursRule,
 )
-from app.alerts.notifications import (
+from app.alerts.notices.archive_request_models import REQUEST_OWNER_LIMIT as ARCHIVE_REQUEST_OWNER_LIMIT
+from app.alerts.notices.archive_request_models import ArchiveRequestPage, ArchiveRequestRecord
+from app.alerts.notices.evaluation_request_models import (
+    REQUEST_OWNER_LIMIT,
+    EvaluationRequest,
+    EvaluationRequestPage,
+)
+from app.alerts.notices.job_failure_models import FAILURE_START_MAX, JobFailurePage
+from app.alerts.notices.maintenance_request_models import (
+    REQUEST_OWNER_LIMIT as MAINTENANCE_REQUEST_OWNER_LIMIT,
+)
+from app.alerts.notices.maintenance_request_models import (
+    MaintenanceRequestPage,
+    MaintenanceRequestRecord,
+)
+from app.alerts.rules.archive_models import ArchivePreview, ArchiveRequest, ArchiveResult
+from app.alerts.rules.certificate_models import LAST_START as CERTIFICATE_LAST_START
+from app.alerts.rules.certificate_models import CertificateEvidencePage
+from app.alerts.rules.maintenance_models import MaintenancePreview, MaintenanceRequest, MaintenanceResult
+from app.alerts.rules.notifications import (
     NOTIFICATION_START_MAX,
     Delivery,
     NotificationDeliveryPage,
 )
-from app.alerts.quiet_hours_models import QuietHoursPreview, QuietHoursRequest, QuietHoursResult
-from app.alerts.recovery_models import OUTCOME_START_MAX, SavedOutcome, SavedOutcomePage
+from app.alerts.rules.quiet_hours_models import QuietHoursPreview, QuietHoursRequest, QuietHoursResult
+from app.alerts.rules.recovery_models import OUTCOME_START_MAX, SavedOutcome, SavedOutcomePage
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 

@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.resource_table_storage import UsageResourceHourStorage
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.metrics.resource_table_storage import UsageResourceHourStorage
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
 from app.operations.records import Actor
 from tests.operations_support import (
     ManualClock,
@@ -641,7 +641,7 @@ def test_late_sql_source_session_clock_and_cancellation_fences_withhold_table_an
             await seed_average(app, start)
             clock = ManualClock(datetime.now(UTC) + timedelta(seconds=1))
             if ending == "clock":
-                monkeypatch.setattr("app.monitoring.resource_table.Clock", lambda: clock)
+                monkeypatch.setattr("app.monitoring.metrics.resource_table.Clock", lambda: clock)
             reached, release = asyncio.Event(), asyncio.Event()
             original = AsyncSession.execute
 

@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import delete, insert, inspect, select, update
 
 from app.alerts.errors import refused
-from app.alerts.job_attempt_store import JobAttemptRepository
-from app.alerts.job_notices import JobNoticeService
+from app.alerts.notices.job_attempt_store import JobAttemptRepository
+from app.alerts.notices.job_notices import JobNoticeService
 from app.operations.records import Actor
 from app.storage.database import Database
 from app.storage.location import DatabaseLocation

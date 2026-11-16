@@ -13,8 +13,8 @@ from sqlalchemy import select
 
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_baseline import LogDebugBaseline
-from app.monitoring.log_debug_writer import NativeLogDebugWriter
+from app.monitoring.logs.log_debug_baseline import LogDebugBaseline
+from app.monitoring.logs.log_debug_writer import NativeLogDebugWriter
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
 from app.storage.schema import log_debug_events as events

@@ -8,13 +8,13 @@ from fastapi import APIRouter, Request
 from app.api.operations import Changer, Ops, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 from app.auth.store import SessionLease
-from app.monitoring.log_debug_api_models import (
+from app.monitoring.logs.log_debug_api_models import (
     LogDebugActionStatus,
     LogDebugEmptyRequest,
     LogDebugPreviewRequest,
     LogDebugPreviewResponse,
 )
-from app.monitoring.log_debug_service import LogDebugService
+from app.monitoring.logs.log_debug_service import LogDebugService
 from app.operations.catalog import Operation
 from app.operations.runtime import Operations
 

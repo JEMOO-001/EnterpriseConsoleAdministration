@@ -11,7 +11,7 @@ from app.core.config import Settings
 from app.main import create_app
 from app.monitoring import collector as collector_module
 from app.monitoring.collector import MonitoringCollector
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.logs.log_projection import opaque_reference
 from tests.operations_support import browser, console, ok, persisted_text, post, settle, sign_in, sign_out
 from tests.test_monitoring_api import SERVER
 from tests.test_monitoring_api import portal as portal

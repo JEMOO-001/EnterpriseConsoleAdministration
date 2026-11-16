@@ -26,9 +26,9 @@ from app.content.sharing_previews import GroupSharingPreviewFactory
 from app.core.config import Settings
 from app.health.service import HealthService
 from app.inventory.registry import MAX_INVENTORY_TARGETS, InventoryTarget, TargetRegistry
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.tail import LogTail, TailAdmission, serve_tail
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.tail import LogTail, TailAdmission, serve_tail
 from app.operations.runtime import operations_runtime
 from app.performance.service_probe_config import ServiceProbeRegistry
 

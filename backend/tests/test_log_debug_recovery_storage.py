@@ -13,11 +13,11 @@ from sqlalchemy import delete, event, func, select, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import OperationalError
 
-from app.monitoring.log_debug_baseline import LogDebugBaseline
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
-from app.monitoring.log_debug_records import LogDebugRecord
-from app.monitoring.log_debug_recovery_records import LogDebugRecoveryClaim, LogDebugRestoreReceipt
-from app.monitoring.log_debug_recovery_store import (
+from app.monitoring.logs.log_debug_baseline import LogDebugBaseline
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_records import LogDebugRecord
+from app.monitoring.logs.log_debug_recovery_records import LogDebugRecoveryClaim, LogDebugRestoreReceipt
+from app.monitoring.logs.log_debug_recovery_store import (
     MAX_RECOVERY_CLAIMS,
     RECOVERY_LEASE_SECONDS,
     LogDebugRecoveryStore,
@@ -417,7 +417,7 @@ def test_native_inspection_must_be_fresh_exact_fine_and_preserve_every_setting(
 def test_claim_expiring_during_real_sql_admission_cannot_commit_intent(
     isolated_operation_storage, monkeypatch
 ):
-    import app.monitoring.log_debug_recovery_store as module
+    import app.monitoring.logs.log_debug_recovery_store as module
 
     async def run():
         async with (

@@ -9,10 +9,10 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 from app.core.config import Settings
-from app.monitoring.database_driver import PostgresMetricAdapter
-from app.monitoring.database_models import MAX_COUNTER
-from app.monitoring.database_queries import POSTGRES_SETUP_SQL, QUERY_SQL, DatabaseQuery
-from app.monitoring.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.database_driver import PostgresMetricAdapter
+from app.monitoring.hosts.database_models import MAX_COUNTER
+from app.monitoring.hosts.database_queries import POSTGRES_SETUP_SQL, QUERY_SQL, DatabaseQuery
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
 
 COMPLETE = "synthetic-db-complete"
 MISSING = "synthetic-db-missing"

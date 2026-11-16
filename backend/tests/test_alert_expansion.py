@@ -134,7 +134,7 @@ def test_schema_head_is_quiet_hours_notifications_migration():
 
 def test_is_quiet_same_day_and_overnight_spans():
     from app.alerts.models import QuietHoursRule
-    from app.alerts.quiet_hours import is_quiet
+    from app.alerts.rules.quiet_hours import is_quiet
 
     day = QuietHoursRule(
         id="a" * 32, probe="portal", days=[2], starts_at="10:00", ends_at="12:00", revision=1
@@ -157,7 +157,7 @@ def test_is_quiet_same_day_and_overnight_spans():
 def test_recorded_adapter_never_sends_and_records_only(peer):
     async def run():
         from app.alerts.models import Evaluation, Evidence
-        from app.alerts.notifications import NotificationRecord, RecordedAdapter
+        from app.alerts.rules.notifications import NotificationRecord, RecordedAdapter
 
         clock = ManualClock(WEDNESDAY_10AM)
         now = clock.now()
@@ -445,7 +445,7 @@ def test_notifications_list_record_and_owner_privacy(peer):
 def test_notification_pruning_keeps_latest_hundred_per_owner(peer):
     async def run():
         from app.alerts.models import Evaluation, Evidence
-        from app.alerts.notifications import NotificationService
+        from app.alerts.rules.notifications import NotificationService
 
         async with console(worker_enabled=False) as app, browser(app) as client:
             clock = app.state.operations.alerts.clock = ManualClock()

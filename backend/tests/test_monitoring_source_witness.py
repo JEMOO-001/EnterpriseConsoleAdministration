@@ -11,7 +11,7 @@ import pytest
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.logs.log_projection import opaque_reference
 from app.monitoring.models import LogRequest, UsageRequest
 from app.monitoring.service import MonitoringService
 from app.operations.policy import OperationsError

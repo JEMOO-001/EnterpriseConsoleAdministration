@@ -7,7 +7,6 @@ from hashlib import sha256
 from sqlalchemy import Row
 
 from app.alerts.errors import refused
-from app.alerts.evidence import evidence
 from app.alerts.models import (
     MAX_POLICY_REVISION,
     ORDINARY_EVALUATIONS,
@@ -20,8 +19,9 @@ from app.alerts.models import (
     RuleState,
     dedupe_key_for,
 )
-from app.alerts.quiet_hours import is_quiet
-from app.alerts.store import AlertRepository
+from app.alerts.rules.evidence import evidence
+from app.alerts.rules.quiet_hours import is_quiet
+from app.alerts.rules.store import AlertRepository
 from app.core.clock import Clock
 from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
@@ -114,43 +114,43 @@ class AlertService:
 
     @property
     def notices(self):
-        from app.alerts.job_notices import JobNoticeService
+        from app.alerts.notices.job_notices import JobNoticeService
 
         return JobNoticeService(self.database, self.clock)
 
     @property
     def certificate_notices(self):
-        from app.alerts.certificate_notices import CertificateNoticeService
+        from app.alerts.notices.certificate_notices import CertificateNoticeService
 
         return CertificateNoticeService(self.database, self.clock)
 
     @property
     def notice_archives(self):
-        from app.alerts.notice_archives import NoticeArchiveService
+        from app.alerts.notices.notice_archives import NoticeArchiveService
 
         return NoticeArchiveService(self.database, self.clock)
 
     @property
     def certificates(self):
-        from app.alerts.certificates import CertificateEvidenceService
+        from app.alerts.rules.certificates import CertificateEvidenceService
 
         return CertificateEvidenceService(self.database, self.clock)
 
     @property
     def job_failures(self):
-        from app.alerts.job_failures import JobFailureService
+        from app.alerts.notices.job_failures import JobFailureService
 
         return JobFailureService(self.database, self.clock)
 
     @property
     def outcomes(self):
-        from app.alerts.recovery import AlertOutcomeService
+        from app.alerts.rules.recovery import AlertOutcomeService
 
         return AlertOutcomeService(self.database, self.clock, self.repository)
 
     @property
     def archives(self):
-        from app.alerts.archive import AlertArchiveService
+        from app.alerts.rules.archive import AlertArchiveService
 
         return AlertArchiveService(self.database, self.clock, self.repository)
 
@@ -162,19 +162,19 @@ class AlertService:
 
     @property
     def maintenance(self):
-        from app.alerts.maintenance import MaintenanceService
+        from app.alerts.rules.maintenance import MaintenanceService
 
         return MaintenanceService(self.database, self.clock, self.repository)
 
     @property
     def quiet_hours(self):
-        from app.alerts.quiet_hours import QuietHoursService
+        from app.alerts.rules.quiet_hours import QuietHoursService
 
         return QuietHoursService(self.database, self.clock)
 
     @property
     def notifications(self):
-        from app.alerts.notifications import NotificationService
+        from app.alerts.rules.notifications import NotificationService
 
         return NotificationService(self.database, self.clock)
 
@@ -358,7 +358,7 @@ class AlertService:
 
     @property
     def requests(self):
-        from app.alerts.evaluation_requests import EvaluationRequestService
+        from app.alerts.notices.evaluation_requests import EvaluationRequestService
 
         return EvaluationRequestService(self.database, self.clock)
 

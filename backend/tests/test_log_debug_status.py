@@ -8,13 +8,13 @@ from pydantic import ValidationError
 from sqlalchemy import delete, insert, select, update
 
 from app.clients.sharing import PortalAuthenticationError
-from app.monitoring.log_debug_api_models import (
+from app.monitoring.logs.log_debug_api_models import (
     LogDebugEmptyRequest,
     LogDebugPreviewRequest,
     LogDebugPreviewResponse,
 )
-from app.monitoring.log_debug_recovery_checks import LogDebugRecoveryChecks
-from app.monitoring.log_debug_status import LogDebugStatusRepository, LogDebugStatusStore
+from app.monitoring.logs.log_debug_recovery_checks import LogDebugRecoveryChecks
+from app.monitoring.logs.log_debug_status import LogDebugStatusRepository, LogDebugStatusStore
 from app.operations.policy import OperationsError
 from app.operations.records import Actor, new_id
 from app.storage.database import StorageUnavailable

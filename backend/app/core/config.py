@@ -246,7 +246,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_monitoring_collection_plans(self) -> "Settings":
-        from app.monitoring.log_source_identity import iis_source_selector
+        from app.monitoring.logs.log_source_identity import iis_source_selector
 
         servers = {target.key for target in self.inventory_targets if target.kind == "server"}
         local_logs = {"Console"} | {

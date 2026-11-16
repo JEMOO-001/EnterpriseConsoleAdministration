@@ -8,18 +8,18 @@ from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
-from app.monitoring.comparison import completed_request
-from app.monitoring.comparison_models import UsageComparisonReport, UsageComparisonRequest
-from app.monitoring.comparison_storage import UsageComparisonStorage
 from app.monitoring.context import UsageLogContextService
 from app.monitoring.context_models import UsageLogContextReport, UsageLogContextRequest
-from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
-from app.monitoring.history_storage import UsageHistoryStorage
+from app.monitoring.metrics.resource_table import UsageResourceHourService
+from app.monitoring.metrics.resource_table_models import UsageResourceHourReport, UsageResourceHourRequest
 from app.monitoring.models import UsageRequest
-from app.monitoring.resource_table import UsageResourceHourService
-from app.monitoring.resource_table_models import UsageResourceHourReport, UsageResourceHourRequest
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import UsageReportResult
+from app.monitoring.usage.comparison import completed_request
+from app.monitoring.usage.comparison_models import UsageComparisonReport, UsageComparisonRequest
+from app.monitoring.usage.comparison_storage import UsageComparisonStorage
+from app.monitoring.usage.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
+from app.monitoring.usage.history_storage import UsageHistoryStorage
+from app.monitoring.usage.usage_models import UsageReportResult
 from app.operations.catalog import Operation
 from app.operations.policy import OperationsError
 

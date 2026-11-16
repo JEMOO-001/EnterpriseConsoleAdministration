@@ -10,8 +10,8 @@ from unittest.mock import patch
 import pytest
 from sqlalchemy import delete, func, insert, inspect, select, update
 
-from app.alerts.notice_archive_requests import NoticeArchiveRequests
-from app.alerts.notice_archive_store import NoticeArchiveRepository
+from app.alerts.notices.notice_archive_requests import NoticeArchiveRequests
+from app.alerts.notices.notice_archive_store import NoticeArchiveRepository
 from app.operations.records import Actor
 from app.storage.database import Database
 from app.storage.location import DatabaseLocation
@@ -753,8 +753,8 @@ def test_new_archive_duties_alone_refuse_before_ddl(peer, monkeypatch, duty):
 
 
 def test_unknown_archive_without_permanent_record_at_capacity_is_still_consumed_once(peer, monkeypatch):
-    from app.alerts.notice_archive_source import changed
-    from app.alerts.notice_archives import NoticeArchiveService
+    from app.alerts.notices.notice_archive_source import changed
+    from app.alerts.notices.notice_archives import NoticeArchiveService
 
     async def run():
         async with console(worker_enabled=False) as app, browser(app) as client:

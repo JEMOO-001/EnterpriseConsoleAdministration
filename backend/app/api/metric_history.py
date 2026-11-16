@@ -7,12 +7,12 @@ from fastapi import APIRouter, Query, Request
 from app.api.operations import Ops, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
-from app.monitoring.metric_history_models import (
+from app.monitoring.metrics.metric_history_models import (
     MetricCaptureHistory,
     MetricCaptureHistoryRequest,
     completed_capture_hour,
 )
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
 from app.operations.policy import OperationsError
 
 router = APIRouter(prefix="/api/monitoring", tags=["monitoring"])

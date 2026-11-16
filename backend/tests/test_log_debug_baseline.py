@@ -5,7 +5,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.log_debug_baseline import LogDebugBaseline, LogDebugSnapshot
+from app.monitoring.logs.log_debug_baseline import LogDebugBaseline, LogDebugSnapshot
 from app.operations.policy import OperationsError
 
 PRIVATE = "native-private-directory-sentinel"

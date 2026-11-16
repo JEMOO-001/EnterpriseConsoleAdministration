@@ -13,10 +13,14 @@ from app.agent.models import (
     NetworkInterfaceMeasurement,
     issues,
 )
-from app.monitoring.host_models import DISK_LATENCY_INTERPRETATION, NETWORK_INTERPRETATION, HostMetricResult
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.host_models import (
+    DISK_LATENCY_INTERPRETATION,
+    NETWORK_INTERPRETATION,
+    HostMetricResult,
+)
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from tests.fixture_host_metrics import LATENCY_IDS, LATENCY_PRIVATE, fixture_telemetry
 from tests.operations_support import browser, sign_in, sign_out
 from tests.test_host_metric_api import (

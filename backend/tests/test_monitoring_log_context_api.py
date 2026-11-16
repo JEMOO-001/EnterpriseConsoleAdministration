@@ -10,12 +10,12 @@ import pytest
 from sqlalchemy import select
 
 from app.inventory.registry import TargetRegistry
-from app.monitoring.comparison_storage import UsageComparisonRepository
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 from app.monitoring.models import LogInspection
 from app.monitoring.service import MonitoringService
 from app.monitoring.storage import CollectionRepository
+from app.monitoring.usage.comparison_storage import UsageComparisonRepository
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.operations.traces import RequestRecorder

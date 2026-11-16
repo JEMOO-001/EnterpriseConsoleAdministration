@@ -7,9 +7,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
-from app.monitoring.database_driver import PostgresMetricAdapter
-from app.monitoring.database_models import MAX_COUNTER
-from app.monitoring.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.database_driver import PostgresMetricAdapter
+from app.monitoring.hosts.database_models import MAX_COUNTER
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
 from tests.operations_support import (
     PORTAL,
     FakePortal,

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.health.models import HealthOverview
 from app.inventory.models import InventoryJobResult
 from app.monitoring.collector_models import MonitoringJobResult
-from app.monitoring.metric_collector_models import MetricJobResult
+from app.monitoring.metrics.metric_collector_models import MetricJobResult
 
 TraceStatus = Literal["running", "succeeded", "failed", "cancelled", "interrupted"]
 StepStatus = Literal["pending", "running", "ok", "failed", "skipped", "cancelled", "interrupted"]

@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from app.monitoring.database_models import MAX_COUNTER
-from app.monitoring.database_queries import POSTGRES_SETUP_SQL
-from app.monitoring.database_service import DatabaseReadDenied
+from app.monitoring.hosts.database_models import MAX_COUNTER
+from app.monitoring.hosts.database_queries import POSTGRES_SETUP_SQL
+from app.monitoring.hosts.database_service import DatabaseReadDenied
 from tests.fixture_database_metrics import COMPLETE, MISSING, RESET, DatabaseMetricsFixture
 from tests.operations_support import PORTAL, FakePortal, browser, console, route_outbound, sign_in
 

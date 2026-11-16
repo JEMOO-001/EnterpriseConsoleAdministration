@@ -9,21 +9,21 @@ from pydantic import ValidationError
 
 from app.clients.sharing import PortalAuthenticationError
 from app.core.config import Settings
-from app.monitoring.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.metric_collector import MetricSourceAccess
-from app.monitoring.metric_collector_models import MetricCollectionPlan
+from app.monitoring.hosts.database_models import ConfiguredDatabaseReadGrant, ConfiguredDatabaseSource
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_models import ConfiguredHostReadGrant, ConfiguredHostSource
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.metrics.metric_collector import MetricSourceAccess
+from app.monitoring.metrics.metric_collector_models import MetricCollectionPlan
 from app.monitoring.sources import ServerAdmissionWitness
-from app.monitoring.usage_association_config import (
+from app.monitoring.usage.usage_association_config import (
     ConfiguredUsageResourceAssociation,
     UsageAssociationRegistry,
 )
-from app.monitoring.usage_association_models import UsageAssociationRequest
-from app.monitoring.usage_associations import UsageAssociationService
-from app.monitoring.usage_models import ReportDescriptor, UsageReportResult, UsageSeries
+from app.monitoring.usage.usage_association_models import UsageAssociationRequest
+from app.monitoring.usage.usage_associations import UsageAssociationService
+from app.monitoring.usage.usage_models import ReportDescriptor, UsageReportResult, UsageSeries
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from tests.operations_support import ManualClock

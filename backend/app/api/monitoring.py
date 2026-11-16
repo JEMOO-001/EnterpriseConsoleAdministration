@@ -8,12 +8,12 @@ from app.api.dependencies import SignedInServices
 from app.api.operations import Ops, Reader
 from app.auth.errors import ConsoleAuthError, invalid_input
 from app.monitoring.collector_models import MonitoringCollectorStatus
-from app.monitoring.host_runtime import HostReadDenied
-from app.monitoring.metric_collector_models import LatestMetricRequest, StoredMetricCollection
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.host_runtime import HostReadDenied
+from app.monitoring.metrics.metric_collector_models import LatestMetricRequest, StoredMetricCollection
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, SourceRequest, UsageRequest
 from app.monitoring.storage import CollectionKind, CollectionStorage, StoredCollection
-from app.monitoring.usage_models import ReportCatalog, UsageReportResult
+from app.monitoring.usage.usage_models import ReportCatalog, UsageReportResult
 from app.operations.catalog import Operation
 from app.operations.policy import OperationsError
 

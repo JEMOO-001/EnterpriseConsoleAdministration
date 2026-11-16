@@ -30,8 +30,8 @@ from app.core.config import RUNTIME_DIRECTORY, Settings
 from app.health.service import HealthService
 from app.inventory.registry import TargetRegistry
 from app.main import create_app
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.tail import LogTail, TailAdmission
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.logs.tail import LogTail, TailAdmission
 from app.operations.policy import OperationsError
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation

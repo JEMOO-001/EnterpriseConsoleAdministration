@@ -6,7 +6,7 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from app.monitoring.comparison_storage import UsageComparisonRepository
+from app.monitoring.usage.comparison_storage import UsageComparisonRepository
 from app.operations.records import Actor
 from tests.operations_support import PORTAL, browser, console, sign_in, sign_out
 from tests.test_monitoring_api import SERVER

@@ -8,7 +8,7 @@ from urllib.parse import parse_qs
 import pytest
 
 from app.inventory.registry import InventoryTarget
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.logs.log_projection import opaque_reference
 from app.monitoring.service import MonitoringService
 from tests.operations_support import (
     FakePortal,
