@@ -22,7 +22,7 @@ class DependencyService:
 
     def __init__(self, content: ContentService, gate: asyncio.Semaphore | None = None):
         self._content = content
-        self._gate = gate or asyncio.Semaphore(2)
+        self._gate = gate or asyncio.Semaphore(4)
 
     async def _load_all(self, nodes: list[DependencyNode]) -> list[ItemDetail | None]:
         """Load one level; an ended session cancels sibling reads instead of leaving them running."""

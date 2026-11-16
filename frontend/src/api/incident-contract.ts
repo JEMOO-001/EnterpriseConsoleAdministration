@@ -1,4 +1,13 @@
-import { id, integer, object, probe, refused, time, instant } from './alert-contract-values.ts'
+import {
+  id,
+  integer,
+  object,
+  probe,
+  refused,
+  time,
+  instant,
+  PREVIEW_LIFETIME_US,
+} from './alert-contract-values.ts'
 import { MAX_ALERT_REVISION } from './alert-archive-contract.ts'
 
 export type IncidentAction = 'create' | 'note' | 'resolve'
@@ -225,7 +234,7 @@ export function incidentPreview(value: unknown): IncidentPreview {
   }
   if (
     result.proposed_status !== (result.action === 'resolve' ? 'resolved' : 'open') ||
-    instant(result.expires_at) - instant(result.created_at) !== 120000000n ||
+    instant(result.expires_at) - instant(result.created_at) !== PREVIEW_LIFETIME_US ||
     result.members.some(
       (member) =>
         member.opened_at !== null && instant(member.opened_at) > instant(result.created_at),

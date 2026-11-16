@@ -1,4 +1,4 @@
-import { ConsoleReadError, consoleResult } from './session-read.ts'
+import { ConsoleReadError, boundedSignal, consoleResult } from './session-read.ts'
 import { cohortVersion } from './cohort-types.ts'
 import { validCohortAlias, validCohortTrace } from './cohort-projection.ts'
 import { cohortProbesApi } from './cohort-probes.ts'
@@ -153,15 +153,17 @@ export function projectCohortHistory(value: unknown, selectedHour: string): Coho
 
 export const cohortHistoryApi = {
   async readSaved(item: CohortHistoryItem, signal: AbortSignal): Promise<CohortReport> {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const started = utc(item.started_at).micros
-    const report = await cohortProbesApi.read(item.trace_id, item.probe, item.source, signal)
-    signal.throwIfAborted()
+    const report = await cohortProbesApi.read(item.trace_id, item.probe, item.source, bounded)
+    bounded.throwIfAborted()
     if (utc(report.started_at).micros !== started) refuse()
     return report
   },
   async read(hour: string, signal: AbortSignal): Promise<CohortHistory> {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const selected = cohortHistoryHour(hour)
     let response: Response
     try {
@@ -169,17 +171,17 @@ export const cohortHistoryApi = {
         `/api/performance/cohort-probes/history?${new URLSearchParams({ hour_start: selected })}`,
         {
           method: 'GET',
-          signal,
+          signal: bounded,
           credentials: 'same-origin',
           cache: 'no-store',
           headers: { Accept: 'application/json', 'X-Console-Request': '1' },
         },
       )
     } catch {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       throw new Error(unavailable)
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     let body: unknown
     try {
       body = await consoleResult<unknown>(response, {
@@ -187,7 +189,7 @@ export const cohortHistoryApi = {
         fallbackMessage: unavailable,
       })
     } catch (error) {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       if (error instanceof ConsoleReadError)
         throw new ConsoleReadError(
           error.status,
@@ -197,9 +199,9 @@ export const cohortHistoryApi = {
         )
       throw new Error(invalid)
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     const result = projectCohortHistory(body, selected)
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     return result
   },
 }

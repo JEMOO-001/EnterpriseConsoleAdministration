@@ -61,6 +61,10 @@ class ConfiguredGroupSharingGrant(BaseModel):
 
 # ---- Inventory targets (was app.inventory.registry). ----
 
+# At most 50 explicitly configured inventory targets; the same bound is enforced
+# by the Settings field, the registry, and the service-inspection wiring.
+MAX_INVENTORY_TARGETS = 50
+
 
 class InventoryTarget(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
@@ -113,8 +117,10 @@ class InventoryTarget(BaseModel):
 
 class TargetRegistry:
     def __init__(self, targets: list[InventoryTarget]):
-        if len(targets) > 50 or len({target.key for target in targets}) != len(targets):
-            raise ValueError("Inventory requires at most 50 uniquely named configured targets.")
+        if len(targets) > MAX_INVENTORY_TARGETS or len({target.key for target in targets}) != len(targets):
+            raise ValueError(
+                f"Inventory requires at most {MAX_INVENTORY_TARGETS} uniquely named configured targets."
+            )
         servers = [target for target in targets if target.kind == "server"]
         if len({target.public_url for target in servers}) != len(servers):
             raise ValueError("Configured server public bases must be unique.")

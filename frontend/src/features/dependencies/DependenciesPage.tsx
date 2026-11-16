@@ -28,7 +28,7 @@ export function DependenciesPage() {
     queryFn: ({ signal }) => contentApi.dependencies(id, signal),
     enabled: valid && session.canRead,
     retry: false,
-    staleTime: 0,
+    staleTime: 30_000,
   })
   function inspect(item: string) {
     if (item === id) void query.refetch()
@@ -68,8 +68,8 @@ export function DependenciesPage() {
             <div className="inspection-warning" role="status">
               <strong>Inspection has limits</strong>
               <ul>
-                {query.data.warnings.map((note) => (
-                  <li key={note}>{note}</li>
+                {query.data.warnings.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
                 ))}
               </ul>
             </div>

@@ -43,6 +43,8 @@ MAX_PREVIEWS_GLOBAL = 512
 MAX_PRIMARY_OWNER = 100
 MAX_PRIMARY_GLOBAL = 1000
 PAGE_SIZE = 20
+# History pages are 20 rows; the oldest page starts at 180 (10 pages back).
+HISTORY_MAX_START = 180
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
@@ -174,11 +176,20 @@ class GroupSharingActionStore:
                 confirm()
                 self._window(began, mono, expires)
                 await session.execute(delete(previews).where(previews.c.expires_at <= self._clock.now()))
-                for predicate, limit in (
-                    (_owner(previews, actor), MAX_PREVIEWS_OWNER),
-                    (True, MAX_PREVIEWS_GLOBAL),
+                # One aggregate query instead of one count(*) per cap: the
+                # owner count is a conditional sum, the global count is count(*).
+                owner_count, global_count = (
+                    await session.execute(
+                        select(
+                            func.coalesce(func.sum(case((_owner(previews, actor), 1), else_=0)), 0),
+                            func.count(),
+                        ).select_from(previews)
+                    )
+                ).one()
+                for count, limit in (
+                    (owner_count, MAX_PREVIEWS_OWNER),
+                    (global_count, MAX_PREVIEWS_GLOBAL),
                 ):
-                    count = await session.scalar(select(func.count()).select_from(previews).where(predicate))
                     if count >= limit:
                         raise OperationsError(
                             429, "GROUP_SHARING_PREVIEW_CAPACITY", "Too many sharing previews are open."
@@ -327,21 +338,40 @@ class GroupSharingActionStore:
                     # policy existed can be shared again through the claim alone.
                     if await self._live_fence(session, actor, expected.item_id) is not None:
                         raise _conflict("GROUP_SHARING_ITEM_FENCED")
-                    for predicate, limit in (
-                        (_owner(actions, actor), MAX_PRIMARY_OWNER),
-                        (True, MAX_PRIMARY_GLOBAL),
+                    # One aggregate query for all four counts (primary and
+                    # physical rows, owner-scoped and global) instead of four
+                    # count(*) queries: each count is a conditional sum.
+                    owner_primary, owner_physical, global_primary, global_physical = (
+                        await session.execute(
+                            select(
+                                func.coalesce(
+                                    func.sum(
+                                        case(
+                                            (
+                                                and_(
+                                                    actions.c.recovery_of.is_(None),
+                                                    _owner(actions, actor),
+                                                ),
+                                                1,
+                                            ),
+                                            else_=0,
+                                        )
+                                    ),
+                                    0,
+                                ),
+                                func.coalesce(func.sum(case((_owner(actions, actor), 1), else_=0)), 0),
+                                func.coalesce(
+                                    func.sum(case((actions.c.recovery_of.is_(None), 1), else_=0)),
+                                    0,
+                                ),
+                                func.count(),
+                            ).select_from(actions)
+                        )
+                    ).one()
+                    for count, physical, limit in (
+                        (owner_primary, owner_physical, MAX_PRIMARY_OWNER),
+                        (global_primary, global_physical, MAX_PRIMARY_GLOBAL),
                     ):
-                        count = await session.scalar(
-                            select(func.count())
-                            .select_from(actions)
-                            .where(
-                                actions.c.recovery_of.is_(None),
-                                predicate,
-                            )
-                        )
-                        physical = await session.scalar(
-                            select(func.count()).select_from(actions).where(predicate)
-                        )
                         if count >= limit or physical + 2 > 2 * limit:
                             raise OperationsError(
                                 429,
@@ -483,7 +513,7 @@ class GroupSharingActionStore:
         self, actor: Actor, *, start: int = 0, confirm: Callable[[], None]
     ) -> SharingStoredHistory:
         _actor(actor)
-        if type(start) is not int or not 0 <= start <= 180 or start % PAGE_SIZE:
+        if type(start) is not int or not 0 <= start <= HISTORY_MAX_START or start % PAGE_SIZE:
             raise OperationsError(422, "INVALID_PAGE", "Choose an explicit sharing-history page.")
         confirm()
         async with self._database.transaction() as session:
@@ -507,7 +537,7 @@ class GroupSharingActionStore:
                     limited = True
         confirm()
         more = len(rows) > PAGE_SIZE
-        capped = more and start == 180
+        capped = more and start == HISTORY_MAX_START
         return SharingStoredHistory(
             tuple(result), start + PAGE_SIZE if more and not capped else None, limited or capped
         )

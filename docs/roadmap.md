@@ -1,5 +1,21 @@
 # Ordered implementation roadmap
 
+## Current — 2026-11-16
+
+This is the one current section; rewrite it in place when the state changes.
+Dated `CURRENT` sections below are history, not current state.
+
+- Full logic is done on the `muse` branch (HEAD `6ac70639`); main untouched at
+  `f6077932`. Governed Share/Unshare dispatch, apply, recheck and supported
+  recovery are implemented and live-tested on Portal 11.4 through the localhost
+  Console: share, unshare and re-share all verified 2026-11-16, ending Shared
+  with the Sample Group group.
+- Code-review fixes (see `../code-review-2026-11-15.md` in the workspace, and
+  `fix-all-issues-2026-11-16.md` when it lands): the top findings and the fence
+  fix are done; the remaining findings are being fixed on `muse`, logic only.
+- Next: the front-end redesign, done by the maintainer himself. No UI redesign in the
+  fix-all work.
+
 ## CURRENT —2026-11-11 07:47UTC
 
 Governed sharing preview service/API and owner-only public request inspection are

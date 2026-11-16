@@ -33,7 +33,7 @@ export function AccessPage() {
     queryFn: ({ signal }) => readAccessForAudience(id, audience, signal),
     enabled: valid && ready && session.canRead,
     retry: false,
-    staleTime: 0,
+    staleTime: 30_000,
   })
   function inspect(item: string, user: string) {
     const next = accessSelection(item, user, audience)
@@ -125,8 +125,8 @@ export function AccessPage() {
           <details className="picker-disclosure">
             <summary>What this check covers</summary>
             <ul>
-              {query.data.limitations.map((note) => (
-                <li key={note}>{note}</li>
+              {query.data.limitations.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           </details>

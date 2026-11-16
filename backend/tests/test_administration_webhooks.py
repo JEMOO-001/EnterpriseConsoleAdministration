@@ -167,6 +167,7 @@ def test_webhook_validation_rejects_unsafe_targets_and_events(portal):
                 {**HOOK, "events": ["portal.exploded"]},
                 {**HOOK, "events": []},
                 {**HOOK, "name": "  "},
+                {**HOOK, "unexpected": True},
             ):
                 response = await post(client, "/api/webhooks", bad)
                 assert response.status_code == 422, bad
@@ -185,6 +186,10 @@ def test_webhook_test_requires_csrf_and_a_known_event(portal):
             assert no_csrf.status_code == 403
             bad_event = await post(client, f"/api/webhooks/{hook_id}/test", {"event": "nope"})
             assert bad_event.status_code == 422
+            extra_field = await post(
+                client, f"/api/webhooks/{hook_id}/test", {"event": "alert.raised", "extra": 1}
+            )
+            assert extra_field.status_code == 422
             unknown = await post(client, "/api/webhooks/" + "0" * 32 + "/test", {"event": "alert.raised"})
             assert unknown.status_code == 404
             assert (await client.get(f"/api/webhooks/{hook_id}/deliveries")).json() == []

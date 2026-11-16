@@ -12,11 +12,13 @@ export function useHealthRefresh(availableAt?: string) {
 
   useEffect(() => {
     if (!availableAt || Date.parse(availableAt) <= Date.now()) return
+    // One-second ticks are enough for a whole-second countdown; the old 250 ms
+    // interval re-rendered the health view four times a second, forever.
     const timer = window.setInterval(() => {
       const next = Date.now()
       setNow(next)
       if (next >= Date.parse(availableAt)) window.clearInterval(timer)
-    }, 250)
+    }, 1000)
     return () => window.clearInterval(timer)
   }, [availableAt])
 

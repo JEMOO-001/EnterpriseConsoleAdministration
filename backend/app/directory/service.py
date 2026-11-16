@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 
 from app.clients.directory import DirectoryClient
@@ -169,14 +170,24 @@ class DirectoryService:
         rows.sort(key=_group_sort_key(sort), reverse=order == "desc")
         total = len(rows)
         page_rows_list = rows[start - 1 : start - 1 + num]
-        for index, row in enumerate(page_rows_list):
-            if row.member_count is None:
-                try:
-                    members = await self.group_members(row.id, 1, 1)
-                except Exception:
-                    members = None
-                if members is not None:
-                    page_rows_list[index] = row.model_copy(update={"member_count": members.total})
+
+        # Member totals are independent reads (one per row that Portal left
+        # uncounted); fetch them concurrently instead of one round trip each.
+        # A failed count leaves the row uncounted, exactly as before.
+        async def _count(row: PortalGroup) -> int | None:
+            try:
+                members = await self.group_members(row.id, 1, 1)
+            except Exception:
+                return None
+            return members.total
+
+        async with asyncio.TaskGroup() as group:
+            tasks = [
+                group.create_task(_count(row)) if row.member_count is None else None for row in page_rows_list
+            ]
+        for index, (row, task) in enumerate(zip(page_rows_list, tasks, strict=True)):
+            if task is not None and task.result() is not None:
+                page_rows_list[index] = row.model_copy(update={"member_count": task.result()})
         next_start = start + num if start + num - 1 < total else -1
         return GroupsPage(
             groups=page_rows_list,

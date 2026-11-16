@@ -7,6 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import Insert, func, select
 
+from app.auth.limiter import PreviewRateLimiter
 from app.content.sharing_action_models import SharingActionOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
 from app.content.sharing_permissions import ConfiguredGroupSharingGrant
@@ -147,6 +148,27 @@ async def app_scope(**changes):
 async def saved_count(app):
     async with app.state.operations.database.transaction() as session:
         return await session.scalar(select(func.count()).select_from(previews))
+
+
+class OnePreviewLimiter(PreviewRateLimiter):
+    MAX_PREVIEWS = 1
+
+
+def test_preview_endpoint_limits_previews_per_session(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            app.state.preview_limiter = OnePreviewLimiter()
+            first = await post(client, PREFIX + "/previews", BODY)
+            assert first.status_code == 201, first.text
+            limited = await post(client, PREFIX + "/previews", BODY)
+            assert limited.status_code == 429, limited.text
+            assert limited.json()["code"] == "PREVIEW_RATE_LIMITED"
+            assert limited.headers.get("retry-after")
+            # The refused preview was never saved.
+            assert await saved_count(app) == 1
+
+    asyncio.run(run())
 
 
 def test_real_preview_binds_current_exact_grants_and_same_native_inspection_without_a_post(peer):

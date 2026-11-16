@@ -913,17 +913,19 @@ def test_public_health_signed_in_reads_and_collectors_share_one_outbound_gate(po
         async with console() as app, browser(app) as anonymous, browser(app) as client:
             await sign_in(client)
             await queue(client)
-            # Two public probes, three signed-in searches, and one collector probe want six slots.
+            # Two public probes, six signed-in searches, and one collector probe want
+            # nine slots against the shared gate of eight: the peak must equal the
+            # gate size, proving all of them share the one gate.
             pending = [
                 asyncio.create_task(anonymous.get("/api/health/overview")),
                 *(
                     asyncio.create_task(client.get("/api/content", params={"q": f"term{n}"}))
-                    for n in range(3)
+                    for n in range(6)
                 ),
                 asyncio.create_task(app.state.operations.worker.pump()),
             ]
             async with asyncio.timeout(5):
-                while active < 4:
+                while active < 8:
                     await asyncio.sleep(0.01)
             await asyncio.sleep(0.2)
             waiting = peak
@@ -934,7 +936,7 @@ def test_public_health_signed_in_reads_and_collectors_share_one_outbound_gate(po
         return waiting, responses, job
 
     waiting, responses, job = asyncio.run(run())
-    assert waiting == peak == 4
+    assert waiting == peak == 8
     assert all(response.status_code == 200 for response in responses if response is not None)
     assert job["status"] == "succeeded"
 

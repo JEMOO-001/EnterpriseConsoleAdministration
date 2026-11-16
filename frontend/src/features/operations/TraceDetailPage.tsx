@@ -86,8 +86,8 @@ export function TraceDetailPage() {
                 <section className="inspection-limitations">
                   <h2>Evidence and recovery limits</h2>
                   <ul>
-                    {query.data.notes.map((note) => (
-                      <li key={note}>{note}</li>
+                    {query.data.notes.map((note, index) => (
+                      <li key={`${index}-${note}`}>{note}</li>
                     ))}
                   </ul>
                 </section>

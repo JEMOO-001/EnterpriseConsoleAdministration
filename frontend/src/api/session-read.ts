@@ -32,13 +32,30 @@ export async function consoleResult<T>(
 }
 
 export async function readPortal<T>(path: string, signal: AbortSignal): Promise<T> {
-  signal.throwIfAborted()
+  // A hung backend request used to hang the UI fetch until navigation: bound it
+  // to 15 s (the health refresh already uses the same bound) while still
+  // honouring the caller's abort signal. One combined signal is kept per source
+  // signal, so parallel reads sharing one source (e.g. the hour investigation's
+  // child signal) still share one fetch signal and one timeout window.
+  const bounded = boundedSignal(signal)
+  bounded.throwIfAborted()
   const response = await fetch(path, {
-    signal,
+    signal: bounded,
     headers: { Accept: 'application/json', 'X-Console-Request': '1' },
   })
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   const result = await consoleResult<T>(response)
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   return result
+}
+
+const combinedSignals = new WeakMap<AbortSignal, AbortSignal>()
+
+export function boundedSignal(signal: AbortSignal): AbortSignal {
+  let combined = combinedSignals.get(signal)
+  if (combined === undefined) {
+    combined = AbortSignal.any([signal, AbortSignal.timeout(15_000)])
+    combinedSignals.set(signal, combined)
+  }
+  return combined
 }

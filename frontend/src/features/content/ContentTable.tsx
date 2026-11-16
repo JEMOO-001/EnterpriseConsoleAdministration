@@ -1,9 +1,12 @@
+import { memo } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PortalItem } from '../../api/content-types'
 import { SharingBadge } from './SharingBadge'
 
-export function ContentTable({ items }: { items: PortalItem[] }) {
+// Memoised: the content page re-renders on every session/health poll, and the
+// 20 rows need not re-render when the items array is unchanged.
+export const ContentTable = memo(({ items }: { items: PortalItem[] }) => {
   if (!items.length)
     return (
       <div className="empty-state">
@@ -62,4 +65,4 @@ export function ContentTable({ items }: { items: PortalItem[] }) {
       </table>
     </div>
   )
-}
+})

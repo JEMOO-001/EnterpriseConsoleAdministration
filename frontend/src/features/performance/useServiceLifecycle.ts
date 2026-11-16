@@ -19,7 +19,7 @@ export function useServiceLifecycle(probe: string, source: string, blocked: bool
     queryFn: ({ signal }) => serviceLifecycleApi.read(probe, source, signal),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

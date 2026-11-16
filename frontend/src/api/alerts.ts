@@ -1,5 +1,5 @@
 import { authApi } from './auth.ts'
-import { consoleResult } from './session-read.ts'
+import { boundedSignal, consoleResult } from './session-read.ts'
 import {
   MAX_ALERT_REVISION,
   parseArchivePreview,
@@ -119,16 +119,17 @@ const fallback =
   'The local alert request could not finish. Inspect status or its receipt before another evaluation.'
 
 async function read<T>(path: string, signal: AbortSignal, fallbackMessage = fallback): Promise<T> {
-  signal.throwIfAborted()
+  const bounded = boundedSignal(signal)
+  bounded.throwIfAborted()
   const response = await fetch(path, {
     credentials: 'same-origin',
     cache: 'no-store',
-    signal,
+    signal: bounded,
     headers: { Accept: 'application/json', 'X-Console-Request': '1' },
   })
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   const result = await consoleResult<T>(response, { activity: false, fallbackMessage })
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   return result
 }
 

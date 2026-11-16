@@ -139,8 +139,8 @@ export function ReverseReferences({
             <details>
               <summary>What this index covers</summary>
               <ul className="inspection-notes">
-                {status.limitations.map((note) => (
-                  <li key={note}>{note}</li>
+                {status.limitations.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
                 ))}
               </ul>
             </details>

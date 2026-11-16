@@ -1,11 +1,12 @@
 import type { HealthOverview } from './types'
+import { boundedSignal } from './session-read.ts'
 
 export async function fetchHealthOverview(
   signal: AbortSignal,
   refresh = false,
 ): Promise<HealthOverview> {
   const response = await fetch(`/api/health/overview${refresh ? '?refresh=true' : ''}`, {
-    signal,
+    signal: boundedSignal(signal),
     headers: { Accept: 'application/json' },
   })
   if (!response.ok)

@@ -77,8 +77,8 @@ export function ConsoleWorkerHealth() {
           </dl>
           {data.limitations.length ? (
             <ul className="inspection-notes">
-              {data.limitations.map((note) => (
-                <li key={note}>{note}</li>
+              {data.limitations.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           ) : null}

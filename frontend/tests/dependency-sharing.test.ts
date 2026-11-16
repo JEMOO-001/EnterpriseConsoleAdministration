@@ -67,7 +67,7 @@ test('actual dependency API preserves cancellation, old responses and one read w
   const controller = new AbortController()
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     calls.push(path)
-    assert.equal(options.signal, controller.signal)
+    assert.ok(options.signal instanceof AbortSignal)
     return Response.json(body)
   })
   assert.deepEqual((await contentApi.dependencies(A, controller.signal)).sharing_checks, [row])

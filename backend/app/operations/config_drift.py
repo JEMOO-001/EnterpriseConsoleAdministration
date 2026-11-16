@@ -3,13 +3,16 @@
 Only key names are ever reported, never values. The fingerprint hashes each safe setting
 separately, so a changed key is named without revealing what it changed from or to. Secrets
 (portal token, database URL, collector token) never enter the fingerprint at all; only
-whether one is configured. List settings contribute only their length, so grant contents
-and target details stay out of storage. Snapshots are recorded by a signed-in operator and
-are visible only to that operator.
+whether one is configured. List settings contribute a hash of their canonical contents
+(sorted, with any secret-looking value redacted), so replacing one entry with a different
+one of the same length is detected instead of reporting "unchanged". Snapshots are recorded
+by a signed-in operator and are visible only to that operator.
 """
 
 import hashlib
 import json
+
+from pydantic import BaseModel
 
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -37,7 +40,8 @@ SAFE_SCALARS = (
     "group_sharing_read_only",
 )
 
-# List settings: only the number of entries is fingerprinted.
+# List settings: the hash of their canonical contents is fingerprinted, so a same-length
+# substitution (e.g. one exact grant replaced by a different one) is detected.
 COUNTED_LISTS = (
     "inventory_targets",
     "service_probes",
@@ -54,6 +58,33 @@ COUNTED_LISTS = (
     "host_metric_read_grants",
 )
 
+_SECRET_KEYS = ("token", "secret", "password", "credential")
+
+
+def _redacted(value: object) -> object:
+    """Canonical form of one setting value with any secret-looking entry redacted."""
+    if isinstance(value, BaseModel):
+        return _redacted(value.model_dump(mode="json"))
+    if isinstance(value, dict):
+        return {
+            key: ("<redacted>" if any(part in key.lower() for part in _SECRET_KEYS) else _redacted(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_redacted(item) for item in value]
+    return value
+
+
+def _list_digest(entries: object) -> str:
+    """One digest for a list setting: sorted canonical entries, so order does not matter."""
+    items = _redacted(entries)
+    if not isinstance(items, list):
+        items = [items]
+    canonical = sorted(json.dumps(item, sort_keys=True, separators=(",", ":"), default=str) for item in items)
+    return hashlib.sha256(
+        json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
 
 def fingerprint(settings: Settings) -> dict[str, str]:
     """One SHA-256 digest per configuration key; no value or secret is kept."""
@@ -67,7 +98,7 @@ def fingerprint(settings: Settings) -> dict[str, str]:
         and settings.collector_token_expires_at is not None
     )
     values["log_debug_recovery_configured"] = settings.log_debug_recovery is not None
-    values.update({f"{name}_count": len(getattr(settings, name)) for name in COUNTED_LISTS})
+    values.update({f"{name}_hash": _list_digest(getattr(settings, name)) for name in COUNTED_LISTS})
     return {
         key: hashlib.sha256(
             json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")

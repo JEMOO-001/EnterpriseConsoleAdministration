@@ -31,7 +31,8 @@ test('retained comparison request encodes only the fixed resource and hour selec
     options = init
     return Response.json({ comparison_availability: 'insufficient_history' })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   await usageComparisonApi.read(
     'server+one',
     `report-${'a'.repeat(16)}`,
@@ -47,7 +48,10 @@ test('retained comparison request encodes only the fixed resource and hour selec
   )
   assert.equal(url.searchParams.get('source'), 'server+one')
   assert.equal(url.searchParams.get('hour_start'), '2026-10-08T23:00:00.000Z')
-  assert.equal(options.signal, signal)
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(options.signal?.aborted, true)
   assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
 })
 

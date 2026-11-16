@@ -9,6 +9,9 @@ ORDINARY_EVALUATIONS = 100
 MAX_POLICY_REVISION = 2_147_483_647
 ARCHIVED_PER_POLICY = 1000
 ARCHIVED_GLOBALLY = 10_000
+# Alert history pages are 20 rows; the recent view keeps 10 pages back.
+HISTORY_PAGE_SIZE = 20
+RECENT_HISTORY_LAST_START = 200
 Revision = Annotated[int, Field(ge=0, le=MAX_POLICY_REVISION, strict=True)]
 Decision = Literal["down", "healthy", "unknown"]
 # Why an evaluation produced no inbox entry. None means it was not suppressed.

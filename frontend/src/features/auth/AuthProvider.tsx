@@ -13,7 +13,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: ({ signal }) => authApi.session(signal),
     retry: false,
     enabled: !changing,
-    refetchInterval: 30_000,
+    // Poll only while the tab is visible: a hidden tab needs no session poll,
+    // and the expiry timer below still ends the session on time.
+    refetchInterval: () => (document.visibilityState === 'visible' ? 30_000 : false),
     staleTime: 0,
   })
   const clearContent = useCallback(async () => {
@@ -86,9 +88,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(expire, delay)
     return () => window.clearTimeout(timer)
   }, [query.data?.state, query.data?.expires_at, expire])
+  const sessionState = query.data?.state
+  const sessionContextId = query.data?.context_id
   useEffect(() => {
+    // Purge only when the session identity actually changes, not on every
+    // 30 s poll: query.data is a new object per poll, so depending on it ran
+    // cancelQueries + removeQueries on every poll for no reason.
     void purgeSessionQueries(client, query.isError ? undefined : query.data)
-  }, [query.data, query.isError, client])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionState, sessionContextId, query.isError, client])
 
   return (
     <SessionContext.Provider

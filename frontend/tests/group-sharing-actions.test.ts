@@ -223,11 +223,12 @@ test('status sends one fixed GET and a 401 expires the session', async (t) => {
   const controller = new AbortController()
   let calls = 0
   let expired = 0
+  let sent: AbortSignal | null = null
   window.addEventListener('console-session-expired', () => expired++)
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     calls++
+    sent = options.signal ?? null
     assert.equal(path, `/api/group-sharing/requests/${ID}`)
-    assert.equal(options.signal, controller.signal)
     assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
     return Response.json(view)
   })
@@ -238,6 +239,10 @@ test('status sends one fixed GET and a 401 expires the session', async (t) => {
   await assert.rejects(groupSharingApi.status(ID, controller.signal), /Sign in again/)
   assert.equal(expired, 1)
   assert.equal(calls, 1)
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(sent?.aborted, true)
 })
 
 test('picker labels show name, owner, access, membership and member count', async () => {

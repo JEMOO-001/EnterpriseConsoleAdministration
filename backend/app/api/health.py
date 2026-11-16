@@ -34,6 +34,16 @@ async def self_health(
 
 @router.get("/health/overview", response_model=HealthOverview)
 async def overview(
-    service: Annotated[HealthService, Depends(get_health_service)], refresh: bool = False
+    request: Request,
+    service: Annotated[HealthService, Depends(get_health_service)],
+    refresh: bool = False,
 ) -> HealthOverview:
+    if refresh:
+        # A forced live Portal probe is a signed-in action: anyone reaching
+        # loopback could otherwise trigger probes at one per 5 s. The cached
+        # read below stays public so liveness checks need no session.
+        browser = request.app.state.browser
+        browser.check_read(request)
+        lease = get_auth(request).operator(browser.session_id(request), activity=False)
+        lease.confirm()
     return await service.overview(refresh=refresh)

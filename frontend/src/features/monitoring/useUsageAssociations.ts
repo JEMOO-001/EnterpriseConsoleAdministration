@@ -12,7 +12,7 @@ export function useUsageAssociations(source: string, reportRef: string, resource
     queryFn: ({ signal }) => usageAssociationsApi.read(source, reportRef, resourceRef, signal),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

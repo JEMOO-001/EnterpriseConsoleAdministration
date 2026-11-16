@@ -18,7 +18,8 @@ test('manual logs send selected native codes with the bounded source request and
     options = init
     return Response.json({ applied_codes: '120004,120100-120110', result: { logs: [] } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const params = new URLSearchParams({
     source: 'Portal',
     from_time: '2026-10-09T22:00:00Z',
@@ -33,7 +34,8 @@ test('manual logs send selected native codes with the bounded source request and
   assert.equal(url.searchParams.get('codes'), '0120004, 120100-120110')
   assert.equal(url.searchParams.getAll('codes').length, 1)
   assert.equal(url.searchParams.get('level'), 'WARNING')
-  assert.equal(options.signal, signal)
+  controller.abort()
+  assert.equal(options.signal?.aborted, true)
   assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
   assert.equal(inspection.applied_codes, '120004,120100-120110')
 })

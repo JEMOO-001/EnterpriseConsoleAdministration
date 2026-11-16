@@ -19,7 +19,10 @@ from app.monitoring.rollup_models import (
 from app.monitoring.usage_models import UsageMetric, UsageReportResult
 from app.monitoring.usage_projection import METRICS
 
-MAX_NATIVE_SLICES = 50000
+# One series holds hourly native slices over the 14 raw days the store keeps
+# (336) plus corrections; 5000 is still ~15x that headroom and bounds every
+# merge to a list a rollup build can hold without a pathological import.
+MAX_NATIVE_SLICES = 5000
 MAX_BUCKET_TOUCHES = 100000
 COUNT_METRICS = {"RequestCount", "RequestsFailed", "RequestsTimedOut"}
 WeightIndex = dict[tuple[datetime | None, datetime], NativeUsageSlice]

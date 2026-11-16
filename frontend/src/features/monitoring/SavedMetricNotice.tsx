@@ -10,8 +10,8 @@ export function SavedMetricNotice({ collection }: { collection: SavedMetric }) {
       </p>
       <p>This is historical evidence. Read current metrics to observe the source again.</p>
       <ul className="inspection-notes">
-        {collection.limitations.map((note) => (
-          <li key={note}>{note}</li>
+        {collection.limitations.map((note, index) => (
+          <li key={`${index}-${note}`}>{note}</li>
         ))}
       </ul>
     </section>

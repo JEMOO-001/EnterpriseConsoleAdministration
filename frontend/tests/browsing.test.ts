@@ -22,7 +22,8 @@ test('blank browsing reads first pages without requiring a search term and prese
     calls.push({ path, options })
     return Response.json({ users: [], groups: [], items: [], total: 0, start: 1, next_start: -1 })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   await directoryApi.users(new URLSearchParams(), signal)
   await directoryApi.groups(new URLSearchParams(), signal)
   await contentApi.search(new URLSearchParams(), signal)
@@ -30,8 +31,9 @@ test('blank browsing reads first pages without requiring a search term and prese
     calls.map((call) => call.path),
     ['/api/users?num=20', '/api/groups?num=20', '/api/content?num=20'],
   )
+  controller.abort()
   for (const call of calls) {
-    assert.equal(call.options.signal, signal)
+    assert.equal(call.options.signal?.aborted, true)
     assert.equal(new Headers(call.options.headers).get('X-Console-Request'), '1')
     assert.equal(call.options.body, undefined)
   }

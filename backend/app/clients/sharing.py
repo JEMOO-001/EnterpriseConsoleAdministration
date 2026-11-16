@@ -115,7 +115,7 @@ class SharingClient:
         self._session = session
         self._referer = referer
         self._scope_name = scope_name
-        self._gate = gate or asyncio.Semaphore(4)
+        self._gate = gate or asyncio.Semaphore(8)
         self._observer = observer
         self._transport_trace = transport_trace
 

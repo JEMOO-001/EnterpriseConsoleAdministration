@@ -1,4 +1,5 @@
 import { authApi } from './auth.ts'
+import { boundedSignal } from './session-read.ts'
 
 export type ValidationOperation = 'validate_all' | 'machine'
 export type DeclaredKind = 'relational' | 'tile_cache' | 'spatiotemporal' | 'graph' | 'object'
@@ -500,16 +501,17 @@ async function respond<T>(
 }
 
 async function read<T>(path: string, signal: AbortSignal, parse: (body: unknown) => T) {
-  signal.throwIfAborted()
+  const bounded = boundedSignal(signal)
+  bounded.throwIfAborted()
   return respond(
     await fetch(path, {
       method: 'GET',
-      signal,
+      signal: bounded,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     }),
-    signal,
+    bounded,
     parse,
     false,
   )

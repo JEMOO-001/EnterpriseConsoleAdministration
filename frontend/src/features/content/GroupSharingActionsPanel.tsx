@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { directoryApi } from '../../api/directory'
 import type { PortalGroup, PortalUser } from '../../api/directory-types'
 import {
@@ -24,6 +24,7 @@ export function GroupSharingActionsPanel({
 }) {
   const session = useConsoleSession()
   const signedIn = session.canRead && session.status?.state === 'authenticated'
+  const sessionContextId = session.status?.context_id
   const csrfToken = session.status?.csrf_token ?? ''
   const signedInUsername = session.status?.identity?.username ?? ''
   const [groupId, setGroupId] = useState('')
@@ -58,7 +59,7 @@ export function GroupSharingActionsPanel({
           setListsError('The group and user lists could not be loaded; type the values instead.')
       })
     return () => controller.abort()
-  }, [signedIn])
+  }, [signedIn, sessionContextId])
   async function copyGroupId() {
     if (!groupId) return
     try {
@@ -73,6 +74,13 @@ export function GroupSharingActionsPanel({
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState<'preview' | 'apply' | 'recovery' | 'refresh' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The in-flight status refresh, so a newer refresh (or unmount) can abort it
+  // instead of discarding a controller nobody can reach.
+  const refreshController = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => refreshController.current?.abort()
+  }, [])
 
   function failureMessage(failure: unknown): string {
     return failure instanceof Error
@@ -134,11 +142,15 @@ export function GroupSharingActionsPanel({
     if (!record) return
     setError(null)
     setBusy('refresh')
+    refreshController.current?.abort()
+    const controller = new AbortController()
+    refreshController.current = controller
     try {
-      setRecord(await groupSharingApi.status(record.id, new AbortController().signal))
+      setRecord(await groupSharingApi.status(record.id, controller.signal))
     } catch (failure) {
-      setError(failureMessage(failure))
+      if (!controller.signal.aborted) setError(failureMessage(failure))
     } finally {
+      if (refreshController.current === controller) refreshController.current = null
       setBusy(null)
     }
   }
@@ -322,8 +334,8 @@ export function GroupSharingActionsPanel({
                 {new Date(record.expires_at).toLocaleString()}.
               </p>
               <ul className="inspection-notes">
-                {record.limitations.map((note) => (
-                  <li key={note}>{note}</li>
+                {record.limitations.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
                 ))}
               </ul>
               {record.apply_available ? (
@@ -372,8 +384,8 @@ export function GroupSharingActionsPanel({
                     .
                   </p>
                   <ul className="inspection-notes">
-                    {outcome.limitations.map((note) => (
-                      <li key={note}>{note}</li>
+                    {outcome.limitations.map((note, index) => (
+                      <li key={`${index}-${note}`}>{note}</li>
                     ))}
                   </ul>
                 </>

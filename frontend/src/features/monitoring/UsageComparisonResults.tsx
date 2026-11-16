@@ -128,8 +128,8 @@ export function UsageComparisonResults({ result }: { result: UsageComparison }) 
       <details className="monitoring-filter-details">
         <summary>Comparison evidence and limits</summary>
         <ul className="inspection-notes">
-          {result.interpretation.map((note) => (
-            <li key={note}>{note}</li>
+          {result.interpretation.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </details>

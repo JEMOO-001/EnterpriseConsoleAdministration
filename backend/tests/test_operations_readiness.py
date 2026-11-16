@@ -8,10 +8,12 @@ import re
 
 import pytest
 
+from app.content.sharing_permissions import ConfiguredGroupSharingGrant
 from app.operations.catalog import Operation
 from app.operations.config_drift import fingerprint
 from tests.conftest import sqlite_url
 from tests.operations_support import (
+    PORTAL,
     FakePortal,
     browser,
     console,
@@ -47,6 +49,20 @@ def test_fingerprint_excludes_secret_values(tmp_path):
     )
     assert fingerprint(settings()) != fingerprint(settings(health_cache_seconds=60))
     assert fingerprint(settings()) != fingerprint(settings(group_sharing_enabled=True))
+
+    # A same-length grant substitution is a real change, not "unchanged": the
+    # fingerprint hashes the grant contents, not just how many grants there are.
+    def grant(group_id: str) -> ConfiguredGroupSharingGrant:
+        return ConfiguredGroupSharingGrant(
+            portal_url=PORTAL, username="alice", item_id="a" * 32, group_id=group_id, operation="share"
+        )
+
+    assert fingerprint(settings(group_sharing_grants=[grant("b" * 32)])) != fingerprint(
+        settings(group_sharing_grants=[grant("c" * 32)])
+    )
+    assert fingerprint(settings(group_sharing_grants=[grant("b" * 32)])) == fingerprint(
+        settings(group_sharing_grants=[grant("b" * 32)])
+    )
     stored = json.dumps(fingerprint(settings(portal_token="first-token")))
     assert "first-token" not in stored
     assert all(HEX64.fullmatch(digest) for digest in fingerprint(settings()).values())
@@ -121,12 +137,34 @@ def test_readiness_keeps_unknown_portal_health_until_a_check_runs(portal):
     assert "Schema revision" in checks["migrations"]["detail"]
     assert checks["configuration"]["status"] == "pass"
     assert "expected ArcGIS 11.4" in checks["configuration"]["detail"]
-    assert checks["grants"]["status"] == "pass"
+    # No write path is enabled and no write grant exists in the test console,
+    # so the grants check warns instead of reporting a misleading pass.
+    assert checks["grants"]["status"] == "warn"
     assert "0 exact grants" in checks["grants"]["detail"]
     assert checks["portal_health"]["status"] == "unknown"
     assert "No Portal health check" in checks["portal_health"]["detail"]
     # Unknown evidence keeps the overall report unknown instead of ready.
     assert report["overall"] == "unknown"
+
+
+def test_readiness_grants_pass_when_a_write_is_configured(portal):
+    async def run():
+        grant = ConfiguredGroupSharingGrant(
+            portal_url=PORTAL, username="alice", item_id="a" * 32, group_id="b" * 32, operation="share"
+        )
+        async with (
+            console(
+                group_sharing_enabled=True, group_sharing_read_only=False, group_sharing_grants=[grant]
+            ) as app,
+            browser(app) as client,
+        ):
+            await sign_in(client)
+            return (await client.get("/api/operations/readiness")).json()
+
+    report = asyncio.run(run())
+    checks = {check["id"]: check for check in report["checks"]}
+    assert checks["grants"]["status"] == "pass"
+    assert "1 exact grants" in checks["grants"]["detail"]
 
 
 def test_readiness_reports_last_observed_portal_health(portal):

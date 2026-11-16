@@ -1,4 +1,4 @@
-import { consoleResult, readPortal } from './session-read.ts'
+import { boundedSignal, consoleResult, readPortal } from './session-read.ts'
 import type {
   PerformanceProbeExecution,
   PerformanceProbeKind,
@@ -91,7 +91,7 @@ export const performanceApi = {
           : null
     if (path === null) throw new Error('Choose one of the two fixed Portal reads.')
     const response = await fetch(path, {
-      signal,
+      signal: boundedSignal(signal),
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
     return probeExecution<PerformanceProbeResult>(response)
@@ -103,7 +103,10 @@ export const performanceApi = {
     if (!validConfiguredAlias(source)) throw new Error('Choose a configured Server source alias.')
     const response = await fetch(
       `/api/performance/probes/server-information?${new URLSearchParams({ source })}`,
-      { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
+      {
+        signal: boundedSignal(signal),
+        headers: { Accept: 'application/json', 'X-Console-Request': '1' },
+      },
     )
     const execution = await probeExecution<ServerInformationProbeResult>(response)
     if (execution.result.kind !== 'server-information' || execution.result.source_key !== source)
@@ -120,7 +123,10 @@ export const performanceApi = {
       throw new Error('Choose a configured service probe alias.')
     const response = await fetch(
       `/api/performance/probes/service-empty-count?${new URLSearchParams({ probe: probe.key })}`,
-      { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
+      {
+        signal: boundedSignal(signal),
+        headers: { Accept: 'application/json', 'X-Console-Request': '1' },
+      },
     )
     const execution = await probeExecution<ServiceQueryProbeResult>(response)
     const result = execution.result

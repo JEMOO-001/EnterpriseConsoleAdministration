@@ -120,8 +120,8 @@ export function HostPage() {
                 <details>
                   <summary>Scope and limits</summary>
                   <ul className="scope-list">
-                    {result.interpretation.map((note) => (
-                      <li key={note}>{note}</li>
+                    {result.interpretation.map((note, index) => (
+                      <li key={`${index}-${note}`}>{note}</li>
                     ))}
                   </ul>
                 </details>

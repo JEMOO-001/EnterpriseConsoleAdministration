@@ -57,7 +57,8 @@ test('association reads use only a fixed GET selection with cancellation and no 
     calls.push({ path, options })
     return Response.json(associations())
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const result = await read(signal)
   assert.equal(calls.length, 1)
   const url = new URL(calls[0].path, 'http://console.invalid')
@@ -71,7 +72,8 @@ test('association reads use only a fixed GET selection with cancellation and no 
     ],
   )
   assert.equal(calls[0].options.method, 'GET')
-  assert.equal(calls[0].options.signal, signal)
+  controller.abort()
+  assert.equal(calls[0].options.signal?.aborted, true)
   assert.equal(calls[0].options.body, undefined)
   assert.equal(calls[0].options.cache, 'no-store')
   assert.equal(calls[0].options.credentials, 'same-origin')

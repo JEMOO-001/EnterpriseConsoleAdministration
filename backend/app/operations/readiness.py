@@ -157,10 +157,22 @@ class ReadinessService:
                 else "no collector identity configured"
             ),
         ]
+        write_grants = (
+            len(settings.group_sharing_grants)
+            + len(settings.log_debug_grants)
+            + len(settings.data_validation_grants)
+        )
+        writes_enabled = (
+            settings.group_sharing_enabled or settings.log_debug_enabled or settings.data_validation_enabled
+        )
+        # A console with every write path disabled, or with no write grant at all,
+        # is not "pass": an operator reading "ready" would otherwise get no signal
+        # that nothing can actually be written.
+        status = "pass" if writes_enabled and write_grants > 0 else "warn"
         return ReadinessCheck(
             id="grants",
             title="Configured grants",
-            status="pass",
+            status=status,
             detail="; ".join(parts) + ".",
         )
 

@@ -135,8 +135,8 @@ export function ItemDetailPage() {
               </p>
             )}
             <ul className="inspection-notes">
-              {query.data.notes.map((note) => (
-                <li key={note}>{note}</li>
+              {query.data.notes.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           </section>

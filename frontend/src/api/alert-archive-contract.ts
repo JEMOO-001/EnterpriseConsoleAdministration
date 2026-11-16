@@ -1,5 +1,14 @@
 import type { Probe } from './alerts.ts'
-import { object, id, integer, probe, time, refused, instant } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  probe,
+  time,
+  refused,
+  instant,
+  PREVIEW_LIFETIME_US,
+} from './alert-contract-values.ts'
 
 export const MAX_ALERT_REVISION = 2_147_483_647
 export interface ArchiveResult {
@@ -83,7 +92,7 @@ export function parseArchivePreview(value: unknown): ArchivePreview {
     result: row.result === null ? null : parseArchiveResult(row.result),
   }
   if (
-    instant(result.expires_at) - instant(result.created_at) !== 120000000n ||
+    instant(result.expires_at) - instant(result.created_at) !== PREVIEW_LIFETIME_US ||
     result.event_ids.includes(result.latest_event_id) ||
     (result.active_alert !== null && result.event_ids.includes(result.active_alert)) ||
     result.event_ids.length >= result.retained_evaluations ||

@@ -33,6 +33,9 @@ async def preview(request: Request, lease: Changer, operations: Ops) -> SharingR
         request.state.console_trace_id = recorder.trace_id
         _no_query(request)
         body = await request_body(request, SharingPreviewRequest)
+        # Per-session preview budget (apply is never limited). The key is the
+        # backend-only session digest, never a client-supplied value.
+        request.app.state.preview_limiter.reserve(lease.session_reference())
         service = request.app.state.group_sharing_previews.for_session(lease, recorder)
         pending = await service.preview(body)
     # The trace itself can wait on storage; do not return stale policy/source/session evidence.

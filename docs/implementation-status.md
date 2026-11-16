@@ -1,5 +1,21 @@
 # Implementation status
 
+## Current — 2026-11-16
+
+This is the one current section; rewrite it in place when the state changes.
+Dated `CURRENT` sections below are history, not current state.
+
+- Branch `muse` HEAD `6ac70639` (fence fix); main untouched at `f6077932`.
+- Live retest 2026-11-16 on Portal 11.4 via the localhost Console: share,
+  unshare and re-share all verified; Sample Web Map ends Shared with Sample
+  Test. Test map/group were not deleted.
+- Code-review fix-all session in progress on `muse` (logic only, no UI):
+  findings #1–#4, #8–#10 and the fence fix already done; remaining findings
+  #5–#7, #11–#49 being fixed one commit per finding-group. See
+  `fix-all-issues-2026-11-16.md` in the workspace when it lands.
+- Next for the maintainer: pull `muse`, run the full check, restart the servers, then
+  redesign the front end himself.
+
 ## CURRENT —2026-11-15
 
 All remaining logic is done on the `muse` branch; main untouched at

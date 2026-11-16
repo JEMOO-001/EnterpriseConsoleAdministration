@@ -1,4 +1,4 @@
-import { ConsoleReadError, consoleResult } from './session-read.ts'
+import { ConsoleReadError, boundedSignal, consoleResult } from './session-read.ts'
 import {
   cohortObject,
   invalidCohort,
@@ -17,21 +17,22 @@ async function response(
   signal: AbortSignal,
   messages: { unavailable?: string; expired?: string } = {},
 ): Promise<{ body: unknown; trace: string | null }> {
-  signal.throwIfAborted()
+  const bounded = boundedSignal(signal)
+  bounded.throwIfAborted()
   let result: Response
   try {
     result = await fetch(path, {
       method: 'GET',
-      signal,
+      signal: bounded,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
   } catch {
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     throw new Error(messages.unavailable ?? unavailable)
   }
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   let body: unknown
   try {
     body = await consoleResult<unknown>(result, {
@@ -39,7 +40,7 @@ async function response(
       fallbackMessage: messages.unavailable ?? unavailable,
     })
   } catch (error) {
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     if (error instanceof ConsoleReadError) {
       throw new ConsoleReadError(
         error.status,
@@ -51,7 +52,7 @@ async function response(
     }
     throw new Error(invalidCohort)
   }
-  signal.throwIfAborted()
+  bounded.throwIfAborted()
   return { body, trace: result.headers.get('X-Console-Trace-ID') }
 }
 

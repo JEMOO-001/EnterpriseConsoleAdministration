@@ -28,14 +28,16 @@ test('Server information uses a fixed relative route, configured alias and causa
     calls.push({ path, options })
     return Response.json(result, { headers: { 'x-console-trace-id': traceId } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   assert.deepEqual(await performanceApi.serverInformation('gis-primary', signal), {
     traceId,
     result,
   })
   assert.equal(calls.length, 1)
   assert.equal(calls[0].path, '/api/performance/probes/server-information?source=gis-primary')
-  assert.equal(calls[0].options.signal, signal)
+  controller.abort()
+  assert.equal(calls[0].options.signal?.aborted, true)
   const headers = new Headers(calls[0].options.headers)
   assert.equal(headers.get('X-Console-Request'), '1')
   assert.equal(headers.get('Accept'), 'application/json')

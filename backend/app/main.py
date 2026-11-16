@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import (
@@ -42,7 +43,7 @@ from app.api.health import router as health_router
 from app.api.operations import register_operations_errors
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
-from app.auth.limiter import LoginRateLimiter
+from app.auth.limiter import LoginRateLimiter, PreviewRateLimiter
 from app.auth.service import AuthService
 from app.auth.store import SessionStore
 from app.clients.portal import PortalClient
@@ -52,7 +53,7 @@ from app.content.extractor import ReferenceExtractor
 from app.content.sharing_previews import GroupSharingPreviewFactory
 from app.core.config import Settings
 from app.health.service import HealthService
-from app.inventory.registry import InventoryTarget, TargetRegistry
+from app.inventory.registry import MAX_INVENTORY_TARGETS, InventoryTarget, TargetRegistry
 from app.monitoring.database_runtime import DatabaseMetricRuntime
 from app.monitoring.host_runtime import HostMetricRuntime
 from app.monitoring.tail import LogTail, TailAdmission, serve_tail
@@ -80,7 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if configuration.portal_url != service_portal_url:
             raise ValueError("Current service inspection requires the original configured Portal.")
         targets = configuration.inventory_targets
-        if type(targets) is not list or len(targets) > 50:
+        if type(targets) is not list or len(targets) > MAX_INVENTORY_TARGETS:
             raise ValueError("Current service inspection requires bounded configured targets.")
         registry = TargetRegistry(
             [
@@ -100,11 +101,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # Token clients must not forward a cookie learned from another identity's response.
             headers={"Cookie": ""},
             event_hooks={"request": [omit_portal_cookies]},
-            limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
+            limits=httpx.Limits(max_connections=8, max_keepalive_connections=8),
         ) as client:
             # One outbound request gate for public health, signed-in reads, and collector jobs.
             # Public health never touches operation storage, so it stays observable when storage fails.
-            request_gate = asyncio.Semaphore(4)
+            request_gate = asyncio.Semaphore(8)
             portal = PortalClient(
                 client, configuration.portal_url, configuration.slow_threshold_ms, gate=request_gate
             )
@@ -134,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 LoginRateLimiter(),
                 configuration.portal_url,
             )
+            app.state.preview_limiter = PreviewRateLimiter()
             app.state.database_metrics = DatabaseMetricRuntime(configuration, gate=request_gate)
             app.state.host_metrics = HostMetricRuntime(
                 configuration.host_metric_sources,
@@ -170,6 +172,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Backend-only current settings reference; never serialized into a response.
     app.state.usage_association_settings = configuration
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    # API JSON only: the backend does not serve frontend/dist, so this compresses
+    # API responses (health, history, traces) and nothing else. Added last so it
+    # wraps the whole stack, including the security-headers middleware below.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

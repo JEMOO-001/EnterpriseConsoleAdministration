@@ -33,14 +33,16 @@ test('configured catalog and service query use only fixed routes and alias param
       ? Response.json([configured])
       : Response.json(result, { headers: { 'x-console-trace-id': traceId } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   assert.deepEqual(await performanceApi.serviceProbes(signal), [configured])
   assert.deepEqual(await performanceApi.serviceEmptyCount(configured, signal), { traceId, result })
   assert.equal(calls.length, 2)
   assert.equal(calls[0].path, '/api/performance/service-probes')
   assert.equal(calls[1].path, '/api/performance/probes/service-empty-count?probe=parcels-query')
+  controller.abort()
   for (const call of calls) {
-    assert.equal(call.options.signal, signal)
+    assert.equal(call.options.signal?.aborted, true)
     const headers = new Headers(call.options.headers)
     assert.equal(headers.get('X-Console-Request'), '1')
     assert.equal(headers.get('Authorization'), null)

@@ -12,7 +12,7 @@ export function useLogSettings(source: string) {
     queryFn: ({ signal }) => logSettingsApi.read(source, signal),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })

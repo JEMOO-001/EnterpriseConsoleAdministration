@@ -20,6 +20,8 @@ from app.alerts.maintenance_request_models import (
     MaintenanceRequestRecord,
 )
 from app.alerts.models import (
+    HISTORY_PAGE_SIZE,
+    RECENT_HISTORY_LAST_START,
     AlertsStatus,
     ApplyRequest,
     Evaluation,
@@ -68,8 +70,8 @@ async def history(
         set(request.query_params) - {"start", "view"}
         or len(request.query_params.getlist("start")) > 1
         or len(request.query_params.getlist("view")) > 1
-        or start % 20
-        or (view == "recent" and start > 200)
+        or start % HISTORY_PAGE_SIZE
+        or (view == "recent" and start > RECENT_HISTORY_LAST_START)
     ):
         raise invalid_input(INPUT_ERROR)
     result = await operations.alerts.history(operations.actor(lease), start, lease.confirm, view)

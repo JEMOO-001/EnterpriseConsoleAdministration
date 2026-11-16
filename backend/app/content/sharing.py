@@ -32,7 +32,11 @@ class ItemSharingService:
         deadline = asyncio.timeout(self.READ_SECONDS)
         try:
             async with deadline:
-                # A hidden target yields no group request or sharing evidence.
+                # Deliberately sequential, not gathered: the item must be
+                # observed first, because a hidden target yields no group
+                # request at all, and an item timeout must send none either.
+                # A speculative concurrent group read would break both
+                # guarantees (see test_content_sharing.py).
                 item = await self._content.item(item_id)
                 try:
                     groups, truncated = item_sharing_groups(await self._client.item_groups(item_id))

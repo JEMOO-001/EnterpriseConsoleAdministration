@@ -52,8 +52,8 @@ export function DatabaseResults({ result }: { result: DatabaseMetrics }) {
         </div>
       ) : null}
       <ul className="scope-list">
-        {result.interpretation.map((note) => (
-          <li key={note}>{note}</li>
+        {result.interpretation.map((note, index) => (
+          <li key={`${index}-${note}`}>{note}</li>
         ))}
       </ul>
     </section>

@@ -94,6 +94,16 @@ class GroupSharingDispatchService:
         if policy.fingerprint != original.policy_ref:
             raise _changed()
         inspection = await self._fresh_evidence(original, created_at=record.created_at)
+        if inspection is None:
+            # Inside the 15 s freshness fence no fresh Portal read has happened
+            # yet: an external share/unshare in that window would pass the
+            # final fence with the preview's snapshot. Take one fresh
+            # single-snapshot evidence read now, immediately before the claim,
+            # and refuse if it differs. final() cannot do this: it is the
+            # synchronous last fence inside the native send, so this is the
+            # last async point before the POST. A refusal here leaves the
+            # preview intact, so the operator reads a new preview.
+            inspection = await self._fresh_evidence(original)
         claim = await self._store.claim(
             self._actor,
             self._session_ref,

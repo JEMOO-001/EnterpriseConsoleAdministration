@@ -1,5 +1,5 @@
 import { authApi } from './auth.ts'
-import { consoleResult, readPortal } from './session-read.ts'
+import { boundedSignal, consoleResult, readPortal } from './session-read.ts'
 import type { PortalItem, Sharing } from './content-types'
 import type {
   ReverseBatchResult,
@@ -424,16 +424,17 @@ function bound(run: ReverseIndexRun) {
 export const reverseReferencesApi = {
   /** Storage-only status; not session activity and no Portal request. */
   status: async (signal: AbortSignal) => {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const response = await fetch(`${base}/index`, {
-      signal,
+      signal: bounded,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     const body = await consoleResult<unknown>(response, { activity: false })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     return parseIndexStatus(body)
   },
   start: (context: string, signal: AbortSignal) =>

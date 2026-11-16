@@ -1,5 +1,5 @@
 import { readRecordedAlert } from './alert-records.ts'
-import { id, integer, object, time, instant, refused } from './alert-contract-values.ts'
+import { id, integer, object, time, instant, refused, ONE_DAY_US } from './alert-contract-values.ts'
 
 export type CertificateBand = 'normal' | 'warning' | 'critical' | 'unknown'
 export interface CertificateEvidence {
@@ -21,7 +21,6 @@ export interface CertificatePage {
   limited: boolean
   checked_at: string
 }
-const day = 86400000000n
 export function parseCertificateEvidence(value: unknown): CertificateEvidence {
   const row = object(value)
   if (typeof row.target !== 'string' || !/^[a-z][a-z0-9_-]{0,47}$/.test(row.target)) throw refused()
@@ -42,7 +41,8 @@ export function parseCertificateEvidence(value: unknown): CertificateEvidence {
   if (observed === null || instant(start) > instant(observed) || instant(end) <= instant(observed))
     throw refused()
   const remaining = instant(end) - instant(observed)
-  const band = remaining < 7n * day ? 'critical' : remaining < 30n * day ? 'warning' : 'normal'
+  const band =
+    remaining < 7n * ONE_DAY_US ? 'critical' : remaining < 30n * ONE_DAY_US ? 'warning' : 'normal'
   if (row.band !== band) throw refused()
   return { target: row.target, observed_at: observed, valid_from: start, valid_until: end, band }
 }

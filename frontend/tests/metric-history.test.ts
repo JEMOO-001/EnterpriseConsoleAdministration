@@ -78,7 +78,8 @@ test('retained metric reads use only the fixed kind, source and UTC capture hour
     options = init
     return Response.json(result)
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const received = await metricHistoryApi.read('host', result.source, HOUR, signal)
   const url = new URL(requestPath, 'http://console.invalid')
   assert.equal(url.pathname, '/api/monitoring/metric-history')
@@ -86,7 +87,8 @@ test('retained metric reads use only the fixed kind, source and UTC capture hour
   assert.equal(url.searchParams.get('kind'), 'host')
   assert.equal(url.searchParams.get('source'), result.source)
   assert.equal(url.searchParams.get('hour_start'), HOUR)
-  assert.equal(options.signal, signal)
+  controller.abort()
+  assert.equal(options.signal?.aborted, true)
   assert.equal(options.method, undefined)
   assert.equal(new Headers(options.headers).get('Accept'), 'application/json')
   assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')

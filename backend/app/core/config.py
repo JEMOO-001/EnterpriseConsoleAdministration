@@ -7,6 +7,7 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator, model_vali
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.config_models import (
+    MAX_INVENTORY_TARGETS,
     CollectionPlan,
     ConfiguredDatabaseReadGrant,
     ConfiguredDatabaseSource,
@@ -73,7 +74,7 @@ class Settings(BaseSettings):
     worker_enabled: bool = True
     trace_retention_days: int = Field(default=30, ge=1, le=365)
     # JSON environment list, set by backend operators only. Discovery cannot modify it.
-    inventory_targets: list[InventoryTarget] = Field(default_factory=list, max_length=50)
+    inventory_targets: list[InventoryTarget] = Field(default_factory=list, max_length=MAX_INVENTORY_TARGETS)
     service_probes: list[ConfiguredServiceProbe] = Field(
         default_factory=list, max_length=16, repr=False, exclude=True
     )
@@ -319,6 +320,19 @@ class Settings(BaseSettings):
     @classmethod
     def empty_secret_is_unconfigured(cls, value):
         return None if value == "" else value
+
+    @field_validator("portal_token")
+    @classmethod
+    def validate_portal_token(cls, value: SecretStr | None) -> SecretStr | None:
+        # Same shape check as the collector token: a stale or malformed CLI token
+        # used to surface only at first CLI use, failing closed but confusingly.
+        # There is no expiry metadata for this token, so rotation stays manual;
+        # this validator only rejects values that can never be a Portal token.
+        if value is not None:
+            token_value = value.get_secret_value()
+            if not 1 <= len(token_value) <= 4096 or any(not 33 <= ord(char) <= 126 for char in token_value):
+                raise ValueError("Portal token has an invalid format.")
+        return value
 
     @field_validator("database_url")
     @classmethod

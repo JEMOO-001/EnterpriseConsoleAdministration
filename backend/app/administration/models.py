@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 WEBHOOK_EVENTS = (
     "item.shared",
@@ -59,6 +59,8 @@ def validate_webhook_url(value: str) -> str:
 
 
 class WebhookCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
     name: Annotated[str, Field(min_length=1, max_length=MAX_NAME_LENGTH)]
     url: str
     events: list[WebhookEvent] = Field(min_length=1, max_length=len(WEBHOOK_EVENTS))
@@ -102,6 +104,8 @@ class WebhooksPage(BaseModel):
 
 
 class WebhookTestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
     event: WebhookEvent
 
 

@@ -30,7 +30,7 @@ export function useUsageLogContext(
       usageLogContextApi.read(source, reportRef, resourceRef, hour!, signal, boundary!),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

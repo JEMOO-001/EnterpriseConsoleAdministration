@@ -42,12 +42,15 @@ test('metadata projection distinguishes missing and unknown, with no raw extra v
 
 test('actual item detail GET projects metadata without another request and supports old results', async (t) => {
   browserWindow(t)
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
+  let sent: AbortSignal | null = null
   let body: unknown = { item: { id: ID }, metadata_checks: checks }
   const calls: string[] = []
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     calls.push(path)
-    assert.equal(options.signal, signal)
+    sent = options.signal ?? null
+    assert.ok(options.signal instanceof AbortSignal)
     assert.equal(options.body, undefined)
     return Response.json(body)
   })
@@ -59,6 +62,10 @@ test('actual item detail GET projects metadata without another request and suppo
   body = null
   await assert.rejects(contentApi.detail(ID, signal), /metadata review could not be verified/)
   assert.deepEqual(calls, Array(4).fill(`/api/content/${ID}`))
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(sent?.aborted, true)
 })
 
 test('cancelled and expired item reads cannot return metadata evidence', async (t) => {

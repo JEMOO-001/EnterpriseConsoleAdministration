@@ -46,7 +46,7 @@ export function AccessTrace({ report }: { report: AccessReport }) {
                   <summary>Why this result?</summary>
                   <p className="trace-path">
                     {step.path.map((title, index) => (
-                      <span key={index}>
+                      <span key={`${index}-${title}`}>
                         {index ? <span aria-hidden="true"> → </span> : null}
                         <bdi>{title}</bdi>
                       </span>

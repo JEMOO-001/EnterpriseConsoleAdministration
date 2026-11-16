@@ -1,6 +1,16 @@
 import { parseCertificateEvidence } from './certificate-evidence.ts'
 import type { CertificateEvidence } from './certificate-evidence.ts'
-import { object, id, integer, time, instant, refused } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  time,
+  instant,
+  refused,
+  ONE_DAY_US,
+  PREVIEW_LIFETIME_US,
+  THIRTY_MINUTES_US,
+} from './alert-contract-values.ts'
 import {
   parseMaintenanceState,
   parseMaintenancePreview,
@@ -77,8 +87,6 @@ export interface CertPage<T> {
   limited: boolean
   checked_at: string
 }
-const day = 86400000000n,
-  fresh = 1800000000n
 const bool = (value: unknown): boolean => {
   if (typeof value !== 'boolean') throw refused()
   return value
@@ -98,10 +106,10 @@ export function certSource(value: unknown): CertSource {
     throw refused()
   const remaining = instant(evidence.valid_until) - instant(evidence.observed_at)
   const threshold =
-    remaining < 7n * day ? 'critical' : remaining < 14n * day ? 'elevated' : 'warning'
+    remaining < 7n * ONE_DAY_US ? 'critical' : remaining < 14n * ONE_DAY_US ? 'elevated' : 'warning'
   const collected = time(row.collected_at)
   if (
-    remaining >= 30n * day ||
+    remaining >= 30n * ONE_DAY_US ||
     row.threshold !== threshold ||
     instant(collected) > instant(evidence.observed_at)
   )
@@ -122,7 +130,12 @@ export function certResult(value: unknown): CertNoticeResult {
     inbox = bool(row.inbox),
     window = row.maintenance_window_id === null ? null : id(row.maintenance_window_id)
   const age = instant(evaluated) - instant(source.evidence.observed_at!)
-  if (age < 0n || age > fresh || suppressed !== (window !== null) || inbox === suppressed)
+  if (
+    age < 0n ||
+    age > THIRTY_MINUTES_US ||
+    suppressed !== (window !== null) ||
+    inbox === suppressed
+  )
     throw refused()
   return {
     id: id(row.id),
@@ -159,9 +172,9 @@ export function certPreview(value: unknown): CertNoticePreview {
   if (
     !['preview', 'applied', 'expired'].includes(String(state)) ||
     typeof state !== 'string' ||
-    instant(expires) - instant(created) !== 120000000n ||
+    instant(expires) - instant(created) !== PREVIEW_LIFETIME_US ||
     age < 0n ||
-    age > fresh ||
+    age > THIRTY_MINUTES_US ||
     suppressed !== (window !== null)
   )
     throw refused()

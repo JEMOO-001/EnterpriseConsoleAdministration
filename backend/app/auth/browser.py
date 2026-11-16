@@ -32,6 +32,10 @@ class BrowserBoundary:
     def set_cookie(self, response: Response, session_id: str) -> None:
         # No Max-Age or Expires: a browser-session cookie, never a remembered sign-in.
         # HTTP is accepted only because the Console origin is validated as loopback.
+        # `Secure` is therefore off on the default HTTP loopback origin by design:
+        # it cannot be set on plain HTTP, and loopback traffic is not visible to
+        # other hosts. If non-loopback serving is ever allowed, it must require
+        # HTTPS and set `Secure` (consider the `__Host-` prefix) first.
         response.set_cookie(
             self.cookie_name,
             session_id,

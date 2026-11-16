@@ -594,9 +594,11 @@ def test_recovery_from_a_record_naming_another_user_is_refused(peer):
     asyncio.run(run())
 
 
-def test_apply_within_window_skips_fresh_evidence_reads(peer):
-    """An apply straight after its preview reuses the preview evidence: the only
-    Portal calls are the native POST and the post-dispatch recheck."""
+def test_apply_within_window_takes_one_fresh_snapshot_before_claim(peer):
+    """An apply straight after its preview still takes one fresh single-snapshot
+    evidence read before the claim: an external share/unshare inside the 15 s
+    freshness fence must not pass the final fence with the preview's snapshot.
+    The only Portal calls are that snapshot, the native POST and the recheck."""
 
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
@@ -607,14 +609,20 @@ def test_apply_within_window_skips_fresh_evidence_reads(peer):
             assert response.status_code == 200, response.text
             assert response.json()["native_receipt"] == "accepted"
             assert response.json()["recheck"] == "verified"
-            paths = sorted((request.method, peer.path(request)) for request in peer.calls)
-            assert paths == sorted(
-                [
-                    ("POST", SHARE),
-                    ("GET", f"sharing/rest/content/items/{ITEM}"),
-                    ("GET", GROUPS),
-                ]
-            )
+            paths = [(request.method, peer.path(request)) for request in peer.calls]
+            # One fresh evidence observation, no dependency walk. observe() reads
+            # the four-path snapshot twice (before and after) and refuses if the
+            # two differ, so each path appears twice for one observation.
+            assert paths.count(("GET", "sharing/rest/portals/self")) == 2
+            assert paths.count(("GET", "sharing/rest/community/self")) == 2
+            assert paths.count(("GET", f"sharing/rest/content/users/alice/items/{ITEM}")) == 2
+            assert paths.count(("GET", f"sharing/rest/community/groups/{GROUP}")) == 2
+            assert ("GET", f"sharing/rest/content/items/{ITEM}/data") not in paths
+            assert ("POST", SHARE) in paths
+            assert len(peer.posts(SHARE)) == 1
+            # The post-dispatch recheck reads the item and its groups.
+            assert ("GET", f"sharing/rest/content/items/{ITEM}") in paths
+            assert ("GET", GROUPS) in paths
 
     asyncio.run(run())
 
