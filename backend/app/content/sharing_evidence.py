@@ -28,9 +28,13 @@ MAX_INTEGER = 2**53 - 1
 # is admitted here exactly when it is a layer a web map or app depends on:
 # Feature / Map / Image / Vector Tile services. Every other safety rule
 # still applies unchanged to service items (owner, admin control, private,
-# not protected, exact grants, verified evidence), including the hosted
-# type-keyword exclusion below: a hosted service still fails evidence
-# verification, so it must be shared in Portal itself for now.
+# not protected, exact grants, verified evidence). Hosted services are
+# admitted since 2026-11-16 by the maintainer's explicit approval that day: a hosted
+# service goes through exactly the same governed path as a referenced one,
+# because Portal shares it through the same owner share endpoint and the
+# evidence fields are identical. Only the "distributed collaboration"
+# type-keyword exclusion below remains: those items are shared via
+# collaboration, a different mechanism, and still fail evidence verification.
 GOVERNED_SHARING_ITEM_TYPES = (
     "Web Map",
     "Web Mapping Application",
@@ -144,10 +148,7 @@ def owned_private_item(
         or type(groups) is not list
         or any(type(entry) is not str for entry in groups)
         or tuple(groups) != expected_groups
-        or any(
-            keyword.casefold() in ("hosted", "hosted service", "distributed collaboration")
-            for keyword in keywords
-        )
+        or any(keyword.casefold() in ("distributed collaboration") for keyword in keywords)
     ):
         if expected_groups:
             raise ValueError("The selected item is not a verified shared owner candidate.")

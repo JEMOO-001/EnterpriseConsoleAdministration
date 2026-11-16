@@ -245,7 +245,37 @@ def test_layer_and_service_item_types_are_verified_candidates_like_web_maps(item
         ("item", {"type": "Image Service", "typeKeywords": ["Hosted Service", "Image Service"]}),
     ],
 )
-def test_hosted_service_items_stay_unverified_even_when_the_type_is_supported(part, changes):
+def test_hosted_service_items_are_verified_candidates_like_referenced_ones(part, changes):
+    # Hosted services admitted 2026-11-16 by the maintainer's explicit approval: they
+    # go through exactly the same governed path as a referenced service.
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP)
+            evidence.confirm_current()
+            assert evidence.snapshot.item.kind == changes["type"]
+            assert evidence.snapshot.item.id == ITEM
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("item", {"type": "Web Map", "typeKeywords": ["Distributed Collaboration", "Web Map"]}),
+        (
+            "item",
+            {"type": "Feature Service", "typeKeywords": ["Distributed Collaboration", "Feature Service"]},
+        ),
+    ],
+)
+def test_distributed_collaboration_items_stay_unverified(part, changes):
+    # Kept excluded: those items are shared via collaboration, a different
+    # mechanism, not the governed owner share endpoint.
     def modify(path, body, _):
         if path == PATHS[2]:
             body[part].update(changes)

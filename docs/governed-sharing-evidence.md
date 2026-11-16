@@ -75,8 +75,9 @@ and [group creation](https://enterprise.arcgis.com/en/portal/11.4/use/create-gro
 describe update authority and coupled service exposure. Restrict this evidence
 candidate to a caller-owned private item of a governed-sharing type (Web Map,
 Web Mapping Application, Feature Service, Map Service, Image Service, Vector
-Tile Service — see the 2026-11-16 layer-sharing extension; the hosted
-type-keyword exclusion still applies to service items); do not mutate
+Tile Service — see the 2026-11-16 layer-sharing extension; hosted service
+items are admitted since the 2026-11-16 hosted-services addendum below, and
+only "distributed collaboration" items still fail that exclusion); do not mutate
 dependencies or infer named-user service access from a group.
 
 Alternatives: broad highest-access reconstruction risks wider flags; search/group
@@ -172,7 +173,9 @@ rules. Require exact current owner, explicit shareToGroup privilege, private/no-
 group wrapped owner snapshot and positively present conservative group facts.
 Support only governed-sharing-type candidates (Web Map, Web Mapping Application,
 Feature Service, Map Service, Image Service, Vector Tile Service); reject protected,
-classified/designated/hosted candidates. Names/role membership retain exact case.
+classified/designated/distributed-collaboration candidates. Hosted service items
+are admitted since the 2026-11-16 hosted-services addendum in
+docs/group-sharing-actions.md. Names/role membership retain exact case.
 Missing/foreign/unreadable/special or conflicting facts are Unverified, not denied.
 15-second wall+monotonic freshness starts BEFORE first read;20-second cooperative
 observation budget; stale evidence cannot revive after clock reversal. Matching

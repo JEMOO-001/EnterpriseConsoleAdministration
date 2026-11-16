@@ -235,16 +235,14 @@ Still blocked, with reasons:
 - Scene Service, WMS, WFS, Web Scene, Web Experience, Dashboard, StoryMap
   and every other type: plan reason `unsupported_type`, preview refused with
   `GROUP_SHARING_EVIDENCE_UNVERIFIED`. Share those in Portal itself.
-- Hosted services: the evidence check still rejects any item whose
-  `typeKeywords` include "Hosted Service" (or "hosted", "distributed
-  collaboration"), unchanged from the Web-Map-only rule. A hosted Feature
-  Service therefore fails its per-item preview with
-  `GROUP_SHARING_EVIDENCE_UNVERIFIED` even though the plan marks its type
-  shareable — the plan cannot see `typeKeywords` (the dependency node carries
-  no such field), and the plan limitations now say so. Only referenced
-  (non-hosted) service items can be shared through the Console today.
-  Relaxing the hosted exclusion is a separate, explicit policy decision, not
-  part of this increment.
+- Hosted services: admitted since 2026-11-16 (see the addendum below). A
+  hosted Feature Service now goes through exactly the same governed path as
+  a referenced one — same type allowlist, owner, subject, admin control,
+  private/no-groups, not protected, exact grants, verified evidence,
+  preview → confirm → apply → recheck, per-item fence. The plan marks a
+  hosted layer `share`; its own per-item preview is the check that decides.
+  Only `typeKeywords` containing "distributed collaboration" still fail
+  evidence: those items are shared via collaboration, a different mechanism.
 - A service referenced only by URL (no Portal item) stays an
   `external_reference` row, exactly as before.
 
@@ -280,3 +278,39 @@ layer `share` and the per-item path then applies it, and the safety refusals
 unsupported type, hosted service) still hold. Live Portal 11.4 retest by
 the maintainer on localhost is still pending, and hosted layers will need the Portal
 itself (or a separate decision on the hosted exclusion) until then.
+
+## Addendum — hosted services admitted (2026-11-16, synthetic verification only)
+
+the maintainer approved this at 14:54 EET on 2026-11-16 ("Yes, allow hosted services
+too"). This supersedes the hosted paragraphs of the layer-sharing addendum
+above: the separate policy decision it was waiting for has now been made.
+
+What changed: `owned_private_item` in
+`backend/app/content/sharing_evidence.py` no longer rejects `typeKeywords`
+"hosted" or "Hosted Service". A hosted service item now goes through exactly
+the same governed path as a referenced one — same type allowlist
+`GOVERNED_SHARING_ITEM_TYPES`, owner = signed-in actor, subject = signed-in
+actor, `itemControl` admin, private with no groups yet, not protected, exact
+share AND unshare grants, verified evidence, preview Before/After → confirm →
+apply once → recheck, per-item fence, 20-previews/min session limit. No other
+safety rule was loosened, and no new evidence field was needed: a hosted
+service returns the same Portal item fields as a referenced one, and a missing
+required field still fails as unverified, never as passed. The dependency
+plan already marked hosted layers `share` (it cannot see `typeKeywords`); its
+limitations line now says so instead of warning that the preview will fail.
+
+What stays blocked: `typeKeywords` containing "distributed collaboration"
+still fail evidence — those items are shared via collaboration, a different
+mechanism, and the exclusion was deliberately kept. Scene Service, WMS, WFS,
+Web Scene, Web Experience, Dashboard, StoryMap and every other non-allowlisted
+type still fail evidence with `GROUP_SHARING_EVIDENCE_UNVERIFIED`.
+
+Verification (synthetic, mocked Portal peers only; no live Portal change):
+`test_sharing_authority.py` now proves hosted Feature/Map/Image Service items
+are verified candidates and that "distributed collaboration" items still fail;
+`backend/tests/test_group_sharing_layers.py` proves a hosted Feature Service
+shares, unshares and shares again end to end through the real Console fixture,
+that a hosted service with a foreign owner / protected / non-admin / wrong
+subject / missing grant is still refused, and that the dependency plan marks a
+hosted layer `share`. Live Portal 11.4 retest by the maintainer on localhost is still
+pending.

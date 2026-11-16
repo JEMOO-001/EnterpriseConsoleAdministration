@@ -42,7 +42,7 @@ LIMITATIONS = (
     "Read-only plan only: no share, unshare, grant, or other Portal change was requested.",
     "Each item marked to share still needs its own saved preview, confirmation, apply, and recheck; this plan does not prove the preview will succeed.",
     "A blocked item is never shared by the batch; share it in Portal itself or fix the named reason first.",
-    "A hosted service can still fail its own preview even when the plan marks it to share: the evidence check rejects hosted items, so share those in Portal itself.",
+    "A hosted service goes through the same per-item preview, confirmation, apply, and recheck as a referenced service; the dependency plan marks it to share and its own preview is the check that decides.",
     "Dependency evidence is bounded to 25 nodes, 80 links, depth 3 and 25 seconds; truncation is explicit.",
     "Group sharing state comes from the groups Portal reported for each item; hidden groups may exist.",
     "Service security, custom code, embedded resources, hidden references, and native external edits are not tested.",
