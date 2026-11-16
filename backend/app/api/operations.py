@@ -36,7 +36,23 @@ from app.operations.models import (
     TracesPage,
 )
 from app.operations.policy import OperationsError, not_found
-from app.operations.runtime import Operations
+from app.operations.protocols import (
+    ActorOperations,
+    AdminOperations,
+    AlertsOperations,
+    CohortOperations,
+    DatabaseOperations,
+    DataValidationOperations,
+    HealthOperations,
+    InventoryOperations,
+    LogDebugOperations,
+    MetricOperations,
+    MonitoringOperations,
+    PerformanceOperations,
+    ReferencesOperations,
+    SharingOperations,
+    UsageOperations,
+)
 from app.storage.database import StorageUnavailable
 
 router = APIRouter(prefix="/api", tags=["operations"])
@@ -67,7 +83,25 @@ def changer(request: Request) -> SessionLease:
 # The session is resolved before any input is examined.
 Reader = Annotated[SessionLease, Depends(reader)]
 Changer = Annotated[SessionLease, Depends(changer)]
-Ops = Annotated[Operations, Depends(get_operations)]
+# One alias per feature area (see app/operations/protocols.py). A router imports
+# only the alias it serves, so a handler can only reach that feature's services
+# plus the verified actor — never the whole Operations assembly. `Ops` itself
+# is the operations router's own (admin) view.
+Ops = Annotated[AdminOperations, Depends(get_operations)]
+ActorOps = Annotated[ActorOperations, Depends(get_operations)]
+AlertsOps = Annotated[AlertsOperations, Depends(get_operations)]
+CohortOps = Annotated[CohortOperations, Depends(get_operations)]
+DataValidationOps = Annotated[DataValidationOperations, Depends(get_operations)]
+DatabaseOps = Annotated[DatabaseOperations, Depends(get_operations)]
+HealthOps = Annotated[HealthOperations, Depends(get_operations)]
+InventoryOps = Annotated[InventoryOperations, Depends(get_operations)]
+LogDebugOps = Annotated[LogDebugOperations, Depends(get_operations)]
+MetricOps = Annotated[MetricOperations, Depends(get_operations)]
+MonitoringOps = Annotated[MonitoringOperations, Depends(get_operations)]
+PerformanceOps = Annotated[PerformanceOperations, Depends(get_operations)]
+ReferencesOps = Annotated[ReferencesOperations, Depends(get_operations)]
+SharingOps = Annotated[SharingOperations, Depends(get_operations)]
+UsageOps = Annotated[UsageOperations, Depends(get_operations)]
 
 
 def record_id(value: str) -> str:

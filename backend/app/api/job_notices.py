@@ -26,7 +26,7 @@ from app.alerts.notices.maintenance_request_models import (
 )
 from app.alerts.notices.notice_limits import NOTICE_LAST_START
 from app.api.alerts import no_query
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import AlertsOps, Changer, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 
 router = APIRouter(prefix="/api/alerts/job-notices", tags=["job-notices"])
@@ -34,7 +34,7 @@ INPUT_ERROR = "Choose a saved failed job, current policy and an explicitly confi
 
 
 @router.get("/policies/{kind}", response_model=JobPolicyState)
-async def policy(kind: JobKind, request: Request, lease: Reader, operations: Ops):
+async def policy(kind: JobKind, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.policy(operations.actor(lease), kind, lease.confirm)
     lease.confirm()
@@ -45,7 +45,7 @@ async def policy(kind: JobKind, request: Request, lease: Reader, operations: Ops
 async def history(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=NOTICE_LAST_START)] = 0,
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
@@ -59,7 +59,7 @@ async def history(
 async def attempts(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=ATTEMPT_LAST_START)] = 0,
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
@@ -70,7 +70,7 @@ async def attempts(
 
 
 @router.get("/attempts/{identifier}", response_model=JobNoticeAttempt)
-async def attempt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def attempt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.attempts.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -80,7 +80,7 @@ async def attempt(identifier: str, request: Request, lease: Reader, operations: 
 
 
 @router.post("/preview", response_model=JobNoticePreview, status_code=201)
-async def preview(request: Request, lease: Changer, operations: Ops):
+async def preview(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, JobNoticeRequest)
     result = await operations.alerts.notices.preview(
@@ -91,7 +91,7 @@ async def preview(request: Request, lease: Changer, operations: Ops):
 
 
 @router.post("/apply", response_model=JobNoticeResult)
-async def apply(request: Request, lease: Changer, operations: Ops):
+async def apply(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     result = await operations.alerts.notices.apply(
@@ -102,7 +102,7 @@ async def apply(request: Request, lease: Changer, operations: Ops):
 
 
 @router.get("/previews/{identifier}", response_model=JobNoticePreview)
-async def receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def receipt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.receipt(
         operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
@@ -112,7 +112,7 @@ async def receipt(identifier: str, request: Request, lease: Reader, operations: 
 
 
 @router.get("/records/{identifier}", response_model=JobNoticePreview)
-async def record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -125,7 +125,7 @@ async def record(identifier: str, request: Request, lease: Reader, operations: O
 async def maintenance_requests(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=MAINTENANCE_REQUEST_OWNER_LIMIT)] = 0,
 ):
     if set(request.query_params) - {"start"} or len(request.query_params.getlist("start")) > 1 or start % 20:
@@ -138,7 +138,7 @@ async def maintenance_requests(
 
 
 @router.get("/maintenance/requests/{identifier}", response_model=MaintenanceRequestRecord)
-async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.job_notice_maintenance_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -148,7 +148,7 @@ async def maintenance_request(identifier: str, request: Request, lease: Reader, 
 
 
 @router.post("/maintenance/preview", response_model=JobMaintenancePreview, status_code=201)
-async def maintenance_preview(request: Request, lease: Changer, operations: Ops):
+async def maintenance_preview(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, JobMaintenanceRequest)
     result = await operations.alerts.notices.maintenance.preview(
@@ -159,7 +159,7 @@ async def maintenance_preview(request: Request, lease: Changer, operations: Ops)
 
 
 @router.post("/maintenance/apply", response_model=JobMaintenanceResult)
-async def maintenance_apply(request: Request, lease: Changer, operations: Ops):
+async def maintenance_apply(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     result = await operations.alerts.notices.maintenance.apply(
@@ -170,7 +170,7 @@ async def maintenance_apply(request: Request, lease: Changer, operations: Ops):
 
 
 @router.get("/maintenance/previews/{identifier}", response_model=JobMaintenancePreview)
-async def maintenance_receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_receipt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.maintenance.receipt(
         operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
@@ -180,7 +180,7 @@ async def maintenance_receipt(identifier: str, request: Request, lease: Reader, 
 
 
 @router.get("/maintenance/records/{identifier}", response_model=JobMaintenanceResult)
-async def maintenance_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.notices.maintenance.record(
         operations.actor(lease), record_id(identifier), lease.confirm

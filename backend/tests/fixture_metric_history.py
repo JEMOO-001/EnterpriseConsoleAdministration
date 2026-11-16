@@ -118,7 +118,7 @@ async def seed_metric_history(operations: Operations, now: datetime | None = Non
         plan = MetricCollectionPlan(kind=kind, source=source)
         fingerprint = operations.metric_sources.fingerprint(actor, plan, confirm=confirm_fixture)
 
-        def confirm() -> None:
+        def confirm(plan=plan, fingerprint=fingerprint) -> None:
             current = operations.metric_sources.fingerprint(actor, plan, confirm=confirm_fixture)
             if current != fingerprint:
                 raise OperationsError(

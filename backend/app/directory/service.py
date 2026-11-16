@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import UTC, datetime
 
 from app.clients.directory import DirectoryClient
@@ -35,6 +36,8 @@ from app.directory.models import (
 from app.directory.organization import project_organization
 from app.directory.query import literal_query
 from app.operations.policy import OperationsError
+
+log = logging.getLogger("portal_console.directory")
 
 
 def _group_sort_key(sort: GroupSort):
@@ -177,7 +180,8 @@ class DirectoryService:
         async def _count(row: PortalGroup) -> int | None:
             try:
                 members = await self.group_members(row.id, 1, 1)
-            except Exception:
+            except Exception as error:
+                log.debug("Group member count read failed; reporting unknown: %s", type(error).__name__)
                 return None
             return members.total
 

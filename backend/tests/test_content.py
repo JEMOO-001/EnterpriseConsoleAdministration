@@ -171,7 +171,7 @@ def test_reader_timeout_and_connection_are_safe():
     async def run():
         for exception, code in ((httpx.ReadTimeout, "TIMEOUT"), (httpx.ConnectError, "CONNECTION")):
 
-            def handler(request):
+            def handler(request, exception=exception):
                 raise exception("sensitive-connection-detail", request=request)
 
             async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:

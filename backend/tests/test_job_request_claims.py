@@ -300,7 +300,9 @@ def test_upgrade_preserves_physical0025_payloads_indexes_and_fk_before_duty_refu
             indexes = await connection.run_sync(lambda sync: inspect(sync).get_indexes(index_table))
             assert any(row["name"] == "ix_" + index_table + "_owner" for row in indexes)
             for table in ("job_notice_claims", "certificate_notice_claims"):
-                keys = await connection.run_sync(lambda sync: inspect(sync).get_foreign_keys(table))
+                keys = await connection.run_sync(
+                    lambda sync, table=table: inspect(sync).get_foreign_keys(table)
+                )
                 assert keys[0]["referred_table"] == "alert_previews"
                 assert keys[0]["options"]["ondelete"] == "CASCADE"
             message = "permanent job request duties" if duty == "legacy" else "certificate notice duties"

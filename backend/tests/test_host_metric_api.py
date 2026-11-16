@@ -481,7 +481,9 @@ def test_queue_deadline_covers_admission_before_configuration_or_contact(portal)
         async with host_console() as (app, runtime, agent, accesses), browser(app) as client:
             await sign_in(client)
             gate = runtime._gate
-            for _ in range(4):
+            # Shared request gate: 8 slots (main.py, #13). Acquiring all
+            # of them is what forces the next read to queue.
+            for _ in range(8):
                 await gate.acquire()
             try:
                 assert runtime.DEADLINE_SECONDS == 10
@@ -489,7 +491,7 @@ def test_queue_deadline_covers_admission_before_configuration_or_contact(portal)
                 response = await client.get("/api/monitoring/host-metrics", params={"source": KEY})
                 assert response.json()["failure"] == "TIMEOUT" and not accesses and not agent.contacts
             finally:
-                for _ in range(4):
+                for _ in range(8):
                     gate.release()
 
     asyncio.run(run())
@@ -500,14 +502,16 @@ def test_session_ending_in_queue_prevents_configuration_and_agent_contact(portal
         async with host_console() as (app, runtime, agent, accesses), browser(app) as client:
             await sign_in(client)
             gate = runtime._gate
-            for _ in range(4):
+            # Shared request gate: 8 slots (main.py, #13). Acquiring all
+            # of them is what forces the next read to queue.
+            for _ in range(8):
                 await gate.acquire()
             pending = asyncio.create_task(client.get("/api/monitoring/host-metrics", params={"source": KEY}))
             async with asyncio.timeout(2):
                 while runtime._admission._value == 4:
                     await asyncio.sleep(0)
             await sign_out(client)
-            for _ in range(4):
+            for _ in range(8):
                 gate.release()
             response = await pending
             assert response.status_code == 401 and not accesses and not agent.contacts

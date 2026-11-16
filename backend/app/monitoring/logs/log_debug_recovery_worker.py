@@ -1,6 +1,7 @@
 """Opt-in private recovery lifecycle; no browser fallback or public mutation API."""
 
 import asyncio
+import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ from app.monitoring.logs.log_debug_recovery_models import ConfiguredLogDebugReco
 from app.monitoring.logs.log_debug_store import LogDebugStore
 from app.operations.policy import OperationsError
 from app.storage.database import Database, StorageUnavailable
+
+log = logging.getLogger("portal_console.monitoring")
 
 WorkerState = Literal[
     "disabled",
@@ -218,7 +221,11 @@ class LogDebugRecoveryWorker:
         try:
             try:
                 configuration = self._settings().log_debug_recovery
-            except Exception:
+            except Exception as error:
+                log.debug(
+                    "Log-debug recovery configuration read failed; treating as unconfigured: %s",
+                    type(error).__name__,
+                )
                 configuration = None
             if self._ready is not None and configuration != self._ready.configuration:
                 self._ready = None
@@ -288,7 +295,8 @@ class LogDebugRecoveryWorker:
                 self._cursor = None
                 self._record("stopped", self._clock.now(), abandoned, counts)
                 raise
-            except Exception:
+            except Exception as error:
+                log.debug("Log-debug recovery check failed; recording check_failed: %s", type(error).__name__)
                 self._cursor = None
                 return self._record("check_failed", self._clock.now(), abandoned, counts)
 
@@ -322,7 +330,10 @@ class LogDebugRecoveryWorker:
                             cancelled = error
                         if task.done():
                             break
-                    except Exception:
+                    except Exception as error:
+                        log.debug(
+                            "Log-debug recovery task wait failed; stopping the wait: %s", type(error).__name__
+                        )
                         break
                     else:
                         break

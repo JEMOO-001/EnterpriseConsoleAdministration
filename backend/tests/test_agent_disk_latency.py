@@ -788,7 +788,7 @@ def test_configuration_bounds_and_duplicates_are_rejected(build):
 class SyntheticWindowsDriver:
     supported = True
 
-    def __init__(self, memory=PhysicalMemory(1000, 250)):
+    def __init__(self, memory=PhysicalMemory(1000, 250)):  # noqa: B008  # frozen dataclass; the shared default is immutable
         self.memory = memory
 
     def system_times(self):

@@ -78,7 +78,7 @@ def evidence(rows, actor: Actor, probe: Probe, now: datetime) -> Evidence:
             len(chosen) == count
             and all(item.state == expected and item.observed_at is not None for item in chosen)
             and len({item.trace_id for item in chosen}) == count
-            and all(a.observed_at > b.observed_at for a, b in zip(chosen, chosen[1:]))
+            and all(a.observed_at > b.observed_at for a, b in zip(chosen, chosen[1:], strict=False))
         ):
             decision = result
             break

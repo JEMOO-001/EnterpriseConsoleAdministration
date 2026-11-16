@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.auth import get_auth
 from app.api.dependencies import SignedInServices
-from app.api.operations import Changer, Ops, Reader, request_body
+from app.api.operations import Changer, Reader, ReferencesOps, request_body
 from app.auth.errors import invalid_input
 from app.auth.store import SessionLease
 from app.content.models import ItemId
@@ -46,14 +46,14 @@ def status_of(run) -> ReverseIndexStatus:
 
 
 @router.get("/index", response_model=ReverseIndexStatus)
-async def status(lease: Reader, operations: Ops) -> ReverseIndexStatus:
+async def status(lease: Reader, operations: ReferencesOps) -> ReverseIndexStatus:
     run = await owner(operations, lease).status()
     lease.confirm()
     return status_of(run)
 
 
 @router.post("/index/start", response_model=ReverseIndexStatus, status_code=201)
-async def start(request: Request, lease: Changer, operations: Ops) -> ReverseIndexStatus:
+async def start(request: Request, lease: Changer, operations: ReferencesOps) -> ReverseIndexStatus:
     await request_body(request, StartRequest)
     run = await owner(operations, lease).start()
     lease.confirm()
@@ -71,7 +71,7 @@ async def batch(request: Request, lease: Changer, services: SignedInServices) ->
 
 
 @router.post("/index/rebuild", response_model=ReverseIndexStatus)
-async def rebuild(request: Request, lease: Changer, operations: Ops) -> ReverseIndexStatus:
+async def rebuild(request: Request, lease: Changer, operations: ReferencesOps) -> ReverseIndexStatus:
     body = await request_body(request, DestructiveRequest)
     run = await owner(operations, lease).rebuild(body.run_id, body.revision)
     lease.confirm()
@@ -89,7 +89,7 @@ async def refresh(request: Request, lease: Changer, services: SignedInServices) 
 
 
 @router.post("/index/delete", response_model=ReverseIndexStatus)
-async def delete(request: Request, lease: Changer, operations: Ops) -> ReverseIndexStatus:
+async def delete(request: Request, lease: Changer, operations: ReferencesOps) -> ReverseIndexStatus:
     body = await request_body(request, DestructiveRequest)
     await owner(operations, lease).delete(body.run_id, body.revision)
     lease.confirm()

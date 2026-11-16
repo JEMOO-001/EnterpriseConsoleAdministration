@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Request
 
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import Changer, LogDebugOps, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 from app.auth.store import SessionLease
 from app.monitoring.logs.log_debug_api_models import (
@@ -40,7 +40,7 @@ async def _action(
 
 
 @router.post("/previews", response_model=LogDebugPreviewResponse, status_code=201)
-async def preview(request: Request, lease: Changer, operations: Ops) -> LogDebugPreviewResponse:
+async def preview(request: Request, lease: Changer, operations: LogDebugOps) -> LogDebugPreviewResponse:
     async with _action(request, lease, operations, Operation.LOG_DEBUG_PREVIEW) as service:
         body = await request_body(request, LogDebugPreviewRequest)
         result = await service.preview(body.source)
@@ -48,7 +48,9 @@ async def preview(request: Request, lease: Changer, operations: Ops) -> LogDebug
 
 
 @router.post("/{action_id}/apply", response_model=LogDebugActionStatus)
-async def apply(action_id: str, request: Request, lease: Changer, operations: Ops) -> LogDebugActionStatus:
+async def apply(
+    action_id: str, request: Request, lease: Changer, operations: LogDebugOps
+) -> LogDebugActionStatus:
     async with _action(request, lease, operations, Operation.LOG_DEBUG_APPLY) as service:
         action_id = record_id(action_id)
         await request_body(request, LogDebugEmptyRequest)
@@ -57,7 +59,9 @@ async def apply(action_id: str, request: Request, lease: Changer, operations: Op
 
 
 @router.get("/{action_id}", response_model=LogDebugActionStatus)
-async def status(action_id: str, request: Request, lease: Reader, operations: Ops) -> LogDebugActionStatus:
+async def status(
+    action_id: str, request: Request, lease: Reader, operations: LogDebugOps
+) -> LogDebugActionStatus:
     _no_query(request)
     result = await operations.log_debug.for_session(lease).status(record_id(action_id))
     lease.confirm()
@@ -65,7 +69,9 @@ async def status(action_id: str, request: Request, lease: Reader, operations: Op
 
 
 @router.post("/{action_id}/recheck", response_model=LogDebugActionStatus)
-async def recheck(action_id: str, request: Request, lease: Changer, operations: Ops) -> LogDebugActionStatus:
+async def recheck(
+    action_id: str, request: Request, lease: Changer, operations: LogDebugOps
+) -> LogDebugActionStatus:
     async with _action(request, lease, operations, Operation.LOG_DEBUG_RECHECK) as service:
         action_id = record_id(action_id)
         await request_body(request, LogDebugEmptyRequest)

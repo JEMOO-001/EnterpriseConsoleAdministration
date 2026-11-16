@@ -247,12 +247,12 @@ class MetricCollector:
                 for plan, step in zip(plans, steps, strict=True):
                     await checkpoint()
 
-                    def confirm_access() -> None:
+                    def confirm_access(plan=plan) -> None:
                         self._confirm_selection(job.actor, plan, confirm_credential)
 
                     fingerprint = self._access.fingerprint(job.actor, plan, confirm=confirm_access)
 
-                    def confirm() -> None:
+                    def confirm(plan=plan, fingerprint=fingerprint) -> None:
                         confirm_access()
                         if self._access.fingerprint(job.actor, plan, confirm=confirm_access) != fingerprint:
                             raise OperationsError(

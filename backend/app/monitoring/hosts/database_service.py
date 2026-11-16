@@ -1,6 +1,7 @@
 """Exact-actor permission precedes all privileged database configuration and contact."""
 
 import asyncio
+import logging
 import re
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
@@ -22,6 +23,8 @@ from app.monitoring.hosts.database_models import (
     Failure,
 )
 from app.monitoring.hosts.database_projection import InvalidDatabaseResponse
+
+log = logging.getLogger("portal_console.monitoring")
 
 FAILURE_MESSAGES: Mapping[Failure, str] = {
     "NOT_CONFIGURED": "No backend database connection is configured for this source.",
@@ -114,7 +117,8 @@ class DatabaseMetricService:
             result.metrics.clear()
             result.sampled_at = result.stats_reset_at = None
             self._failure(result, "INVALID_RESPONSE")
-        except Exception:
+        except Exception as error:
+            log.debug("Database metric read failed; reporting CONNECTION_FAILED: %s", type(error).__name__)
             # Driver errors can contain SQL, users, hosts, paths and secrets; never log or echo them.
             self._failure(result, "CONNECTION_FAILED")
         confirm()

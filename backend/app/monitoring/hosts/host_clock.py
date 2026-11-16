@@ -1,6 +1,7 @@
 """Console side of one nonce-bound agent clock exchange and its exact interval arithmetic."""
 
 import hmac
+import logging
 import math
 import secrets
 from collections.abc import Callable, Sequence
@@ -18,6 +19,8 @@ from app.monitoring.hosts.host_clock_models import (
     micros,
     unknown_clock,
 )
+
+log = logging.getLogger("portal_console.monitoring")
 
 
 def new_clock_nonce() -> str:
@@ -87,7 +90,10 @@ class ResponseClockBinding:
             if not isinstance(value, str) or NONCE_PATTERN.fullmatch(value) is None:
                 raise ValueError("A fresh bounded nonce is required.")
             self._nonce = value
-        except Exception:
+        except Exception as error:
+            log.debug(
+                "Host clock nonce exchange failed; no clock for this exchange: %s", type(error).__name__
+            )
             # Never fall back to a constant or weak nonce; this exchange simply has no clock.
             self._failed = True
         self._sent: tuple[datetime, float] | None = None
@@ -115,7 +121,8 @@ class ResponseClockBinding:
             ):
                 raise ValueError("Console clock readings are invalid.")
             return wall, float(monotonic)
-        except Exception:
+        except Exception as error:
+            log.debug("Console clock reading failed: %s", type(error).__name__)
             self._failed = True
             return None
 

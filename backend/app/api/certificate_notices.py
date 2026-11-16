@@ -21,7 +21,7 @@ from app.alerts.notices.certificate_notice_models import (
 )
 from app.alerts.notices.notice_limits import NOTICE_LAST_START
 from app.api.alerts import no_query
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import AlertsOps, Changer, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 
 router = APIRouter(prefix="/api/alerts/certificate-notices", tags=["certificate-notices"])
@@ -34,7 +34,7 @@ def page_query(request, start):
 
 
 @router.get("/policy", response_model=CertificatePolicyState)
-async def policy(request: Request, lease: Reader, operations: Ops):
+async def policy(request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.policy(operations.actor(lease), lease.confirm)
     lease.confirm()
@@ -45,7 +45,7 @@ async def policy(request: Request, lease: Reader, operations: Ops):
 async def history(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=NOTICE_LAST_START)] = 0,
 ):
     page_query(request, start)
@@ -58,7 +58,7 @@ async def history(
 
 @router.get("/requests", response_model=CertificateNoticeAttempts)
 async def requests(
-    request: Request, lease: Reader, operations: Ops, start: Annotated[int, Query(ge=0, le=120)] = 0
+    request: Request, lease: Reader, operations: AlertsOps, start: Annotated[int, Query(ge=0, le=120)] = 0
 ):
     page_query(request, start)
     result = await operations.alerts.certificate_notices.requests.page(
@@ -69,7 +69,7 @@ async def requests(
 
 
 @router.get("/requests/{identifier}", response_model=CertificateNoticeAttempt)
-async def request_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def request_record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.requests.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -79,7 +79,7 @@ async def request_record(identifier: str, request: Request, lease: Reader, opera
 
 
 @router.post("/preview", response_model=CertificateNoticePreview, status_code=201)
-async def preview(request: Request, lease: Changer, operations: Ops):
+async def preview(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, CertificateNoticeRequest)
     result = await operations.alerts.certificate_notices.preview(
@@ -90,7 +90,7 @@ async def preview(request: Request, lease: Changer, operations: Ops):
 
 
 @router.post("/apply", response_model=CertificateNoticeResult)
-async def apply(request: Request, lease: Changer, operations: Ops):
+async def apply(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     result = await operations.alerts.certificate_notices.apply(
@@ -101,7 +101,7 @@ async def apply(request: Request, lease: Changer, operations: Ops):
 
 
 @router.get("/previews/{identifier}", response_model=CertificateNoticePreview)
-async def receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def receipt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.receipt(
         operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
@@ -111,7 +111,7 @@ async def receipt(identifier: str, request: Request, lease: Reader, operations: 
 
 
 @router.get("/records/{identifier}", response_model=CertificateNoticePreview)
-async def record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -121,7 +121,7 @@ async def record(identifier: str, request: Request, lease: Reader, operations: O
 
 
 @router.post("/maintenance/preview", response_model=CertificateMaintenancePreview, status_code=201)
-async def maintenance_preview(request: Request, lease: Changer, operations: Ops):
+async def maintenance_preview(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, CertificateMaintenanceRequest)
     result = await operations.alerts.certificate_notices.maintenance.preview(
@@ -132,7 +132,7 @@ async def maintenance_preview(request: Request, lease: Changer, operations: Ops)
 
 
 @router.post("/maintenance/apply", response_model=CertificateMaintenanceResult)
-async def maintenance_apply(request: Request, lease: Changer, operations: Ops):
+async def maintenance_apply(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     result = await operations.alerts.certificate_notices.maintenance.apply(
@@ -143,7 +143,7 @@ async def maintenance_apply(request: Request, lease: Changer, operations: Ops):
 
 
 @router.get("/maintenance/previews/{identifier}", response_model=CertificateMaintenancePreview)
-async def maintenance_receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_receipt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.maintenance.receipt(
         operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
@@ -153,7 +153,7 @@ async def maintenance_receipt(identifier: str, request: Request, lease: Reader, 
 
 
 @router.get("/maintenance/records/{identifier}", response_model=CertificateMaintenanceResult)
-async def maintenance_record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_notices.maintenance.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -164,7 +164,7 @@ async def maintenance_record(identifier: str, request: Request, lease: Reader, o
 
 @router.get("/maintenance/requests", response_model=CertificateMaintenanceRequestPage)
 async def maintenance_requests(
-    request: Request, lease: Reader, operations: Ops, start: Annotated[int, Query(ge=0, le=1500)] = 0
+    request: Request, lease: Reader, operations: AlertsOps, start: Annotated[int, Query(ge=0, le=1500)] = 0
 ):
     page_query(request, start)
     result = await operations.alerts.certificate_maintenance_requests_page(
@@ -175,7 +175,7 @@ async def maintenance_requests(
 
 
 @router.get("/maintenance/requests/{identifier}", response_model=CertificateMaintenanceRequestRecord)
-async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def maintenance_request(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.certificate_maintenance_request_record(
         operations.actor(lease), record_id(identifier), lease.confirm

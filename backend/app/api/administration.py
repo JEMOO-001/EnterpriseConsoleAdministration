@@ -20,7 +20,7 @@ from app.administration.models import (
     WebhookTestResult,
 )
 from app.administration.webhooks import DRY_RUN_NOTE, WebhookStore
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import Changer, DatabaseOps, Reader, record_id, request_body
 from app.inventory.snapshots import SnapshotService
 from app.operations.policy import not_found
 
@@ -33,7 +33,7 @@ NOT_COLLECTED = (
 
 
 @router.get("/administration/licensing", response_model=LicensingSummary)
-async def licensing(lease: Reader, operations: Ops) -> LicensingSummary:
+async def licensing(lease: Reader, operations: DatabaseOps) -> LicensingSummary:
     report = await SnapshotService(operations.database).latest(operations.actor(lease))
     lease.confirm()
     if report is None:
@@ -80,12 +80,12 @@ async def licensing(lease: Reader, operations: Ops) -> LicensingSummary:
     )
 
 
-def _store(operations: Ops) -> WebhookStore:
+def _store(operations: DatabaseOps) -> WebhookStore:
     return WebhookStore(operations.database)
 
 
 @router.post("/webhooks", response_model=Webhook, status_code=201)
-async def create_webhook(request: Request, lease: Changer, operations: Ops) -> Webhook:
+async def create_webhook(request: Request, lease: Changer, operations: DatabaseOps) -> Webhook:
     body = await request_body(request, WebhookCreate)
     webhook = await _store(operations).create(operations.actor(lease), body)
     lease.confirm()
@@ -93,14 +93,14 @@ async def create_webhook(request: Request, lease: Changer, operations: Ops) -> W
 
 
 @router.get("/webhooks", response_model=WebhooksPage)
-async def list_webhooks(lease: Reader, operations: Ops) -> WebhooksPage:
+async def list_webhooks(lease: Reader, operations: DatabaseOps) -> WebhooksPage:
     webhooks = await _store(operations).list_for(operations.actor(lease))
     lease.confirm()
     return WebhooksPage(webhooks=webhooks, total=len(webhooks))
 
 
 @router.get("/webhooks/{webhook_id}", response_model=Webhook)
-async def get_webhook(webhook_id: str, lease: Reader, operations: Ops) -> Webhook:
+async def get_webhook(webhook_id: str, lease: Reader, operations: DatabaseOps) -> Webhook:
     webhook = await _store(operations).get(operations.actor(lease), record_id(webhook_id))
     lease.confirm()
     if webhook is None:
@@ -109,7 +109,9 @@ async def get_webhook(webhook_id: str, lease: Reader, operations: Ops) -> Webhoo
 
 
 @router.get("/webhooks/{webhook_id}/deliveries", response_model=list[WebhookDelivery])
-async def webhook_deliveries(webhook_id: str, lease: Reader, operations: Ops) -> list[WebhookDelivery]:
+async def webhook_deliveries(
+    webhook_id: str, lease: Reader, operations: DatabaseOps
+) -> list[WebhookDelivery]:
     found = await _store(operations).get(operations.actor(lease), record_id(webhook_id))
     if found is None:
         raise not_found()
@@ -120,7 +122,7 @@ async def webhook_deliveries(webhook_id: str, lease: Reader, operations: Ops) ->
 
 @router.post("/webhooks/{webhook_id}/test", response_model=WebhookTestResult)
 async def test_webhook(
-    webhook_id: str, request: Request, lease: Changer, operations: Ops
+    webhook_id: str, request: Request, lease: Changer, operations: DatabaseOps
 ) -> WebhookTestResult:
     body = await request_body(request, WebhookTestRequest)
     _, delivery = await _store(operations).test(operations.actor(lease), record_id(webhook_id), body.event)
@@ -129,7 +131,7 @@ async def test_webhook(
 
 
 @router.delete("/webhooks/{webhook_id}", status_code=204)
-async def delete_webhook(webhook_id: str, lease: Changer, operations: Ops) -> Response:
+async def delete_webhook(webhook_id: str, lease: Changer, operations: DatabaseOps) -> Response:
     deleted = await _store(operations).delete(operations.actor(lease), record_id(webhook_id))
     lease.confirm()
     if not deleted:

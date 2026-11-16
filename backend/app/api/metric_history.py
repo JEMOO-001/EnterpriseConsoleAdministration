@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.api.operations import Ops, Reader
+from app.api.operations import MetricOps, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
 from app.monitoring.metrics.metric_history_models import (
@@ -25,7 +25,7 @@ INPUT_ERROR = (
 async def metric_history(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: MetricOps,
     query: Annotated[MetricCaptureHistoryRequest, Query()],
 ) -> MetricCaptureHistory:
     if any(

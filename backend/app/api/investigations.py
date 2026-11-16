@@ -4,7 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query, Request
 
-from app.api.operations import Ops, Reader, record_id
+from app.api.operations import DatabaseOps, Reader, record_id
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
 from app.monitoring.investigation_timeline import InvestigationTimelineService
@@ -27,9 +27,9 @@ async def item_timeline(
     request: Request,
     item_id: str,
     lease: Reader,
-    operations: Ops,
-    since: datetime = Query(),
-    until: datetime = Query(),
+    operations: DatabaseOps,
+    since: datetime = Query(),  # noqa: B008  # FastAPI declares query params by calling Query() in the default
+    until: datetime = Query(),  # noqa: B008  # FastAPI declares query params by calling Query() in the default
 ) -> InvestigationTimeline:
     if len(request.query_params.getlist("since")) != 1 or len(request.query_params.getlist("until")) != 1:
         raise invalid_input(INPUT_ERROR)

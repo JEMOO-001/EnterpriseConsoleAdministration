@@ -350,7 +350,7 @@ def test_performance_reads_do_not_extend_session_idle_deadline(portal, monkeypat
             record = store.find(client.cookies[COOKIE])
             last_seen = record.last_seen
             for elapsed in (100, 500, store.IDLE_SECONDS):
-                monkeypatch.setattr(store, "_clock", lambda: last_seen + elapsed)
+                monkeypatch.setattr(store, "_clock", lambda elapsed=elapsed: last_seen + elapsed)
                 response = await client.get(f"/api/performance/{SELECTED}")
                 assert response.status_code == (401 if elapsed == store.IDLE_SECONDS else 200)
                 assert record.last_seen == last_seen

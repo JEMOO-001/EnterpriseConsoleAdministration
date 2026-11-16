@@ -12,6 +12,8 @@ export const ONE_DAY_US = 86_400_000_000n
 export const SEVEN_DAYS_US = 604_800_000_000n
 export function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw refused()
+  // Sound: the guard above proves value is a non-array object; the cast only
+  // narrows unknown to a record.
   return value as Record<string, unknown>
 }
 export function id(value: unknown): string {

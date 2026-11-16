@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.api.operations import Ops, Reader
+from app.api.operations import DatabaseOps, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
 from app.monitoring.logs.logging_change_models import (
@@ -22,7 +22,7 @@ INPUT_ERROR = "Choose one completed aligned UTC hour within the last 90 days for
 async def logging_changes(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: DatabaseOps,
     query: Annotated[LoggingChangeRequest, Query()],
 ) -> LoggingChangeHistory:
     if len(request.query_params.getlist("hour_start")) != 1:

@@ -47,7 +47,13 @@ from app.storage.location import DatabaseLocation
 
 @dataclass(frozen=True)
 class Operations:
-    """Operation storage, the trace engine, jobs, schedules, and the worker of one process."""
+    """Operation storage, the trace engine, jobs, schedules, and the worker of one process.
+
+    This is the assembly root, not a per-router dependency: routers depend on a
+    narrow protocol in app/operations/protocols.py (e.g. AlertsOperations) via
+    an ``*Ops`` alias in app/api/operations.py. Do not add a field here for a
+    new router; add a protocol instead.
+    """
 
     portal_url: str
     database: Database
@@ -82,7 +88,7 @@ async def operations_runtime(
     location: DatabaseLocation | None = None,
     clock: Clock | None = None,
     label: str | None = None,
-    timing: WorkerTiming = WorkerTiming(),
+    timing: WorkerTiming = WorkerTiming(),  # noqa: B008  # frozen dataclass; the shared default is immutable
     collector_http: httpx.AsyncClient | None = None,
     inventory_http: httpx.AsyncClient | None = None,
     database_metrics: DatabaseMetricRuntime | None = None,

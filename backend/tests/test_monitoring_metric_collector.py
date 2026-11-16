@@ -104,7 +104,15 @@ def portal(monkeypatch):
 
 
 @asynccontextmanager
-async def native_runtime(config, portal, *, agent=None, clock=None, connector=None, timing=WorkerTiming()):
+async def native_runtime(
+    config,
+    portal,
+    *,
+    agent=None,
+    clock=None,
+    connector=None,
+    timing=WorkerTiming(),  # noqa: B008  # frozen dataclass; the shared default is immutable
+):
     connector = connector or SyntheticPostgresConnector()
     agent = agent or FixtureAgentHandler()
     gate = asyncio.Semaphore(4)

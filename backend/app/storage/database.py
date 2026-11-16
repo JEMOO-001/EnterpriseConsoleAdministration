@@ -73,7 +73,7 @@ async def shielded(operation: Awaitable[T], seconds: float = 5) -> T:
                 if task.done():
                     if not task.cancelled():
                         task.result()
-                    raise cancelled or cancellation
+                    raise cancelled or cancellation from cancellation
                 cancelled = cancellation
             else:
                 break

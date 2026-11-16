@@ -989,7 +989,7 @@ def test_non_scalar_optional_profile_facts_are_unknown_while_valid_pairs_survive
                 if expected is not None:
                     # Escaped surrogate pairs reach decoding, not already-decoded astral text.
                     assert b"\x5cud83c\x5cudf10" in raw
-                portal.overrides["community/users/bob"] = lambda request: httpx.Response(
+                portal.overrides["community/users/bob"] = lambda request, raw=raw: httpx.Response(
                     200, content=raw, headers={"Content-Type": "application/json"}
                 )
                 response = await client.get(DETAIL)

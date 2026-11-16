@@ -295,7 +295,9 @@ def test_opt_in_actual_fixture_preview_apply_status_and_recheck_preserve_fields_
             trace = await client.get("/api/traces/" + applied.headers["x-console-trace-id"])
             assert trace.status_code == 200
             assert_private(response.text + applied.text + saved.text + checked.text + trace.text)
-            assert app.state.connections._request_gate._value == 8
+            # UI fixture gate is its own 4-slot semaphore (ui_fixture.py),
+            # not the main.py 8-slot shared gate.
+            assert app.state.connections._request_gate._value == 4
             assert app.state.operations.database._engine.pool.checkedout() == 0
 
     asyncio.run(run())

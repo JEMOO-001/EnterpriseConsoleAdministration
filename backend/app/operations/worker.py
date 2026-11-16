@@ -100,8 +100,8 @@ class Worker:
         *,
         portal: str,
         enabled: bool,
-        timing: WorkerTiming = WorkerTiming(),
-        retention: RetentionPolicy = RetentionPolicy(),
+        timing: WorkerTiming = WorkerTiming(),  # noqa: B008  # frozen dataclass; the shared default is immutable
+        retention: RetentionPolicy = RetentionPolicy(),  # noqa: B008  # frozen dataclass; the shared default is immutable
         retention_hooks: tuple[Callable[[AsyncSession, str, datetime], Awaitable[None]], ...] = (),
     ):
         self.instance = new_id()

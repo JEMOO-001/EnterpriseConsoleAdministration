@@ -47,7 +47,11 @@ def synthetic_volume_admission(api=None):
 class SyntheticDriver:
     supported = True
 
-    def __init__(self, samples=(), memory=PhysicalMemory(1000, 250)):
+    def __init__(
+        self,
+        samples=(),
+        memory=PhysicalMemory(1000, 250),  # noqa: B008  # frozen dataclass; the shared default is immutable
+    ):
         self.samples = iter(samples)
         self.memory = memory
         self.cpu_reads = 0

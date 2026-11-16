@@ -102,7 +102,7 @@ def project_usage(body: dict, target: str, result: UsageReportResult, expected: 
     if len(raw_times) > 10000 or len(batches) > 40:
         raise ValueError("The report data exceeded its structural bounds.")
     times = [log_time(value) for value in raw_times]
-    if any(value is None for value in times) or any(b <= a for a, b in zip(times, times[1:])):
+    if any(value is None for value in times) or any(b <= a for a, b in zip(times, times[1:], strict=False)):
         raise ValueError("Report slice endings must be valid increasing timestamps.")
     if len(times) > MAX_POINTS:
         result.limitations.append("Only the most recent 288 report slices are retained.")
@@ -158,7 +158,7 @@ def project_usage(body: dict, target: str, result: UsageReportResult, expected: 
                 continue
             seen.add(identity)
             points = []
-            for time, raw in zip(times[start:], values[start:]):
+            for time, raw in zip(times[start:], values[start:], strict=True):
                 valid = type(raw) in (int, float) and 0 <= raw <= 10**15 and math.isfinite(raw)
                 if valid and METRICS[metric] in ("requests", "instances"):
                     valid = raw == int(raw)

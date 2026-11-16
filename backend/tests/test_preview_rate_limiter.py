@@ -6,7 +6,7 @@ from app.auth.errors import ConsoleAuthError
 from app.auth.limiter import PreviewRateLimiter
 
 
-def test_preview_limiter_allows_the_budget_then_refuses_with_retry_after():
+def test_preview_limiter_allows_the_budget_then_refuses_with_retry_after() -> None:
     clock = [1000.0]
     limiter = PreviewRateLimiter(clock=lambda: clock[0])
     for _ in range(PreviewRateLimiter.MAX_PREVIEWS):
@@ -20,7 +20,7 @@ def test_preview_limiter_allows_the_budget_then_refuses_with_retry_after():
     limiter.reserve("other-session-digest")
 
 
-def test_preview_limiter_window_expiry_restores_the_budget():
+def test_preview_limiter_window_expiry_restores_the_budget() -> None:
     clock = [1000.0]
     limiter = PreviewRateLimiter(clock=lambda: clock[0])
     for _ in range(PreviewRateLimiter.MAX_PREVIEWS):

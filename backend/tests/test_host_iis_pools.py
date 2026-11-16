@@ -436,7 +436,13 @@ def test_pool_note_insertion_is_single_and_keeps_the_network_note_last():
 # Carrier timing and retention ------------------------------------------------------------------
 
 
-def host_result(*, at, pools_at=None, include=True, entries=(PoolCounters(3, 0),)):
+def host_result(
+    *,
+    at,
+    pools_at=None,
+    include=True,
+    entries=(PoolCounters(3, 0),),  # noqa: B008  # frozen dataclass in an immutable tuple default
+):
     body = payload()
     body["checked_at"] = body["windows"]["checked_at"] = body["iis"]["checked_at"] = at.isoformat()
     if include:

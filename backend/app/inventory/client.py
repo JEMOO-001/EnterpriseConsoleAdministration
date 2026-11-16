@@ -8,6 +8,7 @@ any other target receives exactly the credential its caller supplies, or none.
 
 import asyncio
 import inspect
+import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -22,6 +23,8 @@ from app.clients.observer import RequestObserver, RequestSpan, arcgis_error_code
 from app.clients.sharing import PortalAuthenticationError, SharingError, read_json
 from app.inventory.credentials import InventoryCredential
 from app.inventory.targets import TrustedTarget
+
+log = logging.getLogger("portal_console.inventory")
 
 _TEMPLATE = re.compile(r"[A-Za-z0-9_.{}-]+(?:/[A-Za-z0-9_.{}-]+){0,15}")
 _SERVER_TOKEN = re.compile(r"[\x21-\x7e]{1,4096}")
@@ -113,7 +116,7 @@ def _final_native_confirmation(confirm: Callable[[], None]) -> None:
     if (
         not callable(confirm)
         or inspect.iscoroutinefunction(confirm)
-        or inspect.iscoroutinefunction(getattr(confirm, "__call__", None))
+        or inspect.iscoroutinefunction(confirm.__call__)
     ):
         raise ValueError(message)
     result = confirm()
@@ -261,7 +264,8 @@ def _validated(validate: Callable[[dict], None], body: dict) -> None:
         validate(body)
     except SharingError:
         raise
-    except Exception:
+    except Exception as error:
+        log.debug("Response validator failed; reporting INVALID_RESPONSE: %s", type(error).__name__)
         # Any other validator exception can quote upstream values; only fixed text leaves.
         raise SharingError("INVALID_RESPONSE", _OBJECT) from None
 

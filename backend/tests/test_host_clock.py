@@ -176,7 +176,7 @@ async def clock_console(transport, *, wall=None, monotonic=None, nonce=lambda: N
             yield app, runtime
 
 
-def agent_transport(value=None, *, stamp=at(5_000), seen=None):
+def agent_transport(value=None, *, stamp=at(5_000), seen=None):  # noqa: B008  # datetime is immutable
     app = create_agent_app(StaticReader(value or telemetry()), SecretStr(SECRET), clock=lambda: stamp)
     return httpx.ASGITransport(app=recording(app, seen if seen is not None else []))
 

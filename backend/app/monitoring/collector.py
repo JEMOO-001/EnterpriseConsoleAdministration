@@ -250,7 +250,7 @@ class MonitoringCollector:
 
                     selected = self._confirm_selection(job.actor, plan, confirm_credential)
 
-                    def confirm() -> None:
+                    def confirm(plan=plan, selected=selected) -> None:
                         if self._confirm_selection(job.actor, plan, confirm_credential) != selected:
                             raise OperationsError(
                                 403,

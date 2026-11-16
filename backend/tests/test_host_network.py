@@ -51,7 +51,7 @@ def interface(resource_id="resource-0c000001", *, unavailable=False):
         item = NetworkInterfaceMeasurement(
             resource_id=resource_id,
             completeness="complete",
-            **dict(zip(COUNTERS, (MAX, "0", "0", "3", "0", "0"))),
+            **dict(zip(COUNTERS, (MAX, "0", "0", "3", "0", "0"), strict=True)),
         )
     return item.model_dump(mode="json")
 

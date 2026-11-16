@@ -12,6 +12,7 @@ share, not guaranteed rollback after external edits.
 
 import asyncio
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -36,6 +37,8 @@ from app.inventory.client import InventoryClient, InventoryRequestError
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import StorageUnavailable
+
+log = logging.getLogger("portal_console.content")
 
 
 def _changed() -> OperationsError:
@@ -313,7 +316,8 @@ class GroupSharingDispatchService:
     async def _recheck(self, original: SharingActionOriginal) -> tuple[str, datetime | None]:
         try:
             report = await self._item_sharing.read(original.item_id)
-        except Exception:
+        except Exception as error:
+            log.debug("Share/unshare recheck read failed; reporting unverified: %s", type(error).__name__)
             return "unverified", None
         observed = {row.id for row in report.groups}
         if original.operation == "share":

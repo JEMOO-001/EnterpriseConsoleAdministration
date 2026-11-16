@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import re
 import ssl
 import time
@@ -28,6 +29,8 @@ from app.monitoring.hosts.host_models import (
     with_iis_pool_note,
     with_restart_note,
 )
+
+log = logging.getLogger("portal_console.monitoring")
 
 _MESSAGES: dict[HostFailure, str] = {
     "NOT_CONFIGURED": "No backend agent connection is configured for this source.",
@@ -218,7 +221,8 @@ class HostMetricRuntime:
             )
         except (TimeoutError, httpx.TimeoutException):
             result.failure, result.message = "TIMEOUT", _MESSAGES["TIMEOUT"]
-        except Exception:
+        except Exception as error:
+            log.debug("Host metric read failed; reporting CONNECTION_FAILED: %s", type(error).__name__)
             # Session/auth errors must outrank source faults at the final confirmation.
             result.failure, result.message = "CONNECTION_FAILED", _MESSAGES["CONNECTION_FAILED"]
         try:
