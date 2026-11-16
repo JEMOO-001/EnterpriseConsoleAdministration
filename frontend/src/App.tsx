@@ -1,15 +1,22 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { EasyLayout } from './features/easy/EasyLayout'
 import { EasyHomePage } from './features/easy/EasyHomePage'
 import { EasyItemsPage } from './features/easy/EasyItemsPage'
-import { EasyItemPage } from './features/easy/EasyItemPage'
 import { EasyProblemsPage } from './features/easy/EasyProblemsPage'
 import { EasySharingPage } from './features/easy/EasySharingPage'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { EasyMonitoringPage } from './features/easy/EasyMonitoringPage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
+
+// The item details page is its own chunk: users who never open an item
+// never download it. The fallback reserves the page's space so the layout
+// does not shift while the chunk loads.
+const EasyItemPage = lazy(() =>
+  import('./features/easy/EasyItemPage').then((module) => ({ default: module.EasyItemPage })),
+)
 
 export default function App() {
   return (
@@ -22,7 +29,20 @@ export default function App() {
           <Route index element={<Navigate to="/home" replace />} />
           <Route path="home" element={<EasyHomePage />} />
           <Route path="items" element={<EasyItemsPage />} />
-          <Route path="items/:itemId" element={<EasyItemPage />} />
+          <Route
+            path="items/:itemId"
+            element={
+              <Suspense
+                fallback={
+                  <div className="easy-page">
+                    <div className="easy-skeleton easy-skeleton-page" aria-label="Loading item" />
+                  </div>
+                }
+              >
+                <EasyItemPage />
+              </Suspense>
+            }
+          />
           <Route path="problems" element={<EasyProblemsPage />} />
           <Route path="sharing" element={<EasySharingPage />} />
           <Route path="investigate" element={<EasyInvestigatePage />} />

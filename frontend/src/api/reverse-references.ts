@@ -214,6 +214,9 @@ function item(value: unknown): PortalItem {
     owner: text(row.owner, 256),
     sharing: member(row.sharing, sharing),
     modified_ms: row.modified_ms === null ? null : count(row.modified_ms),
+    // The reverse index carries no created time or folder; unknown, never guessed.
+    created_ms: null,
+    folder: null,
     tags: [],
     url: null,
     portal_item_url: text(row.portal_item_url, 4096),

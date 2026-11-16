@@ -6,6 +6,11 @@ export interface PortalItem {
   owner: string
   sharing: Sharing
   modified_ms: number | null
+  // Created time from Portal, when it reported one; null means unknown.
+  created_ms: number | null
+  // Owner-folder title from the owner's folder list; null means the root
+  // folder or a folder list the Console could not read.
+  folder: string | null
   tags: string[]
   url: string | null
   portal_item_url: string

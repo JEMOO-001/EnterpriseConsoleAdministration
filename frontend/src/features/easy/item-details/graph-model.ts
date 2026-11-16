@@ -1,0 +1,381 @@
+import type { DependencyReport, PortalItem } from '../../../api/content-types'
+import type { UserAccessTrace, UserTraceAccess } from '../../../api/user-trace'
+
+/**
+ * Pure model for the item-details dependency graph. No React, no DOM: given
+ * a dependency report or a user trace it returns positioned nodes and edge
+ * paths, so the SVG component only renders what this module computed.
+ *
+ * Two views, one model each:
+ * - Structure: how the items connect (app → map → services). Edges are
+ *   structural and always green; a node can still be broken (its service
+ *   does not respond), but the edge never cuts — the webmap always sees its
+ *   services. The break lives in the reach view.
+ * - Reach: what one user can reach. Edges run user → each item; an edge to
+ *   an item the user cannot reach cuts halfway (solid to the cut, faint
+ *   dashed remainder) with a pulsing ✕ at the cut point.
+ */
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export type GraphNodeStatus = 'ok' | 'broken' | 'unknown'
+export type GraphEdgeState = 'flowing' | 'cut' | 'unknown'
+
+export interface PlacedNode {
+  key: string
+  title: string
+  /** Portal type name, or null when the Console does not know it. */
+  type: string | null
+  status: GraphNodeStatus
+  /** Item id when the node is a Portal item; null for URL-only references. */
+  itemId: string | null
+  /** Item-page link when the node is an item; null otherwise. */
+  to: string | null
+  /** True for the reach view's user node (the subject, not an item). */
+  subject?: boolean
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface GraphEdge {
+  id: string
+  /** Full edge path, or the solid part up to the cut when cut. */
+  d: string
+  /** Faint remainder past the cut; null when the edge does not cut. */
+  remainderD: string | null
+  /** Point where the edge cuts; null when it does not cut. */
+  cut: Point | null
+  /** Small label drawn on the edge (structure view: "contains"). */
+  label: string | null
+  labelPoint: Point | null
+  state: GraphEdgeState
+}
+
+export interface StructureGraph {
+  nodes: PlacedNode[]
+  edges: GraphEdge[]
+  width: number
+  height: number
+  /** Nodes the layout dropped (column cap); 0 means the graph is complete. */
+  truncated: number
+}
+
+export interface ReachGraph {
+  username: string
+  /** Groups the user belongs to, when the trace reported it. */
+  groupCount: number | null
+  nodes: PlacedNode[]
+  edges: GraphEdge[]
+  width: number
+  height: number
+  /** True when at least one edge cuts. */
+  blocked: boolean
+}
+
+export const GRAPH_NODE_WIDTH = 300
+export const GRAPH_NODE_HEIGHT = 96
+const GRAPH_COLUMN_GAP = 90
+const GRAPH_ROW_GAP = 24
+const GRAPH_COLUMN_NODE_CAP = 6
+const GRAPH_MAX_DEPTH = 3
+const REACH_COLUMN_X = 390
+const REACH_NODE_WIDTH = 690
+const CUT_T = 0.55
+
+/** Point on a cubic Bézier at parameter t. */
+export function cubicPoint(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Point {
+  const u = 1 - t
+  return {
+    x: u ** 3 * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t ** 3 * p3.x,
+    y: u ** 3 * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t ** 3 * p3.y,
+  }
+}
+
+type Cubic = readonly [Point, Point, Point, Point]
+
+/** Split a cubic at t (de Casteljau) into its two sub-curves. */
+export function splitCubic(
+  p0: Point,
+  p1: Point,
+  p2: Point,
+  p3: Point,
+  t: number,
+): {
+  left: Cubic
+  right: Cubic
+} {
+  const lerp = (a: Point, b: Point): Point => ({
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  })
+  const q0 = lerp(p0, p1)
+  const q1 = lerp(p1, p2)
+  const q2 = lerp(p2, p3)
+  const r0 = lerp(q0, q1)
+  const r1 = lerp(q1, q2)
+  const mid = lerp(r0, r1)
+  return {
+    left: [p0, q0, r0, mid],
+    right: [mid, r1, q2, p3],
+  }
+}
+
+function cubicPath(points: Cubic): string {
+  const [p0, p1, p2, p3] = points
+  return `M ${round(p0.x)} ${round(p0.y)} C ${round(p1.x)} ${round(p1.y)}, ${round(p2.x)} ${round(p2.y)}, ${round(p3.x)} ${round(p3.y)}`
+}
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+function statusOf(state: 'observed' | 'unavailable' | 'unverified'): GraphNodeStatus {
+  if (state === 'observed') return 'ok'
+  if (state === 'unavailable') return 'broken'
+  return 'unknown'
+}
+
+/** Horizontal connector between two node centres, curved like the mockup. */
+function connector(from: Point, to: Point): Cubic {
+  const midX = (from.x + to.x) / 2
+  return [from, { x: midX, y: from.y }, { x: midX, y: to.y }, to]
+}
+
+function buildEdge(
+  id: string,
+  from: Point,
+  to: Point,
+  state: GraphEdgeState,
+  label: string | null,
+): GraphEdge {
+  const curve = connector(from, to)
+  if (state !== 'cut') {
+    return {
+      id,
+      d: cubicPath(curve),
+      remainderD: null,
+      cut: null,
+      label,
+      labelPoint: label ? cubicPoint(...curve, 0.5) : null,
+      state,
+    }
+  }
+  const { left, right } = splitCubic(...curve, CUT_T)
+  return {
+    id,
+    d: cubicPath(left),
+    remainderD: cubicPath(right),
+    cut: cubicPoint(...curve, CUT_T),
+    label,
+    labelPoint: null,
+    state,
+  }
+}
+
+/**
+ * Structure graph: the root item plus its dependencies, grouped in columns
+ * by depth. Columns past the cap keep their first rows and count the rest
+ * as truncated, so the graph never grows past the page.
+ */
+export function buildStructureGraph(report: DependencyReport, root: PortalItem): StructureGraph {
+  const columns = new Map<number, PlacedNode[]>()
+  const rootNode: PlacedNode = {
+    key: report.root_id,
+    title: root.title,
+    type: root.item_type,
+    status: 'ok',
+    itemId: root.id,
+    to: `/items/${root.id}`,
+    x: 0,
+    y: 0,
+    width: GRAPH_NODE_WIDTH,
+    height: GRAPH_NODE_HEIGHT,
+  }
+  columns.set(0, [rootNode])
+  let truncated = 0
+  const byKey = new Map<string, PlacedNode>([[rootNode.key, rootNode]])
+  // Deterministic column order: Portal items first, then URL-only references,
+  // each alphabetical by display title.
+  const ordered = [...report.nodes].sort((a, b) => {
+    const kindRank = (kind: string) => (kind === 'item' ? 0 : 1)
+    return (
+      kindRank(a.kind) - kindRank(b.kind) ||
+      (a.item?.title ?? a.target).localeCompare(b.item?.title ?? b.target)
+    )
+  })
+  for (const node of ordered) {
+    if (node.key === report.root_id || node.depth < 1) continue
+    if (node.depth > GRAPH_MAX_DEPTH) {
+      truncated += 1
+      continue
+    }
+    const column = columns.get(node.depth) ?? []
+    if (column.length >= GRAPH_COLUMN_NODE_CAP) {
+      truncated += 1
+      continue
+    }
+    const placed: PlacedNode = {
+      key: node.key,
+      title: node.item?.title ?? node.target,
+      type: node.item?.item_type ?? null,
+      status: statusOf(node.state),
+      itemId: node.kind === 'item' ? node.key : null,
+      to: node.kind === 'item' ? `/items/${node.key}` : null,
+      x: 0,
+      y: 0,
+      width: GRAPH_NODE_WIDTH,
+      height: GRAPH_NODE_HEIGHT,
+    }
+    column.push(placed)
+    columns.set(node.depth, column)
+    byKey.set(node.key, placed)
+  }
+  const depths = [...columns.keys()].sort((a, b) => a - b)
+  const maxRows = Math.max(...[...columns.values()].map((column) => column.length))
+  for (const depth of depths) {
+    const column = columns.get(depth) ?? []
+    column.forEach((node, row) => {
+      node.x = depth * (GRAPH_NODE_WIDTH + GRAPH_COLUMN_GAP)
+      node.y = row * (GRAPH_NODE_HEIGHT + GRAPH_ROW_GAP)
+    })
+  }
+  const width = depths.length * GRAPH_NODE_WIDTH + (depths.length - 1) * GRAPH_COLUMN_GAP
+  const height = maxRows * GRAPH_NODE_HEIGHT + (maxRows - 1) * GRAPH_ROW_GAP
+  const edges: GraphEdge[] = []
+  report.edges.forEach((edge, index) => {
+    const source = byKey.get(edge.source)
+    const target = byKey.get(edge.target)
+    if (!source || !target) return
+    edges.push(
+      buildEdge(
+        `struct-edge-${index}`,
+        { x: source.x + source.width, y: source.y + source.height / 2 },
+        { x: target.x, y: target.y + target.height / 2 },
+        'flowing',
+        'contains',
+      ),
+    )
+  })
+  return {
+    nodes: depths.flatMap((depth) => columns.get(depth) ?? []),
+    edges,
+    width,
+    height,
+    truncated,
+  }
+}
+
+/**
+ * Reach graph: one user fanning out to the item and every dependency from
+ * their sharing trace. The cut is always on a user → item edge, never
+ * between two items.
+ */
+export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
+  interface ReachRow {
+    key: string
+    title: string
+    type: string | null
+    status: GraphNodeStatus
+    itemId: string | null
+    to: string | null
+    access: UserTraceAccess
+  }
+  const rows: ReachRow[] = trace.steps.map((step) => ({
+    key: step.node_key,
+    title: step.title,
+    type: step.item_type,
+    status: step.access === 'allows' ? 'ok' : step.access === 'none' ? 'broken' : 'unknown',
+    itemId: step.kind === 'item' ? step.item_id : null,
+    to: step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null,
+    access: step.access,
+  }))
+  const height = rows.length * GRAPH_NODE_HEIGHT + (rows.length - 1) * GRAPH_ROW_GAP
+  const subjectY = Math.max(0, (height - GRAPH_NODE_HEIGHT) / 2)
+  const subject: PlacedNode = {
+    key: `user:${trace.username}`,
+    title: trace.username,
+    type: null,
+    status: 'unknown',
+    itemId: null,
+    to: null,
+    subject: true,
+    x: 0,
+    y: subjectY,
+    width: GRAPH_NODE_WIDTH,
+    height: GRAPH_NODE_HEIGHT,
+  }
+  const nodes: PlacedNode[] = [subject]
+  const edges: GraphEdge[] = []
+  rows.forEach((row, index) => {
+    const node: PlacedNode = {
+      ...row,
+      x: REACH_COLUMN_X,
+      y: index * (GRAPH_NODE_HEIGHT + GRAPH_ROW_GAP),
+      width: REACH_NODE_WIDTH,
+      height: GRAPH_NODE_HEIGHT,
+    }
+    nodes.push(node)
+    const state: GraphEdgeState =
+      row.access === 'allows' ? 'flowing' : row.access === 'none' ? 'cut' : 'unknown'
+    edges.push(
+      buildEdge(
+        `reach-edge-${index}`,
+        { x: subject.x + subject.width, y: subject.y + subject.height / 2 },
+        { x: node.x, y: node.y + node.height / 2 },
+        state,
+        null,
+      ),
+    )
+  })
+  return {
+    username: trace.username,
+    groupCount: trace.subject?.group_count ?? null,
+    nodes,
+    edges,
+    width: REACH_COLUMN_X + REACH_NODE_WIDTH,
+    height,
+    blocked: rows.some((row) => row.access === 'none'),
+  }
+}
+
+/** One blocked reach counts as one access problem, plus every broken dependency. */
+export function countAccessProblems(
+  trace: UserAccessTrace | undefined,
+  brokenDependencies: number,
+): number {
+  return (trace?.verdict === 'blocked' ? 1 : 0) + brokenDependencies
+}
+
+/** Verdict line under the reach view when the user is blocked, or null. */
+export function reachVerdictLine(trace: UserAccessTrace | undefined): string | null {
+  if (!trace || trace.verdict !== 'blocked' || trace.steps.length === 0) return null
+  const root = trace.steps[0]
+  if (root.access === 'allows') {
+    return `${trace.username} can open ${root.title} but cannot reach its data.`
+  }
+  return `${trace.username} cannot open ${root.title}.`
+}
+
+/** One-sentence summary of the structure graph, for the SVG's accessible name. */
+export function structureSummary(graph: StructureGraph, rootTitle: string): string {
+  const broken = graph.nodes.filter((node) => node.status === 'broken').length
+  const total = graph.nodes.length
+  if (broken === 0) {
+    return `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, all responding.`
+  }
+  return `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, ${broken} not responding.`
+}
+
+/** One-sentence summary of the reach graph, for the SVG's accessible name. */
+export function reachSummary(graph: ReachGraph): string {
+  const unreachable = graph.nodes.filter((node) => node.status === 'broken').length
+  if (!graph.blocked) {
+    return `${graph.username} can reach every item.`
+  }
+  return `${graph.username} cannot reach ${unreachable} ${unreachable === 1 ? 'item' : 'items'}: the connection cuts before them.`
+}

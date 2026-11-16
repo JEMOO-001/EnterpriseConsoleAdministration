@@ -22,6 +22,29 @@ export function timeOfDay(iso: string | null): string {
   return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+
+/** Absolute short date for created/modified times ("12 Nov 2026"); "" when unknown. */
+export function formatShortDate(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms)) return ''
+  const date = new Date(ms)
+  if (!Number.isFinite(date.getTime())) return ''
+  return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}`
+}
+
 export function relativeTime(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)

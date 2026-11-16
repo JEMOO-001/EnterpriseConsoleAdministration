@@ -118,6 +118,84 @@ def test_item_modification_time_preserves_only_exact_browser_integers(modified, 
     asyncio.run(run())
 
 
+@pytest.mark.parametrize(
+    "created, expected",
+    [
+        (0, 0),
+        (2**53 - 1, 2**53 - 1),
+        (2**53, None),
+        (-1, None),
+        (True, None),
+        (1.5, None),
+        ("1234", None),
+        (None, None),
+    ],
+)
+def test_item_creation_time_preserves_only_exact_browser_integers(created, expected):
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={**item(), "created": created})
+            )
+        ) as http:
+            current = await services(http)[1].item(A)
+            assert current.created_ms == expected
+
+    asyncio.run(run())
+
+
+def test_detail_resolves_the_owner_folder_title():
+    async def run():
+        calls = []
+
+        def handler(request):
+            calls.append(str(request.url))
+            if "/content/users/" in str(request.url):
+                return httpx.Response(
+                    200,
+                    json={"folders": [{"id": "fld1", "title": "Lakes"}, {"id": "fld2", "title": "Ports"}]},
+                )
+            return httpx.Response(200, json={**item(), "ownerFolder": "fld1"})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            detail = await services(http)[1].detail(A)
+            assert detail.item.folder == "Lakes"
+            assert any("/content/users/owner" in url for url in calls)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "item_body, folders_body, status",
+    [
+        ({**item(), "ownerFolder": ""}, {"folders": [{"id": "fld1", "title": "Lakes"}]}, 200),
+        ({**item(), "ownerFolder": "missing"}, {"folders": [{"id": "fld1", "title": "Lakes"}]}, 200),
+        ({**item(), "ownerFolder": "fld1"}, {"folders": []}, 200),
+        ({**item(), "ownerFolder": "fld1"}, {"unexpected": True}, 200),
+        ({**item(), "ownerFolder": "fld1"}, None, 404),
+    ],
+)
+def test_detail_folder_stays_unknown_when_it_cannot_be_resolved(item_body, folders_body, status):
+    async def run():
+        calls = []
+
+        def handler(request):
+            calls.append(str(request.url))
+            if "/content/users/" in str(request.url):
+                return httpx.Response(status, json=folders_body or {})
+            return httpx.Response(200, json=item_body)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            detail = await services(http)[1].detail(A)
+            assert detail.item.folder is None
+            if item_body.get("ownerFolder"):
+                assert any("/content/users/owner" in url for url in calls)
+            else:
+                assert not any("/content/users/" in url for url in calls)
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("key", ["url", "serviceUrl", "layerUrl", "SERVICEURL"])
 def test_closed_address_keys_are_extracted_with_existing_safety_and_sensitive_subtree_rules(key):
     address = "https://service.test/S/FeatureServer/0"

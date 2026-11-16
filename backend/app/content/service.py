@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import quote
 
 from app.clients.sharing import SharingClient, SharingError, safe_url, scalar_text
 from app.content.extractor import CONFIG_TYPES, ITEM_ID, SERVICE_TYPES, ReferenceExtractor
@@ -47,6 +48,7 @@ class ContentService:
             if not isinstance(body.get(field), str) or not scalar_text(body[field]):
                 raise SharingError("INVALID_RESPONSE", "Portal returned incomplete item metadata.")
         modified = body.get("modified")
+        created = body.get("created")
         return PortalItem(
             id=body["id"].lower(),
             title=body["title"],
@@ -56,6 +58,7 @@ class ContentService:
             if body.get("access") in ("public", "org", "private", "shared")
             else "unknown",
             modified_ms=modified if type(modified) is int and 0 <= modified <= MAX_BROWSER_INTEGER else None,
+            created_ms=created if type(created) is int and 0 <= created <= MAX_BROWSER_INTEGER else None,
             tags=[tag for tag in body.get("tags", []) if isinstance(tag, str) and scalar_text(tag)][:50]
             if isinstance(body.get("tags"), list)
             else [],
@@ -111,8 +114,9 @@ class ContentService:
 
     async def detail(self, item_id: str) -> ItemDetail:
         body, item, configuration = await self._observe(item_id)
+        folder = await self._folder_name(body)
         return ItemDetail(
-            item=item,
+            item=item.model_copy(update={"folder": folder}),
             references=configuration.references,
             data_status=configuration.data_status,
             notes=configuration.notes,
@@ -120,6 +124,33 @@ class ContentService:
             scope=self.scope,
             metadata_checks=review_metadata(body),
         )
+
+    async def _folder_name(self, body: dict) -> str | None:
+        """Owner-folder title for one item, or None when it cannot be established.
+
+        Portal's item payload names the folder only by id (`ownerFolder`);
+        the title comes from the owner's folder list. An empty id means the
+        root folder, which has no title. Any failed or malformed folder read
+        stays unknown — the detail page shows a dash rather than a wrong name.
+        """
+        folder_id = body.get("ownerFolder")
+        if not isinstance(folder_id, str) or not folder_id:
+            return None
+        owner = body.get("owner")
+        if not isinstance(owner, str) or not owner:
+            return None
+        try:
+            user_body = await self._client.read(f"content/users/{quote(owner, safe='')}")
+        except SharingError:
+            return None
+        folders = user_body.get("folders") if isinstance(user_body, dict) else None
+        if not isinstance(folders, list):
+            return None
+        for folder in folders:
+            if isinstance(folder, dict) and folder.get("id") == folder_id:
+                title = folder.get("title")
+                return title if isinstance(title, str) and scalar_text(title) else None
+        return None
 
     async def _observe(self, item_id: str) -> tuple[dict, PortalItem, SourceConfiguration]:
         body = await self._client.item(item_id)

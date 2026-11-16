@@ -1,0 +1,317 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import type { DependencyReport, PortalItem } from '../src/api/content-types.ts'
+import type { UserAccessTrace } from '../src/api/user-trace.ts'
+import {
+  buildReachGraph,
+  buildStructureGraph,
+  countAccessProblems,
+  cubicPoint,
+  reachVerdictLine,
+  splitCubic,
+  structureSummary,
+  reachSummary,
+} from '../src/features/easy/item-details/graph-model.ts'
+
+const ROOT = 'a'.repeat(32)
+const MAP = 'b'.repeat(32)
+const LAYER = 'c'.repeat(32)
+const SERVICE = 'd'.repeat(32)
+
+function rootItem(): PortalItem {
+  return {
+    id: ROOT,
+    title: 'Lakes App',
+    item_type: 'Web Mapping Application',
+    owner: 'portal.admin',
+    sharing: 'shared',
+    modified_ms: 1000,
+    created_ms: 500,
+    folder: 'Lakes',
+    tags: [],
+    url: null,
+    portal_item_url: 'https://example.test/home/item.html?id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  }
+}
+
+function report(): DependencyReport {
+  return {
+    root_id: ROOT,
+    nodes: [
+      {
+        key: MAP,
+        kind: 'item',
+        target: MAP,
+        depth: 1,
+        state: 'observed',
+        item: {
+          ...rootItem(),
+          id: MAP,
+          title: 'Lake Manzala Map',
+          item_type: 'Web Map',
+        },
+        data_status: 'parsed',
+        message: '',
+      },
+      {
+        key: LAYER,
+        kind: 'item',
+        target: LAYER,
+        depth: 2,
+        state: 'observed',
+        item: {
+          ...rootItem(),
+          id: LAYER,
+          title: 'Lake Manzala',
+          item_type: 'Feature Service',
+        },
+        data_status: 'parsed',
+        message: '',
+      },
+      {
+        key: SERVICE,
+        kind: 'url',
+        target: 'https://services.test/MapServer',
+        depth: 2,
+        state: 'unavailable',
+        item: null,
+        data_status: 'unavailable',
+        message: 'Service unreachable',
+      },
+    ],
+    edges: [
+      { source: ROOT, target: MAP, path: '$.operationalLayers' },
+      { source: MAP, target: LAYER, path: '$.layers' },
+      { source: MAP, target: SERVICE, path: '$.layers' },
+    ],
+    truncated: false,
+    warnings: [],
+    scope: 'test',
+    checked_at: new Date().toISOString(),
+    max_depth: 3,
+    max_nodes: 25,
+  }
+}
+
+function trace(overrides: Partial<UserAccessTrace> = {}): UserAccessTrace {
+  return {
+    item_id: ROOT,
+    username: 'bob',
+    verdict: 'blocked',
+    cut_node_key: MAP,
+    cut_title: 'Lake Manzala Map',
+    steps: [
+      {
+        node_key: ROOT,
+        item_id: ROOT,
+        title: 'Lakes App',
+        depth: 0,
+        path: ['Lakes App'],
+        kind: 'item',
+        access: 'allows',
+        how: 'group',
+        how_detail: 'Shared with AirPorts',
+        sentence: 'bob can open Lakes App.',
+        next_step: 'No change needed for Lakes App.',
+        matched_groups: [],
+        observed_sharing: 'shared',
+        item_type: 'Web Mapping Application',
+        is_cut: false,
+      },
+      {
+        node_key: MAP,
+        item_id: MAP,
+        title: 'Lake Manzala Map',
+        depth: 1,
+        path: ['Lakes App', 'Lake Manzala Map'],
+        kind: 'item',
+        access: 'none',
+        how: 'none',
+        how_detail: 'No sharing route was found',
+        sentence: 'bob cannot reach Lake Manzala Map.',
+        next_step: 'Share Lake Manzala Map with AirPorts.',
+        matched_groups: [],
+        observed_sharing: 'shared',
+        item_type: 'Web Map',
+        is_cut: true,
+      },
+      {
+        node_key: LAYER,
+        item_id: LAYER,
+        title: 'Lake Manzala',
+        depth: 2,
+        path: ['Lakes App', 'Lake Manzala Map', 'Lake Manzala'],
+        kind: 'item',
+        access: 'none',
+        how: 'none',
+        how_detail: 'No sharing route was found',
+        sentence: 'bob cannot reach Lake Manzala.',
+        next_step: 'Share Lake Manzala with AirPorts.',
+        matched_groups: [],
+        observed_sharing: 'shared',
+        item_type: 'Feature Service',
+        is_cut: false,
+      },
+    ],
+    subject: {
+      username: 'bob',
+      status: 'observed',
+      disabled: false,
+      org_id: null,
+      group_count: 1,
+      groups_truncated: false,
+      checked_at: null,
+      notes: [],
+    },
+    limitations: ['Sharing prerequisites only; effective access is not tested.'],
+    effective_access_tested: false,
+    checked_at: new Date().toISOString(),
+    scope: 'test',
+    ...overrides,
+  }
+}
+
+describe('cubic helpers', () => {
+  it('samples a cubic and splits it into two continuous halves', () => {
+    const p0 = { x: 0, y: 0 }
+    const p1 = { x: 10, y: 0 }
+    const p2 = { x: 20, y: 10 }
+    const p3 = { x: 30, y: 10 }
+    const mid = cubicPoint(p0, p1, p2, p3, 0.5)
+    assert.deepEqual(mid, { x: 15, y: 5 })
+    const { left, right } = splitCubic(p0, p1, p2, p3, 0.5)
+    assert.deepEqual(left[3], mid)
+    assert.deepEqual(right[0], mid)
+    assert.deepEqual(left[0], p0)
+    assert.deepEqual(right[3], p3)
+  })
+})
+
+describe('buildStructureGraph', () => {
+  it('lays the root, map and services out in columns by depth', () => {
+    const graph = buildStructureGraph(report(), rootItem())
+    assert.equal(graph.nodes.length, 4)
+    assert.deepEqual(
+      graph.nodes.map((node) => [node.title, node.x]),
+      [
+        ['Lakes App', 0],
+        ['Lake Manzala Map', 390],
+        ['Lake Manzala', 780],
+        ['https://services.test/MapServer', 780],
+      ],
+    )
+    assert.equal(graph.edges.length, 3)
+    assert.ok(graph.edges.every((edge) => edge.state === 'flowing'))
+    assert.ok(graph.edges.every((edge) => edge.label === 'contains'))
+    assert.equal(graph.truncated, 0)
+  })
+
+  it('marks a broken service node broken but never cuts a structural edge', () => {
+    const graph = buildStructureGraph(report(), rootItem())
+    const service = graph.nodes.find((node) => node.key === SERVICE)
+    assert.equal(service?.status, 'broken')
+    assert.equal(service?.itemId, null)
+    assert.equal(service?.to, null)
+    assert.ok(graph.edges.every((edge) => edge.remainderD === null && edge.cut === null))
+  })
+
+  it('keeps the root out of the dependency nodes and caps wide columns', () => {
+    const many = report()
+    many.nodes = Array.from({ length: 8 }, (_, index) => ({
+      key: `${index}`.padStart(32, 'e'),
+      kind: 'item' as const,
+      target: `${index}`.padStart(32, 'e'),
+      depth: 1,
+      state: 'observed' as const,
+      item: { ...rootItem(), id: `${index}`.padStart(32, 'e'), title: `Dep ${index}` },
+      data_status: 'parsed',
+      message: '',
+    }))
+    const graph = buildStructureGraph(many, rootItem())
+    assert.equal(graph.nodes.filter((node) => node.x === 390).length, 6)
+    assert.equal(graph.truncated, 2)
+  })
+
+  it('summarises the structure in one sentence', () => {
+    const graph = buildStructureGraph(report(), rootItem())
+    assert.equal(
+      structureSummary(graph, 'Lakes App'),
+      'Lakes App: 4 items connected, 1 not responding.',
+    )
+  })
+})
+
+describe('buildReachGraph', () => {
+  it('fans the user out to every traced item, cutting only the unreachable edges', () => {
+    const graph = buildReachGraph(trace())
+    assert.equal(graph.username, 'bob')
+    assert.equal(graph.groupCount, 1)
+    assert.equal(graph.nodes.length, 4)
+    assert.equal(graph.nodes[0].subject, true)
+    assert.equal(graph.blocked, true)
+    // Every edge starts at the user node: the break is user → item, never
+    // between two items.
+    assert.ok(graph.edges.every((edge) => edge.d.startsWith('M 300 ')))
+    assert.deepEqual(
+      graph.edges.map((edge) => edge.state),
+      ['flowing', 'cut', 'cut'],
+    )
+    const cut = graph.edges[1]
+    assert.ok(cut.remainderD !== null)
+    assert.ok(cut.cut !== null)
+    assert.ok(cut.cut.x > 300 && cut.cut.x < 390)
+    assert.equal(graph.edges[0].remainderD, null)
+  })
+
+  it('flows everywhere when the user can reach everything', () => {
+    const ok = trace({
+      verdict: 'can_reach',
+      cut_node_key: null,
+      cut_title: null,
+      steps: trace().steps.map((step) => ({ ...step, access: 'allows' as const, is_cut: false })),
+    })
+    const graph = buildReachGraph(ok)
+    assert.equal(graph.blocked, false)
+    assert.ok(graph.edges.every((edge) => edge.state === 'flowing'))
+    assert.ok(graph.edges.every((edge) => edge.cut === null))
+  })
+
+  it('summarises the reach in one sentence', () => {
+    assert.equal(
+      reachSummary(buildReachGraph(trace())),
+      'bob cannot reach 2 items: the connection cuts before them.',
+    )
+  })
+})
+
+describe('countAccessProblems', () => {
+  it('counts one blocked reach plus every broken dependency', () => {
+    assert.equal(countAccessProblems(trace(), 0), 1)
+    assert.equal(countAccessProblems(trace(), 2), 3)
+    assert.equal(countAccessProblems(undefined, 2), 2)
+    assert.equal(countAccessProblems(undefined, 0), 0)
+    const ok = trace({ verdict: 'can_reach', cut_node_key: null, cut_title: null })
+    assert.equal(countAccessProblems(ok, 0), 0)
+  })
+})
+
+describe('reachVerdictLine', () => {
+  it('says the user opens the app but cannot reach its data', () => {
+    assert.equal(reachVerdictLine(trace()), 'bob can open Lakes App but cannot reach its data.')
+  })
+
+  it('says the user cannot open the app when the root itself is cut', () => {
+    const blockedRoot = trace({
+      steps: trace().steps.map((step, index) =>
+        index === 0 ? { ...step, access: 'none' as const, is_cut: true } : step,
+      ),
+    })
+    assert.equal(reachVerdictLine(blockedRoot), 'bob cannot open Lakes App.')
+  })
+
+  it('says nothing when nothing is blocked', () => {
+    assert.equal(reachVerdictLine(undefined), null)
+    const ok = trace({ verdict: 'can_reach', cut_node_key: null, cut_title: null })
+    assert.equal(reachVerdictLine(ok), null)
+  })
+})

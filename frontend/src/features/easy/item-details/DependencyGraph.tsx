@@ -1,0 +1,272 @@
+import { memo, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { TypeBadge } from '../easy-kit'
+import {
+  reachSummary,
+  structureSummary,
+  type GraphEdge,
+  type GraphNodeStatus,
+  type PlacedNode,
+  type ReachGraph,
+  type StructureGraph,
+} from './graph-model'
+
+/**
+ * Animated dependency graph for the item details page. Two views:
+ * 1. How the items connect — structural edges, always green, pulses flowing.
+ * 2. What one user can reach — user → each item; a broken edge cuts halfway
+ *    with a pulsing red ✕ at the break.
+ *
+ * The animation is declarative (SMIL `<animateMotion>` inside the SVG), so
+ * React renders once and never re-renders for the motion. Reduced motion is
+ * honoured in CSS: pulses hide and the ✕ stops blinking.
+ * Nodes are real HTML (links where the node is an item) over an SVG that
+ * only draws the edges; a visually-hidden table carries the same facts for
+ * screen readers, and a plain list replaces the canvas on narrow screens.
+ */
+
+export type GraphViewState = 'loading' | 'error' | 'ready' | 'idle'
+
+export function DependencyGraph({
+  structure,
+  structureState,
+  rootTitle,
+  reach,
+  reachState,
+  traceUsername,
+  verdictLine,
+}: {
+  structure: StructureGraph | undefined
+  structureState: GraphViewState
+  rootTitle: string
+  reach: ReachGraph | undefined
+  reachState: GraphViewState
+  traceUsername: string
+  verdictLine: string | null
+}) {
+  return (
+    <section className="easy-card easy-detail-graph" aria-label="Dependency graph">
+      <h2>Dependency graph</h2>
+      <h3>1 · How the items connect</h3>
+      {structureState === 'loading' ? (
+        <div
+          className="easy-skeleton easy-skeleton-graph"
+          aria-busy="true"
+          aria-label="Loading dependencies"
+        />
+      ) : structureState === 'error' ? (
+        <p className="easy-error">The dependencies could not be loaded. Check again below.</p>
+      ) : structure ? (
+        <>
+          <GraphCanvas
+            mode="structure"
+            nodes={structure.nodes}
+            edges={structure.edges}
+            width={structure.width}
+            height={structure.height}
+            summary={structureSummary(structure, rootTitle)}
+          />
+          {structure.truncated > 0 ? (
+            <p>
+              {structure.truncated} more {structure.truncated === 1 ? 'dependency' : 'dependencies'}{' '}
+              not drawn.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p>No dependencies recorded.</p>
+      )}
+      <h3>2 · What {traceUsername ? traceUsername : 'a user'} can reach</h3>
+      {reachState === 'idle' ? (
+        <p>Pick a user below to see what they can reach.</p>
+      ) : reachState === 'loading' ? (
+        <div
+          className="easy-skeleton easy-skeleton-graph"
+          aria-busy="true"
+          aria-label="Loading reach"
+        />
+      ) : reachState === 'error' ? (
+        <p className="easy-error">The reach check could not be loaded. Check again below.</p>
+      ) : reach ? (
+        <>
+          <GraphCanvas
+            mode="reach"
+            nodes={reach.nodes}
+            edges={reach.edges}
+            width={reach.width}
+            height={reach.height}
+            summary={reachSummary(reach)}
+          />
+          {verdictLine ? <p className="easy-detail-verdict">{verdictLine}</p> : null}
+        </>
+      ) : (
+        <p>No reach information for this user.</p>
+      )}
+    </section>
+  )
+}
+
+const statusWords: Record<'structure' | 'reach', Record<GraphNodeStatus, string>> = {
+  structure: { ok: 'responding', broken: 'not responding', unknown: 'not checked' },
+  reach: { ok: 'can reach', broken: 'cannot reach', unknown: 'reach unknown' },
+}
+
+const GraphCanvas = memo(function GraphCanvas({
+  mode,
+  nodes,
+  edges,
+  width,
+  height,
+  summary,
+}: {
+  mode: 'structure' | 'reach'
+  nodes: PlacedNode[]
+  edges: GraphEdge[]
+  width: number
+  height: number
+  summary: string
+}) {
+  return (
+    <div className="graph-wrap">
+      <div
+        className="graph-canvas"
+        style={{ aspectRatio: `${width} / ${height}` } as CSSProperties}
+      >
+        <svg
+          className="graph-svg"
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={summary}
+        >
+          <title>{summary}</title>
+          {edges.map((edge) => (
+            <g key={edge.id}>
+              <path
+                id={edge.id}
+                d={edge.d}
+                className={`graph-edge graph-edge-${edge.state}`}
+                fill="none"
+              />
+              {edge.remainderD ? (
+                <path d={edge.remainderD} className="graph-edge graph-edge-remainder" fill="none" />
+              ) : null}
+              {edge.state === 'flowing' ? (
+                <>
+                  <circle r="6" className="graph-pulse">
+                    <animateMotion dur="2.4s" repeatCount="indefinite">
+                      <mpath href={`#${edge.id}`} />
+                    </animateMotion>
+                  </circle>
+                  <circle r="6" className="graph-pulse">
+                    <animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite">
+                      <mpath href={`#${edge.id}`} />
+                    </animateMotion>
+                  </circle>
+                </>
+              ) : null}
+              {edge.cut ? (
+                <g className="graph-cut-x" transform={`translate(${edge.cut.x} ${edge.cut.y})`}>
+                  <circle r="11" />
+                  <text y="4.5" textAnchor="middle" aria-hidden="true">
+                    ✕
+                  </text>
+                </g>
+              ) : null}
+            </g>
+          ))}
+        </svg>
+        {edges.map((edge) =>
+          edge.label && edge.labelPoint ? (
+            <span
+              key={`${edge.id}-label`}
+              className="graph-edge-label"
+              style={{
+                left: `${(edge.labelPoint.x / width) * 100}%`,
+                top: `${(edge.labelPoint.y / height) * 100}%`,
+              }}
+            >
+              {edge.label}
+            </span>
+          ) : null,
+        )}
+        {nodes.map((node) => (
+          <GraphNode key={node.key} mode={mode} node={node} width={width} height={height} />
+        ))}
+      </div>
+      <table className="easy-visually-hidden">
+        <caption>{summary}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Type</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {nodes.map((node) => (
+            <tr key={node.key}>
+              <td>{node.title}</td>
+              <td>{node.type ?? '—'}</td>
+              <td>{statusWords[mode][node.status]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="graph-list">
+        {nodes.map((node) => (
+          <li key={node.key} className={`graph-list-row graph-list-${node.status}`}>
+            <strong>{node.title}</strong>
+            {node.type ? <TypeBadge type={node.type} /> : null}
+            <span>{statusWords[mode][node.status]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+})
+
+const GraphNode = memo(function GraphNode({
+  mode,
+  node,
+  width,
+  height,
+}: {
+  mode: 'structure' | 'reach'
+  node: PlacedNode
+  width: number
+  height: number
+}) {
+  const style = {
+    left: `${(node.x / width) * 100}%`,
+    top: `${(node.y / height) * 100}%`,
+    width: `${(node.width / width) * 100}%`,
+    height: `${(node.height / height) * 100}%`,
+  } as CSSProperties
+  const label = node.subject
+    ? node.title
+    : `${node.title}, ${node.type ?? 'item'}, ${statusWords[mode][node.status]}`
+  const body = (
+    <>
+      <span className={`graph-node-dot graph-node-dot-${node.status}`} aria-hidden="true" />
+      <span className="graph-node-main">
+        <span className="graph-node-title">{node.title}</span>
+        {node.type ? <TypeBadge type={node.type} /> : null}
+      </span>
+      {node.subject ? null : (
+        <span className={`graph-node-mark graph-node-mark-${node.status}`} aria-hidden="true">
+          {node.status === 'ok' ? '✓' : node.status === 'broken' ? '✕' : '○'}
+        </span>
+      )}
+    </>
+  )
+  const className = `graph-node graph-node-${node.status}${node.subject ? ' graph-node-subject' : ''}`
+  return node.to ? (
+    <Link to={node.to} className={className} style={style} aria-label={label}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className} style={style} aria-label={label}>
+      {body}
+    </div>
+  )
+})

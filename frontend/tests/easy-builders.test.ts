@@ -5,6 +5,7 @@ import {
   buildInvestigate,
   buildProblems,
   buildUserTrace,
+  formatShortDate,
   relativeTime,
   sharingWords,
 } from '../src/features/easy/easy-builders.ts'
@@ -56,6 +57,16 @@ describe('relativeTime', () => {
   })
   it('returns empty for a missing stamp', () => {
     assert.equal(relativeTime(null), '')
+  })
+})
+
+describe('formatShortDate', () => {
+  it('formats an epoch-millisecond date as a short absolute date', () => {
+    // 12 Nov 2026, midday UTC; the day/month/year must survive the format.
+    assert.match(formatShortDate(Date.UTC(2026, 10, 12, 12)), /12 Nov 2026/)
+  })
+  it('returns empty for a missing stamp', () => {
+    assert.equal(formatShortDate(null), '')
   })
 })
 

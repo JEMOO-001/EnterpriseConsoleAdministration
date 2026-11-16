@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { contentApi } from '../../api/content'
 import type { PortalItem } from '../../api/content-types'
 import { useConsoleSession } from '../auth/session-context'
@@ -18,10 +18,30 @@ function sharingPill(item: PortalItem) {
 
 export function EasyItemsPage() {
   const session = useConsoleSession()
+  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialQ = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(initialQ)
   const [start, setStart] = useState(0)
+  // Warm the details page's cache when the user hovers or focuses an item,
+  // so opening it usually hits warm data instead of a cold load.
+  const prefetchItem = useCallback(
+    (itemId: string) => {
+      if (!session.canRead) return
+      const contextId = session.status?.context_id
+      void queryClient.prefetchQuery({
+        queryKey: ['content-detail', contextId, itemId],
+        queryFn: ({ signal }) => contentApi.detail(itemId, signal),
+        staleTime: 30_000,
+      })
+      void queryClient.prefetchQuery({
+        queryKey: ['dependencies', contextId, itemId],
+        queryFn: ({ signal }) => contentApi.dependencies(itemId, signal),
+        staleTime: 30_000,
+      })
+    },
+    [queryClient, session.canRead, session.status?.context_id],
+  )
   const params = new URLSearchParams()
   if (initialQ) params.set('q', initialQ)
   if (start > 0) params.set('start', String(start))
@@ -91,7 +111,12 @@ export function EasyItemsPage() {
               </div>
               <div className="easy-item-row-side">
                 {sharingPill(item)}
-                <Link className="easy-button easy-button-secondary" to={`/items/${item.id}`}>
+                <Link
+                  className="easy-button easy-button-secondary"
+                  to={`/items/${item.id}`}
+                  onMouseEnter={() => prefetchItem(item.id)}
+                  onFocus={() => prefetchItem(item.id)}
+                >
                   Open item →
                 </Link>
               </div>

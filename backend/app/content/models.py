@@ -16,6 +16,10 @@ class PortalItem(BaseModel):
     owner: str
     sharing: Sharing
     modified_ms: int | None = None
+    created_ms: int | None = None
+    # Folder title from the owner's folder list; None when the item is in the
+    # owner's root folder or the folder list could not be read.
+    folder: str | None = None
     tags: list[str] = Field(default_factory=list)
     url: str | None = None
     portal_item_url: str
