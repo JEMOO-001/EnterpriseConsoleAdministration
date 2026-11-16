@@ -71,6 +71,13 @@ class GroupSharingPreviewService:
 
     async def preview(self, request: SharingPreviewRequest) -> SavedSharingPreview:
         policy = self._policy(request)
+        if request.operation == "share":
+            # Fail fast on a fenced item before any Portal evidence read, so a
+            # preview that can never apply is never saved. A stale fence (its
+            # owning unshare already completed accepted) is released by this
+            # check instead of refused. Unshare previews are not gated: the
+            # fence must exist for a recovery or direct unshare to claim.
+            await self._store.check_shareable(self._actor, request.item_id)
         inspection = await self._impact.prepare(
             request.item_id, request.group_id, request.username, request.operation
         )

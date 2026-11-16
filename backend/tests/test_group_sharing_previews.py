@@ -216,6 +216,44 @@ def test_missing_current_write_or_recovery_grant_refuses_before_native_reads(pee
     asyncio.run(run())
 
 
+def test_share_preview_refuses_fenced_item_before_native_reads(peer):
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            response = await post(client, PREFIX + "/previews", BODY)
+            assert response.status_code == 201, response.text
+            identifier = response.json()["id"]
+            # Claim the preview through the store, as an apply would: the item
+            # is now fenced by the open share.
+            lease = app.state.auth_service.operator(client.cookies[COOKIE], activity=False)
+            store = GroupSharingActionStore(app.state.operations.database, clock)
+            async with app.state.operations.database.transaction() as session:
+                row = (await session.execute(select(previews))).one()
+            await store.claim(
+                Actor(PORTAL, "alice"),
+                lease.session_reference(),
+                identifier,
+                SharingActionOriginal.decode(row.payload),
+                confirmed=True,
+                confirm=lease.confirm,
+            )
+            peer.calls.clear()
+            refused = await post(client, PREFIX + "/previews", BODY)
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["code"] == "GROUP_SHARING_ITEM_FENCED"
+            assert peer.calls == [] and await saved_count(app) == 0
+            # The fence gate is share-only: an unshare preview still reaches
+            # the Portal evidence reads (and here fails on the observed group
+            # list, because the item is not shared yet).
+            peer.calls.clear()
+            unshare = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert unshare.status_code == 409, unshare.text
+            assert unshare.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert peer.calls != [] and await saved_count(app) == 0
+
+    asyncio.run(run())
+
+
 def test_unshare_preview_succeeds_when_item_is_shared_with_exactly_the_target_group(peer):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:

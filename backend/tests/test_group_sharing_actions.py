@@ -290,7 +290,8 @@ def test_recovery_unshares_after_accepted_share_and_recheck_verifies(peer):
             assert body["native_receipt"] == "accepted" and body["recheck"] == "verified"
             assert len(peer.posts(UNSHARE)) == 1 and len(peer.posts(SHARE)) == 0
             assert peer.shared is False
-            assert await counts(app) == (0, 2, 1)
+            # The accepted unshare released the fence.
+            assert await counts(app) == (0, 2, 0)
             saved = (await client.get(PREFIX + "/requests/" + identifier)).json()
             assert saved["state"] == "receipt_observed"
 
@@ -320,11 +321,22 @@ def test_direct_unshare_preview_applies_once_after_accepted_share_and_recheck_ve
             assert body["request"]["state"] == "receipt_observed"
             assert len(peer.posts(UNSHARE)) == 1 and len(peer.posts(SHARE)) == 0
             assert peer.shared is False
-            assert await counts(app) == (0, 2, 1)
+            # The accepted unshare released the fence.
+            assert await counts(app) == (0, 2, 0)
             # A consumed direct unshare cannot be applied again; no second native POST.
             again = await apply(client, direct["id"], {"confirmed": True})
             assert again.status_code == 409
             assert len(peer.posts(UNSHARE)) == 1
+            # Full cycle, as in the live 2026-11-16 retest: share again after
+            # the accepted unshare, with no fence left to block the claim.
+            second = await preview_id(client)
+            applied = await apply(client, second, {"confirmed": True})
+            assert applied.status_code == 200, applied.text
+            assert applied.json()["native_receipt"] == "accepted"
+            # One share POST since peer.calls was cleared above (the first
+            # share's POST predates the clear).
+            assert len(peer.posts(SHARE)) == 1 and peer.shared is True
+            assert await counts(app) == (0, 4, 1)
 
     asyncio.run(run())
 

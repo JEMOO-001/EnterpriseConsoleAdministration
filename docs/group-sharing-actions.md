@@ -4,7 +4,9 @@ LOCALLY VERIFIED — 2026-11-15, synthetic proof only. This increment finishes t
 sharing-action lifecycle the previews increment left open: one-shot apply of a
 saved preview (actual native share/unshare POST), a fresh recheck after dispatch,
 supported recovery as a new explicit unshare preview, and the Console UI for the
-whole flow. It does not implement fence release, retries, or rollback.
+whole flow. It does not implement retries or rollback. Fence release on a
+completed accepted unshare was added 2026-11-16 (see the addendum below); a
+refused/unknown apply still leaves the item fenced.
 
 Direct unshare preview (2026-11-15): the live Portal 11.4 test on 2026-11-15
 proved share works end to end (Sample Web Map shared with Sample Group, Portal
@@ -73,8 +75,8 @@ group listed in `notSharedWith`/`notUnsharedFrom`, or an explicit Portal
 NOT_VISIBLE/ARCGIS_ERROR, is a refusal; a timeout, connection failure, invalid
 response, withheld response or cancellation is unknown. A refused or unknown
 receipt never retries and never replays; the record keeps its receipt and the
-item stays fenced. No fence release is implemented: a refused/unknown apply
-leaves the item fenced, matching the store's existing design; a fence-release
+item stays fenced. A completed accepted unshare releases the fence in the same
+transaction as its receipt (see the 2026-11-16 addendum below); a fence-release
 policy for refused receipts is a separate next step.
 
 ## Recheck
@@ -85,6 +87,46 @@ share expects the group present, unshare expects it absent. The outcome is
 recheck only observed the expected group list at that moment; it does not test
 effective user or service access and is never stored as current sharing. A later
 read of the same request reports it as unknown again.
+
+## Fence release on a completed accepted unshare (2026-11-16)
+
+Live apply failure 2026-11-16 09:49–09:50 EET (see
+`~/workspace/eca-muse/apply-failure-2026-11-16.md`): a share apply failed with
+`GROUP_SHARING_ITEM_FENCED` because the fence from the 2026-11-15 share (11:51)
++ unshare (15:07) cycle was never released — the unshare claim only moved the
+fence, and `complete()` never deleted one, so the item could never be shared
+again. The fix:
+
+- `GroupSharingActionStore.complete()` deletes the item fence in the same
+  transaction when an unshare completes with receipt "accepted". Never on
+  "refused"/"unknown", and an accepted share keeps its fence so its reserved
+  recovery remains claimable. No schema change; fences are runtime data.
+- A share preview for a fenced item is refused at preview time with
+  `GROUP_SHARING_ITEM_FENCED` (409) and a clear message, before any Portal
+  evidence read, instead of saving a preview that can never apply. The refusal
+  is distinct from `GROUP_SHARING_EVIDENCE_UNVERIFIED`. Unshare previews are
+  not gated: the fence must exist for a recovery or direct unshare to claim.
+- Already-stuck items: a fence whose owning action is already a completed
+  accepted unshare is stale and is released by the next share preview check or
+  share claim, in the same transaction. the maintainer's local database already holds
+  such a stale fence for Sample Web Map from the 2026-11-15 cycle; after
+  pulling this fix and restarting the backend, the next share preview releases
+  it automatically — no hand-deleted database row and no further unshare is
+  needed. If the item is shared again and unshared again, the new cycle
+  releases its fence the same way.
+
+Tests: store full-cycle test (share → accepted → unshare → accepted → new
+share succeeds, with the preview gate refusing while the share is outstanding),
+a stale-fence test that rebuilds the pre-fix database state by re-inserting the
+fence row and proves both the preview gate and the claim release it, a
+preview-API test that a fenced share preview is refused with no Portal reads
+while an unshare preview still reaches the evidence reads, and an actions-API
+test that runs the full share → unshare → share-again cycle end to end. The
+existing fence tests are unchanged in behaviour: a fence still blocks a
+concurrent claim while an action is open, and refused/unknown receipts still
+never release one. The two actions-API tests that asserted a fence survives an
+accepted unshare now assert it is released, and the store capacity test's
+final count drops from 1 fence to 0 after its accepted recovery unshare.
 
 ## Console UI
 

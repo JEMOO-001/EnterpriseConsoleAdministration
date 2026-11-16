@@ -49,7 +49,23 @@ global settings. GitHub push remains pending: no remote/URL, gh unavailable. Hum
 already informed; do not guess a destination or re-notify unchanged. Current new
 test/doc changes are saved after the commit without new staging or another commit.
 
-## Next integration scope — design only
+## Fence release on a completed accepted unshare — 2026-11-16
+
+The fence-release policy for the known recovery case now exists (this replaces
+the "subsequent work" note below). `GroupSharingActionStore.complete()` deletes
+the item fence in the same transaction when an unshare completes with receipt
+"accepted": the item is back to Private, so the exclusion is over and the item
+can be shared again. A refused or unknown receipt never releases a fence, and
+an accepted share keeps its fence so its reserved recovery remains claimable.
+A share preview for a fenced item is refused at preview time with
+`GROUP_SHARING_ITEM_FENCED` (409) and a clear message, before any Portal
+evidence read, instead of saving a preview that can never apply. A fence whose
+owning action is already a completed accepted unshare — written before this
+policy existed, as on the maintainer's local database after the 2026-11-15 share/unshare
+cycle — is stale and is released by the next share preview check or share
+claim; no hand-deleted database row and no further unshare is needed. No
+schema change or migration was needed; fences are runtime data. A fence-release
+policy for refused receipts remains a separate next step.
 
 Next prospective manifest: focused sharing preview service/public projection,
 API route and synthetic tests, with necessary composition in sharing_impact.py,
@@ -69,7 +85,8 @@ not an assumed app.state.settings: reuse the current-settings factory pattern.
 No new service, route, transport or UI is claimed by these notes.
 
 Fixed single dispatch, distinct receipt/re-observation, explicit supported unshare,
-and a justified known-recovery fence-release policy remain subsequent work. Unknown
+and the fence-release policy for the known recovery case (a completed accepted
+unshare releases the fence; see the 2026-11-16 note above) are implemented. Unknown
 fences never expire or become replayable. Independent/native/product acceptance
 remains pending.
 
@@ -88,10 +105,14 @@ Three physical tables: at most 512 unconsumed previews (20 per owner), at most
 1000 primary plus 1000 reserved globally), and at most 1000 item fences. Each
 primary claim atomically creates its recovery slot and item fence. No claim or
 intent expires into permission to send again. Only unconsumed expired previews
-may be removed. Action originals and fences have no pruning/reset path. Recovery
+may be removed. Action originals have no pruning/reset path. A fence is released
+only when its unshare completes accepted, or when a later share attempt finds
+the fence's owning action is already a completed accepted unshare (stale
+pre-policy state). Recovery
 uses the existing reserved slot and requires a known accepted primary receipt,
 fresh separately admitted evidence and its own exact operation grant upstream.
-No fence-release capability is introduced in this increment.
+The fence-release capability noted as missing in this increment was added
+2026-11-16; see the note above.
 
 An allowlisted original is limited to 64 KiB of UTF-8 JSON. It holds exact item,
 group, subject, before-state, bounded dependency facts and policy/source witnesses;

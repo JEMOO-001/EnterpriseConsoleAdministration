@@ -224,8 +224,79 @@ def test_reserved_recovery_still_claims_when_owner_and_global_primary_capacity_a
             assert await counts(database) == (1, 2000, 1)
             recovery_intent = await store.record_intent(recovered, confirm=allow)
             await store.complete(recovery_intent, "accepted")
-            # A receipt never releases exclusion or claims that effective access changed.
-            assert await counts(database) == (1, 2000, 1)
+            # An accepted recovery unshare releases the fence: the item is back
+            # to Private, so the exclusion it enforced is over. A refused or
+            # unknown receipt never releases one (see
+            # test_unknown_or_refused_receipt_cannot_open_recovery_or_release_a_fence).
+            assert await counts(database) == (1, 2000, 0)
+
+    asyncio.run(run())
+
+
+def test_accepted_unshare_releases_fence_and_full_cycle_can_share_again(tmp_path):
+    async def run():
+        async with storage(tmp_path / "cycle.sqlite3") as (store, _, database):
+            _, claim = await claimed(store)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            assert await counts(database) == (0, 2, 1)
+            # While the accepted share is outstanding the item is fenced: a
+            # share preview is refused at the store gate before any claim.
+            with pytest.raises(OperationsError) as error:
+                await store.check_shareable(ALICE, ITEM)
+            assert error.value.code == "GROUP_SHARING_ITEM_FENCED"
+            proposal = original(operation="unshare", before_groups=(GROUP,), recovery_of=claim.id)
+            recovery = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            recovered = await store.claim(
+                ALICE, SESSION, recovery.id, proposal, confirmed=True, confirm=allow
+            )
+            recovery_intent = await store.record_intent(recovered, confirm=allow)
+            await store.complete(recovery_intent, "accepted")
+            # The accepted unshare returns the item to Private and releases the fence.
+            assert await counts(database) == (0, 2, 0)
+            await store.check_shareable(ALICE, ITEM)
+            _, second = await claimed(store)
+            assert second.id != claim.id
+            assert await counts(database) == (0, 4, 1)
+
+    asyncio.run(run())
+
+
+def test_stale_fence_from_completed_accepted_unshare_is_released_on_next_share(tmp_path):
+    async def run():
+        async with storage(tmp_path / "stale.sqlite3") as (store, _, database):
+            _, claim = await claimed(store)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            proposal = original(operation="unshare", before_groups=(GROUP,), recovery_of=claim.id)
+            recovery = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            recovered = await store.claim(
+                ALICE, SESSION, recovery.id, proposal, confirmed=True, confirm=allow
+            )
+            recovery_intent = await store.record_intent(recovered, confirm=allow)
+            await store.complete(recovery_intent, "accepted")
+            assert await counts(database) == (0, 2, 0)
+            # A database written before the release policy existed: the fence
+            # row survived the completed accepted unshare, as on the maintainer's local
+            # database for Sample Web Map after the 2026-11-15 cycle.
+            async with database.transaction() as session:
+                await session.execute(
+                    insert(fences).values(portal=PORTAL, item_id=ITEM, action_id=recovered.id)
+                )
+            assert await counts(database) == (0, 2, 1)
+            # The preview gate releases the stale fence; no hand-deleted row
+            # and no further unshare is needed to make the item shareable.
+            await store.check_shareable(ALICE, ITEM)
+            assert await counts(database) == (0, 2, 0)
+            # The same stale state is also released by the claim itself, so a
+            # share that reaches claim without the preview gate still succeeds.
+            async with database.transaction() as session:
+                await session.execute(
+                    insert(fences).values(portal=PORTAL, item_id=ITEM, action_id=recovered.id)
+                )
+            _, second = await claimed(store)
+            assert second.id != claim.id
+            assert await counts(database) == (0, 4, 1)
 
     asyncio.run(run())
 

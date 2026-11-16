@@ -1,7 +1,12 @@
-"""Durable once-only sharing originals, recovery reservations and non-expiring item fences.
+"""Durable once-only sharing originals, recovery reservations and item fences.
 
 No native transport is installed here. Only the future guarded dispatch service may turn
 an intent receipt into one request; elapsed time never authorizes another request.
+
+A fence is released only when its unshare completes accepted: the item is back to
+Private, so nothing outstanding remains. A refused or unknown receipt never releases
+it. A fence whose owning action is already a completed accepted unshare is stale
+(it predates this release policy) and is released on the next share attempt.
 """
 
 import math
@@ -199,6 +204,67 @@ class GroupSharingActionStore:
         confirm()
         return result
 
+    async def _live_fence(self, session, actor: Actor, item_id: str):
+        """Return the fence row blocking a new share, or None if none blocks.
+
+        A fence is stale when its owning action is a completed accepted unshare:
+        that unshare returned the item to Private, so no action is outstanding
+        and the fence no longer protects anything. The stale row is deleted in
+        this same transaction. Any other fence — open, refused, unknown, or a
+        completed accepted share whose recovery is still reserved — stays live.
+        """
+        fence = (
+            await session.execute(
+                select(fences).where(
+                    fences.c.portal == actor.portal,
+                    fences.c.item_id == item_id,
+                )
+            )
+        ).first()
+        if fence is None:
+            return None
+        row = (
+            await session.execute(select(*_columns(actions)).where(actions.c.id == fence.action_id))
+        ).first()
+        if row is not None:
+            record = _record(row)
+            if (
+                record.state == "completed"
+                and record.receipt == "accepted"
+                and record.original.operation == "unshare"
+            ):
+                await session.execute(
+                    delete(fences).where(
+                        fences.c.portal == actor.portal,
+                        fences.c.item_id == item_id,
+                        fences.c.action_id == fence.action_id,
+                    )
+                )
+                return None
+        return fence
+
+    async def check_shareable(self, actor: Actor, item_id: str) -> None:
+        """Fail fast for a share preview on a fenced item, before any Portal read.
+
+        A stale fence (owning action a completed accepted unshare) is released
+        here instead of refused, so an item fenced before the release policy
+        existed becomes shareable again through this check alone.
+        """
+        _actor(actor)
+        selected_id(item_id)
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                if await self._live_fence(session, actor, item_id) is not None:
+                    raise OperationsError(
+                        409,
+                        "GROUP_SHARING_ITEM_FENCED",
+                        "This item is fenced by an earlier sharing action and cannot be shared again yet.",
+                    )
+
+        await shielded(write())
+
     async def claim(
         self,
         actor: Actor,
@@ -256,7 +322,10 @@ class GroupSharingActionStore:
                     claimed_at=at,
                 )
                 if expected.operation == "share":
-                    if fence is not None:
+                    # A stale fence (owning action a completed accepted unshare)
+                    # is released here, so an item fenced before the release
+                    # policy existed can be shared again through the claim alone.
+                    if await self._live_fence(session, actor, expected.item_id) is not None:
                         raise _conflict("GROUP_SHARING_ITEM_FENCED")
                     for predicate, limit in (
                         (_owner(actions, actor), MAX_PRIMARY_OWNER),
@@ -497,8 +566,13 @@ class GroupSharingActionStore:
     async def complete(self, intent: SharingIntent, receipt: str) -> None:
         """Private receipt admission after dispatch, independent of browser authority.
 
-        No current sharing observation, health verdict, cause or fence release is inferred.
+        No current sharing observation, health verdict or cause is inferred.
         Uncertain completion can only be saved as Unknown, never upgraded by a later guess.
+        A completed accepted unshare releases the item fence in this same
+        transaction: the item is back to Private, so the exclusion it enforced
+        is over and the item can be shared again. A refused or unknown receipt
+        never releases a fence, and an accepted share keeps its fence so its
+        reserved recovery remains claimable.
         """
         if type(intent) is not SharingIntent or receipt not in ("accepted", "refused", "unknown"):
             raise ValueError("A valid private receipt admission is required.")
@@ -525,6 +599,14 @@ class GroupSharingActionStore:
                 )
                 if changed.rowcount != 1:
                     raise StorageUnavailable()
+                if receipt == "accepted" and _record(row).original.operation == "unshare":
+                    await session.execute(
+                        delete(fences).where(
+                            fences.c.portal == intent.claim.actor.portal,
+                            fences.c.item_id == row.item_id,
+                            fences.c.action_id == intent.claim.id,
+                        )
+                    )
                 if self._clock.now() < at:
                     raise _conflict("GROUP_SHARING_TIME_CHANGED")
 
