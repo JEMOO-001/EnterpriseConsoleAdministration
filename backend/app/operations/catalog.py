@@ -28,6 +28,7 @@ class Operation(StrEnum):
     CONTENT_VALIDATION = "content.validation"
     CONTENT_SHARING_MATRIX = "content.sharing_matrix"
     GROUP_SHARING_IMPACT = "content.group_sharing_impact"
+    GROUP_SHARING_DEPENDENCIES = "content.group_sharing_dependencies"
     GROUP_SHARING_PREVIEW = "content.group_sharing_preview"
     GROUP_SHARING_APPLY = "content.group_sharing_apply"
     GROUP_SHARING_RECOVERY = "content.group_sharing_recovery"
@@ -37,6 +38,7 @@ class Operation(StrEnum):
     REFERENCE_URL_LOOKUP = "references.url_lookup"
     REFERENCE_REFRESH = "references.refresh"
     ACCESS_INVESTIGATE = "access.investigate"
+    ACCESS_USER_TRACE = "access.user_trace"
     DIRECTORY_USERS = "directory.users"
     DIRECTORY_USER = "directory.user_detail"
     DIRECTORY_GROUPS = "directory.groups"
@@ -137,6 +139,7 @@ OPERATION_TITLES = {
     Operation.CONTENT_VALIDATION: "Content validation",
     Operation.CONTENT_SHARING_MATRIX: "Content sharing matrix",
     Operation.GROUP_SHARING_IMPACT: "Read-only group sharing impact inspection",
+    Operation.GROUP_SHARING_DEPENDENCIES: "Read-only share-with-dependencies plan",
     Operation.GROUP_SHARING_PREVIEW: "Save governed group sharing preview",
     Operation.GROUP_SHARING_APPLY: "Apply governed group sharing change",
     Operation.GROUP_SHARING_RECOVERY: "Save governed group sharing recovery preview",
@@ -146,6 +149,7 @@ OPERATION_TITLES = {
     Operation.REFERENCE_URL_LOOKUP: "URL reference check over indexed sources",
     Operation.REFERENCE_REFRESH: "Refresh indexed item references",
     Operation.ACCESS_INVESTIGATE: "Access investigation",
+    Operation.ACCESS_USER_TRACE: "Access trace for a named user",
     Operation.DIRECTORY_USERS: "User search",
     Operation.DIRECTORY_USER: "User profile",
     Operation.DIRECTORY_GROUPS: "Group search",

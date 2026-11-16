@@ -4,9 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import Changer, Reader, SharingOps, record_id, request_body
 from app.auth.errors import invalid_input
 from app.clients.sharing import PortalAuthenticationError
+from app.content.models import DependencySharingPlan
 from app.content.sharing_preview_models import (
     SharingApplyRequest,
     SharingApplyView,
@@ -25,8 +26,29 @@ def _no_query(request: Request) -> None:
         raise invalid_input(INPUT_ERROR)
 
 
+@router.get(
+    "/dependencies",
+    response_model=DependencySharingPlan,
+    name=Operation.GROUP_SHARING_DEPENDENCIES,
+)
+async def dependencies(
+    request: Request,
+    lease: Reader,
+    item_id: Annotated[str, Query(min_length=32, max_length=32)],
+    group_id: Annotated[str, Query(min_length=32, max_length=32)],
+    username: Annotated[str, Query(min_length=1, max_length=128)],
+) -> DependencySharingPlan:
+    pairs = list(request.query_params.multi_items())
+    if len(pairs) != 3 or {key for key, _ in pairs} != {"item_id", "group_id", "username"}:
+        raise invalid_input(INPUT_ERROR)
+    service = request.app.state.group_sharing_previews.plan_for_session(lease)
+    result = await service.plan(item_id.lower(), group_id, username)
+    lease.confirm()
+    return result
+
+
 @router.post("/previews", response_model=SharingRequestView, status_code=201)
-async def preview(request: Request, lease: Changer, operations: Ops) -> SharingRequestView:
+async def preview(request: Request, lease: Changer, operations: SharingOps) -> SharingRequestView:
     async with operations.traces.record_request(
         operations.actor(lease), Operation.GROUP_SHARING_PREVIEW, confirm=lease.confirm
     ) as recorder:
@@ -44,7 +66,9 @@ async def preview(request: Request, lease: Changer, operations: Ops) -> SharingR
 
 
 @router.post("/requests/{identifier}/apply", response_model=SharingApplyView, status_code=200)
-async def apply(request: Request, identifier: str, lease: Changer, operations: Ops) -> SharingApplyView:
+async def apply(
+    request: Request, identifier: str, lease: Changer, operations: SharingOps
+) -> SharingApplyView:
     result: SharingApplyView | None = None
     try:
         async with operations.traces.record_request(
@@ -72,7 +96,9 @@ async def apply(request: Request, identifier: str, lease: Changer, operations: O
 
 
 @router.post("/requests/{identifier}/recovery", response_model=SharingRequestView, status_code=201)
-async def recovery(request: Request, identifier: str, lease: Changer, operations: Ops) -> SharingRequestView:
+async def recovery(
+    request: Request, identifier: str, lease: Changer, operations: SharingOps
+) -> SharingRequestView:
     async with operations.traces.record_request(
         operations.actor(lease), Operation.GROUP_SHARING_RECOVERY, confirm=lease.confirm
     ) as recorder:

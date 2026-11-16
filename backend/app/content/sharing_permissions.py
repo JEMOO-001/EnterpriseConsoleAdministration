@@ -53,11 +53,15 @@ class GroupSharingPolicy:
     def fingerprint(self) -> str:
         return self._fingerprint
 
-    def require(self, actor: Actor, item_id: str, group_id: str, operation: SharingOperation) -> None:
+    def require_writable(self) -> None:
+        """Fail the whole sharing flow when the global switches forbid any change."""
         if not self._enabled:
             raise OperationsError(403, "GROUP_SHARING_DISABLED", "Governed group sharing is disabled.")
         if self._read_only:
             raise OperationsError(403, "GROUP_SHARING_READ_ONLY", "Group sharing is configured read-only.")
+
+    def granted(self, actor: Actor, item_id: str, group_id: str, operation: SharingOperation) -> bool:
+        """Whether one exact grant exists, without raising: planning can report the gap per item."""
         try:
             key = (
                 TrustedTarget(actor.portal).base_url,
@@ -66,10 +70,13 @@ class GroupSharingPolicy:
                 selected_id(group_id),
                 operation,
             )
-            allowed = operation in ("share", "unshare") and key in self._grants
+            return operation in ("share", "unshare") and key in self._grants
         except ValueError:
-            allowed = False
-        if not allowed:
+            return False
+
+    def require(self, actor: Actor, item_id: str, group_id: str, operation: SharingOperation) -> None:
+        self.require_writable()
+        if not self.granted(actor, item_id, group_id, operation):
             raise OperationsError(
                 403,
                 "GROUP_SHARING_NOT_GRANTED",

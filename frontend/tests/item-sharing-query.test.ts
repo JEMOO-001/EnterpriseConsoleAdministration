@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test'
 Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
 const query = await import('@tanstack/react-query')
 const { focusManager, onlineManager, QueryClient, QueryObserver } = query
-const sharing = await import('../src/features/content/item-sharing-query.ts')
+const sharing = await import('../src/features/easy/item-sharing-query.ts')
 const { itemSharingQuery, settledItemSharing } = sharing
 
 const ID = 'a'.repeat(32)
@@ -66,7 +66,10 @@ test('offline browser status neither pauses a sharing read nor shows or replays 
   assert.equal(settledItemSharing(observer.getCurrentResult(), true), undefined)
   reads[0](Response.json(report))
   await until(() => observer.getCurrentResult().fetchStatus === 'idle')
-  assert.deepEqual(settledItemSharing(observer.getCurrentResult(), true), { ...report, title: null })
+  assert.deepEqual(settledItemSharing(observer.getCurrentResult(), true), {
+    ...report,
+    title: null,
+  })
   assert.equal(settledItemSharing(observer.getCurrentResult(), false), undefined)
 
   onlineManager.setOnline(false)

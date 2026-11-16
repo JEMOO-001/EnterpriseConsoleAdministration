@@ -127,21 +127,6 @@
   margin-top: auto;
   padding: 16px;
 }
-.easy-more {
-  font-size: 12px;
-  margin-bottom: 12px;
-}
-.easy-more summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: #475569;
-  padding: 6px 0;
-}
-.easy-more a {
-  display: block;
-  padding: 5px 0 5px 12px;
-  color: #334155;
-}
 .easy-gateway {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -474,6 +459,47 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
+.easy-monitor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.easy-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.easy-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-history-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.easy-history-row:nth-child(odd) {
+  background: #f8fafc;
+}
+.easy-history-broken {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+.easy-history-broken:nth-child(odd) {
+  background: #fef2f2;
+}
 .easy-health-card {
   display: flex;
   flex-direction: column;
@@ -521,12 +547,6 @@
 .easy-change-sentence {
   flex: 1;
   font-size: 13px;
-}
-.easy-open {
-  font-size: 11px;
-  font-weight: 700;
-  color: #2563eb;
-  white-space: nowrap;
 }
 .easy-empty {
   background: #f0fdf4;
@@ -926,6 +946,37 @@
   border: 1px solid #16a34a;
   color: #15803d;
 }
+.easy-dep-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-dep-row {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.easy-dep-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.easy-batch-results {
+  margin-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-batch-results h3 {
+  font-size: 15px;
+}
 .easy-limitations {
   margin: 0;
   padding-left: 18px;
@@ -1085,6 +1136,7 @@
     padding: 16px 16px 80px;
   }
   .easy-health-row,
+  .easy-monitor-grid,
   .easy-lookup {
     grid-template-columns: 1fr;
   }
@@ -1119,5 +1171,218 @@
   }
   .easy-change-sentence {
     flex-basis: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kept old-UI rules (moved 2026-11-16, old-UI removal workstream 1). */
+/* These classes are still used by the kept Sign-in, Settings and      */
+/* sharing-panel components; the old console.css / content.css files   */
+/* they came from were deleted. Do not add new rules here for deleted  */
+/* pages — put new styles in the easy-* classes above.                 */
+/* ------------------------------------------------------------------ */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+.page-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.settings-section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 25px;
+  max-width: 880px;
+}
+.settings-list {
+  margin: 16px 0 0;
+}
+.settings-list > div {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.settings-list dt {
+  color: var(--muted);
+}
+.settings-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.settings-list dd a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.settings-note {
+  margin-top: 30px;
+  max-width: 75ch;
+}
+.settings-note p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 9px;
+}
+.error-notice {
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+  margin-bottom: 24px;
+  color: #883334;
+  background: #fff0ef;
+  border: 1px solid #ebc5c2;
+  border-radius: 8px;
+}
+.error-notice strong {
+  font-size: 13px;
+}
+.error-notice p {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.table-secondary {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.detail-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+.inspection-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 24px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.inspection-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 130px;
+  flex: 1;
+}
+.inspection-form input,
+.inspection-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c6d2e0;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.inspection-form input::placeholder {
+  color: var(--muted);
+}
+.inspection-form p {
+  flex-basis: 100%;
+  max-width: none;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -4px;
+}
+.inspection-notes {
+  padding-left: 20px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 20px;
+}
+.reference-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.reference-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.reference-list code {
+  color: var(--muted);
+  font-size: 11px;
+}
+.sharing-label {
+  font-size: 11px;
+  color: #4f6279;
+  background: #eef2f7;
+  border-radius: 5px;
+  padding: 5px 8px;
+  display: inline-block;
+}
+.request-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #10233780;
+    border: 0;
+    z-index: 19;
+  }
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .inspection-form {
+    padding: 18px;
+  }
+  .inspection-form label {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .inspection-form button {
+    width: 100%;
+  }
+  .reference-list li {
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 390px) {
+  .settings-list > div {
+    grid-template-columns: 1fr;
+    gap: 7px;
   }
 }

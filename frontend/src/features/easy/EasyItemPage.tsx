@@ -4,11 +4,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { contentApi } from '../../api/content'
 import { directoryApi } from '../../api/directory'
 import { itemSharingApi } from '../../api/item-sharing'
+import { userTraceApi } from '../../api/user-trace'
 import { useConsoleSession } from '../auth/session-context'
+import { EasyUserPicker } from './EasyUserPicker'
 import { RequestState } from '../../components/RequestState'
-import { GroupSharingActionsPanel } from '../content/GroupSharingActionsPanel'
-import { ItemSharingPanel } from '../content/ItemSharingPanel'
-import { buildInvestigate, relativeTime, sharingWords } from './easy-builders'
+import { GroupSharingActionsPanel } from './GroupSharingActionsPanel'
+import { ItemSharingPanel } from './ItemSharingPanel'
+import {
+  buildInvestigate,
+  buildUserTrace,
+  relativeTime,
+  sharingWords,
+  type UserTraceView,
+} from './easy-builders'
 import { CopyId, StatusPill } from './easy-kit'
 
 type DepChip = {
@@ -26,6 +34,14 @@ export function EasyItemPage() {
   const session = useConsoleSession()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<'sharing' | 'history'>('sharing')
+  const [traceUser, setTraceUser] = useState('')
+  const userTrace = useQuery({
+    queryKey: ['user-trace', session.status?.context_id, itemId, traceUser],
+    queryFn: ({ signal }) => userTraceApi.read(itemId, traceUser, signal),
+    enabled: session.canRead && itemId.length === 32 && traceUser.length > 0,
+    retry: false,
+    staleTime: 30_000,
+  })
   const detail = useQuery({
     queryKey: ['content-detail', session.status?.context_id, itemId],
     queryFn: ({ signal }) => contentApi.detail(itemId, signal),
@@ -70,7 +86,7 @@ export function EasyItemPage() {
       typeLine: `${node.kind === 'item' ? (node.item?.item_type ?? 'Item') : 'Service'} · ${node.target}`,
       statusLine: 'Responding normally',
       status: 'ok' as const,
-      to: node.kind === 'item' ? `/content/${node.key}` : null,
+      to: node.kind === 'item' ? `/items/${node.key}` : null,
       actionLabel: null,
     }))
   const rightChips: DepChip[] = [
@@ -80,7 +96,7 @@ export function EasyItemPage() {
       typeLine: `${node.kind === 'item' ? (node.item?.item_type ?? 'Item') : 'Service'} · ${node.message || 'Unreachable'}`,
       statusLine: node.message || 'Service unreachable',
       status: 'broken' as const,
-      to: node.kind === 'item' ? `/content/${node.key}` : null,
+      to: node.kind === 'item' ? `/items/${node.key}` : null,
       actionLabel: 'Check layer again',
     })),
     ...groups.map((group) => ({
@@ -90,7 +106,8 @@ export function EasyItemPage() {
       statusLine:
         memberCount === 0 ? 'Warning: This group currently has 0 members' : 'Shared with this item',
       status: memberCount === 0 ? ('check' as const) : ('ok' as const),
-      to: `/groups/${group.id}`,
+      // No group page exists in the Easy Console, so the chip is not a link.
+      to: null,
       actionLabel: null,
     })),
   ]
@@ -99,6 +116,7 @@ export function EasyItemPage() {
     void queryClient.invalidateQueries({ queryKey: ['content-detail'] })
     void queryClient.invalidateQueries({ queryKey: ['dependencies'] })
     void queryClient.invalidateQueries({ queryKey: ['item-sharing'] })
+    void queryClient.invalidateQueries({ queryKey: ['user-trace'] })
   }
 
   const loading = detail.isPending || dependencies.isPending || sharing.isPending
@@ -110,7 +128,7 @@ export function EasyItemPage() {
       {item ? (
         <>
           <section className="easy-card easy-item-head" aria-label={item.title}>
-            <Link className="easy-back" to="/content">
+            <Link className="easy-back" to="/items">
               ← Back to Items
             </Link>
             <div className="easy-item-head-main">
@@ -198,6 +216,32 @@ export function EasyItemPage() {
             ))}
           </section>
 
+          <section className="easy-card" aria-label="Investigate sharing for a user">
+            <h2>Investigate sharing for a user</h2>
+            <p className="easy-muted">
+              Someone says they open the app but cannot reach the data? Pick them below and the
+              Console traces sharing for them through this item and every dependency — and shows
+              exactly where the flow cuts. This only looks; it changes nothing.
+            </p>
+            <EasyUserPicker
+              username={traceUser}
+              publicSelected={false}
+              onSelect={setTraceUser}
+              onSelectPublic={() => setTraceUser('')}
+              busy={userTrace.isFetching}
+            />
+            {traceUser ? (
+              <RequestState
+                loading={userTrace.isPending}
+                error={userTrace.error}
+                hasData={Boolean(userTrace.data)}
+              />
+            ) : (
+              <p className="easy-muted">Pick a user to trace sharing for them.</p>
+            )}
+            {userTrace.data ? <UserTraceCard view={buildUserTrace(userTrace.data)} /> : null}
+          </section>
+
           <section className="easy-card" aria-label="Sharing and history">
             <div className="easy-tabs" role="tablist" aria-label="Sharing and history">
               <button
@@ -239,8 +283,7 @@ export function EasyItemPage() {
                 <p className="easy-muted">
                   The Console has no endpoint for an item&apos;s change history, so there is no list
                   of who shared, unshared, or changed this item and when. What exists is the
-                  Console&apos;s own operation history —{' '}
-                  <Link to="/traces">open operation history →</Link>
+                  Console&apos;s own operation history, which has no page in the new Console yet.
                 </p>
                 {detail.data && dependencies.data && sharing.data ? (
                   <p className="easy-muted">
@@ -256,6 +299,64 @@ export function EasyItemPage() {
           </section>
         </>
       ) : null}
+    </div>
+  )
+}
+
+function UserTraceCard({ view }: { view: UserTraceView }) {
+  return (
+    <div>
+      {view.verdict === 'blocked' ? (
+        <div className="easy-cause" aria-label="Where the flow cuts">
+          <span className="easy-cause-text">✕&nbsp; {view.headline}</span>
+          <span className="easy-cause-changed">
+            {view.cutTitle ? `First cut: ${view.cutTitle}. ` : ''}
+            The steps below show every item in order — the red one is where {view.username} loses
+            access.
+          </span>
+          <span className="easy-cause-actions">
+            <Link className="easy-button easy-button-check" to={view.fixTo}>
+              Fix sharing for this item →
+            </Link>
+          </span>
+        </div>
+      ) : (
+        <p>
+          <StatusPill status={view.verdict === 'can_reach' ? 'ok' : 'unknown'} /> {view.headline}
+        </p>
+      )}
+      <ol className="easy-timeline">
+        {view.rows.map((row) => (
+          <li
+            key={row.key}
+            className={row.isCut ? 'easy-timeline-step easy-timeline-broken' : 'easy-timeline-step'}
+          >
+            <StatusPill status={row.status} />
+            <div>
+              <strong>
+                {row.isCut ? '✕  First cut: ' : ''}
+                {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
+              </strong>
+              <p>{row.sentence}</p>
+              <p>
+                How: {row.howDetail} · Next step: {row.nextStep}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {view.verdict === 'blocked' ? (
+        <p>
+          <Link className="easy-button easy-button-navy" to={view.fixTo}>
+            Fix sharing for this item →
+          </Link>
+        </p>
+      ) : null}
+      <ul className="easy-limitations">
+        {view.limitations.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
     </div>
   )
 }

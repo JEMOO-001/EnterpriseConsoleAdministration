@@ -6,8 +6,8 @@ import { incidentsApi } from '../../api/incidents'
 import { operationsApi } from '../../api/operations'
 import type { HealthOverview } from '../../api/types'
 import { useConsoleSession } from '../auth/session-context'
-import { useHealthOverview } from '../health/useHealthOverview'
-import { useHealthRefresh } from '../health/useHealthRefresh'
+import { useHealthOverview } from './useHealthOverview'
+import { useHealthRefresh } from './useHealthRefresh'
 import { buildChanges, buildProblems, healthToEasy, relativeTime } from './easy-builders'
 import { EmptyState, StatusPill } from './easy-kit'
 
@@ -203,9 +203,6 @@ export function EasyHomePage() {
                   }
                 />
                 <span className="easy-change-sentence">{change.sentence}</span>
-                <Link className="easy-open" to={`/traces/${change.id}`}>
-                  Open trace →
-                </Link>
               </li>
             ))}
           </ul>

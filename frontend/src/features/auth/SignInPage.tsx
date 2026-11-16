@@ -30,7 +30,7 @@ export function SignInPage() {
             </button>
           </>
         ) : null}
-        <SignInForm onSuccess={() => navigate('/content')} />
+        <SignInForm onSuccess={() => navigate('/items')} />
         <p className="auth-help">
           The Console keeps the Portal token on the backend and clears the password after submitting
           it. Sessions end after 15 minutes of inactivity and last at most one hour.
@@ -43,7 +43,7 @@ export function SignInPage() {
             setError(null)
             void session
               .useAnonymous()
-              .then(() => navigate('/content'))
+              .then(() => navigate('/items'))
               .catch((failure: Error) => setError(failure.message))
           }}
         >

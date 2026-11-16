@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.access.service import AccessService
+from app.access.user_trace_models import UserAccessTrace
+from app.access.user_trace_service import UserAccessTraceService
 from app.api.dependencies import SessionServices, SignedInServices
 from app.auth.errors import invalid_input
 from app.content.models import (
@@ -131,3 +133,16 @@ async def access(
     username: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
 ) -> AccessReport:
     return await service.investigate(item_id.lower(), username)
+
+
+@router.get(
+    "/access/{item_id}/user-trace",
+    response_model=UserAccessTrace,
+    name=Operation.ACCESS_USER_TRACE,
+)
+async def access_user_trace(
+    item_id: ItemId,
+    service: Annotated[AccessService, Depends(get_access)],
+    username: Annotated[str, Query(min_length=1, max_length=128)],
+) -> UserAccessTrace:
+    return await UserAccessTraceService(service).trace(item_id.lower(), username)

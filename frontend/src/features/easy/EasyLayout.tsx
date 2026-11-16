@@ -1,34 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useConsoleSession } from '../auth/session-context'
-import { useHealthOverview } from '../health/useHealthOverview'
+import { useHealthOverview } from './useHealthOverview'
 import { healthToEasy } from './easy-builders'
 import { StatusPill } from './easy-kit'
 
 const NAV = [
-  { to: '/', label: 'Home', subtitle: 'Is everything OK?', end: true },
-  { to: '/content', label: 'Items', subtitle: 'Search & inspect items' },
+  { to: '/home', label: 'Home', subtitle: 'Is everything OK?', end: true },
+  { to: '/items', label: 'Items', subtitle: 'Search & inspect items' },
   { to: '/problems', label: 'Problems', subtitle: 'What needs me?' },
   { to: '/sharing', label: 'Sharing', subtitle: 'Who can see what?' },
+  { to: '/monitoring', label: 'Monitoring', subtitle: 'Live health over time' },
   { to: '/settings', label: 'Settings', subtitle: 'Connection & checks' },
-]
-
-const MORE_TOOLS = [
-  { to: '/health', label: 'Health' },
-  { to: '/monitoring', label: 'Monitoring' },
-  { to: '/performance', label: 'Performance' },
-  { to: '/access', label: 'Access investigation' },
-  { to: '/dependencies', label: 'Dependencies' },
-  { to: '/users', label: 'Users & groups' },
-  { to: '/services', label: 'Servers & services' },
-  { to: '/datastores', label: 'Data stores' },
-  { to: '/machines', label: 'Machines' },
-  { to: '/gateways', label: 'Gateways' },
-  { to: '/certificates', label: 'Certificates' },
-  { to: '/platform', label: 'Portal platform' },
-  { to: '/traces', label: 'Operation history' },
-  { to: '/logs', label: 'Logs Center' },
-  { to: '/alerts', label: 'Alerts & incidents' },
 ]
 
 function GatewayEmblem() {
@@ -65,7 +48,7 @@ export function EasyLayout() {
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const term = query.trim()
-    navigate(term ? `/content?q=${encodeURIComponent(term)}` : '/content')
+    navigate(term ? `/items?q=${encodeURIComponent(term)}` : '/items')
     setMenuOpen(false)
   }
 
@@ -117,14 +100,6 @@ export function EasyLayout() {
           </Link>
         </nav>
         <div className="easy-sidebar-foot">
-          <details className="easy-more">
-            <summary>More tools</summary>
-            {MORE_TOOLS.map((entry) => (
-              <Link key={entry.to} to={entry.to} onClick={() => setMenuOpen(false)}>
-                {entry.label}
-              </Link>
-            ))}
-          </details>
           <div className="easy-gateway">
             <span className="easy-gateway-eyebrow">Unified Spatial Gateway</span>
             <strong>Survey &amp; Spatial Data</strong>
@@ -188,8 +163,8 @@ export function EasyLayout() {
           <Outlet />
         </main>
         <nav className="easy-bottom-nav" aria-label="Console sections">
-          <Link to="/">Home</Link>
-          <Link to="/content">Items</Link>
+          <Link to="/home">Home</Link>
+          <Link to="/items">Items</Link>
           <Link to="/problems">Problems{problemCount > 0 ? ` (${problemCount})` : ''}</Link>
           <Link to="/sharing">Sharing</Link>
           <Link to="/settings">Settings</Link>

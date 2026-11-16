@@ -88,7 +88,7 @@ export function EasyItemsPage() {
               </div>
               <div className="easy-item-row-side">
                 {sharingPill(item)}
-                <Link className="easy-button easy-button-secondary" to={`/content/${item.id}`}>
+                <Link className="easy-button easy-button-secondary" to={`/items/${item.id}`}>
                   Open item →
                 </Link>
               </div>

@@ -215,14 +215,15 @@ class GroupSharingActionStore:
         confirm()
         return result
 
-    async def _live_fence(self, session, actor: Actor, item_id: str):
+    async def _live_fence(self, session, actor: Actor, item_id: str, *, release: bool = True):
         """Return the fence row blocking a new share, or None if none blocks.
 
         A fence is stale when its owning action is a completed accepted unshare:
         that unshare returned the item to Private, so no action is outstanding
         and the fence no longer protects anything. The stale row is deleted in
-        this same transaction. Any other fence — open, refused, unknown, or a
-        completed accepted share whose recovery is still reserved — stays live.
+        this same transaction when ``release`` is true. Any other fence — open,
+        refused, unknown, or a completed accepted share whose recovery is still
+        reserved — stays live.
         """
         fence = (
             await session.execute(
@@ -244,15 +245,27 @@ class GroupSharingActionStore:
                 and record.receipt == "accepted"
                 and record.original.operation == "unshare"
             ):
-                await session.execute(
-                    delete(fences).where(
-                        fences.c.portal == actor.portal,
-                        fences.c.item_id == item_id,
-                        fences.c.action_id == fence.action_id,
+                if release:
+                    await session.execute(
+                        delete(fences).where(
+                            fences.c.portal == actor.portal,
+                            fences.c.item_id == item_id,
+                            fences.c.action_id == fence.action_id,
+                        )
                     )
-                )
                 return None
         return fence
+
+    async def fenced(self, actor: Actor, item_id: str) -> bool:
+        """Read-only fence peek for planning: True when a live fence blocks a new share.
+
+        Unlike ``check_shareable`` this never releases a stale fence and never
+        raises, so a plan can report the block without changing stored state.
+        """
+        _actor(actor)
+        selected_id(item_id)
+        async with self._database.transaction() as session:
+            return await self._live_fence(session, actor, item_id, release=False) is not None
 
     async def check_shareable(self, actor: Actor, item_id: str) -> None:
         """Fail fast for a share preview on a fenced item, before any Portal read.

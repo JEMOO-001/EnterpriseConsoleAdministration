@@ -10,6 +10,7 @@ from app.clients.observer import RequestObserver
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
+from app.content.sharing_dependencies import DependencySharingPlanService
 from app.content.sharing_dispatch import GroupSharingDispatchService
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy
@@ -214,6 +215,22 @@ class GroupSharingPreviewFactory:
             raise RuntimeError("Signed-in group-sharing evidence is required.")
         return GroupSharingPreviewService(
             GroupSharingActionStore(self._database, self._clock), actor, session_ref, impact, owner
+        )
+
+    def plan_for_session(
+        self, lease: SessionLease, observer: RequestObserver | None = None
+    ) -> DependencySharingPlanService:
+        """Read-only share-with-dependencies plan for the same signed-in lease."""
+        actor, _session_ref, owner = self._session_scope(lease)
+        services = self._connections.for_session(lease, observer, sharing_clock=self._clock)
+        if services.dependencies is None or services.item_sharing is None:
+            raise RuntimeError("Signed-in group-sharing evidence is required.")
+        return DependencySharingPlanService(
+            GroupSharingActionStore(self._database, self._clock),
+            actor,
+            services.dependencies,
+            services.item_sharing,
+            owner,
         )
 
     def actions_for_session(

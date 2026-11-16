@@ -4,9 +4,11 @@ import {
   buildChanges,
   buildInvestigate,
   buildProblems,
+  buildUserTrace,
   relativeTime,
   sharingWords,
 } from '../src/features/easy/easy-builders.ts'
+import type { UserAccessTrace } from '../src/api/user-trace.ts'
 import type { AlertsStatus } from '../src/api/alerts.ts'
 import type { IncidentOpenings } from '../src/api/incident-contract.ts'
 import type { TraceSummary } from '../src/api/operations-types.ts'
@@ -90,7 +92,7 @@ describe('buildProblems', () => {
       ['health-b', 'health-a'],
     )
     assert.equal(problems[0].severity, 'broken')
-    assert.equal(problems[0].investigateTo, '/health')
+    assert.equal(problems[0].investigateTo, '/investigate')
   })
   it('adds an open alert as a broken problem', () => {
     const alerts: AlertsStatus = {
@@ -110,7 +112,7 @@ describe('buildProblems', () => {
     const problems = buildProblems(overview([]), alerts, undefined)
     assert.equal(problems.length, 1)
     assert.equal(problems[0].severity, 'broken')
-    assert.equal(problems[0].investigateTo, '/alerts')
+    assert.equal(problems[0].investigateTo, '/investigate')
   })
   it('returns no problems when everything is healthy', () => {
     const problems = buildProblems(overview([check('a', 'healthy')]), undefined, undefined)
@@ -135,7 +137,7 @@ describe('buildProblems', () => {
     }
     const problems = buildProblems(overview([]), undefined, openings)
     assert.equal(problems.length, 1)
-    assert.equal(problems[0].investigateTo, '/alerts')
+    assert.equal(problems[0].investigateTo, '/investigate')
   })
 })
 
@@ -254,5 +256,133 @@ describe('buildInvestigate', () => {
     const result = buildInvestigate(detail, dependencies(false), sharing, null)
     assert.equal(result.steps[3].state, 'ok')
     assert.match(result.cause, /No broken dependency/)
+  })
+})
+
+describe('buildUserTrace', () => {
+  const ITEM = 'a'.repeat(32)
+  const DEP = 'b'.repeat(32)
+  const GROUP = '1'.repeat(32)
+  function trace(overrides: Partial<UserAccessTrace> = {}): UserAccessTrace {
+    return {
+      item_id: ITEM,
+      username: 'bob',
+      verdict: 'blocked',
+      cut_node_key: DEP,
+      cut_title: 'Parcel layer',
+      steps: [
+        {
+          node_key: ITEM,
+          item_id: ITEM,
+          title: 'Sample Web Map',
+          depth: 0,
+          path: ['Sample Web Map'],
+          kind: 'item',
+          access: 'allows',
+          how: 'group',
+          how_detail: 'Shared with the Sample Group group',
+          sentence:
+            'bob can open Sample Web Map: it is shared with the Sample Group group, and bob is a member.',
+          next_step: 'No sharing change is needed for Sample Web Map.',
+          matched_groups: [{ id: GROUP, title: 'Sample Group' }],
+          observed_sharing: 'shared',
+          item_type: 'Web Map',
+          is_cut: false,
+        },
+        {
+          node_key: DEP,
+          item_id: DEP,
+          title: 'Parcel layer',
+          depth: 1,
+          path: ['Sample Web Map', 'Parcel layer'],
+          kind: 'item',
+          access: 'none',
+          how: 'none',
+          how_detail: 'No sharing route was found',
+          sentence:
+            'bob cannot reach Parcel layer through sharing: no sharing route was found for bob. This is where the flow cuts.',
+          next_step: 'Add bob to one of the groups Parcel layer is shared with.',
+          matched_groups: [],
+          observed_sharing: 'shared',
+          item_type: 'Feature Service',
+          is_cut: true,
+        },
+      ],
+      subject: null,
+      limitations: ['Sharing prerequisites only; effective access is not tested.'],
+      effective_access_tested: false,
+      checked_at: new Date().toISOString(),
+      scope: 'test',
+      ...overrides,
+    }
+  }
+
+  it('highlights only the first cut and keeps the sentences plain', () => {
+    const view = buildUserTrace(trace())
+    assert.equal(view.verdict, 'blocked')
+    assert.equal(view.cutTitle, 'Parcel layer')
+    assert.equal(view.headline, 'bob cannot reach Sample Web Map: the flow cuts at Parcel layer.')
+    assert.equal(view.rows.length, 2)
+    assert.deepEqual(
+      view.rows.map((row) => [row.status, row.isCut]),
+      [
+        ['ok', false],
+        ['broken', true],
+      ],
+    )
+    assert.match(view.rows[0].sentence, /bob can open Sample Web Map/)
+    assert.match(view.rows[1].sentence, /bob cannot reach Parcel layer/)
+    assert.match(view.rows[1].nextStep, /Add bob to one of the groups/)
+    assert.equal(view.rows[1].to, `/items/${DEP}`)
+    assert.equal(view.fixTo, `/sharing?item=${ITEM}`)
+  })
+
+  it('says the user can reach everything when nothing cuts', () => {
+    const view = buildUserTrace(
+      trace({
+        verdict: 'can_reach',
+        cut_node_key: null,
+        cut_title: null,
+        steps: [
+          {
+            ...trace().steps[0],
+            access: 'allows',
+            how: 'group',
+            is_cut: false,
+          },
+        ],
+      }),
+    )
+    assert.equal(view.verdict, 'can_reach')
+    assert.equal(view.cutTitle, null)
+    assert.equal(
+      view.headline,
+      'bob can reach Sample Web Map and every dependency through sharing.',
+    )
+    assert.equal(view.rows[0].isCut, false)
+  })
+
+  it('says the check is incomplete when a step is unknown', () => {
+    const view = buildUserTrace(
+      trace({
+        verdict: 'incomplete',
+        cut_node_key: null,
+        cut_title: null,
+        steps: [
+          {
+            ...trace().steps[0],
+            access: 'unknown',
+            how: 'unknown',
+            how_detail: 'Sharing could not be checked',
+            sentence:
+              'It is not clear whether bob can open Sample Web Map: Sharing for this item could not be fully checked.',
+            is_cut: false,
+          },
+        ],
+      }),
+    )
+    assert.equal(view.verdict, 'incomplete')
+    assert.equal(view.rows[0].status, 'unknown')
+    assert.match(view.headline, /could not fully check whether bob can reach/)
   })
 })

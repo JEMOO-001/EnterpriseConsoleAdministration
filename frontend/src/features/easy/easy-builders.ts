@@ -4,6 +4,7 @@ import type { ItemSharingReport } from '../../api/item-sharing.ts'
 import type { IncidentOpenings } from '../../api/incident-contract.ts'
 import type { TraceSummary } from '../../api/operations-types.ts'
 import type { HealthOverview, HealthStatus } from '../../api/types.ts'
+import type { UserAccessTrace } from '../../api/user-trace.ts'
 
 export type EasyStatus = 'ok' | 'check' | 'broken' | 'unknown'
 
@@ -68,8 +69,8 @@ function problemFromCheck(check: HealthOverview['checks'][number]): EasyProblem 
     sentence: check.message || `${check.name} is not responding.`,
     detail: `${check.name} · ${check.endpoint}`,
     foundLabel: `Checked ${relativeTime(check.checked_at)}`,
-    nextStep: check.next_step ?? 'Open Health to see the check detail.',
-    investigateTo: '/health',
+    nextStep: check.next_step ?? 'Open Investigate to work through the cause.',
+    investigateTo: '/investigate',
     investigateLabel: 'Investigate',
   }
 }
@@ -82,8 +83,8 @@ function problemFromAlert(rule: AlertsStatus['rules'][number]): EasyProblem | nu
     sentence: `The ${rule.probe === 'portal' ? 'Portal' : 'Sharing API'} check has been down repeatedly, so an alert is open.`,
     detail: `Alert opened ${relativeTime(rule.active_since)}`,
     foundLabel: `Active since ${relativeTime(rule.active_since)}`,
-    nextStep: 'Open Alerts to review the evidence and the next evaluation.',
-    investigateTo: '/alerts',
+    nextStep: 'Open Investigate to work through the cause.',
+    investigateTo: '/investigate',
     investigateLabel: 'Investigate',
   }
 }
@@ -95,8 +96,8 @@ function problemFromOpening(opening: IncidentOpenings['members'][number]): EasyP
     sentence: `An incident is open for the ${opening.probe ?? 'Portal'} check.`,
     detail: `Opened ${relativeTime(opening.opened_at)}`,
     foundLabel: `Opened ${relativeTime(opening.opened_at)}`,
-    nextStep: 'Open Alerts to review the incident and its members.',
-    investigateTo: '/alerts',
+    nextStep: 'Open Investigate to work through the cause.',
+    investigateTo: '/investigate',
     investigateLabel: 'Investigate',
   }
 }
@@ -239,5 +240,70 @@ export function buildInvestigate(
     steps,
     cause,
     changedLast: `Sharing was last checked ${relativeTime(sharing.checked_at)}; dependencies were last checked ${relativeTime(dependencies.checked_at)}.`,
+  }
+}
+
+export interface UserTraceRow {
+  key: string
+  title: string
+  depth: number
+  kind: 'item' | 'url'
+  status: EasyStatus
+  sentence: string
+  howDetail: string
+  nextStep: string
+  isCut: boolean
+  to: string | null
+}
+
+export interface UserTraceView {
+  username: string
+  verdict: 'can_reach' | 'blocked' | 'incomplete'
+  headline: string
+  rows: UserTraceRow[]
+  cutTitle: string | null
+  fixTo: string
+  limitations: string[]
+}
+
+function traceStatus(access: UserAccessTrace['steps'][number]['access']): EasyStatus {
+  if (access === 'allows') return 'ok'
+  if (access === 'none') return 'broken'
+  return 'unknown'
+}
+
+/**
+ * Present one user's sharing trace: the item and every dependency in order,
+ * the first node with no sharing route highlighted as the cut, and a link to
+ * the Sharing screen with this item pre-selected so the fix starts there.
+ * Nothing here changes sharing; it only explains where the flow cuts.
+ */
+export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
+  const rootTitle = trace.steps[0]?.title ?? 'this item'
+  const headline =
+    trace.verdict === 'blocked'
+      ? `${trace.username} cannot reach ${rootTitle}: the flow cuts at ${trace.cut_title ?? 'a dependency'}.`
+      : trace.verdict === 'can_reach'
+        ? `${trace.username} can reach ${rootTitle} and every dependency through sharing.`
+        : `The Console could not fully check whether ${trace.username} can reach ${rootTitle}.`
+  return {
+    username: trace.username,
+    verdict: trace.verdict,
+    headline,
+    rows: trace.steps.map((step) => ({
+      key: step.node_key,
+      title: step.title,
+      depth: step.depth,
+      kind: step.kind,
+      status: traceStatus(step.access),
+      sentence: step.sentence,
+      howDetail: step.how_detail,
+      nextStep: step.next_step,
+      isCut: step.is_cut,
+      to: step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null,
+    })),
+    cutTitle: trace.cut_title,
+    fixTo: `/sharing?item=${trace.item_id}`,
+    limitations: trace.limitations,
   }
 }

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.directory.models import GroupId
 
@@ -271,6 +271,74 @@ class GroupSharingImpactReport(BaseModel):
     subject: SelectedGroupMembership
     dependencies: list[SharingImpactDependency] = Field(max_length=24)
     dependency_edges: int = Field(ge=0, le=80)
+    dependencies_truncated: bool
+    checked_at: datetime
+    scope: str
+    sharing_applied: Literal[False] = False
+    effective_access_tested: Literal[False] = False
+    limitations: tuple[str, ...]
+
+
+DependencyPlanReason = Literal[
+    "already_shared",
+    "broad_sharing",
+    "not_owned",
+    "unsupported_type",
+    "shared_with_other_groups",
+    "not_granted",
+    "fenced",
+    "evidence_unavailable",
+    "external_reference",
+]
+
+
+class DependencySharingPlanRow(BaseModel):
+    """One item in a share-with-dependencies plan: its sharing with the chosen group and what the batch would do.
+
+    `plan` is advisory only: a row marked `share` still goes through its own saved
+    preview, which re-verifies ownership, grants, fence and evidence before any
+    Portal change. A row marked `blocked` is never previewed; the reason names why.
+    """
+
+    key: str
+    item_id: ItemId | None = None
+    title: str | None = None
+    item_type: str | None = None
+    kind: Literal["item", "url"]
+    depth: int = Field(ge=0, le=3)
+    group_sharing: Literal["shared", "not_shared", "unknown"]
+    plan: Literal["share", "none", "blocked"]
+    plan_reason: DependencyPlanReason | None = None
+    note: str
+
+    @model_validator(mode="after")
+    def plan_reason_matches_plan(self) -> "DependencySharingPlanRow":
+        if self.plan == "share" and self.plan_reason is not None:
+            raise ValueError("A row to share carries no blocking reason.")
+        if self.plan == "blocked" and self.plan_reason is None:
+            raise ValueError("A blocked row must name its reason.")
+        if self.plan == "none" and self.plan_reason not in ("already_shared", "broad_sharing"):
+            raise ValueError("A row needing no change names why it already works.")
+        if self.kind == "url" and self.item_id is not None:
+            raise ValueError("An external reference is not a Portal item.")
+        if self.kind == "item" and self.item_id is None:
+            raise ValueError("An item row names its Portal item.")
+        return self
+
+
+class DependencySharingPlan(BaseModel):
+    """Read-only plan for sharing one item together with its dependencies.
+
+    This plan never authorizes or performs a sharing change. Sharing happens only
+    through the existing per-item preview, confirm, apply and recheck path, one
+    item at a time, with a per-item result.
+    """
+
+    item_id: ItemId
+    group_id: GroupId
+    username: str
+    root: DependencySharingPlanRow
+    dependencies: list[DependencySharingPlanRow] = Field(max_length=24)
     dependencies_truncated: bool
     checked_at: datetime
     scope: str

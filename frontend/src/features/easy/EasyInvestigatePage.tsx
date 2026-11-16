@@ -181,7 +181,7 @@ export function EasyInvestigatePage() {
                   <button type="button" className="easy-button easy-button-blue" onClick={run}>
                     Check again ↻
                   </button>
-                  <Link className="easy-button easy-button-secondary" to={`/content/${item.id}`}>
+                  <Link className="easy-button easy-button-secondary" to={`/items/${item.id}`}>
                     Open Item Page →
                   </Link>
                 </div>

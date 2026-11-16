@@ -247,7 +247,7 @@ test('status sends one fixed GET and a 401 expires the session', async (t) => {
 
 test('picker labels show name, owner, access, membership and member count', async () => {
   const { groupOptionLabel, userOptionLabel } =
-    await import('../src/features/content/sharing-pickers.ts')
+    await import('../src/features/easy/sharing-pickers.ts')
   assert.equal(
     groupOptionLabel({
       id: GROUP,

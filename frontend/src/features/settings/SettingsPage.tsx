@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { PageHeading } from '../../components/PageHeading'
-import { useHealthOverview } from '../health/useHealthOverview'
+import { useHealthOverview } from '../easy/useHealthOverview'
 import { ConnectionDetails } from '../auth/ConnectionDetails'
 export function SettingsPage() {
   const { data, isPending, isError } = useHealthOverview()
