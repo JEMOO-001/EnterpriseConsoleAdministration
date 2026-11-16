@@ -1,0 +1,258 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildChanges,
+  buildInvestigate,
+  buildProblems,
+  relativeTime,
+  sharingWords,
+} from '../src/features/easy/easy-builders.ts'
+import type { AlertsStatus } from '../src/api/alerts.ts'
+import type { IncidentOpenings } from '../src/api/incident-contract.ts'
+import type { TraceSummary } from '../src/api/operations-types.ts'
+import type { HealthOverview } from '../src/api/types.ts'
+
+function overview(checks: HealthOverview['checks']): HealthOverview {
+  return {
+    trace_id: 't',
+    checked_at: new Date().toISOString(),
+    refresh_available_at: new Date().toISOString(),
+    status: 'degraded',
+    portal_url: 'https://portal.example.com/portal',
+    expected_arcgis_version: '11.4',
+    target_os: 'Windows',
+    cache_seconds: 30,
+    checks,
+    scope: 'test',
+    read_only: true,
+  }
+}
+
+function check(id: string, status: HealthOverview['checks'][number]['status']) {
+  return {
+    id,
+    name: `Check ${id}`,
+    layer: 'portal',
+    endpoint: '/portal',
+    status,
+    checked_at: new Date().toISOString(),
+    duration_ms: 42,
+    http_status: 200,
+    error_class: null,
+    message: `${id} is down.`,
+    next_step: 'Check the server.',
+  }
+}
+
+describe('relativeTime', () => {
+  it('says just now for the current minute', () => {
+    assert.equal(relativeTime(new Date().toISOString()), 'just now')
+  })
+  it('says minutes ago for an older stamp', () => {
+    const stamp = new Date(Date.now() - 4 * 60_000).toISOString()
+    assert.equal(relativeTime(stamp), '4 minutes ago')
+  })
+  it('returns empty for a missing stamp', () => {
+    assert.equal(relativeTime(null), '')
+  })
+})
+
+describe('sharingWords', () => {
+  it('says Nobody (Private) for private items', () => {
+    assert.equal(sharingWords('private', []), 'Nobody (Private)')
+  })
+  it('names the one group for shared items', () => {
+    assert.equal(
+      sharingWords('shared', [{ id: 'a', title: 'Sample Group' }]),
+      'Shared with 1 group (Sample Group)',
+    )
+  })
+  it('counts several groups', () => {
+    assert.equal(
+      sharingWords('shared', [
+        { id: 'a', title: 'One' },
+        { id: 'b', title: 'Two' },
+      ]),
+      'Shared with 2 groups',
+    )
+  })
+})
+
+describe('buildProblems', () => {
+  it('ranks broken checks before check checks', () => {
+    const problems = buildProblems(
+      overview([check('a', 'degraded'), check('b', 'down')]),
+      undefined,
+      undefined,
+    )
+    assert.deepEqual(
+      problems.map((entry) => entry.id),
+      ['health-b', 'health-a'],
+    )
+    assert.equal(problems[0].severity, 'broken')
+    assert.equal(problems[0].investigateTo, '/health')
+  })
+  it('adds an open alert as a broken problem', () => {
+    const alerts: AlertsStatus = {
+      rules: [
+        {
+          probe: 'portal',
+          revision: 1,
+          active_alert: 'alert-1',
+          active_since: new Date().toISOString(),
+          active_evidence: null,
+          last_evaluation: null,
+        },
+      ],
+      checked_at: new Date().toISOString(),
+      latest_job_id: null,
+    }
+    const problems = buildProblems(overview([]), alerts, undefined)
+    assert.equal(problems.length, 1)
+    assert.equal(problems[0].severity, 'broken')
+    assert.equal(problems[0].investigateTo, '/alerts')
+  })
+  it('returns no problems when everything is healthy', () => {
+    const problems = buildProblems(overview([check('a', 'healthy')]), undefined, undefined)
+    assert.deepEqual(problems, [])
+  })
+  it('adds active incident openings', () => {
+    const openings: IncidentOpenings = {
+      members: [
+        {
+          id: 'm1',
+          verified_opening: true,
+          probe: 'sharing',
+          opened_at: new Date().toISOString(),
+          anchor_id: null,
+          current_state: 'active',
+          policy_revision: 1,
+        },
+      ],
+      limited: false,
+      next_start: 0,
+      checked_at: new Date().toISOString(),
+    }
+    const problems = buildProblems(overview([]), undefined, openings)
+    assert.equal(problems.length, 1)
+    assert.equal(problems[0].investigateTo, '/alerts')
+  })
+})
+
+describe('buildChanges', () => {
+  it('turns traces into plain change rows, newest first, at most five', () => {
+    const traces: TraceSummary[] = Array.from({ length: 7 }, (_, index) => ({
+      id: `trace-${index}`,
+      operation: index === 0 ? 'content group sharing apply' : 'health check',
+      actor: 'portal.admin',
+      status: 'succeeded',
+      started_at: new Date(Date.now() - index * 60_000).toISOString(),
+      finished_at: null,
+      duration_ms: 100,
+      step_count: 2,
+      summary: `Change ${index}`,
+      job_id: null,
+    }))
+    const changes = buildChanges(traces)
+    assert.equal(changes.length, 5)
+    assert.equal(changes[0].kind, 'shared')
+    assert.equal(changes[0].sentence, 'Change 0')
+    assert.equal(changes[0].itemId, null)
+  })
+  it('marks failed traces as broken', () => {
+    const traces: TraceSummary[] = [
+      {
+        id: 't1',
+        operation: 'health check',
+        actor: 'portal.admin',
+        status: 'failed',
+        started_at: new Date().toISOString(),
+        finished_at: null,
+        duration_ms: 10,
+        step_count: 1,
+        summary: 'Health check failed.',
+        job_id: null,
+      },
+    ]
+    assert.equal(buildChanges(traces)[0].kind, 'broken')
+  })
+})
+
+describe('buildInvestigate', () => {
+  const detail = {
+    item: {
+      id: 'a'.repeat(32),
+      title: 'Sample Web Map',
+      item_type: 'Web Map',
+      owner: 'portal.admin',
+      sharing: 'shared' as const,
+      modified_ms: null,
+      tags: [],
+      url: null,
+      portal_item_url: 'https://example.invalid/item',
+    },
+    references: [],
+    data_status: 'parsed' as const,
+    notes: [],
+    checked_at: new Date().toISOString(),
+    scope: 'test',
+  }
+  const sharing = {
+    item_id: 'a'.repeat(32),
+    title: 'Sample Web Map',
+    sharing: 'shared' as const,
+    groups: [{ id: 'b'.repeat(32), title: 'Sample Group' }],
+    group_evidence: 'observed' as const,
+    groups_truncated: false,
+    sharing_complete: false as const,
+    effective_access_tested: false as const,
+    scope: 'test',
+    checked_at: new Date().toISOString(),
+    limitations: [],
+  }
+  function dependencies(broken: boolean) {
+    return {
+      root_id: 'a'.repeat(32),
+      nodes: [
+        {
+          key: 'c'.repeat(32),
+          kind: 'item' as const,
+          target: 'c'.repeat(32),
+          depth: 1,
+          state: broken ? ('unavailable' as const) : ('observed' as const),
+          item: {
+            id: 'c'.repeat(32),
+            title: 'Parcel_Boundaries_2026',
+            item_type: 'Feature Service',
+            owner: 'Survey_Admin',
+            sharing: 'public' as const,
+            modified_ms: null,
+            tags: [],
+            url: null,
+            portal_item_url: 'https://example.invalid/layer',
+          },
+          data_status: 'parsed',
+          message: broken ? 'Service unreachable' : '',
+        },
+      ],
+      edges: [],
+      truncated: false,
+      warnings: [],
+      scope: 'test',
+      checked_at: new Date().toISOString(),
+      max_depth: 3,
+      max_nodes: 25,
+    }
+  }
+  it('names the broken dependency as the most likely cause', () => {
+    const result = buildInvestigate(detail, dependencies(true), sharing, null)
+    assert.equal(result.steps.length, 4)
+    assert.equal(result.steps[3].state, 'broken')
+    assert.match(result.cause, /Parcel_Boundaries_2026/)
+  })
+  it('says no broken dependency when everything responds', () => {
+    const result = buildInvestigate(detail, dependencies(false), sharing, null)
+    assert.equal(result.steps[3].state, 'ok')
+    assert.match(result.cause, /No broken dependency/)
+  })
+})

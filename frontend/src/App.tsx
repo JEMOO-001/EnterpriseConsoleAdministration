@@ -2,12 +2,17 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { sections } from './config/sections'
 import { HealthPage } from './features/health/HealthPage'
-import { ContentPage } from './features/content/ContentPage'
-import { ItemDetailPage } from './features/content/ItemDetailPage'
 import { AccessPage } from './features/access/AccessPage'
 import { SectionPage } from './features/sections/SectionPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ConsoleLayout } from './layout/ConsoleLayout'
+import { EasyLayout } from './features/easy/EasyLayout'
+import { EasyHomePage } from './features/easy/EasyHomePage'
+import { EasyItemsPage } from './features/easy/EasyItemsPage'
+import { EasyItemPage } from './features/easy/EasyItemPage'
+import { EasyProblemsPage } from './features/easy/EasyProblemsPage'
+import { EasySharingPage } from './features/easy/EasySharingPage'
+import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 import { DirectoryLayout } from './features/directory/DirectoryLayout'
@@ -58,10 +63,21 @@ const DataValidationPanel = lazy(() =>
 export default function App() {
   return (
     <Routes>
-      <Route element={<ConsoleLayout />}>
-        <Route index element={<HealthPage mode="overview" />} />
-        <Route path="health" element={<HealthPage mode="health" />} />
+      {/* Easy Console — FigCraft design (the maintainer, 2026-11-16). The six easy screens
+          live under EasyLayout; every other route keeps the existing ConsoleLayout. */}
+      <Route element={<EasyLayout />}>
+        <Route element={<ReadSessionBoundary />}>
+          <Route index element={<EasyHomePage />} />
+          <Route path="content" element={<EasyItemsPage />} />
+          <Route path="content/:itemId" element={<EasyItemPage />} />
+          <Route path="problems" element={<EasyProblemsPage />} />
+          <Route path="sharing" element={<EasySharingPage />} />
+          <Route path="investigate" element={<EasyInvestigatePage />} />
+        </Route>
         <Route path="settings" element={<SettingsPage />} />
+      </Route>
+      <Route element={<ConsoleLayout />}>
+        <Route path="health" element={<HealthPage mode="health" />} />
         <Route path="signin" element={<SignInPage />} />
         <Route element={<ReadSessionBoundary />}>
           <Route element={<OperationsSessionBoundary />}>
@@ -150,8 +166,9 @@ export default function App() {
               <Route path="jobs" element={<CollectorJobsPage />} />
             </Route>
           </Route>
-          <Route path="content" element={<ContentPage />} />
-          <Route path="content/:itemId" element={<ItemDetailPage />} />
+          {/* Content & apps and the item page now live in the Easy Console above
+              (EasyItemsPage / EasyItemPage); the old components stay in the tree
+              for reference but have no route. */}
           <Route
             path="dependencies"
             element={
