@@ -484,7 +484,7 @@ def test_upgrade0018_preserves_correlated_payload_index_and_drops_diagnostics_th
             assert "job_failure_notices" in await connection.run_sync(
                 lambda sync: inspect(sync).get_table_names()
             )
-        # The refused downgrade drops the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
         # then the guard refuses: the revision stops at 0030, data intact (same
         # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
         # Read the revision on the raw connection: status() would mark the

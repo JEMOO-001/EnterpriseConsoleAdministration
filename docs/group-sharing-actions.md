@@ -314,3 +314,61 @@ that a hosted service with a foreign owner / protected / non-admin / wrong
 subject / missing grant is still refused, and that the dependency plan marks a
 hosted layer `share`. Live Portal 11.4 retest by the maintainer on localhost is still
 pending.
+
+## Addendum — in-Console approval replaces the per-item .env edit (2026-11-16, synthetic verification only)
+
+the maintainer approved this at 16:10 EET on 2026-11-16: sharing no longer needs a
+`.env` edit per item. The confirm tick in the Console IS the approval.
+
+How it works: on the Sharing screen, Step 3 shows an approval tick once an
+item and a group are picked — "I approve sharing this item with this group,
+and unsharing it again if needed". Ticking it and saving the preview records
+the approval in the Console's own database (new table
+`group_sharing_approvals`, migration `0033_group_sharing_approvals`); no
+backend restart is needed for it to take effect. The dependency batch works
+the same way: its combined confirm screen lists every item and records one
+approval per item first, then each item runs its own preview → confirm →
+apply → recheck. Approving the root map never approves its layers.
+
+One approval covers exactly one (portal, username, item, group, operation)
+tuple — the same scope as one `CONSOLE_GROUP_SHARING_GRANTS` line. Share and
+unshare are separate records: a share approval never authorizes an unshare,
+and an approval for a different item, group, username, or Portal is refused
+with `GROUP_SHARING_NOT_GRANTED`. The approval tick records the share AND
+unshare pair as two records, because a governed preview has always required
+both legs (the unshare leg is the recovery capacity for the share) and the
+`.env` workflow always wrote the pair. Confirming an apply also records that
+operation's own approval, so a change confirmed once stays approved for its
+tuple afterwards. Each record stores who (the signed-in username), when, the
+full tuple, and the preview/request id it is attached to where one exists.
+
+Revoke: the Sharing screen lists every approval (item and group name where
+known, operation, who, when) with a Revoke button per approval
+(`POST /api/group-sharing/approvals/{id}/revoke`). Revoking blocks further
+previews and applies for that tuple at once — including an apply for a preview
+saved before the revocation, whose policy fingerprint no longer matches — and
+never touches Portal sharing state. Approving again creates a fresh record;
+the revoked row stays as the audit record.
+
+What did NOT change: `.env` grants keep working unchanged — the grant check
+accepts either a `.env` grant or a live in-Console approval for the same exact
+tuple. All safety rules are unchanged: owner = signed-in actor, subject =
+signed-in actor, `itemControl` admin, private with no groups yet, not
+protected, verified evidence, preview Before/After → confirm → apply once →
+recheck, per-item fence, 20-previews/min session limit, governed types (Web
+Map, Web Mapping Application, Feature Service, Map Service, Image Service,
+Vector Tile Service, hosted admitted). An approval never bypasses evidence,
+ownership, or the fence — it only replaces the static `.env` grant check.
+The dependency plan marks a row `not_granted` until a grant or an approval
+covers both its legs; the batch confirm is what approves those rows.
+
+Verification (synthetic, mocked Portal peers only; no live Portal change):
+`backend/tests/test_group_sharing_approvals.py` (new, 11 tests) proves an
+approval pair unlocks a preview and apply with no `.env` grants, a `.env`
+grant still works with no approval, approvals for a different item / group /
+operation / username / Portal are refused, a revoked approval blocks the next
+preview at once and re-approving restores it, confirming records the approval,
+an approval does not bypass evidence or the fence, and a root approval does
+not approve a layer (the plan keeps the layer `not_granted` until its own
+pair is recorded). Live Portal 11.4 retest by the maintainer on localhost is still
+pending.

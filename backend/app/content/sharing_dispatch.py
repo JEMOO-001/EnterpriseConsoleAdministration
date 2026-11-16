@@ -22,6 +22,8 @@ from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing import ItemSharingService
 from app.content.sharing_action_models import SharingActionOriginal, SharingStoredRecord
 from app.content.sharing_action_store import GroupSharingActionStore, SharingIntent
+from app.content.sharing_approval_models import ApprovalKey
+from app.content.sharing_approval_store import GroupSharingApprovalStore
 from app.content.sharing_authority import SharingEvidenceReader
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
@@ -64,12 +66,25 @@ class GroupSharingDispatchService:
         owner: Callable[[], Settings],
         *,
         clock: Clock | None = None,
+        approvals: GroupSharingApprovalStore | None = None,
     ):
         self._store, self._actor, self._session_ref = store, actor, session_ref
         self._impact, self._item_sharing, self._owner = impact, item_sharing, owner
         self._clock = clock or Clock()
+        self._approvals = approvals
 
-    def _policy(self, operation: SharingOperation, item_id: str, group_id: str) -> GroupSharingPolicy:
+    async def _approved_keys(self) -> frozenset[ApprovalKey]:
+        if self._approvals is None:
+            return frozenset()
+        return await self._approvals.approved_keys(self._actor)
+
+    def _policy(
+        self,
+        operation: SharingOperation,
+        item_id: str,
+        group_id: str,
+        approved: frozenset[ApprovalKey],
+    ) -> GroupSharingPolicy:
         settings = self._owner()
         try:
             policy = GroupSharingPolicy(
@@ -77,11 +92,38 @@ class GroupSharingDispatchService:
                 settings.group_sharing_read_only,
                 settings.portal_url,
                 settings.group_sharing_grants,
+                approved,
             )
         except ValueError:
             raise _changed() from None
         policy.require(self._actor, item_id, group_id, operation)
         return policy
+
+    async def _record_approval(
+        self, original: SharingActionOriginal, *, preview_id: str, request_id: str
+    ) -> None:
+        """Confirming records the operation's own approval (idempotent).
+
+        The apply was already authorized by a .env grant or a live approval;
+        recording it here persists the operator's confirmed decision, so a
+        later preview for the same tuple needs no .env edit. A failed record
+        never loses the apply: the receipt is settled from the claim instead.
+        """
+        if self._approvals is None:
+            return
+        try:
+            await self._approvals.record(
+                self._actor,
+                original.item_id,
+                original.group_id,
+                original.operation,
+                item_title=original.item_title,
+                group_title=original.group_title,
+                preview_id=preview_id,
+                request_id=request_id,
+            )
+        except (OperationsError, StorageUnavailable):
+            log.debug("Sharing approval could not be recorded; the apply receipt stands.")
 
     async def apply(self, identifier: str, *, confirmed: bool) -> SharingApplyView:
         if confirmed is not True:
@@ -93,7 +135,8 @@ class GroupSharingDispatchService:
                 "This sharing request is unavailable or changed. Inspect its saved status.",
             )
         original = record.original
-        policy = self._policy(original.operation, original.item_id, original.group_id)
+        approved = await self._approved_keys()
+        policy = self._policy(original.operation, original.item_id, original.group_id, approved)
         if policy.fingerprint != original.policy_ref:
             raise _changed()
         inspection = await self._fresh_evidence(original, created_at=record.created_at)
@@ -115,6 +158,7 @@ class GroupSharingDispatchService:
             confirmed=True,
             confirm=self._owner,
         )
+        await self._record_approval(original, preview_id=identifier, request_id=claim.id)
         receipt, fence_passed, intents = "unknown", False, []
 
         async def begin() -> Callable[[], None]:
@@ -124,7 +168,9 @@ class GroupSharingDispatchService:
             def final() -> None:
                 nonlocal fence_passed
                 if (
-                    self._policy(original.operation, original.item_id, original.group_id).fingerprint
+                    self._policy(
+                        original.operation, original.item_id, original.group_id, approved
+                    ).fingerprint
                     != original.policy_ref
                 ):
                     raise _changed()
@@ -172,7 +218,8 @@ class GroupSharingDispatchService:
                 "Supported recovery needs a completed accepted share for this item and group.",
             )
         original = parent.original
-        policy = self._policy("unshare", original.item_id, original.group_id)
+        approved = await self._approved_keys()
+        policy = self._policy("unshare", original.item_id, original.group_id, approved)
         # A recovery built from a pre-fix record that named someone else must not
         # be applied by this operator: the unshare would be recorded for them.
         require_subject_is_actor(self._actor.username, original.subject)
@@ -220,7 +267,10 @@ class GroupSharingDispatchService:
         )
 
         def current() -> None:
-            if self._policy("unshare", original.item_id, original.group_id).fingerprint != policy.fingerprint:
+            if (
+                self._policy("unshare", original.item_id, original.group_id, approved).fingerprint
+                != policy.fingerprint
+            ):
                 raise _changed()
             self._owner()
 

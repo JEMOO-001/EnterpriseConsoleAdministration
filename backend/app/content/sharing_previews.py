@@ -10,6 +10,9 @@ from app.clients.observer import RequestObserver
 from app.clients.sharing import PortalAuthenticationError
 from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
+from app.content.sharing_approval_models import ApprovalKey
+from app.content.sharing_approval_service import GroupSharingApprovalService
+from app.content.sharing_approval_store import GroupSharingApprovalStore
 from app.content.sharing_dependencies import DependencySharingPlanService
 from app.content.sharing_dispatch import GroupSharingDispatchService
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
@@ -25,7 +28,7 @@ from app.core.config import Settings
 from app.inventory.targets import TrustedTarget
 from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor
-from app.storage.database import Database
+from app.storage.database import Database, StorageUnavailable
 
 
 def changed() -> OperationsError:
@@ -50,11 +53,18 @@ class GroupSharingPreviewService:
         session_ref: str,
         impact: GroupSharingImpactService,
         owner: Callable[[], Settings],
+        approvals: GroupSharingApprovalStore | None = None,
     ):
         self._store, self._actor, self._session_ref = store, actor, session_ref
         self._impact, self._owner = impact, owner
+        self._approvals = approvals
 
-    def _policy(self, request: SharingPreviewRequest) -> GroupSharingPolicy:
+    async def _approved_keys(self) -> frozenset[ApprovalKey]:
+        if self._approvals is None:
+            return frozenset()
+        return await self._approvals.approved_keys(self._actor)
+
+    def _policy(self, request: SharingPreviewRequest, approved: frozenset[ApprovalKey]) -> GroupSharingPolicy:
         settings = self._owner()
         try:
             policy = GroupSharingPolicy(
@@ -62,6 +72,7 @@ class GroupSharingPreviewService:
                 settings.group_sharing_read_only,
                 settings.portal_url,
                 settings.group_sharing_grants,
+                approved,
             )
         except ValueError:
             raise changed() from None
@@ -71,7 +82,8 @@ class GroupSharingPreviewService:
         return policy
 
     async def preview(self, request: SharingPreviewRequest) -> SavedSharingPreview:
-        policy = self._policy(request)
+        approved = await self._approved_keys()
+        policy = self._policy(request, approved)
         if request.operation == "share":
             # Fail fast on a fenced item before any Portal evidence read, so a
             # preview that can never apply is never saved. A stale fence (its
@@ -84,7 +96,9 @@ class GroupSharingPreviewService:
         )
 
         def current() -> None:
-            if self._policy(request).fingerprint != policy.fingerprint:
+            # The approval set is frozen at preview start: a revocation after
+            # the preview was saved is caught at apply, which reloads it.
+            if self._policy(request, approved).fingerprint != policy.fingerprint:
                 raise changed()
             inspection.native.confirm_current()
 
@@ -92,6 +106,18 @@ class GroupSharingPreviewService:
         original = _original(request, inspection, policy.fingerprint)
         record = await self._store.create_preview(self._actor, self._session_ref, original, confirm=current)
         current()
+        # Audit link only: a failed attach never invalidates the saved preview.
+        if self._approvals is not None:
+            try:
+                await self._approvals.attach(
+                    self._actor,
+                    request.item_id,
+                    request.group_id,
+                    request.operation,
+                    preview_id=record.id,
+                )
+            except (OperationsError, StorageUnavailable):
+                pass
         return SavedSharingPreview(public_record(record), current)
 
     async def status(self, identifier: str) -> SharingRequestView:
@@ -214,8 +240,18 @@ class GroupSharingPreviewFactory:
         if impact is None:
             raise RuntimeError("Signed-in group-sharing evidence is required.")
         return GroupSharingPreviewService(
-            GroupSharingActionStore(self._database, self._clock), actor, session_ref, impact, owner
+            GroupSharingActionStore(self._database, self._clock),
+            actor,
+            session_ref,
+            impact,
+            owner,
+            GroupSharingApprovalStore(self._database),
         )
+
+    def approvals_for_session(self, lease: SessionLease) -> GroupSharingApprovalService:
+        """Record/list/revoke service for the same signed-in lease."""
+        actor, _session_ref, owner = self._session_scope(lease)
+        return GroupSharingApprovalService(GroupSharingApprovalStore(self._database), actor, owner)
 
     def plan_for_session(
         self, lease: SessionLease, observer: RequestObserver | None = None
@@ -231,6 +267,7 @@ class GroupSharingPreviewFactory:
             services.dependencies,
             services.item_sharing,
             owner,
+            GroupSharingApprovalStore(self._database),
         )
 
     def actions_for_session(
@@ -249,4 +286,5 @@ class GroupSharingPreviewFactory:
             services.item_sharing,
             owner,
             clock=self._clock,
+            approvals=GroupSharingApprovalStore(self._database),
         )

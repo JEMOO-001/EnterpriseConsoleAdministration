@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { DependencySharingPlan } from '../src/api/group-sharing-dependencies.ts'
 import type { SharingApplyView, SharingRequestView } from '../src/api/group-sharing.ts'
 import {
+  approvableTargets,
   dependencyPlanReasonText,
   groupSharingWords,
   planCounts,
@@ -78,6 +79,33 @@ test('share targets are the plan rows to share, root first', () => {
     root: row({ title: null }),
   } as unknown as DependencySharingPlan
   assert.equal(shareTargets(untitled)[0].title, 'Untitled item')
+})
+
+test('approvable targets add rows blocked only by a missing grant or approval', () => {
+  const withUngranted = {
+    ...plan,
+    dependencies: [
+      ...plan.dependencies,
+      row({
+        key: 'f'.repeat(32),
+        item_id: 'f'.repeat(32),
+        title: 'Ungranted layer',
+        item_type: 'Feature Service',
+        depth: 1,
+        plan: 'blocked',
+        plan_reason: 'not_granted',
+        note: 'No Console grant or in-Console approval covers sharing this item.',
+      }),
+    ],
+  } as unknown as DependencySharingPlan
+  // The unsupported-type and org-shared rows stay out: only the missing
+  // grant/approval row joins the share rows, so the batch confirm can approve it.
+  assert.deepEqual(approvableTargets(withUngranted), [
+    { itemId: ID, title: 'Root map', itemType: 'Web Map' },
+    { itemId: DEP, title: 'Owned map', itemType: 'Web Map' },
+    { itemId: 'f'.repeat(32), title: 'Ungranted layer', itemType: 'Feature Service' },
+  ])
+  assert.match(dependencyPlanReasonText.not_granted, /approval/)
 })
 
 test('plan counts split share, already-working and blocked rows', () => {

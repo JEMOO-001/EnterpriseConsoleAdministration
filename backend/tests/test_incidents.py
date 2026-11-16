@@ -476,7 +476,7 @@ def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_recei
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0016_alert_maintenance")
                 )
-        # The refused downgrade drops the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
         # then the guard refuses: the revision stops at 0030, data intact (same
         # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
         # Read the revision on the raw connection: status() would mark the

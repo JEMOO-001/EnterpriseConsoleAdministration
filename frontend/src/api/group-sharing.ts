@@ -258,6 +258,75 @@ export function sharingApplyView(value: unknown): SharingApplyView {
   }
 }
 
+export interface SharingApproval {
+  id: string
+  item_id: string
+  group_id: string
+  operation: 'share' | 'unshare'
+  username: string
+  item_title: string | null
+  group_title: string | null
+  preview_id: string | null
+  request_id: string | null
+  created_at: string
+  revoked_at: string | null
+  revoked: boolean
+}
+
+export interface SharingApprovalsPage {
+  approvals: SharingApproval[]
+  limited: boolean
+}
+
+function optionalIdentifier(value: unknown): string | null {
+  return value === null ? null : identifier(value)
+}
+
+function optionalTitle(value: unknown): string | null {
+  if (value === null) return null
+  return text(value, 256)
+}
+
+export function sharingApproval(value: unknown): SharingApproval {
+  const data = record(value)
+  if (
+    !idPattern.test(identifier(data.id)) ||
+    (data.operation !== 'share' && data.operation !== 'unshare') ||
+    typeof data.username !== 'string' ||
+    typeof data.revoked !== 'boolean' ||
+    (data.revoked_at !== null && typeof data.revoked_at !== 'string')
+  )
+    return refuse()
+  return {
+    id: identifier(data.id),
+    item_id: identifier(data.item_id),
+    group_id: identifier(data.group_id),
+    operation: data.operation as SharingApproval['operation'],
+    username: text(data.username, 128),
+    item_title: optionalTitle(data.item_title),
+    group_title: optionalTitle(data.group_title),
+    preview_id: optionalIdentifier(data.preview_id),
+    request_id: optionalIdentifier(data.request_id),
+    created_at: checkedAt(data.created_at),
+    revoked_at: optionalCheckedAt(data.revoked_at),
+    revoked: data.revoked,
+  }
+}
+
+export function sharingApprovalsPage(value: unknown): SharingApprovalsPage {
+  const data = record(value)
+  if (
+    !Array.isArray(data.approvals) ||
+    data.approvals.length > 100 ||
+    typeof data.limited !== 'boolean'
+  )
+    return refuse()
+  return {
+    approvals: data.approvals.map(sharingApproval),
+    limited: data.limited,
+  }
+}
+
 async function mutate<T>(
   path: string,
   csrfToken: string,
@@ -326,5 +395,87 @@ export const groupSharingApi = {
       signal,
     )
     return sharingRequestView(data)
+  },
+  /**
+   * Record one exact in-Console approval: the signed-in operator approves one
+   * item, group, and operation. The approval is the in-Console equivalent of
+   * one .env grant line — it lets the grant check pass for that tuple, and
+   * never authorizes a change by itself.
+   */
+  async recordApproval(
+    itemId: string,
+    groupId: string,
+    username: string,
+    operation: 'share' | 'unshare',
+    csrfToken: string,
+    itemTitle?: string,
+    groupTitle?: string,
+  ): Promise<SharingApproval> {
+    if (!validIdentifier(itemId) || !validIdentifier(groupId) || !validUsername(username))
+      return refuse()
+    return mutate(
+      '/api/group-sharing/approvals',
+      csrfToken,
+      {
+        item_id: itemId.toLowerCase(),
+        group_id: groupId.toLowerCase(),
+        username: username.trim(),
+        operation,
+        ...(itemTitle ? { item_title: itemTitle } : {}),
+        ...(groupTitle ? { group_title: groupTitle } : {}),
+      },
+      sharingApproval,
+    )
+  },
+  /**
+   * Record the share AND unshare approvals for one item and group, as two
+   * separate per-operation records. A governed preview has always required
+   * both legs (the unshare leg is the recovery capacity for the share), and
+   * the .env workflow always wrote the pair. Each leg can be revoked on its own.
+   */
+  async recordApprovalPair(
+    itemId: string,
+    groupId: string,
+    username: string,
+    csrfToken: string,
+    itemTitle?: string,
+    groupTitle?: string,
+  ): Promise<[SharingApproval, SharingApproval]> {
+    const share = await this.recordApproval(
+      itemId,
+      groupId,
+      username,
+      'share',
+      csrfToken,
+      itemTitle,
+      groupTitle,
+    )
+    const unshare = await this.recordApproval(
+      itemId,
+      groupId,
+      username,
+      'unshare',
+      csrfToken,
+      itemTitle,
+      groupTitle,
+    )
+    return [share, unshare]
+  },
+  async listApprovals(signal: AbortSignal): Promise<SharingApprovalsPage> {
+    const data = await readPortal<unknown>('/api/group-sharing/approvals', signal)
+    return sharingApprovalsPage(data)
+  },
+  /**
+   * Revoke one approval: further previews/applies for its tuple are refused at
+   * once. Revoking never touches Portal sharing state.
+   */
+  async revokeApproval(identifier: string, csrfToken: string): Promise<SharingApproval> {
+    if (!validIdentifier(identifier)) return refuse()
+    return mutate(
+      `/api/group-sharing/approvals/${identifier.toLowerCase()}/revoke`,
+      csrfToken,
+      undefined,
+      sharingApproval,
+    )
   },
 }

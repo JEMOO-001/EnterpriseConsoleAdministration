@@ -235,7 +235,7 @@ def test_upgrade0017_preserves_legacy_payload_and_drops_diagnostics_then_refuses
                 lambda sync: {column["name"] for column in inspect(sync).get_columns("alert_events")}
             )
             assert {"preview_id", "preview_payload"} <= names
-        # The refused downgrade drops the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
         # then the guard refuses: the revision stops at 0030, data intact (same
         # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
         # Read the revision on the raw connection: status() would mark the

@@ -501,7 +501,7 @@ def test_exact_receipt_witness_and_final_read_authority(tmp_path):
 
 
 def test_downgrade_drops_diagnostics_then_refuses_older_duties(tmp_path):
-    """A downgrade drops the 0032 webhook-secret column and the diagnostics-only 0031 snapshots, then 0030 refuses: the governed
+    """A downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots, then 0030 refuses: the governed
     sharing duties (a claimed preview) must survive, so the revision stops at 0030."""
 
     async def run():
@@ -515,6 +515,7 @@ def test_downgrade_drops_diagnostics_then_refuses_older_duties(tmp_path):
                 tables = await connection.run_sync(lambda sync: inspect(sync).get_table_names())
                 assert all(table.name in tables for table in (actions, previews, fences))
                 assert "config_snapshots" not in tables
+                assert "group_sharing_approvals" not in tables
                 assert (
                     await connection.run_sync(SchemaMigrator.current)
                     == "0030_alert_quiet_hours_notifications"

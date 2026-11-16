@@ -8,6 +8,11 @@ from app.api.operations import Changer, Reader, SharingOps, record_id, request_b
 from app.auth.errors import invalid_input
 from app.clients.sharing import PortalAuthenticationError
 from app.content.models import DependencySharingPlan
+from app.content.sharing_approval_models import (
+    SharingApprovalRequest,
+    SharingApprovalsPage,
+    SharingApprovalView,
+)
 from app.content.sharing_preview_models import (
     SharingApplyRequest,
     SharingApplyView,
@@ -39,6 +44,58 @@ async def dependencies_plan(
         raise invalid_input(INPUT_ERROR)
     service = request.app.state.group_sharing_previews.plan_for_session(lease)
     result = await service.plan(item_id.lower(), group_id, username)
+    lease.confirm()
+    return result
+
+
+@router.post("/approvals", response_model=SharingApprovalView, status_code=201)
+async def record_approval(request: Request, lease: Changer, operations: SharingOps) -> SharingApprovalView:
+    """Record one exact in-Console approval for the signed-in operator.
+
+    The approval is the in-Console equivalent of one .env grant line: it lets
+    the grant check pass for that exact (portal, username, item, group,
+    operation) tuple. It never authorizes a change by itself — a preview still
+    needs verified evidence, ownership, and no fence. Use the pair (share and
+    unshare) for a change: a preview has always required both legs.
+    """
+    async with operations.traces.record_request(
+        operations.actor(lease), Operation.GROUP_SHARING_APPROVAL, confirm=lease.confirm
+    ) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        _no_query(request)
+        body = await request_body(request, SharingApprovalRequest)
+        service = request.app.state.group_sharing_previews.approvals_for_session(lease)
+        result = await service.record(body)
+    lease.confirm()
+    return result
+
+
+@router.get("/approvals", response_model=SharingApprovalsPage)
+async def list_approvals(request: Request, lease: Reader) -> SharingApprovalsPage:
+    _no_query(request)
+    result = await request.app.state.group_sharing_previews.approvals_for_session(lease).list()
+    lease.confirm()
+    return result
+
+
+@router.post("/approvals/{identifier}/revoke", response_model=SharingApprovalView, status_code=200)
+async def revoke_approval(
+    request: Request, identifier: str, lease: Changer, operations: SharingOps
+) -> SharingApprovalView:
+    """Revoke one approval: further previews/applies for its tuple are refused at once.
+
+    Revoking never touches Portal sharing state; it only removes the Console's
+    permission for that exact change until it is approved again.
+    """
+    async with operations.traces.record_request(
+        operations.actor(lease), Operation.GROUP_SHARING_APPROVAL_REVOKE, confirm=lease.confirm
+    ) as recorder:
+        request.state.console_trace_id = recorder.trace_id
+        _no_query(request)
+        if await request.body():
+            raise invalid_input(INPUT_ERROR)
+        service = request.app.state.group_sharing_previews.approvals_for_session(lease)
+        result = await service.revoke(record_id(identifier))
     lease.confirm()
     return result
 

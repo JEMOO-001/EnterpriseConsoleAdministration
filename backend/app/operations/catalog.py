@@ -32,6 +32,8 @@ class Operation(StrEnum):
     GROUP_SHARING_PREVIEW = "content.group_sharing_preview"
     GROUP_SHARING_APPLY = "content.group_sharing_apply"
     GROUP_SHARING_RECOVERY = "content.group_sharing_recovery"
+    GROUP_SHARING_APPROVAL = "content.group_sharing_approval"
+    GROUP_SHARING_APPROVAL_REVOKE = "content.group_sharing_approval_revoke"
     DEPENDENCIES_INSPECT = "dependencies.inspect"
     REFERENCE_INDEX_BATCH = "references.index_batch"
     REFERENCE_LOOKUP = "references.lookup"
@@ -96,6 +98,8 @@ GROUP_SHARING_MUTATION_OPERATIONS = frozenset(
         Operation.GROUP_SHARING_PREVIEW,
         Operation.GROUP_SHARING_APPLY,
         Operation.GROUP_SHARING_RECOVERY,
+        Operation.GROUP_SHARING_APPROVAL,
+        Operation.GROUP_SHARING_APPROVAL_REVOKE,
     )
 )
 DATA_VALIDATION_ENDPOINTS = frozenset(
@@ -143,6 +147,8 @@ OPERATION_TITLES = {
     Operation.GROUP_SHARING_PREVIEW: "Save governed group sharing preview",
     Operation.GROUP_SHARING_APPLY: "Apply governed group sharing change",
     Operation.GROUP_SHARING_RECOVERY: "Save governed group sharing recovery preview",
+    Operation.GROUP_SHARING_APPROVAL: "Record in-Console group sharing approval",
+    Operation.GROUP_SHARING_APPROVAL_REVOKE: "Revoke in-Console group sharing approval",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
     Operation.REFERENCE_INDEX_BATCH: "Reverse-reference index batch",
     Operation.REFERENCE_LOOKUP: "Reverse-reference lookup",

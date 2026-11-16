@@ -8,6 +8,7 @@ import type { PortalGroup } from '../../api/directory-types'
 import {
   groupSharingApi,
   type SharingApplyView,
+  type SharingApproval,
   type SharingRequestView,
 } from '../../api/group-sharing'
 import { dependencySharingApi } from '../../api/group-sharing-dependencies'
@@ -16,11 +17,11 @@ import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
 import { sharingWords } from './easy-builders'
 import {
+  approvableTargets,
   dependencyPlanReasonText,
   groupSharingWords,
   planCounts,
   runDependencyShare,
-  shareTargets,
   type DependencyShareResult,
 } from './dependency-sharing'
 import { CopyId, StatusPill } from './easy-kit'
@@ -56,6 +57,8 @@ export function EasySharingPage() {
   const [withDependencies, setWithDependencies] = useState(false)
   const [batchResults, setBatchResults] = useState<DependencyShareResult[] | null>(null)
   const [batchConfirmed, setBatchConfirmed] = useState(false)
+  const [approvePair, setApprovePair] = useState(false)
+  const [revokeBusy, setRevokeBusy] = useState<string | null>(null)
 
   const itemParams = new URLSearchParams()
   if (itemQuery.trim()) itemParams.set('q', itemQuery.trim())
@@ -109,6 +112,13 @@ export function EasySharingPage() {
     retry: false,
     staleTime: 30_000,
   })
+  const approvals = useQuery({
+    queryKey: ['easy-share-approvals', session.status?.context_id],
+    queryFn: ({ signal }) => groupSharingApi.listApprovals(signal),
+    enabled: signedIn,
+    retry: false,
+    staleTime: 30_000,
+  })
 
   function failureMessage(failure: unknown): string {
     return failure instanceof Error
@@ -122,6 +132,22 @@ export function EasySharingPage() {
     setConfirmed(false)
     setBusy('preview')
     try {
+      // The confirm tick IS the approval: ticking it records the share AND
+      // unshare approvals for this exact item and group (a preview has always
+      // required both legs), so the preview can be saved with no .env edit
+      // and no restart. Without the tick, the preview relies on a .env grant.
+      if (approvePair) {
+        await groupSharingApi.recordApprovalPair(
+          item.id,
+          group.id,
+          username,
+          csrfToken,
+          item.title,
+          group.title,
+        )
+        setApprovePair(false)
+        void approvals.refetch()
+      }
       setRecord(await groupSharingApi.preview(item.id, group.id, username, csrfToken, operation))
     } catch (failure) {
       setError(failureMessage(failure))
@@ -162,12 +188,31 @@ export function EasySharingPage() {
   }
   async function applyWithDependencies() {
     if (!group || !username || !batchConfirmed) return
-    const targets = dependencyPlan.data ? shareTargets(dependencyPlan.data) : []
+    const targets = dependencyPlan.data ? approvableTargets(dependencyPlan.data) : []
     if (targets.length === 0) return
     setError(null)
     setBatchResults(null)
     setBusy('batch')
     try {
+      // The combined confirm records one approval per item first — the root
+      // approval never covers a layer — then each item runs its own preview →
+      // confirm → apply → recheck. An item whose approval fails is reported
+      // per item by the batch run below.
+      for (const target of targets) {
+        try {
+          await groupSharingApi.recordApprovalPair(
+            target.itemId,
+            group.id,
+            username,
+            csrfToken,
+            target.title,
+            group.title,
+          )
+        } catch (failure) {
+          setError(failureMessage(failure))
+        }
+      }
+      void approvals.refetch()
       setBatchResults(
         await runDependencyShare(targets, group.id, username, csrfToken, groupSharingApi),
       )
@@ -177,6 +222,19 @@ export function EasySharingPage() {
       setError(failureMessage(failure))
     } finally {
       setBusy(null)
+    }
+  }
+  async function revokeApproval(approval: SharingApproval) {
+    setError(null)
+    setRevokeBusy(approval.id)
+    try {
+      await groupSharingApi.revokeApproval(approval.id, csrfToken)
+      void approvals.refetch()
+      void dependencyPlan.refetch()
+    } catch (failure) {
+      setError(failureMessage(failure))
+    } finally {
+      setRevokeBusy(null)
     }
   }
   function resetBatch() {
@@ -190,7 +248,7 @@ export function EasySharingPage() {
     ...(group ? [{ id: group.id, title: group.title }] : []),
   ]
   const working = busy !== null
-  const targets = dependencyPlan.data ? shareTargets(dependencyPlan.data) : []
+  const targets = dependencyPlan.data ? approvableTargets(dependencyPlan.data) : []
   const counts = dependencyPlan.data ? planCounts(dependencyPlan.data) : null
   const confirmVerb =
     operation === 'share'
@@ -452,6 +510,26 @@ export function EasySharingPage() {
                 with exactly this group.
               </p>
             )}
+            {item && group && !record ? (
+              <>
+                <label className="easy-confirm">
+                  <input
+                    type="checkbox"
+                    checked={approvePair}
+                    onChange={(event) => setApprovePair(event.currentTarget.checked)}
+                    disabled={working}
+                  />{' '}
+                  I approve {operation === 'share' ? 'sharing' : 'unsharing'} {item.title} with{' '}
+                  {group.title}, and {operation === 'share' ? 'unsharing' : 'sharing'} it again if
+                  needed.
+                </label>
+                <p className="easy-muted">
+                  Approving records this in the Console — no .env edit, no restart. It covers only
+                  this item, this group, and you. Without the tick, saving a preview needs a .env
+                  grant for the same change.
+                </p>
+              </>
+            ) : null}
             <button
               type="button"
               className="easy-button easy-button-navy"
@@ -472,6 +550,59 @@ export function EasySharingPage() {
           </section>
         </div>
       </section>
+
+      {signedIn ? (
+        <section className="easy-card" aria-label="Approved sharing">
+          <div className="easy-card-head">
+            <h2>Approved sharing — in the Console, no .env edit</h2>
+          </div>
+          <p className="easy-muted">
+            Each approval covers one item, one group, one operation, and you. Approving is what lets
+            a preview be saved; revoking blocks further previews and applies for that change at
+            once. Revoking never changes anything in Portal itself.
+          </p>
+          <RequestState
+            loading={approvals.isPending}
+            error={approvals.error}
+            hasData={Boolean(approvals.data)}
+          />
+          {(approvals.data?.approvals ?? []).length === 0 && approvals.data ? (
+            <p className="easy-muted">
+              No approvals recorded yet. Tick the approval box in Step 3 above, or approve when
+              sharing with dependencies below.
+            </p>
+          ) : null}
+          <ul className="easy-dep-tree">
+            {(approvals.data?.approvals ?? []).map((approval) => (
+              <li key={approval.id} className="easy-dep-row">
+                <div>
+                  <strong>
+                    {approval.item_title ?? 'Item'} — {approval.operation}
+                  </strong>
+                  <span className="easy-muted">
+                    {approval.group_title ?? 'Group'} · by {approval.username} ·{' '}
+                    {new Date(approval.created_at).toLocaleString()}
+                    {approval.revoked
+                      ? ` · revoked ${approval.revoked_at ? new Date(approval.revoked_at).toLocaleString() : ''}`
+                      : ''}
+                  </span>
+                  {approval.item_title ? <CopyId id={approval.item_id} /> : null}
+                  {!approval.revoked ? (
+                    <button
+                      type="button"
+                      className="easy-button easy-button-secondary"
+                      disabled={working || revokeBusy !== null}
+                      onClick={() => void revokeApproval(approval)}
+                    >
+                      {revokeBusy === approval.id ? 'Revoking…' : 'Revoke'}
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {operation === 'share' && item && group && signedIn ? (
         <section className="easy-card" aria-label="Share with dependencies">
@@ -570,6 +701,11 @@ export function EasySharingPage() {
                           shared with {group.title}.
                         </p>
                       </div>
+                      <p className="easy-muted">
+                        Confirming records one approval per item above (share and unshare for each)
+                        — the root approval never covers a layer. Each item still gets its own
+                        preview, apply, and recheck.
+                      </p>
                       {counts && counts.blocked > 0 ? (
                         <p className="easy-muted">
                           {counts.blocked} blocked item{counts.blocked === 1 ? '' : 's'}{' '}

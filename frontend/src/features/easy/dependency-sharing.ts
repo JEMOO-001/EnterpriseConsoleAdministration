@@ -23,6 +23,29 @@ export function shareTargets(plan: DependencySharingPlan): DependencyShareTarget
     }))
 }
 
+/**
+ * Rows the batch confirm covers, root first: rows marked `share` plus rows
+ * blocked only because no grant or approval covers them yet. The batch confirm
+ * records one approval per item for these rows first (the root approval never
+ * covers a layer), then each runs its own preview → confirm → apply → recheck.
+ * Every other blocked reason stays excluded: the batch never attempts it.
+ */
+export function approvableTargets(plan: DependencySharingPlan): DependencyShareTarget[] {
+  const rows = [plan.root, ...plan.dependencies]
+  return rows
+    .filter(
+      (entry) =>
+        entry.item_id !== null &&
+        (entry.plan === 'share' ||
+          (entry.plan === 'blocked' && entry.plan_reason === 'not_granted')),
+    )
+    .map((entry) => ({
+      itemId: entry.item_id as string,
+      title: entry.title ?? 'Untitled item',
+      itemType: entry.item_type,
+    }))
+}
+
 export interface DependencyPlanCounts {
   total: number
   share: number
@@ -56,7 +79,7 @@ export const dependencyPlanReasonText: Record<DependencyPlanReason, string> = {
   shared_with_other_groups:
     'Shared with other groups, but not this one — governed sharing only shares a private item with no groups yet.',
   not_granted:
-    'No Console grant covers sharing this item with this group, for both share and unshare.',
+    'No Console grant or in-Console approval covers sharing this item with this group, for both share and unshare — approve it in the Console to share it.',
   fenced: 'Fenced by an earlier sharing action — it cannot be shared again yet.',
   evidence_unavailable:
     'Portal did not report this item, so sharing with the group could not be checked.',

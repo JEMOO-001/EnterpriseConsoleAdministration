@@ -129,7 +129,7 @@ async def set_quiet_hours(client, body):
 def test_schema_head_is_quiet_hours_notifications_migration():
     from app.storage.migrations import SchemaMigrator
 
-    assert SchemaMigrator().head == "0032_webhook_secret_not_stored"
+    assert SchemaMigrator().head == "0033_group_sharing_approvals"
 
 
 def test_is_quiet_same_day_and_overnight_spans():

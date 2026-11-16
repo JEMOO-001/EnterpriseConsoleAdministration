@@ -25,6 +25,8 @@ UNNAMED_MUTATION_ROUTES: dict[tuple[str, str], Operation] = {
     ("POST", "/api/group-sharing/previews"): Operation.GROUP_SHARING_PREVIEW,
     ("POST", "/api/group-sharing/requests/{identifier}/apply"): Operation.GROUP_SHARING_APPLY,
     ("POST", "/api/group-sharing/requests/{identifier}/recovery"): Operation.GROUP_SHARING_RECOVERY,
+    ("POST", "/api/group-sharing/approvals"): Operation.GROUP_SHARING_APPROVAL,
+    ("POST", "/api/group-sharing/approvals/{identifier}/revoke"): (Operation.GROUP_SHARING_APPROVAL_REVOKE),
     ("POST", "/api/monitoring/log-debug/previews"): Operation.LOG_DEBUG_PREVIEW,
     ("POST", "/api/monitoring/log-debug/{action_id}/apply"): Operation.LOG_DEBUG_APPLY,
     ("POST", "/api/monitoring/log-debug/{action_id}/recheck"): Operation.LOG_DEBUG_RECHECK,

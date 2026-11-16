@@ -36,6 +36,7 @@ from app.storage.schema.data_validation import (
 )
 from app.storage.schema.group_sharing import (
     group_sharing_actions,
+    group_sharing_approvals,
     group_sharing_item_fences,
     group_sharing_previews,
 )
@@ -166,6 +167,7 @@ __all__ = [
     "group_sharing_previews",
     "group_sharing_actions",
     "group_sharing_item_fences",
+    "group_sharing_approvals",
     "config_snapshots",
     "webhooks",
     "webhook_deliveries",

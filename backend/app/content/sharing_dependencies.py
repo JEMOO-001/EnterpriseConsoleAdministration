@@ -24,6 +24,8 @@ from app.content.models import (
 )
 from app.content.sharing import ItemSharingService
 from app.content.sharing_action_store import GroupSharingActionStore
+from app.content.sharing_approval_models import ApprovalKey
+from app.content.sharing_approval_store import GroupSharingApprovalStore
 from app.content.sharing_evidence import GOVERNED_SHARING_ITEM_TYPES, selected_id
 from app.content.sharing_permissions import GroupSharingPolicy
 from app.content.sharing_preview_models import require_subject_is_actor
@@ -65,12 +67,19 @@ class DependencySharingPlanService:
         dependencies: DependencyService,
         item_sharing: ItemSharingService,
         owner: Callable[[], Settings],
+        approvals: GroupSharingApprovalStore | None = None,
     ) -> None:
         self._store, self._actor = store, actor
         self._dependencies, self._item_sharing = dependencies, item_sharing
         self._owner = owner
+        self._approvals = approvals
 
-    def _policy(self) -> GroupSharingPolicy:
+    async def _approved_keys(self) -> frozenset[ApprovalKey]:
+        if self._approvals is None:
+            return frozenset()
+        return await self._approvals.approved_keys(self._actor)
+
+    def _policy(self, approved: frozenset[ApprovalKey]) -> GroupSharingPolicy:
         settings = self._owner()
         try:
             policy = GroupSharingPolicy(
@@ -78,6 +87,7 @@ class DependencySharingPlanService:
                 settings.group_sharing_read_only,
                 settings.portal_url,
                 settings.group_sharing_grants,
+                approved,
             )
         except ValueError:
             raise _changed() from None
@@ -93,7 +103,7 @@ class DependencySharingPlanService:
                 422, "INVALID_INPUT", "Choose one valid item, group, and username."
             ) from None
         require_subject_is_actor(self._actor.username, username)
-        policy = self._policy()
+        policy = self._policy(await self._approved_keys())
         report, rows = await self._read_rows(item_id, group_id, policy)
         root, dependencies = _split_root(report, rows, item_id)
         return DependencySharingPlan(
@@ -336,7 +346,7 @@ def _classify(
             "not_shared",
             "blocked",
             "not_granted",
-            "No Console grant covers sharing this item with the selected group, for both share and unshare.",
+            "No Console grant or in-Console approval covers sharing this item with the selected group, for both share and unshare. Approve it in the Console to share it.",
         )
     return row(
         "not_shared",

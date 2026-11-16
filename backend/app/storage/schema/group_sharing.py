@@ -62,3 +62,25 @@ group_sharing_item_fences = Table(
         "action_id", String(ID_LENGTH), ForeignKey("group_sharing_actions.id"), nullable=False, unique=True
     ),
 )
+
+# In-Console approvals (2026-11-16): the signed-in operator's recorded approval
+# for one exact (portal, username, item, group, operation) sharing change. An
+# approval is the in-Console equivalent of one .env grant line: it authorizes
+# the grant check, never evidence, ownership, or the fence. Revoking sets
+# revoked_at; the row stays as the audit record and never touches Portal state.
+group_sharing_approvals = Table(
+    "group_sharing_approvals",
+    metadata,
+    Column("id", String(ID_LENGTH), primary_key=True),
+    *_owner_columns(),
+    Column("item_id", String(32), nullable=False),
+    Column("group_id", String(32), nullable=False),
+    Column("operation", String(16), nullable=False),
+    Column("item_title", String(256)),
+    Column("group_title", String(256)),
+    Column("preview_id", String(ID_LENGTH)),
+    Column("request_id", String(ID_LENGTH)),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Column("revoked_at", UTCDateTime()),
+    Index("ix_group_sharing_approvals_owner", "portal", "actor_key"),
+)
