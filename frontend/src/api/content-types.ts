@@ -8,8 +8,8 @@ export interface PortalItem {
   modified_ms: number | null
   // Created time from Portal, when it reported one; null means unknown.
   created_ms: number | null
-  // Owner-folder title from the owner's folder list; null means the root
-  // folder or a folder list the Console could not read.
+  // Owner-folder title from the owner's folder list; "" means the root
+  // folder (no folder), null means the title could not be established.
   folder: string | null
   tags: string[]
   url: string | null

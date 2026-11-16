@@ -5,6 +5,7 @@ import type { ItemSharingReport } from '../src/api/item-sharing.ts'
 import {
   buildSharedWith,
   groupAccessWords,
+  missingGroupIds,
   sharingLabel,
 } from '../src/features/easy/item-details/shared-with-model.ts'
 
@@ -130,5 +131,22 @@ describe('groupAccessWords', () => {
       groupAccessWords([{ title: 'AirPorts' }, { title: 'Lakes Sector' }]),
       '2 groups — AirPorts · Lakes Sector',
     )
+  })
+})
+
+describe('missingGroupIds', () => {
+  const shared = [{ id: '1'.repeat(32) }, { id: '2'.repeat(32) }]
+
+  it('returns only the shared groups the mine list missed', () => {
+    assert.deepEqual(missingGroupIds(shared, [group()], false), ['2'.repeat(32)])
+    assert.deepEqual(missingGroupIds(shared, [group(), group({ id: '2'.repeat(32) })], false), [])
+  })
+
+  it('returns nothing while the mine list is still loading', () => {
+    assert.deepEqual(missingGroupIds(shared, null, false), [])
+  })
+
+  it('falls back to per-group detail for every shared group once the list has failed', () => {
+    assert.deepEqual(missingGroupIds(shared, null, true), ['1'.repeat(32), '2'.repeat(32)])
   })
 })

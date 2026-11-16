@@ -78,6 +78,23 @@ export function buildSharedWith(
   return { rows, audience: audienceLine(sharing) }
 }
 
+/**
+ * Ids of shared groups the mine list did not cover, so per-group detail is
+ * the fallback for them. While the list is still loading (`mine` null, not
+ * failed) nothing is missing yet — wait for it. Once the list has failed,
+ * every shared group is missing: per-group detail becomes the only source,
+ * instead of silently showing the groups with dashes.
+ */
+export function missingGroupIds(
+  shared: { id: string }[],
+  mine: PortalGroup[] | null,
+  mineUnavailable: boolean,
+): string[] {
+  if (mine === null) return mineUnavailable ? shared.map((group) => group.id) : []
+  const known = new Set(mine.map((group) => group.id))
+  return shared.filter((group) => !known.has(group.id)).map((group) => group.id)
+}
+
 /** Pill label for the sharing level: "Private", "Public", "Organization", or "Shared with N groups". */
 export function sharingLabel(sharing: ItemSharingReport): string {
   if (sharing.sharing === 'public') return 'Public'

@@ -4,10 +4,16 @@ export function RequestState({
   loading,
   error,
   hasData = false,
+  onRetry,
 }: {
   loading: boolean
   error: Error | null
   hasData?: boolean
+  /**
+   * When given, the error notice gains a "Try again" button that runs it.
+   * Callers that omit it keep the previous behaviour (no retry action).
+   */
+  onRetry?: () => void
 }) {
   if (error)
     return (
@@ -19,6 +25,13 @@ export function RequestState({
           <p>Check the Portal connection and identity, then retry.</p>
           {hasData ? (
             <p>The results below are retained from the last successful inspection.</p>
+          ) : null}
+          {onRetry ? (
+            <p>
+              <button type="button" className="easy-button easy-button-secondary" onClick={onRetry}>
+                Try again
+              </button>
+            </p>
           ) : null}
         </div>
       </div>

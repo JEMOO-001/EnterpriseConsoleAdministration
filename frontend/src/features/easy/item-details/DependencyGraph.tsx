@@ -35,6 +35,8 @@ export function DependencyGraph({
   reachState,
   traceUsername,
   verdictLine,
+  onRetryStructure,
+  onRetryReach,
 }: {
   structure: StructureGraph | undefined
   structureState: GraphViewState
@@ -43,6 +45,10 @@ export function DependencyGraph({
   reachState: GraphViewState
   traceUsername: string
   verdictLine: string | null
+  /** Re-runs the dependencies read after a failed one. */
+  onRetryStructure: () => void
+  /** Re-runs the user trace after a failed one. */
+  onRetryReach: () => void
 }) {
   return (
     <section className="easy-card easy-detail-graph" aria-label="Dependency graph">
@@ -55,7 +61,18 @@ export function DependencyGraph({
           aria-label="Loading dependencies"
         />
       ) : structureState === 'error' ? (
-        <p className="easy-error">The dependencies could not be loaded. Check again below.</p>
+        <div>
+          <p className="easy-error">The dependencies could not be loaded.</p>
+          <p>
+            <button
+              type="button"
+              className="easy-button easy-button-secondary"
+              onClick={onRetryStructure}
+            >
+              Try again
+            </button>
+          </p>
+        </div>
       ) : structure ? (
         <>
           <GraphCanvas
@@ -86,7 +103,18 @@ export function DependencyGraph({
           aria-label="Loading reach"
         />
       ) : reachState === 'error' ? (
-        <p className="easy-error">The reach check could not be loaded. Check again below.</p>
+        <div>
+          <p className="easy-error">The reach check could not be loaded.</p>
+          <p>
+            <button
+              type="button"
+              className="easy-button easy-button-secondary"
+              onClick={onRetryReach}
+            >
+              Try again
+            </button>
+          </p>
+        </div>
       ) : reach ? (
         <>
           <GraphCanvas

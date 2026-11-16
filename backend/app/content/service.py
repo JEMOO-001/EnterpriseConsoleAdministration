@@ -126,16 +126,21 @@ class ContentService:
         )
 
     async def _folder_name(self, body: dict) -> str | None:
-        """Owner-folder title for one item, or None when it cannot be established.
+        """Owner-folder title for one item.
 
         Portal's item payload names the folder only by id (`ownerFolder`);
         the title comes from the owner's folder list. An empty id means the
-        root folder, which has no title. Any failed or malformed folder read
-        stays unknown — the detail page shows a dash rather than a wrong name.
+        root folder, which has no title — that is "" (not None). Any failed
+        or malformed folder read stays None, so the detail page can say the
+        folder could not be loaded instead of showing it as "no folder".
+        A failed folder read never fails the detail read itself: the folder
+        is one secondary fact, and the item is still shown without it.
         """
         folder_id = body.get("ownerFolder")
-        if not isinstance(folder_id, str) or not folder_id:
+        if not isinstance(folder_id, str):
             return None
+        if not folder_id:
+            return ""
         owner = body.get("owner")
         if not isinstance(owner, str) or not owner:
             return None

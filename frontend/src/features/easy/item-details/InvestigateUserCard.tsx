@@ -16,12 +16,15 @@ export function InvestigateUserCard({
   trace,
   traceState,
   traceError,
+  onRetryTrace,
 }: {
   traceUsername: string
   onSelectUser: (username: string) => void
   trace: UserAccessTrace | undefined
   traceState: 'idle' | 'loading' | 'error' | 'ready'
   traceError: Error | null
+  /** Re-runs the user trace after a failed one. */
+  onRetryTrace: () => void
 }) {
   const view = trace ? buildUserTrace(trace) : null
   return (
@@ -41,9 +44,20 @@ export function InvestigateUserCard({
         />
       ) : null}
       {traceState === 'error' ? (
-        <p className="easy-error">
-          The trace could not be loaded{traceError ? `: ${traceError.message}` : '.'}
-        </p>
+        <div>
+          <p className="easy-error">
+            The trace could not be loaded{traceError ? `: ${traceError.message}` : '.'}
+          </p>
+          <p>
+            <button
+              type="button"
+              className="easy-button easy-button-secondary"
+              onClick={onRetryTrace}
+            >
+              Try again
+            </button>
+          </p>
+        </div>
       ) : null}
       {view ? (
         <>

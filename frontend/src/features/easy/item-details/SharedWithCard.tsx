@@ -5,17 +5,27 @@ import type { SharedWithModel } from './shared-with-model'
 /**
  * "Shared with" card: the groups this item is shared with — owner, member
  * count, and whether the signed-in user belongs — plus the audience line
- * and a link to change sharing. A group the Console could not describe
- * still appears by title, with dashes for the unknown facts.
+ * and a link to change sharing. A group no source could describe still
+ * appears by title, but its unknown facts are flagged, not silently dashed:
+ * the card says the group details could not be loaded and offers a retry.
  */
 export function SharedWithCard({
   model,
   state,
   itemId,
+  detailsPending,
+  detailsFailed,
+  onRetry,
 }: {
   model: SharedWithModel | undefined
   state: 'loading' | 'error' | 'ready'
   itemId: string
+  /** Group facts are still arriving from the list or per-group detail. */
+  detailsPending: boolean
+  /** Some groups stayed undescribed after every source was tried. */
+  detailsFailed: boolean
+  /** Re-runs the sharing report and the group enrichment after a failure. */
+  onRetry: () => void
 }) {
   return (
     <section className="easy-card" aria-label="Shared with">
@@ -27,7 +37,14 @@ export function SharedWithCard({
           aria-label="Loading groups"
         />
       ) : state === 'error' ? (
-        <p className="easy-error">The sharing groups could not be loaded.</p>
+        <div>
+          <p className="easy-error">The sharing groups could not be loaded.</p>
+          <p>
+            <button type="button" className="easy-button easy-button-secondary" onClick={onRetry}>
+              Try again
+            </button>
+          </p>
+        </div>
       ) : model ? (
         <>
           {model.rows.length === 0 ? (
@@ -51,6 +68,21 @@ export function SharedWithCard({
               ))}
             </ul>
           )}
+          {detailsPending ? <p>Loading group details…</p> : null}
+          {detailsFailed ? (
+            <div>
+              <p className="easy-error">Some group details could not be loaded.</p>
+              <p>
+                <button
+                  type="button"
+                  className="easy-button easy-button-secondary"
+                  onClick={onRetry}
+                >
+                  Try again
+                </button>
+              </p>
+            </div>
+          ) : null}
           <p>{model.audience}.</p>
           <Link className="easy-detail-link" to={`/sharing?item=${itemId}`}>
             Change sharing →

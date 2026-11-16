@@ -17,8 +17,10 @@ class PortalItem(BaseModel):
     sharing: Sharing
     modified_ms: int | None = None
     created_ms: int | None = None
-    # Folder title from the owner's folder list; None when the item is in the
-    # owner's root folder or the folder list could not be read.
+    # Folder title from the owner's folder list. "" means the item is in the
+    # owner's root folder (no folder); None means the title could not be
+    # established (folder list unreadable, id not found, malformed payload).
+    # The two must stay distinct: a failed lookup is never shown as "no folder".
     folder: str | None = None
     tags: list[str] = Field(default_factory=list)
     url: str | None = None

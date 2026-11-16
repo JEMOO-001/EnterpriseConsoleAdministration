@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { PortalItem } from '../../../api/content-types'
 import { formatShortDate } from '../easy-builders'
 import { CopyId, StatusPill, TypeBadge } from '../easy-kit'
+import { folderText } from './item-facts'
 
 /**
  * Header card: name + type badge + sharing pill + access-problem pill, with
@@ -50,7 +51,7 @@ export function ItemDetailsHeader({
           </div>
           <div>
             <dt>Folder</dt>
-            <dd>{item.folder ?? '—'}</dd>
+            <dd>{folderText(item.folder)}</dd>
           </div>
         </dl>
       </div>

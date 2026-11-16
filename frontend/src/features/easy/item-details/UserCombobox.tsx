@@ -33,6 +33,7 @@ export function UserCombobox({
   const [total, setTotal] = useState<number | null>(null)
   const [loadingUsers, setLoadingUsers] = useState(false)
   const [loadError, setLoadError] = useState(false)
+  const [searchAttempt, setSearchAttempt] = useState(0)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -46,6 +47,8 @@ export function UserCombobox({
     const handle = window.setTimeout(
       () => {
         setLoadingUsers(true)
+        // A new search starts: a previous failure no longer applies.
+        setLoadError(false)
         void directoryApi
           .users(params, controller.signal)
           .then((page) => {
@@ -55,6 +58,9 @@ export function UserCombobox({
             setLoadError(false)
           })
           .catch(() => {
+            // A search superseded by typing (or unmount) aborts its
+            // request — that is cancellation, not a failure, and the
+            // cleanup below already marked it cancelled.
             if (!cancelled) setLoadError(true)
           })
           .finally(() => {
@@ -68,7 +74,7 @@ export function UserCombobox({
       window.clearTimeout(handle)
       controller.abort()
     }
-  }, [signedIn, query])
+  }, [signedIn, query, searchAttempt])
 
   const visible = filterUsers(users ?? [], query)
   const selected = users?.find((user) => user.username === selectedUsername) ?? null
@@ -193,7 +199,18 @@ export function UserCombobox({
         {open ? countText : ''}
       </p>
       {open && visible.length === 0 && !loadingUsers && users !== null ? <p>No matches.</p> : null}
-      {loadError ? <p className="easy-error">The user list could not be loaded.</p> : null}
+      {loadError ? (
+        <p className="easy-error">
+          The user list could not be loaded.{' '}
+          <button
+            type="button"
+            className="easy-button easy-button-secondary"
+            onClick={() => setSearchAttempt((attempt) => attempt + 1)}
+          >
+            Try again
+          </button>
+        </p>
+      ) : null}
       <p>
         {selectedUsername ? (
           <>

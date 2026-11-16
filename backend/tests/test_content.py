@@ -168,7 +168,6 @@ def test_detail_resolves_the_owner_folder_title():
 @pytest.mark.parametrize(
     "item_body, folders_body, status",
     [
-        ({**item(), "ownerFolder": ""}, {"folders": [{"id": "fld1", "title": "Lakes"}]}, 200),
         ({**item(), "ownerFolder": "missing"}, {"folders": [{"id": "fld1", "title": "Lakes"}]}, 200),
         ({**item(), "ownerFolder": "fld1"}, {"folders": []}, 200),
         ({**item(), "ownerFolder": "fld1"}, {"unexpected": True}, 200),
@@ -188,10 +187,26 @@ def test_detail_folder_stays_unknown_when_it_cannot_be_resolved(item_body, folde
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
             detail = await services(http)[1].detail(A)
             assert detail.item.folder is None
-            if item_body.get("ownerFolder"):
-                assert any("/content/users/owner" in url for url in calls)
-            else:
-                assert not any("/content/users/" in url for url in calls)
+            assert any("/content/users/owner" in url for url in calls)
+
+    asyncio.run(run())
+
+
+def test_detail_folder_is_empty_for_the_root_folder():
+    """Root-folder items report "" (no folder), never None: None is reserved
+    for a folder lookup that failed, so the page can tell the two apart."""
+
+    async def run():
+        calls = []
+
+        def handler(request):
+            calls.append(str(request.url))
+            return httpx.Response(200, json={**item(), "ownerFolder": ""})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            detail = await services(http)[1].detail(A)
+            assert detail.item.folder == ""
+            assert not any("/content/users/" in url for url in calls)
 
     asyncio.run(run())
 

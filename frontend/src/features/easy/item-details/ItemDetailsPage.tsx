@@ -18,7 +18,7 @@ import {
   countAccessProblems,
   reachVerdictLine,
 } from './graph-model'
-import { buildSharedWith, sharingLabel } from './shared-with-model'
+import { buildSharedWith, missingGroupIds, sharingLabel } from './shared-with-model'
 
 /**
  * Item details page (v3 design): header, details grid, animated dependency
@@ -87,13 +87,16 @@ export function ItemDetailsPage() {
     staleTime: 0,
   })
 
-  const missingGroupIds = useMemo(() => {
-    if (!sharing.data || !mineGroups.data) return []
-    const mine = new Set(mineGroups.data.groups.map((group) => group.id))
-    return sharing.data.groups.filter((group) => !mine.has(group.id)).map((group) => group.id)
-  }, [sharing.data, mineGroups.data])
+  // Plain computation, not memoised: the fallback list must react to the
+  // mine list failing (data stays undefined then, so a memo on data alone
+  // would never recompute and no fallback fetch would ever run).
+  const missingIds = missingGroupIds(
+    sharing.data?.groups ?? [],
+    mineGroups.data?.groups ?? null,
+    mineGroups.isError,
+  )
   const fallbackGroups = useQueries({
-    queries: missingGroupIds.map((id) => ({
+    queries: missingIds.map((id) => ({
       queryKey: ['group-detail', contextId, id],
       queryFn: ({ signal }: { signal: AbortSignal }) => directoryApi.group(id, signal),
       enabled: session.canRead && validItemId(id),
@@ -122,12 +125,33 @@ export function ItemDetailsPage() {
     : undefined
   const brokenDependencies = structure?.nodes.filter((node) => node.status === 'broken').length ?? 0
   const problemCount = countAccessProblems(userTrace.data, brokenDependencies)
+  // Enrichment of the shared groups: the mine list, then per-group detail
+  // for groups it missed. Pending means facts are still arriving (dashes
+  // for now); failed means some groups are still undescribed after every
+  // source was tried — that gap is shown in the card, not hidden.
+  const detailsPending = mineGroups.isPending || fallbackGroups.some((query) => query.isPending)
+  const detailsFailed =
+    (mineGroups.isError || fallbackGroups.some((query) => query.isError)) &&
+    (sharedWith?.rows.some((row) => row.unknown) ?? false)
+
+  function retryDependencies() {
+    void dependencies.refetch()
+  }
+  function retryTrace() {
+    void userTrace.refetch()
+  }
+  function retrySharing() {
+    void sharing.refetch()
+    void mineGroups.refetch()
+    void queryClient.invalidateQueries({ queryKey: ['group-detail'] })
+  }
 
   function checkAgain() {
     void queryClient.invalidateQueries({ queryKey: ['content-detail'] })
     void queryClient.invalidateQueries({ queryKey: ['dependencies'] })
     void queryClient.invalidateQueries({ queryKey: ['item-sharing'] })
     void queryClient.invalidateQueries({ queryKey: ['groups-mine'] })
+    void queryClient.invalidateQueries({ queryKey: ['group-detail'] })
     void queryClient.invalidateQueries({ queryKey: ['user-trace'] })
   }
 
@@ -145,8 +169,10 @@ export function ItemDetailsPage() {
         : userTrace.error
           ? 'error'
           : 'ready'
-  const sharedState =
-    sharing.isPending || mineGroups.isPending ? 'loading' : sharing.error ? 'error' : 'ready'
+  // The sharing report alone drives the card: the mine list only enriches
+  // its rows, so a failed list must not turn the whole card into an error
+  // — the enrichment gap is reported separately (detailsFailed).
+  const sharedState = sharing.isPending ? 'loading' : sharing.error ? 'error' : 'ready'
 
   return (
     <div className="easy-page">
@@ -154,6 +180,7 @@ export function ItemDetailsPage() {
         loading={detail.isPending}
         error={detail.error}
         hasData={Boolean(detail.data)}
+        onRetry={() => void detail.refetch()}
       />
       {item ? (
         <>
@@ -167,6 +194,7 @@ export function ItemDetailsPage() {
             item={item}
             sharingLabel={sharing.data ? sharingLabel(sharing.data) : null}
             groupTitles={sharing.data ? sharing.data.groups : null}
+            sharingError={Boolean(sharing.error)}
           />
           <DependencyGraph
             structure={structure}
@@ -176,9 +204,18 @@ export function ItemDetailsPage() {
             reachState={reachState}
             traceUsername={traceUser}
             verdictLine={reachVerdictLine(userTrace.data)}
+            onRetryStructure={retryDependencies}
+            onRetryReach={retryTrace}
           />
           <div className="easy-detail-below">
-            <SharedWithCard model={sharedWith} state={sharedState} itemId={item.id} />
+            <SharedWithCard
+              model={sharedWith}
+              state={sharedState}
+              itemId={item.id}
+              detailsPending={detailsPending}
+              detailsFailed={detailsFailed}
+              onRetry={retrySharing}
+            />
             <InvestigateUserCard
               traceUsername={traceUser}
               onSelectUser={setTraceUser}
@@ -193,6 +230,7 @@ export function ItemDetailsPage() {
                       : 'ready'
               }
               traceError={userTrace.error}
+              onRetryTrace={retryTrace}
             />
           </div>
         </>
