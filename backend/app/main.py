@@ -223,7 +223,8 @@ def _register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=500,
             content={
-                "detail": "The Console could not complete this request. Try again or inspect the server logs."
+                "detail": "The Console could not complete this request. Try again or inspect the server logs.",
+                "code": "CONSOLE_INTERNAL",
             },
             headers=headers,
         )

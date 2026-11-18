@@ -25,6 +25,7 @@ export function HostPage() {
   const catalog = useMonitoringQuery('host-sources', [], hostApi.sources)
   const sources = catalog.data?.sources ?? []
   const selected = sources.some((item) => item.key === source) ? source : sources[0]?.key || ''
+  const selectedSource = sources.find((item) => item.key === selected)
   const metrics = useMonitoringQuery(
     'host-metrics',
     [selected],
@@ -78,6 +79,13 @@ export function HostPage() {
                 ))}
               </select>
             </label>
+            {selectedSource?.failure ? (
+              <p className="monitoring-meta">
+                {selectedSource.failure === 'NOT_CONFIGURED'
+                  ? 'Setup required — no backend agent connection is configured for this source.'
+                  : 'Setup required — a verified backend TLS context is required for this agent source.'}
+              </p>
+            ) : null}
             <button className="button button-primary" disabled={busy || !selected}>
               {metrics.isFetching ? 'Reading host evidence…' : 'Inspect Windows & IIS'}
             </button>
@@ -97,6 +105,7 @@ export function HostPage() {
             loading={active.isFetching}
             error={active.error}
             hasData={Boolean(result)}
+            onRetry={() => void active.refetch()}
           />
           {mode === 'saved' && latest.data?.kind === 'host' ? (
             <SavedMetricNotice collection={latest.data} />
@@ -127,6 +136,31 @@ export function HostPage() {
                 </details>
               </section>
               <HostClockResults clock={result.clock} />
+              {result.telemetry ? (
+                <>
+                  {result.telemetry.windows ? null : (
+                    <p className="monitoring-meta">
+                      Windows metrics: not reported in this result —{' '}
+                      {result.failure
+                        ? result.failure.replaceAll('_', ' ')
+                        : result.message}
+                    </p>
+                  )}
+                  {result.telemetry.iis ? null : (
+                    <p className="monitoring-meta">
+                      IIS evidence: not reported in this result —{' '}
+                      {result.failure
+                        ? result.failure.replaceAll('_', ' ')
+                        : result.message}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="monitoring-meta">
+                  Windows and IIS evidence: not reported in this result —{' '}
+                  {result.failure ? result.failure.replaceAll('_', ' ') : result.message}
+                </p>
+              )}
               {result.telemetry?.windows ? (
                 <>
                   <WindowsResults result={result.telemetry.windows} />
@@ -165,7 +199,12 @@ export function HostPage() {
             <p className="monitoring-meta">
               {mode === 'saved' && latest.data === null
                 ? 'No saved host metrics for this account and source. Run a configured metric collector to retain observations.'
-                : 'No agent query runs until you inspect the source.'}
+                : mode === 'saved' &&
+                    latest.data !== undefined &&
+                    latest.data !== null &&
+                    latest.data.kind !== 'host'
+                  ? 'Saved evidence for this source is not a host snapshot; run the metric collector again.'
+                  : 'No agent query runs until you inspect the source.'}
             </p>
           )}
         </>

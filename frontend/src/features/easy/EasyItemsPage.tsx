@@ -54,7 +54,9 @@ export function EasyItemsPage() {
     <div className="easy-page">
       <header className="easy-page-head">
         <div>
-          <h1>Items — Search-First List ({total.toLocaleString()} items)</h1>
+          <h1>
+            Items — Search-First List ({search.data ? total.toLocaleString() : '—'} items)
+          </h1>
           <p className="easy-muted">
             Search by name, owner, or type — then tap an item to open it. Pick from the list; never
             type an ID.

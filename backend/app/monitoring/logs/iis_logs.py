@@ -60,12 +60,29 @@ class IisLogProjector:
                     if report.availability == "setup_required"
                     else "unavailable",
                     failure=report.failure,
-                    message="The configured IIS agent snapshot is not available.",
+                    # Keep the host read's own fixed message so the cause (timeout,
+                    # auth, invalid response, ...) is not replaced by a generic one.
+                    message=report.message
+                    or "The configured IIS agent snapshot is not available.",
                 )
             )
             return result
         iis = report.telemetry.iis
-        if iis is None or not iis.files:
+        if iis is None:
+            result.observations.append(
+                Observation(
+                    source=source,
+                    checked_at=checked_at,
+                    availability="not_configured",
+                    failure="IIS_NOT_REPORTED",
+                    message=(
+                        "The agent snapshot contains no IIS evidence; "
+                        "IIS reporting may be disabled on the agent."
+                    ),
+                )
+            )
+            return result
+        if not iis.files:
             result.observations.append(
                 Observation(
                     source=source,
@@ -102,6 +119,10 @@ class IisLogProjector:
                     message=(
                         "The configured IIS file could not supply readable evidence."
                         if file.completeness == "unavailable"
+                        # A partial file keeps its first fixed issue reason visible
+                        # instead of looking like a successful bounded read.
+                        else file.issues[0].message
+                        if file.issues
                         else "The configured IIS file supplied bounded snapshot evidence."
                     ),
                 )

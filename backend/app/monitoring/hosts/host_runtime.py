@@ -37,7 +37,7 @@ _MESSAGES: dict[HostFailure, str] = {
     "TLS_NOT_CONFIGURED": "A verified backend TLS context is required for this agent source.",
     "AGENT_AUTH_FAILED": "The agent rejected its separate backend read credential.",
     "AGENT_HTTP_FAILED": "The configured agent did not return a successful telemetry response.",
-    "TIMEOUT": "Host telemetry inspection stopped at its total time limit.",
+    "TIMEOUT": "Host telemetry inspection stopped at its 10-second total time limit.",
     "CONNECTION_FAILED": "The configured host telemetry agent could not be read.",
     "INVALID_RESPONSE": "The agent response did not match the bounded telemetry contract.",
     "RESPONSE_TOO_LARGE": "The agent response exceeded the telemetry byte limit.",
@@ -62,6 +62,38 @@ class _SampleTimeRejected(Exception):
     def __init__(self, clock: HostClockObservation, read_at: datetime):
         self.clock, self.read_at = clock, read_at
         super().__init__(_MESSAGES["INVALID_RESPONSE"])
+
+
+def _incomplete_sections(telemetry: AgentTelemetry) -> list[str]:
+    """Fixed section names that are missing or incomplete; no paths or raw errors."""
+    sections: list[str] = []
+    windows = telemetry.windows
+    if windows is None:
+        sections.append("Windows not reported")
+    elif any(
+        state.completeness != "complete"
+        for state in (
+            windows.cpu,
+            windows.memory,
+            *windows.disks,
+            *windows.network,
+            *windows.disk_latency,
+            *( (windows.handles,) if windows.handles is not None else ()),
+            *( (windows.restart_indicators,) if windows.restart_indicators is not None else ()),
+        )
+    ):
+        sections.append("Windows partial")
+    if telemetry.iis is None:
+        sections.append("IIS not reported")
+    elif not telemetry.iis.files:
+        sections.append("no IIS files configured")
+    elif any(file.completeness != "complete" for file in telemetry.iis.files):
+        sections.append("IIS files partial")
+    if telemetry.iis_pools is not None and any(
+        pool.completeness != "complete" for pool in telemetry.iis_pools.pools
+    ):
+        sections.append("application pools partial")
+    return sections
 
 
 class HostMetricRuntime:
@@ -187,9 +219,11 @@ class HostMetricRuntime:
                         _MESSAGES["SOURCES_DISABLED"],
                     )
                 elif all(state.completeness == "unavailable" for state in states):
+                    sections = _incomplete_sections(telemetry)
                     result.availability, result.message = (
                         "unavailable",
-                        "All configured agent source evidence is unavailable.",
+                        "All configured agent source evidence is unavailable."
+                        + (f" {'; '.join(sections)}." if sections else ""),
                     )
                 elif (
                     telemetry.windows is None
@@ -197,9 +231,11 @@ class HostMetricRuntime:
                     or not telemetry.iis.files
                     or any(state.completeness != "complete" for state in states)
                 ):
+                    sections = _incomplete_sections(telemetry)
                     result.availability, result.message = (
                         "partial",
-                        "The agent returned partial configured source evidence.",
+                        "The agent returned partial configured source evidence."
+                        + (f" {'; '.join(sections)}." if sections else ""),
                     )
                 else:
                     result.availability, result.complete, result.message = (
@@ -209,8 +245,13 @@ class HostMetricRuntime:
                     )
         except _SampleTimeRejected as error:
             # Native telemetry and sampled_at stay withheld; the read time completes the bracket.
+            # The code stays INVALID_RESPONSE (the carrier requires it for a withheld
+            # sample); only the message names freshness as the cause.
             result.checked_at, result.clock = error.read_at, error.clock
-            result.failure, result.message = "INVALID_RESPONSE", _MESSAGES["INVALID_RESPONSE"]
+            result.failure, result.message = (
+                "INVALID_RESPONSE",
+                "Agent sample was outside the accepted freshness window.",
+            )
             result.availability = "unavailable"
         except _HostReadFailure as error:
             result.failure, result.message = error.code, _MESSAGES[error.code]
@@ -222,7 +263,9 @@ class HostMetricRuntime:
         except (TimeoutError, httpx.TimeoutException):
             result.failure, result.message = "TIMEOUT", _MESSAGES["TIMEOUT"]
         except Exception as error:
-            log.debug("Host metric read failed; reporting CONNECTION_FAILED: %s", type(error).__name__)
+            log.warning(
+                "Host metric read failed for source %s: %s", source_ref, type(error).__name__
+            )
             # Session/auth errors must outrank source faults at the final confirmation.
             result.failure, result.message = "CONNECTION_FAILED", _MESSAGES["CONNECTION_FAILED"]
         try:

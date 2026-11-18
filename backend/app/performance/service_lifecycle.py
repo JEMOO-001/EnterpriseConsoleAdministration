@@ -197,10 +197,29 @@ class ServiceLifecycleService:
                 raise _timeout() from None
             if error.code == "SERVICE_LIFECYCLE_SERVICE_NOT_VERIFIED":
                 raise _source_refusal() from None
-            raise OperationsError(
-                503,
-                "SERVICE_LIFECYCLE_UNAVAILABLE",
-                "Current service lifecycle markers could not be read and verified; the result was withheld.",
-            ) from None
+            # Keep the same code and status; only the message names the cause so
+            # an operator can tell a visibility refusal from a connection or
+            # response failure without any raw upstream detail.
+            if error.code == "NOT_VISIBLE":
+                detail = (
+                    "The service is not visible to this identity; "
+                    "lifecycle markers were withheld."
+                )
+            elif error.code == "CONNECTION":
+                detail = (
+                    "The Portal connection could not be established; "
+                    "lifecycle markers were withheld."
+                )
+            elif error.code in {"INVALID_RESPONSE", "ARCGIS_ERROR", "HTTP_RESPONSE"}:
+                detail = (
+                    "Portal returned an unusable lifecycle response; "
+                    "lifecycle markers were withheld."
+                )
+            else:
+                detail = (
+                    "Current service lifecycle markers could not be read and verified; "
+                    "the result was withheld."
+                )
+            raise OperationsError(503, "SERVICE_LIFECYCLE_UNAVAILABLE", detail) from None
         fence()
         return result

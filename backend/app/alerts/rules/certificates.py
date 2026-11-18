@@ -1,15 +1,23 @@
 """Manual owned saved-certificate evidence; no native client or write path."""
 
+import logging
+import re
 from collections.abc import Callable
 from datetime import timedelta
 
-from app.alerts.rules.certificate_models import PAGE_SIZE, CertificateEvidencePage
+from app.alerts.rules.certificate_models import (
+    PAGE_SIZE,
+    CertificateEvidence,
+    CertificateEvidencePage,
+)
 from app.alerts.rules.certificate_projection import job_link, report_resources, resource_evidence
 from app.alerts.rules.certificate_store import CertificateEvidenceRepository
 from app.core.clock import Clock
 from app.operations.policy import not_found
 from app.operations.records import Actor
 from app.storage.database import Database
+
+log = logging.getLogger("portal_console.alerts")
 
 
 class CertificateEvidenceService:
@@ -43,7 +51,22 @@ class CertificateEvidenceService:
                             records.append(record)
                             limited = limited or record.band == "unknown"
                     except (ValueError, KeyError, TypeError, OverflowError):
+                        # Keep the affected target visible as an unknown row instead
+                        # of dropping it silently; only the target key is named.
                         limited = True
+                        target = resource.get("target") if isinstance(resource, dict) else None
+                        if isinstance(target, str) and re.fullmatch(
+                            r"[a-z][a-z0-9_-]{0,47}", target
+                        ):
+                            records.append(
+                                CertificateEvidence(
+                                    target=target,
+                                    observed_at=None,
+                                    valid_from=None,
+                                    valid_until=None,
+                                    band="unknown",
+                                )
+                            )
                 page = CertificateEvidencePage(
                     job_id=identifier,
                     snapshot_id=snapshot.id,
@@ -56,8 +79,14 @@ class CertificateEvidenceService:
                     limited=limited,
                     checked_at=checked_at,
                 )
-            except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
-                pass
+            except (ValueError, KeyError, TypeError, RecursionError, OverflowError) as error:
+                # The page stays unverified with no substituted snapshot; log the
+                # safe failure class and job reference so the trace can be followed.
+                log.warning(
+                    "Certificate evidence read failed for job %s: %s",
+                    identifier,
+                    type(error).__name__,
+                )
             confirm()
         confirm()
         return page

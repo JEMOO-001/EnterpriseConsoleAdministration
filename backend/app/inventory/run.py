@@ -96,11 +96,22 @@ class CollectionRun:
             )
 
     async def exchange(self, target: TrustedTarget) -> SecretStr | None:
+        token, _failure = await self.exchange_with_failure(target)
+        return token
+
+    async def exchange_with_failure(
+        self, target: TrustedTarget
+    ) -> tuple[SecretStr | None, str | None]:
+        """Server token, plus the allowlisted failure code when Portal refused it.
+
+        Callers that only need the token keep using exchange(); callers that
+        report the failure to an operator use this so the cause is not lost.
+        """
         self.admit()
         try:
-            return await self.client.exchange(target)
-        except SharingError:
-            return None
+            return await self.client.exchange(target), None
+        except SharingError as error:
+            return None, error.code
 
     @staticmethod
     def unconfigured(source: str, message: str) -> Observation:

@@ -18,7 +18,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
-from app.operations.catalog import GUIDANCE, ErrorClass
+from app.operations.catalog import GUIDANCE, ErrorClass, classify_operation
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository, lock_admission
 from app.operations.policy import AUTOMATIC_ATTEMPTS, admission
 from app.operations.records import Actor, JobRecord, TraceOutcome, new_id
@@ -370,9 +370,8 @@ class Worker:
                 )
             else:
                 log.error("Console job failed: %s", type(error).__name__)
-                outcome = JobOutcome(
-                    "failed", GUIDANCE[ErrorClass.CONSOLE_INTERNAL][0], ErrorClass.CONSOLE_INTERNAL
-                )
+                error_class = classify_operation(error)
+                outcome = JobOutcome("failed", GUIDANCE[error_class][0], error_class)
         finally:
             heartbeat.cancel()
             with suppress(asyncio.CancelledError):

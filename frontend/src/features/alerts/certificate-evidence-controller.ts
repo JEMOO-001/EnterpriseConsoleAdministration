@@ -47,11 +47,14 @@ export class CertificateEvidenceController {
     try {
       const page = await this.api.read(this.context, identifier, start, pending.signal)
       if (!this.disposed && !pending.signal.aborted) this.update({ page, busy: false })
-    } catch {
+    } catch (error) {
       if (!this.disposed && !pending.signal.aborted)
         this.update({
           busy: false,
-          error: 'Saved certificate evidence is unavailable. Current state remains unknown.',
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Saved certificate evidence is unavailable. Current state remains unknown.',
         })
     } finally {
       pending.abort()
