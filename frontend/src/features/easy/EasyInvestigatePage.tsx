@@ -8,6 +8,7 @@ import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
 import { buildInvestigate } from './easy-builders'
 import { StatusPill, TypeBadge } from './easy-kit'
+import { useDebouncedQuery } from './useDebouncedQuery'
 
 export function EasyInvestigatePage() {
   const session = useConsoleSession()
@@ -19,8 +20,9 @@ export function EasyInvestigatePage() {
   const [item, setItem] = useState<PortalItem | null>(null)
   const [ran, setRan] = useState(false)
 
+  const itemSearchTerm = useDebouncedQuery(itemQuery)
   const itemParams = new URLSearchParams()
-  if (itemQuery.trim()) itemParams.set('q', itemQuery.trim())
+  if (itemSearchTerm) itemParams.set('q', itemSearchTerm)
   const itemSearch = useQuery({
     queryKey: ['easy-investigate-items', session.status?.context_id, itemParams.toString()],
     queryFn: ({ signal }) => contentApi.search(itemParams, signal),
@@ -125,6 +127,11 @@ export function EasyInvestigatePage() {
             Sign in to investigate
           </Link>
         )}
+        <RequestState
+          loading={itemSearch.isPending}
+          error={itemSearch.error}
+          onRetry={() => void itemSearch.refetch()}
+        />
         <ul className="easy-pick-list easy-pick-inline">
           {(itemSearch.data?.items ?? []).slice(0, 5).map((entry) => (
             <li key={entry.id}>

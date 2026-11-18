@@ -16,25 +16,33 @@ function groupList(groups: string[]): string {
   return groups.length ? groups.join(', ') : 'none'
 }
 
-export function GroupSharingActionsPanel({
-  itemId,
-  itemOwner,
-}: {
+interface GroupSharingActionsProps {
   itemId: string
   itemOwner: string
-}) {
+}
+
+export function GroupSharingActionsPanel(props: GroupSharingActionsProps) {
   const session = useConsoleSession()
+  return (
+    <SharingActions
+      key={`${session.status?.context_id ?? ''}:${props.itemId}`}
+      session={session}
+      {...props}
+    />
+  )
+}
+
+function SharingActions({
+  itemId,
+  itemOwner,
+  session,
+}: GroupSharingActionsProps & { session: ReturnType<typeof useConsoleSession> }) {
   const signedIn = session.canRead && session.status?.state === 'authenticated'
   const sessionContextId = session.status?.context_id
   const csrfToken = session.status?.csrf_token ?? ''
   const signedInUsername = session.status?.identity?.username ?? ''
   const [groupId, setGroupId] = useState('')
   const [username, setUsername] = useState(signedInUsername || itemOwner)
-  // The server records every sharing change for the signed-in operator only, so
-  // the subject defaults to them (not the item owner) once the identity loads.
-  useEffect(() => {
-    if (signedInUsername) setUsername(signedInUsername)
-  }, [signedInUsername])
   const [operation, setOperation] = useState<'share' | 'unshare'>('share')
   const [groups, setGroups] = useState<PortalGroup[] | null>(null)
   const [users, setUsers] = useState<PortalUser[] | null>(null)
@@ -55,9 +63,9 @@ export function GroupSharingActionsPanel({
         setGroups(mine.groups)
         setUsers(directoryUsers.users)
       })
-      .catch(() => {
+      .catch((failure: unknown) => {
         if (!controller.signal.aborted)
-          setListsError('The group and user lists could not be loaded; type the values instead.')
+          setListsError(`The group and user lists could not be loaded. ${failureMessage(failure)}`)
       })
     return () => controller.abort()
   }, [signedIn, sessionContextId])
@@ -68,6 +76,7 @@ export function GroupSharingActionsPanel({
       setCopied(true)
     } catch {
       setCopied(false)
+      setError('The browser denied access to the clipboard. Select and copy the group ID manually.')
     }
   }
   const [record, setRecord] = useState<SharingRequestView | null>(null)

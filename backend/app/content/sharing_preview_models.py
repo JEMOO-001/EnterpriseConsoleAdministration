@@ -102,6 +102,9 @@ class SharingRequestView(SharingProjection):
     )
 
 
+RecheckReason = Literal["read_failed", "groups_unavailable", "groups_truncated", "state_mismatch"]
+
+
 class SharingApplyView(SharingProjection):
     """The single apply outcome: saved request, projected native receipt and live recheck.
 
@@ -113,6 +116,7 @@ class SharingApplyView(SharingProjection):
     native_receipt: Literal["accepted", "refused", "unknown"]
     recheck: Literal["verified", "unverified", "not_attempted"]
     recheck_checked_at: datetime | None
+    recheck_reason: RecheckReason | None = None
     limitations: tuple[str, ...] = (
         "A native receipt is Portal's reply to one request, not current sharing or proof of who caused an observed change.",
         "A verified recheck only observed the expected group list at that moment; it does not test effective user or service access.",

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import type { CertificateAction } from '../../api/certificate-notices'
 import type { CertSource } from '../../api/certificate-notice-contract'
 import type { CertificateNoticesController } from './certificate-notices-controller'
@@ -35,10 +35,12 @@ export function CertificateNoticePreview({
   uncertain: boolean
   controller: CertificateNoticesController
 }) {
-  const [confirmed, setConfirmed] = useState(false),
-    input = useId()
+  const [confirmedPreview, setConfirmedPreview] = useState<CertificateAction['preview'] | null>(
+    null,
+  )
+  const input = useId()
   const preview = action.preview
-  useEffect(() => setConfirmed(false), [preview])
+  const confirmed = confirmedPreview === preview
   const canApply = preview.state === 'preview' && !uncertain && !busy
   return (
     <section className="operations-record" aria-labelledby={input + '-heading'}>
@@ -82,7 +84,7 @@ export function CertificateNoticePreview({
             type="checkbox"
             id={input}
             checked={confirmed}
-            onChange={(event) => setConfirmed(event.target.checked)}
+            onChange={(event) => setConfirmedPreview(event.target.checked ? preview : null)}
           />{' '}
           I explicitly confirm this private local change.
         </label>
@@ -94,7 +96,7 @@ export function CertificateNoticePreview({
           disabled={!canApply || !confirmed}
           onClick={() => {
             const consent = confirmed
-            setConfirmed(false)
+            setConfirmedPreview(null)
             void controller.apply(consent)
           }}
         >
@@ -105,7 +107,7 @@ export function CertificateNoticePreview({
           className="button button-secondary"
           disabled={busy}
           onClick={() => {
-            setConfirmed(false)
+            setConfirmedPreview(null)
             void controller.recheck(false)
           }}
         >
@@ -116,7 +118,7 @@ export function CertificateNoticePreview({
           className="button button-secondary"
           disabled={busy}
           onClick={() => {
-            setConfirmed(false)
+            setConfirmedPreview(null)
             void controller.recheck(true)
           }}
         >

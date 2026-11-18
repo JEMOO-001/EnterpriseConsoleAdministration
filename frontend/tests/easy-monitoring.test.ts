@@ -164,10 +164,11 @@ describe('session storage round-trip', () => {
     })
     try {
       saveStoredPoints([point('2026-11-16T10:00:00.000Z', 120, 76)])
-      assert.equal(loadStoredPoints().length, 1)
-      assert.equal(loadStoredPoints()[0].portalMs, 120)
+      assert.equal(loadStoredPoints().points.length, 1)
+      assert.equal(loadStoredPoints().points[0].portalMs, 120)
       store.set('easy-monitoring-series-v1', 'not json')
-      assert.deepEqual(loadStoredPoints(), [])
+      assert.deepEqual(loadStoredPoints().points, [])
+      assert.match(loadStoredPoints().issue ?? '', /could not be parsed/)
     } finally {
       // @ts-expect-error test cleanup: remove the fake storage again
       delete globalThis.sessionStorage

@@ -168,7 +168,9 @@ export function EasyMonitoringPage() {
   // Each fresh overview is one more real measurement on the line. This is the
   // documented render-time adjustment: when a new check arrives, fold it into
   // the series before rendering instead of in an effect.
-  const [liveSeries, setLiveSeries] = useState<ResponsePoint[]>(() => loadStoredPoints())
+  const [storedPoints] = useState(loadStoredPoints)
+  const [storageWriteIssue, setStorageWriteIssue] = useState<string | null>(null)
+  const [liveSeries, setLiveSeries] = useState<ResponsePoint[]>(storedPoints.points)
   const [lastAppended, setLastAppended] = useState<string | null>(null)
   if (overview && overview.checked_at !== lastAppended) {
     setLastAppended(overview.checked_at)
@@ -177,7 +179,8 @@ export function EasyMonitoringPage() {
   }
   // Persisting the series is a genuine external-system sync, so it stays an effect.
   useEffect(() => {
-    saveStoredPoints(liveSeries)
+    const timer = window.setTimeout(() => setStorageWriteIssue(saveStoredPoints(liveSeries)), 150)
+    return () => window.clearTimeout(timer)
   }, [liveSeries])
 
   const points = mergePoints(pointsFromHealthJobs(jobs.data ?? []), liveSeries)
@@ -234,6 +237,26 @@ export function EasyMonitoringPage() {
         </div>
       ) : null}
 
+      {storedPoints.issue ? (
+        <p className="easy-error" role="status">
+          {storedPoints.issue}
+        </p>
+      ) : null}
+      {storageWriteIssue ? (
+        <p className="easy-error" role="status">
+          {storageWriteIssue}
+        </p>
+      ) : null}
+      {jobs.error ? (
+        <p className="easy-error" role="alert">
+          Saved health jobs could not be read. {jobs.error.message}
+        </p>
+      ) : null}
+      {healthTraces.error ? (
+        <p className="easy-error" role="alert">
+          Health-check operation history could not be read. {healthTraces.error.message}
+        </p>
+      ) : null}
       <div className="easy-monitor-grid">
         <ResponseChart
           title="Portal response time"
@@ -271,7 +294,7 @@ export function EasyMonitoringPage() {
           <p role="status">Reading check history…</p>
         ) : alertHistory.isError ? (
           <p className="easy-error" role="alert">
-            Check history could not be read. The graphs above are unaffected.
+            Check history could not be read. {alertHistory.error.message}
           </p>
         ) : history.length === 0 ? (
           <p className="easy-muted">

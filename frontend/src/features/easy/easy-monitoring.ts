@@ -97,24 +97,42 @@ function isStoredPoint(value: unknown): value is ResponsePoint {
   )
 }
 
-/** Live points this tab already collected, so a reload does not restart the line. */
-export function loadStoredPoints(): ResponsePoint[] {
+interface StoredPoints {
+  points: ResponsePoint[]
+  issue: string | null
+}
+
+/** Live points this tab already collected, with a visible reason if storage cannot be read. */
+export function loadStoredPoints(): StoredPoints {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
+    if (!raw) return { points: [], issue: null }
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return mergePoints([], parsed.filter(isStoredPoint))
-  } catch {
-    return []
+    if (!Array.isArray(parsed)) {
+      return { points: [], issue: 'The saved chart history had an unexpected format.' }
+    }
+    const valid = parsed.filter(isStoredPoint)
+    return {
+      points: mergePoints([], valid),
+      issue: valid.length === parsed.length ? null : 'Some saved chart readings were invalid.',
+    }
+  } catch (failure) {
+    return {
+      points: [],
+      issue:
+        failure instanceof SyntaxError
+          ? 'The saved chart history could not be parsed.'
+          : 'The browser would not let the Console read its saved chart history.',
+    }
   }
 }
 
-export function saveStoredPoints(points: ResponsePoint[]): void {
+export function saveStoredPoints(points: ResponsePoint[]): string | null {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(points.slice(-MONITORING_SERIES_LIMIT)))
+    return null
   } catch {
-    // Storage full or unavailable: the in-memory series still renders.
+    return 'The browser could not save chart history. These live readings will be lost when the page reloads.'
   }
 }
 

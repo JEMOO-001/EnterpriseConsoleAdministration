@@ -39,6 +39,11 @@ def check_targets(scope: str) -> tuple[str, ...]:
         )
     if scope == "group-sharing-impact":
         return (
+            "app/content/concurrent_detail_reads.py",
+            "app/content/service.py",
+            "app/content/sharing.py",
+            "app/api/dependencies.py",
+            "tests/test_access_user_trace.py",
             "app/content/models.py",
             "app/access/evidence.py",
             "app/access/service.py",

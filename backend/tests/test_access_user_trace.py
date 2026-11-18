@@ -311,3 +311,94 @@ def test_anonymous_trace_reports_nothing_checked(portal: FakePortal) -> None:
         assert fake.evidence_reads() == []
 
     scenario(test)
+
+
+class ConcurrentReadLease(Lease):
+    def __init__(self, reference: str) -> None:
+        super().__init__()
+        self.reference = reference
+
+    def session_reference(self) -> str:
+        self.confirm()
+        return self.reference
+
+
+def test_overlapping_details_dependency_graph_and_user_trace_reuse_item_reads() -> None:
+    async def run() -> None:
+        portal = FakePortal()
+        portal.application(*(item(f"{i:032x}", "public") for i in range(1, 9)))
+
+        async def delayed(request: httpx.Request) -> httpx.Response:
+            await asyncio.sleep(0.005)
+            return await portal(request)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(delayed)) as http:
+            connections = factory(http)
+            lease = ConcurrentReadLease("same-session")
+            detail, dependencies, access = (
+                connections.for_session(lease, share_item_reads=True) for _ in range(3)
+            )
+            root, graph, trace_report = await asyncio.gather(
+                detail.content.detail(APP),
+                dependencies.dependencies.inspect(APP),
+                UserAccessTraceService(access.access).trace(APP, "bob"),
+            )
+            assert root.item.id == APP and len(graph.nodes) == len(trace_report.steps) == 9
+            assert sum(path.startswith("content/items/") for path in portal.reads()) == 18
+            # No completed read is cached.
+            await detail.content.detail(APP)
+            assert sum(path.startswith("content/items/") for path in portal.reads()) == 20
+
+    asyncio.run(run())
+
+
+def test_overlapping_item_reads_from_different_sessions_are_isolated() -> None:
+    async def run() -> None:
+        portal = FakePortal()
+
+        async def delayed(request: httpx.Request) -> httpx.Response:
+            await asyncio.sleep(0)
+            return await portal(request)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(delayed)) as http:
+            connections = factory(http)
+            first = connections.for_session(ConcurrentReadLease("session-one"), share_item_reads=True)
+            second = connections.for_session(ConcurrentReadLease("session-two"), share_item_reads=True)
+            await asyncio.gather(first.content.detail(APP), second.content.detail(APP))
+            assert portal.reads().count(f"content/items/{APP}") == 2
+
+    asyncio.run(run())
+
+
+def test_cancelled_item_read_leader_allows_waiting_request_to_complete() -> None:
+    async def run() -> None:
+        portal = FakePortal()
+        started = asyncio.Event()
+        block = asyncio.Event()
+        attempts = 0
+
+        async def delayed(request: httpx.Request) -> httpx.Response:
+            nonlocal attempts
+            if FakePortal.path(request) == f"content/items/{APP}":
+                attempts += 1
+                if attempts == 1:
+                    started.set()
+                    await block.wait()
+            return await portal(request)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(delayed)) as http:
+            connections = factory(http)
+            lease = ConcurrentReadLease("same-session")
+            first = connections.for_session(lease, share_item_reads=True)
+            second = connections.for_session(lease, share_item_reads=True)
+            leader = asyncio.create_task(first.content.detail(APP))
+            await started.wait()
+            follower = asyncio.create_task(second.content.detail(APP))
+            await asyncio.sleep(0)
+            leader.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await leader
+            assert (await asyncio.wait_for(follower, 1)).item.id == APP
+            assert attempts == 2
+
+    asyncio.run(run())

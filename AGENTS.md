@@ -21,6 +21,13 @@ worse than no note.
   big-bang refactors of existing long functions; split them when they are
   next touched.
 
+## Failure reporting
+
+Give operators a visible, actionable reason for failed or unverified actions.
+Log handled operational failures with a safe code and a request reference when
+available. Preserve partial results with an explicit warning. Keep credentials,
+request bodies, and raw upstream errors out of browser messages and logs.
+
 ## Tests
 
 - Run slices with `python scripts/backend.py check --slice <name>` from the

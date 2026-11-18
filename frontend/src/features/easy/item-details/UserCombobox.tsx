@@ -32,7 +32,7 @@ export function UserCombobox({
   const [users, setUsers] = useState<PortalUser[] | null>(null)
   const [total, setTotal] = useState<number | null>(null)
   const [loadingUsers, setLoadingUsers] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchAttempt, setSearchAttempt] = useState(0)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -48,20 +48,23 @@ export function UserCombobox({
       () => {
         setLoadingUsers(true)
         // A new search starts: a previous failure no longer applies.
-        setLoadError(false)
+        setLoadError(null)
         void directoryApi
           .users(params, controller.signal)
           .then((page) => {
             if (cancelled) return
             setUsers(page.users)
             setTotal(page.total)
-            setLoadError(false)
+            setLoadError(null)
           })
-          .catch(() => {
+          .catch((failure: unknown) => {
             // A search superseded by typing (or unmount) aborts its
             // request — that is cancellation, not a failure, and the
             // cleanup below already marked it cancelled.
-            if (!cancelled) setLoadError(true)
+            if (!cancelled)
+              setLoadError(
+                failure instanceof Error ? failure.message : 'Portal did not return a user list.',
+              )
           })
           .finally(() => {
             if (!cancelled) setLoadingUsers(false)
@@ -201,7 +204,7 @@ export function UserCombobox({
       {open && visible.length === 0 && !loadingUsers && users !== null ? <p>No matches.</p> : null}
       {loadError ? (
         <p className="easy-error">
-          The user list could not be loaded.{' '}
+          The user list could not be loaded. {loadError}{' '}
           <button
             type="button"
             className="easy-button easy-button-secondary"

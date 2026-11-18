@@ -1,10 +1,12 @@
 /** Preserve HTTP refusal kind without returning raw response bodies to callers. */
 export class ConsoleReadError extends Error {
   readonly status: number
+  readonly traceId?: string
 
-  constructor(status: number, message: string) {
-    super(message)
+  constructor(status: number, message: string, traceId?: string) {
+    super(traceId ? `${message} Console reference: ${traceId}.` : message)
     this.status = status
+    this.traceId = traceId
     this.name = 'ConsoleReadError'
   }
 }
@@ -24,7 +26,9 @@ export async function consoleResult<T>(
     } catch {
       /* Keep the recovery message for non-JSON gateway responses. */
     }
-    throw new ConsoleReadError(response.status, message)
+    const traceId = response.headers.get('X-Console-Trace-ID')
+    const reference = traceId && /^[a-f0-9]{32}$/i.test(traceId) ? traceId : undefined
+    throw new ConsoleReadError(response.status, message, reference)
   }
   const body = (await response.json()) as T
   if (options.activity !== false) window.dispatchEvent(new Event('console-content-read'))

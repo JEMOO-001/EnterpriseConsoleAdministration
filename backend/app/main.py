@@ -4,6 +4,8 @@ import ssl
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import partial
+from pathlib import Path
+from traceback import extract_tb
 
 import httpx
 from fastapi import FastAPI, Request
@@ -202,13 +204,28 @@ def _add_middleware(app: FastAPI) -> None:
 def _register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception):
-        logging.getLogger("portal_console").error("Unhandled Console error: %s", type(exc).__name__)
+        trace_id = getattr(request.state, "console_trace_id", None)
+        route = getattr(request.scope.get("route"), "name", "unknown")
+        locations = [
+            f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
+            for frame in extract_tb(exc.__traceback__)[-6:]
+        ]
+        logging.getLogger("portal_console").error(
+            "Unhandled Console error in %s [reference=%s]: %s; %s",
+            route,
+            trace_id or "untraced",
+            type(exc).__name__,
+            " > ".join(locations),
+        )
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if trace_id:
+            headers["X-Console-Trace-ID"] = trace_id
         return JSONResponse(
             status_code=500,
             content={
                 "detail": "The Console could not complete this request. Try again or inspect the server logs."
             },
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+            headers=headers,
         )
 
     @app.exception_handler(SharingError)

@@ -1,6 +1,7 @@
 """Current visible item-group sharing for browsing, never an effective-user access verdict."""
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 
 from app.access.evidence import item_sharing_groups
@@ -8,6 +9,8 @@ from app.clients.access import AccessEvidenceClient
 from app.clients.sharing import SharingError
 from app.content.models import ItemSharingReport, VisibleItemGroup
 from app.content.service import ContentService
+
+log = logging.getLogger("portal_console.content")
 
 LIMITATIONS = (
     "Only groups visible to your signed-in account are reported; absent groups may be hidden. This is not a complete sharing ACL.",
@@ -29,6 +32,7 @@ class ItemSharingService:
         item = None
         groups: dict[str, str] | None = None
         truncated = False
+        group_failure = None
         deadline = asyncio.timeout(self.READ_SECONDS)
         try:
             async with deadline:
@@ -40,9 +44,9 @@ class ItemSharingService:
                 item = await self._content.item(item_id)
                 try:
                     groups, truncated = item_sharing_groups(await self._client.item_groups(item_id))
-                except SharingError:
-                    # Unavailable/malformed group evidence never means no groups.
-                    pass
+                except SharingError as error:
+                    group_failure = f"Portal group sharing could not be observed ({error.code})."
+                    log.warning("Item group sharing read failed: %s", error.code)
         except TimeoutError:
             if not deadline.expired():
                 raise
@@ -50,6 +54,8 @@ class ItemSharingService:
                 raise SharingError(
                     "ITEM_SHARING_TIMEOUT", "The item sharing observation exceeded its time budget.", 504
                 ) from None
+            group_failure = "Portal group sharing exceeded the observation time budget."
+            log.warning("Item group sharing observation exceeded its time budget")
         self._client.confirm_session()
         return ItemSharingReport(
             item_id=item.id,
@@ -65,5 +71,5 @@ class ItemSharingService:
             groups_truncated=truncated,
             scope=self._content.scope,
             checked_at=datetime.now(UTC),
-            limitations=LIMITATIONS,
+            limitations=(*LIMITATIONS, group_failure) if group_failure else LIMITATIONS,
         )

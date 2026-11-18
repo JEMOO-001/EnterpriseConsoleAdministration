@@ -1,9 +1,11 @@
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import quote
 
 from app.clients.sharing import SharingClient, SharingError, safe_url, scalar_text
+from app.content.concurrent_detail_reads import ReadItemDetail
 from app.content.extractor import CONFIG_TYPES, ITEM_ID, SERVICE_TYPES, ReferenceExtractor
 from app.content.metadata import review_metadata
 from app.content.models import ContentPage, ItemDetail, PortalItem, Reference
@@ -14,6 +16,7 @@ from app.content.models import ContentPage, ItemDetail, PortalItem, Reference
 BROWSE_QUERY = "created:[0 TO 4102444800000]"
 # Preserve exact browser integers; an unusable modification time remains unknown, never rounded.
 MAX_BROWSER_INTEGER = 2**53 - 1
+log = logging.getLogger("portal_console.content")
 
 
 @dataclass(frozen=True)
@@ -33,9 +36,15 @@ class SourceConfiguration:
 
 
 class ContentService:
-    def __init__(self, client: SharingClient, extractor: ReferenceExtractor):
+    def __init__(
+        self,
+        client: SharingClient,
+        extractor: ReferenceExtractor,
+        detail_reads: ReadItemDetail | None = None,
+    ):
         self._client = client
         self._extractor = extractor
+        self._detail_reads = detail_reads
 
     @property
     def scope(self) -> str:
@@ -113,6 +122,11 @@ class ContentService:
         return (await self._observe(item_id))[2]
 
     async def detail(self, item_id: str) -> ItemDetail:
+        if self._detail_reads is not None:
+            return await self._detail_reads(item_id.lower(), self._read_detail)
+        return await self._read_detail(item_id)
+
+    async def _read_detail(self, item_id: str) -> ItemDetail:
         body, item, configuration = await self._observe(item_id)
         folder = await self._folder_name(body)
         return ItemDetail(
@@ -146,7 +160,8 @@ class ContentService:
             return None
         try:
             user_body = await self._client.read(f"content/users/{quote(owner, safe='')}")
-        except SharingError:
+        except SharingError as error:
+            log.warning("Owner folder could not be observed: %s", error.code)
             return None
         folders = user_body.get("folders") if isinstance(user_body, dict) else None
         if not isinstance(folders, list):

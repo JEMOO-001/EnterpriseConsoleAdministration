@@ -48,11 +48,22 @@ export interface SharingRequestView {
   limitations: string[]
 }
 
+export const sharingRecheckReasons = {
+  read_failed: 'The Console could not read the item after Portal replied.',
+  groups_unavailable: 'Portal did not provide usable group-sharing evidence.',
+  groups_truncated:
+    'Portal returned a partial group list, so the selected group’s absence could not be confirmed.',
+  state_mismatch: 'The observed group list does not match the requested change.',
+} as const
+
+export type SharingRecheckReason = keyof typeof sharingRecheckReasons
+
 export interface SharingApplyView {
   request: SharingRequestView
   native_receipt: 'accepted' | 'refused' | 'unknown'
   recheck: 'verified' | 'unverified' | 'not_attempted'
   recheck_checked_at: string | null
+  recheck_reason?: SharingRecheckReason | null
   limitations: string[]
 }
 
@@ -249,11 +260,22 @@ export function sharingApplyView(value: unknown): SharingApplyView {
     data.limitations.length > 8
   )
     return refuse()
+  const reason = data.recheck_reason
+  if (
+    reason !== undefined &&
+    reason !== null &&
+    (data.recheck !== 'unverified' ||
+      typeof reason !== 'string' ||
+      !Object.hasOwn(sharingRecheckReasons, reason))
+  ) {
+    return refuse()
+  }
   return {
     request: sharingRequestView(data.request),
     native_receipt: data.native_receipt as SharingApplyView['native_receipt'],
     recheck: data.recheck as SharingApplyView['recheck'],
     recheck_checked_at: optionalCheckedAt(data.recheck_checked_at),
+    ...(reason !== undefined ? { recheck_reason: reason as SharingRecheckReason | null } : {}),
     limitations: data.limitations.map((entry) => text(entry, 1024)),
   }
 }

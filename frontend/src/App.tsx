@@ -5,9 +5,7 @@ import { EasyLayout } from './features/easy/EasyLayout'
 import { EasyHomePage } from './features/easy/EasyHomePage'
 import { EasyItemsPage } from './features/easy/EasyItemsPage'
 import { EasyProblemsPage } from './features/easy/EasyProblemsPage'
-import { EasySharingPage } from './features/easy/EasySharingPage'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
-import { EasyMonitoringPage } from './features/easy/EasyMonitoringPage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 
@@ -16,6 +14,16 @@ import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 // does not shift while the chunk loads.
 const EasyItemPage = lazy(() =>
   import('./features/easy/EasyItemPage').then((module) => ({ default: module.EasyItemPage })),
+)
+
+const EasySharingPage = lazy(() =>
+  import('./features/easy/EasySharingPage').then((module) => ({ default: module.EasySharingPage })),
+)
+
+const EasyMonitoringPage = lazy(() =>
+  import('./features/easy/EasyMonitoringPage').then((module) => ({
+    default: module.EasyMonitoringPage,
+  })),
 )
 
 export default function App() {

@@ -43,6 +43,8 @@ class ActionPeer(SharingPeer):
         self.hide_groups = False
         self.fail_item = False
         self.fail_item_after_post = False
+        self.recheck_after_unshare = None
+        self.did_unshare = False
         self.expire_on_recheck_groups = False
         self.expire_on_post = False
         self.expire_session = None
@@ -75,8 +77,14 @@ class ActionPeer(SharingPeer):
             if self.refuse_group:
                 return ok({"notUnsharedFrom": [GROUP], "itemId": ITEM})
             self.shared = False
+            self.did_unshare = True
             return ok({"notUnsharedFrom": [], "itemId": ITEM})
         if path == GROUPS:
+            if self.did_unshare and self.recheck_after_unshare == "groups_unavailable":
+                return httpx.Response(503, json={"error": {"code": 500}})
+            if self.did_unshare and self.recheck_after_unshare == "groups_truncated":
+                groups = [{"id": f"{index:032x}", "title": f"Group {index}"} for index in range(1, 102)]
+                return ok({"admin": [], "member": groups, "other": []})
             if self.fail_groups:
                 return httpx.Response(503, json={"error": {"code": 500}})
             if self.expire_on_recheck_groups and self.shared and self.expire_session is not None:
@@ -501,6 +509,26 @@ def test_settle_projects_recorded_receipt_when_reread_fails(peer):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("reason", ["groups_unavailable", "groups_truncated"])
+def test_unshare_receipt_does_not_verify_absence_without_group_evidence(peer, reason):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            identifier = await preview_id(client)
+            assert (await apply(client, identifier, {"confirmed": True})).json()["recheck"] == "verified"
+            recovery_response = await recovery(client, identifier)
+            assert recovery_response.status_code == 201, recovery_response.text
+            peer.recheck_after_unshare = reason
+            response = await apply(client, recovery_response.json()["id"], {"confirmed": True})
+            assert response.status_code == 200, response.text
+            result = response.json()
+            assert result["native_receipt"] == "accepted"
+            assert (result["recheck"], result["recheck_reason"]) == ("unverified", reason)
+            assert len(peer.posts(UNSHARE)) == 1
+
+    asyncio.run(run())
+
+
 def test_apply_share_reports_unverified_recheck_when_group_read_fails(peer):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
@@ -515,6 +543,7 @@ def test_apply_share_reports_unverified_recheck_when_group_read_fails(peer):
             # The group read fails, so the report carries no groups; the read
             # itself still completes, so the recheck is timestamped.
             assert body["recheck"] == "unverified" and body["recheck_checked_at"] is not None
+            assert body["recheck_reason"] == "groups_unavailable"
             assert body["request"]["state"] == "receipt_observed"
             assert len(peer.posts(SHARE)) == 1
 
@@ -534,6 +563,7 @@ def test_apply_share_reports_unverified_recheck_when_item_read_fails(peer):
             assert body["native_receipt"] == "accepted"
             # The item read itself fails, so the recheck cannot run at all.
             assert body["recheck"] == "unverified" and body["recheck_checked_at"] is None
+            assert body["recheck_reason"] == "read_failed"
             assert body["request"]["state"] == "receipt_observed"
             assert len(peer.posts(SHARE)) == 1
 

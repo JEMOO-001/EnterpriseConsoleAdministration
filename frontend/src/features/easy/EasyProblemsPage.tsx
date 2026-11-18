@@ -43,12 +43,26 @@ export function EasyProblemsPage() {
         </div>
         <HealthRefreshAction signedIn={signedIn} refresh={refresh} label="Check all now ↻" />
       </header>
+      {alerts.error ? (
+        <p className="easy-error" role="alert">
+          Alerts could not be loaded. {alerts.error.message}
+        </p>
+      ) : null}
+      {incidents.error ? (
+        <p className="easy-error" role="alert">
+          Active incidents could not be loaded. {incidents.error.message}
+        </p>
+      ) : null}
       {health.isPending ? (
         <p role="status">Reading Portal evidence…</p>
       ) : health.isError ? (
         <p className="easy-error" role="alert">
           The Console backend could not complete the health check. Confirm it is running, then try
           again.
+        </p>
+      ) : problems.length === 0 && (alerts.error || incidents.error) ? (
+        <p className="easy-muted">
+          Some checks are unavailable, so the problem list may be incomplete.
         </p>
       ) : problems.length === 0 ? (
         <EmptyState

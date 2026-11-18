@@ -3,7 +3,11 @@ import type {
   DependencySharingPlan,
   DependencySharingPlanRow,
 } from '../../api/group-sharing-dependencies.ts'
-import type { SharingApplyView, SharingRequestView } from '../../api/group-sharing.ts'
+import {
+  sharingRecheckReasons,
+  type SharingApplyView,
+  type SharingRequestView,
+} from '../../api/group-sharing.ts'
 
 export interface DependencyShareTarget {
   itemId: string
@@ -120,10 +124,12 @@ export async function runDependencyShare(
   username: string,
   csrfToken: string,
   api: DependencyShareApi,
+  approve?: (target: DependencyShareTarget) => Promise<void>,
 ): Promise<DependencyShareResult[]> {
   const results: DependencyShareResult[] = []
   for (const target of targets) {
     try {
+      await approve?.(target)
       const record = await api.preview(target.itemId, groupId, username, csrfToken, 'share')
       if (!record.apply_available) {
         results.push({
@@ -145,7 +151,9 @@ export async function runDependencyShare(
           detail:
             outcome.recheck === 'verified'
               ? 'Portal accepted the share and the recheck confirmed it.'
-              : 'Portal accepted the share, but the recheck could not confirm it — open the item to check.',
+              : outcome.recheck_reason
+                ? `Portal accepted the share. ${sharingRecheckReasons[outcome.recheck_reason]}`
+                : 'Portal accepted the share, but the recheck could not confirm it — open the item to check.',
         })
       } else if (outcome.native_receipt === 'refused') {
         results.push({

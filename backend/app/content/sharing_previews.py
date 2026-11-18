@@ -1,5 +1,6 @@
 """Current-policy and native-evidence-bound saved previews; no native mutation transport."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
@@ -29,6 +30,8 @@ from app.inventory.targets import TrustedTarget
 from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor
 from app.storage.database import Database, StorageUnavailable
+
+log = logging.getLogger("portal_console.content")
 
 
 def changed() -> OperationsError:
@@ -116,8 +119,10 @@ class GroupSharingPreviewService:
                     request.operation,
                     preview_id=record.id,
                 )
-            except (OperationsError, StorageUnavailable):
-                pass
+            except (OperationsError, StorageUnavailable) as error:
+                log.warning(
+                    "Sharing preview saved, but approval audit linkage failed: %s", type(error).__name__
+                )
         return SavedSharingPreview(public_record(record), current)
 
     async def status(self, identifier: str) -> SharingRequestView:

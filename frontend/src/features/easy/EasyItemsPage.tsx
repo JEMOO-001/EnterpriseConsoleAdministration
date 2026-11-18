@@ -10,8 +10,8 @@ import { StatusPill, TypeBadge } from './easy-kit'
 
 function sharingPill(item: PortalItem) {
   if (item.sharing === 'private') return <StatusPill status="unknown" label="○  Private" />
-  if (item.sharing === 'public' || item.sharing === 'org')
-    return <StatusPill status="ok" label="●  Shared with Everyone" />
+  if (item.sharing === 'public') return <StatusPill status="ok" label="●  Public" />
+  if (item.sharing === 'org') return <StatusPill status="ok" label="●  Organization only" />
   if (item.sharing === 'shared') return <StatusPill status="ok" label="●  Shared with groups" />
   return <StatusPill status="unknown" label="○  Sharing unknown" />
 }
@@ -32,11 +32,6 @@ export function EasyItemsPage() {
       void queryClient.prefetchQuery({
         queryKey: ['content-detail', contextId, itemId],
         queryFn: ({ signal }) => contentApi.detail(itemId, signal),
-        staleTime: 30_000,
-      })
-      void queryClient.prefetchQuery({
-        queryKey: ['dependencies', contextId, itemId],
-        queryFn: ({ signal }) => contentApi.dependencies(itemId, signal),
         staleTime: 30_000,
       })
     },

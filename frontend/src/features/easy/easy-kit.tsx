@@ -29,24 +29,29 @@ export function TypeBadge({ type }: { type: string | null | undefined }) {
 }
 
 export function CopyId({ id, label = 'Copy ID' }: { id: string; label?: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'copy' | 'copied' | 'failed'>('copy')
   async function copy() {
     try {
       await navigator.clipboard.writeText(id)
-      setCopied(true)
+      setCopyState('copied')
     } catch {
-      setCopied(false)
+      setCopyState('failed')
     }
   }
   const short = id.length > 16 ? `${id.slice(0, 12)}…` : id
   return (
     <span className="easy-copy-id">
       <span className="easy-id-text" title={id}>
-        ID: {short}
+        ID: {copyState === 'failed' ? id : short}
       </span>
       <button type="button" className="easy-copy-button" onClick={() => void copy()}>
-        {copied ? 'Copied' : label}
+        {copyState === 'copied' ? 'Copied' : label}
       </button>
+      {copyState === 'failed' ? (
+        <span className="easy-error" role="alert">
+          Clipboard access failed. Select and copy the ID manually.
+        </span>
+      ) : null}
     </span>
   )
 }

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { Suspense, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { SectionRecoveryBoundary } from '../../layout/SectionRecoveryBoundary'
 import { useNavigation } from '../../layout/useNavigation'
 import { useConsoleSession } from '../auth/session-context'
 import { useHealthOverview } from './useHealthOverview'
@@ -182,7 +183,11 @@ export function EasyLayout() {
           </Link>
         </header>
         <main id="main-content" className="easy-main" tabIndex={-1}>
-          <Outlet />
+          <SectionRecoveryBoundary>
+            <Suspense fallback={<p role="status">Loading Console view…</p>}>
+              <Outlet />
+            </Suspense>
+          </SectionRecoveryBoundary>
         </main>
         <nav className="easy-bottom-nav" aria-label="Console sections">
           <Link to="/home">Home</Link>

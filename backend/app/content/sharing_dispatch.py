@@ -28,6 +28,7 @@ from app.content.sharing_authority import SharingEvidenceReader
 from app.content.sharing_impact import GroupSharingImpactService, GroupSharingInspection
 from app.content.sharing_permissions import GroupSharingPolicy, SharingOperation
 from app.content.sharing_preview_models import (
+    RecheckReason,
     SharingApplyView,
     SharingRequestView,
     public_record,
@@ -196,14 +197,18 @@ class GroupSharingDispatchService:
         else:
             receipt = _project_receipt(exchange.body, original)
         view, receipt = await self._settle(intents[0], receipt, original, fallback=record)
-        recheck, checked_at = ("not_attempted", None)
+        recheck = "not_attempted"
+        checked_at = None
+        reason = None
         if receipt == "accepted":
-            recheck, checked_at = await self._recheck(original)
+            reason, checked_at = await self._recheck(original)
+            recheck = "verified" if reason is None else "unverified"
         return SharingApplyView(
             request=view,
             native_receipt=receipt,
             recheck=recheck,
             recheck_checked_at=checked_at,
+            recheck_reason=reason,
         )
 
     async def recovery_preview(self, identifier: str) -> SharingRequestView:
@@ -363,18 +368,21 @@ class GroupSharingDispatchService:
             )
         return view, receipt
 
-    async def _recheck(self, original: SharingActionOriginal) -> tuple[str, datetime | None]:
+    async def _recheck(self, original: SharingActionOriginal) -> tuple[RecheckReason | None, datetime | None]:
         try:
             report = await self._item_sharing.read(original.item_id)
         except Exception as error:
-            log.debug("Share/unshare recheck read failed; reporting unverified: %s", type(error).__name__)
-            return "unverified", None
-        observed = {row.id for row in report.groups}
-        if original.operation == "share":
-            verified = original.group_id in observed
-        else:
-            verified = original.group_id not in observed
-        return ("verified" if verified else "unverified"), self._clock.now()
+            log.warning("Share/unshare receipt saved, but the recheck read failed: %s", type(error).__name__)
+            return "read_failed", None
+
+        checked_at = self._clock.now()
+        if report.group_evidence != "observed":
+            return "groups_unavailable", checked_at
+        group_seen = any(row.id == original.group_id for row in report.groups)
+        if not group_seen and report.groups_truncated:
+            return "groups_truncated", checked_at
+        expected_present = original.operation == "share"
+        return (None if group_seen == expected_present else "state_mismatch"), checked_at
 
 
 def _project_receipt(body: dict, original: SharingActionOriginal) -> str:

@@ -240,7 +240,7 @@ class FixtureConnections(ConnectionFactory):
     def anonymous(self):
         return self._build(FixtureSharingClient(self._http, self._portal_url, gate=self._request_gate))
 
-    def for_session(self, lease, observer=None, probe_writer=None):
+    def for_session(self, lease, observer=None, probe_writer=None, **options):
         services = self._build(
             FixtureSharingClient(
                 self._http,
@@ -253,7 +253,7 @@ class FixtureConnections(ConnectionFactory):
             ),
             signed_in=True,
         )
-        native = super().for_session(lease, observer, probe_writer)
+        native = super().for_session(lease, observer, probe_writer, **options)
         server, service = native.server_performance, native.service_performance
         if self._service_probes is not None:
             server, service = self._service_probes.services(

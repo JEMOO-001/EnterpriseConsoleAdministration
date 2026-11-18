@@ -126,6 +126,10 @@ export function EasyHomePage() {
             </p>
           ) : null}
         </section>
+      ) : alerts.error || incidents.error ? (
+        <p className="easy-muted">
+          Some checks are unavailable, so the problem list may be incomplete.
+        </p>
       ) : (
         <EmptyState
           heading="Nothing needs you."
@@ -157,7 +161,7 @@ export function EasyHomePage() {
                   contentTotal.data
                     ? `Last checked ${relativeTime(contentTotal.data.checked_at)}`
                     : contentTotal.isError
-                      ? 'Visible items could not be counted.'
+                      ? `Visible items could not be counted. ${contentTotal.error.message}`
                       : 'Counting visible items…',
                   contentTotal.data ? 'ok' : 'unknown',
                 )}
@@ -165,6 +169,16 @@ export function EasyHomePage() {
             )
           })()}
         </div>
+      ) : null}
+      {alerts.error ? (
+        <p className="easy-error" role="alert">
+          Alerts could not be loaded. {alerts.error.message}
+        </p>
+      ) : null}
+      {incidents.error ? (
+        <p className="easy-error" role="alert">
+          Active incidents could not be loaded. {incidents.error.message}
+        </p>
       ) : null}
       <section className="easy-card" aria-label="Recent Console activity">
         <div className="easy-card-head">
@@ -177,7 +191,7 @@ export function EasyHomePage() {
           <p role="status">Loading Console operations…</p>
         ) : traces.isError ? (
           <p className="easy-error" role="alert">
-            Console operations could not be loaded.
+            Console operations could not be loaded. {traces.error.message}
           </p>
         ) : changes.length === 0 ? (
           <p className="easy-muted">No Console operations recorded yet.</p>

@@ -2,6 +2,7 @@ import asyncio
 import ssl
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from functools import partial
 
 import httpx
 
@@ -12,6 +13,7 @@ from app.clients.access import AccessEvidenceClient
 from app.clients.directory import DirectoryClient
 from app.clients.observer import RequestObserver
 from app.clients.sharing import SharingClient
+from app.content.concurrent_detail_reads import ConcurrentDetailReads, ReadItemDetail
 from app.content.extractor import ReferenceExtractor
 from app.content.service import ContentService
 from app.content.sharing import ItemSharingService
@@ -88,6 +90,7 @@ class ConnectionFactory:
         # Shared with collector jobs when supplied, so background work cannot exceed the cap.
         self._request_gate = request_gate or asyncio.Semaphore(4)
         self._traversal_gate = asyncio.Semaphore(2)
+        self._detail_reads = ConcurrentDetailReads()
         self._inventory_registry = inventory_registry or TargetRegistry([])
         self._service_probe_registry = service_probe_registry or ServiceProbeRegistry(
             [], self._inventory_registry
@@ -108,8 +111,10 @@ class ConnectionFactory:
         cohort_writer: CohortWriter | None = None,
         reference_owner: ReverseIndexOwner | None = None,
         sharing_clock: Clock | None = None,
+        *,
+        share_item_reads: bool = False,
     ) -> ReadServices:
-        """Per-request services; nothing is cached, so no identity outlives its request.
+        """Per-request services with optional overlapping read reuse for this session.
         `observer` records each outbound Portal request in the request's trace. Reverse-reference
         services share the factory's process-wide traversal and request gates."""
         client = SharingClient(
@@ -121,7 +126,14 @@ class ConnectionFactory:
             gate=self._request_gate,
             observer=observer,
         )
-        services = self._build(client, signed_in=True, username=lease.username)
+        services = self._build(
+            client,
+            signed_in=True,
+            username=lease.username,
+            detail_reads=partial(self._detail_reads.read, lease.session_reference)
+            if share_item_reads
+            else None,
+        )
         reverse_index = reverse_lookup = reverse_refresh = reverse_url_lookup = None
         if reference_owner is not None:
             reverse_index = ReverseIndexer(client, services.content, reference_owner, self._traversal_gate)
@@ -244,9 +256,13 @@ class ConnectionFactory:
         ]
 
     def _build(
-        self, client: SharingClient, signed_in: bool = False, username: str | None = None
+        self,
+        client: SharingClient,
+        signed_in: bool = False,
+        username: str | None = None,
+        detail_reads: ReadItemDetail | None = None,
     ) -> ReadServices:
-        content = ContentService(client, self._extractor)
+        content = ContentService(client, self._extractor, detail_reads)
         dependencies = DependencyService(content, gate=self._traversal_gate)
         directory = DirectoryService(DirectoryClient(client), username=username)
         # Membership evidence needs a verified identity; anonymous investigations are never enriched.

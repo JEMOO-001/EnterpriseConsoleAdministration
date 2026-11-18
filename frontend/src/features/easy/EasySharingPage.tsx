@@ -1,30 +1,23 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { contentApi, validItemId } from '../../api/content'
 import type { PortalItem } from '../../api/content-types'
 import { directoryApi } from '../../api/directory'
 import type { PortalGroup } from '../../api/directory-types'
-import {
-  groupSharingApi,
-  type SharingApplyView,
-  type SharingApproval,
-  type SharingRequestView,
-} from '../../api/group-sharing'
+import { groupSharingApi } from '../../api/group-sharing'
 import { dependencySharingApi } from '../../api/group-sharing-dependencies'
 import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
 import { sharingWords } from './easy-builders'
-import {
-  approvableTargets,
-  dependencyPlanReasonText,
-  groupSharingWords,
-  planCounts,
-  runDependencyShare,
-  type DependencyShareResult,
-} from './dependency-sharing'
-import { CopyId, StatusPill, TypeBadge } from './easy-kit'
+import { CopyId, TypeBadge } from './easy-kit'
+import { SharingApprovals } from './SharingApprovals'
+import { SharingDependencies } from './SharingDependencies'
+import { SharingLookup } from './SharingLookup'
+import { SharingOutcome } from './SharingOutcome'
+import { useSharingWorkflow } from './useSharingWorkflow'
+import { useDebouncedQuery } from './useDebouncedQuery'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
   if (ids.length === 0) return 'none'
@@ -39,7 +32,7 @@ function groupTitles(ids: string[], known: { id: string; title: string }[]): str
 
 export function EasySharingPage() {
   const session = useConsoleSession()
-  const signedIn = session.status?.state === 'authenticated'
+  const signedIn = session.canRead && session.status?.state === 'authenticated'
   const csrfToken = session.status?.csrf_token ?? ''
   const username = session.status?.identity?.username ?? ''
   const [searchParams] = useSearchParams()
@@ -49,19 +42,11 @@ export function EasySharingPage() {
   const [pickedItem, setPickedItem] = useState<PortalItem | null>(null)
   const [group, setGroup] = useState<PortalGroup | null>(null)
   const [operation, setOperation] = useState<'share' | 'unshare'>('share')
-  const [record, setRecord] = useState<SharingRequestView | null>(null)
-  const [outcome, setOutcome] = useState<SharingApplyView | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
-  const [busy, setBusy] = useState<'preview' | 'apply' | 'recovery' | 'batch' | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [withDependencies, setWithDependencies] = useState(false)
-  const [batchResults, setBatchResults] = useState<DependencyShareResult[] | null>(null)
-  const [batchConfirmed, setBatchConfirmed] = useState(false)
-  const [approvePair, setApprovePair] = useState(false)
-  const [revokeBusy, setRevokeBusy] = useState<string | null>(null)
+  const itemSearchTerm = useDebouncedQuery(itemQuery)
+  const groupSearchTerm = useDebouncedQuery(groupQuery)
 
   const itemParams = new URLSearchParams()
-  if (itemQuery.trim()) itemParams.set('q', itemQuery.trim())
+  if (itemSearchTerm) itemParams.set('q', itemSearchTerm)
   const itemSearch = useQuery({
     queryKey: ['easy-share-items', session.status?.context_id, itemParams.toString()],
     queryFn: ({ signal }) => contentApi.search(itemParams, signal),
@@ -82,7 +67,7 @@ export function EasySharingPage() {
   })
   const item = pickedItem ?? preselectedItem.data?.item ?? null
   const groupParams = new URLSearchParams({ mine: 'true' })
-  if (groupQuery.trim()) groupParams.set('q', groupQuery.trim())
+  if (groupSearchTerm) groupParams.set('q', groupSearchTerm)
   const groupSearch = useQuery({
     queryKey: ['easy-share-groups', session.status?.context_id, groupParams.toString()],
     queryFn: ({ signal }) => directoryApi.groups(groupParams, signal),
@@ -120,139 +105,44 @@ export function EasySharingPage() {
     staleTime: 30_000,
   })
 
-  function failureMessage(failure: unknown): string {
-    return failure instanceof Error
-      ? failure.message
-      : 'The sharing action could not be completed. Try again.'
-  }
-  async function preview() {
-    if (!item || !group || !username) return
-    setError(null)
-    setOutcome(null)
-    setConfirmed(false)
-    setBusy('preview')
-    try {
-      // The confirm tick IS the approval: ticking it records the share AND
-      // unshare approvals for this exact item and group (a preview has always
-      // required both legs), so the preview can be saved with no .env edit
-      // and no restart. Without the tick, the preview relies on a .env grant.
-      if (approvePair) {
-        await groupSharingApi.recordApprovalPair(
-          item.id,
-          group.id,
-          username,
-          csrfToken,
-          item.title,
-          group.title,
-        )
-        setApprovePair(false)
-        void approvals.refetch()
-      }
-      setRecord(await groupSharingApi.preview(item.id, group.id, username, csrfToken, operation))
-    } catch (failure) {
-      setError(failureMessage(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
-  async function apply() {
-    if (!record || !confirmed) return
-    setError(null)
-    setBusy('apply')
-    try {
-      const result = await groupSharingApi.apply(record.id, csrfToken)
-      setOutcome(result)
-      setRecord(result.request)
-      setConfirmed(false)
-      void itemSharing.refetch()
-      if (operation === 'share') void dependencyPlan.refetch()
-    } catch (failure) {
-      setError(failureMessage(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
-  async function recovery() {
-    if (!record) return
-    setError(null)
-    setOutcome(null)
-    setConfirmed(false)
-    setBusy('recovery')
-    try {
-      const next = await groupSharingApi.recovery(record.id, csrfToken)
-      setRecord(next)
-      setOperation('unshare')
-    } catch (failure) {
-      setError(failureMessage(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
-  async function applyWithDependencies() {
-    if (!group || !username || !batchConfirmed) return
-    const targets = dependencyPlan.data ? approvableTargets(dependencyPlan.data) : []
-    if (targets.length === 0) return
-    setError(null)
-    setBatchResults(null)
-    setBusy('batch')
-    try {
-      // The combined confirm records one approval per item first — the root
-      // approval never covers a layer — then each item runs its own preview →
-      // confirm → apply → recheck. An item whose approval fails is reported
-      // per item by the batch run below.
-      for (const target of targets) {
-        try {
-          await groupSharingApi.recordApprovalPair(
-            target.itemId,
-            group.id,
-            username,
-            csrfToken,
-            target.title,
-            group.title,
-          )
-        } catch (failure) {
-          setError(failureMessage(failure))
-        }
-      }
-      void approvals.refetch()
-      setBatchResults(
-        await runDependencyShare(targets, group.id, username, csrfToken, groupSharingApi),
-      )
-      setBatchConfirmed(false)
-      void itemSharing.refetch()
-      void dependencyPlan.refetch()
-    } catch (failure) {
-      setError(failureMessage(failure))
-    } finally {
-      setBusy(null)
-    }
-  }
-  async function revokeApproval(approval: SharingApproval) {
-    setError(null)
-    setRevokeBusy(approval.id)
-    try {
-      await groupSharingApi.revokeApproval(approval.id, csrfToken)
-      void approvals.refetch()
-      void dependencyPlan.refetch()
-    } catch (failure) {
-      setError(failureMessage(failure))
-    } finally {
-      setRevokeBusy(null)
-    }
-  }
-  function resetBatch() {
-    setWithDependencies(false)
-    setBatchResults(null)
-    setBatchConfirmed(false)
-  }
+  const {
+    record,
+    outcome,
+    confirmed,
+    setConfirmed,
+    busy,
+    error,
+    withDependencies,
+    batchResults,
+    batchConfirmed,
+    setBatchConfirmed,
+    approvePair,
+    setApprovePair,
+    revokeBusy,
+    preview,
+    apply,
+    recovery,
+    applyWithDependencies,
+    revokeApproval,
+    toggleDependencies,
+    resetSelection,
+  } = useSharingWorkflow({
+    item,
+    group,
+    username,
+    csrfToken,
+    operation,
+    setOperation,
+    dependencyPlan,
+    itemSharing,
+    approvals,
+  })
 
   const knownGroups = [
     ...(itemSharing.data?.groups ?? []),
     ...(group ? [{ id: group.id, title: group.title }] : []),
   ]
   const working = busy !== null
-  const targets = dependencyPlan.data ? approvableTargets(dependencyPlan.data) : []
-  const counts = dependencyPlan.data ? planCounts(dependencyPlan.data) : null
   const confirmVerb =
     operation === 'share'
       ? `Share with ${group?.title ?? '…'}`
@@ -269,55 +159,13 @@ export function EasySharingPage() {
           </p>
         </div>
       </header>
-      <section className="easy-card easy-lookup" aria-label="Quick lookup">
-        <div className="easy-lookup-panel">
-          <span className="easy-muted">Inspect an item&apos;s current sharing:</span>
-          <span className="easy-item-name">
-            <strong>{item ? item.title : 'No item picked yet'}</strong>
-            {item ? <TypeBadge type={item.item_type} /> : null}
-          </span>
-          {!item ? (
-            <p className="easy-muted">Pick an item in Step 1 below.</p>
-          ) : !signedIn ? (
-            <p>
-              <Link to="/signin">Sign in to inspect sharing</Link>.
-            </p>
-          ) : (
-            <>
-              <RequestState
-                loading={itemSharing.isPending}
-                error={itemSharing.error}
-                onRetry={() => void itemSharing.refetch()}
-              />
-              {itemSharing.data && !itemSharing.isError ? (
-                <>
-                  <StatusPill
-                    status={itemSharing.data.sharing === 'unknown' ? 'unknown' : 'ok'}
-                    label={sharingWords(itemSharing.data.sharing, itemSharing.data.groups)}
-                  />
-                  {itemSharing.data.group_evidence === 'unavailable' ? (
-                    <p className="easy-muted">Portal did not report the item’s groups.</p>
-                  ) : null}
-                </>
-              ) : null}
-            </>
-          )}
-        </div>
-        <div className="easy-lookup-panel">
-          <span className="easy-muted">Inspect a group:</span>
-          <strong>{group ? `Group: ${group.title}` : 'No group picked yet'}</strong>
-          {group ? (
-            <p className="easy-muted">
-              Owner: {group.owner} · Access: {group.access} · Members:{' '}
-              {groupDetail.data?.group.member_count ?? group.member_count ?? 'unknown'}
-              {group.member_type ? ` · You are ${group.member_type}` : ''}. The Console has no list
-              of a group&apos;s shared items — open the group in Portal to inspect it.
-            </p>
-          ) : (
-            <p className="easy-muted">Pick a group in Step 2 below.</p>
-          )}
-        </div>
-      </section>
+      <SharingLookup
+        signedIn={signedIn}
+        item={item}
+        group={group}
+        itemSharing={itemSharing}
+        groupDetail={groupDetail}
+      />
 
       <section className="easy-card" aria-label="Change sharing">
         <div className="easy-card-head">
@@ -330,7 +178,7 @@ export function EasySharingPage() {
               disabled={working}
               onClick={() => {
                 setOperation('share')
-                resetBatch()
+                resetSelection()
               }}
             >
               Action: Share
@@ -342,7 +190,7 @@ export function EasySharingPage() {
               disabled={working}
               onClick={() => {
                 setOperation('unshare')
-                resetBatch()
+                resetSelection()
               }}
             >
               Action: Unshare
@@ -369,9 +217,7 @@ export function EasySharingPage() {
                     disabled={working}
                     onClick={() => {
                       setPickedItem(entry)
-                      setRecord(null)
-                      setOutcome(null)
-                      resetBatch()
+                      resetSelection()
                     }}
                   >
                     <span className="easy-item-name">
@@ -389,7 +235,15 @@ export function EasySharingPage() {
               loading={itemSearch.isPending}
               error={itemSearch.error}
               hasData={Boolean(itemSearch.data)}
+              onRetry={() => void itemSearch.refetch()}
             />
+            {!pickedItem && preselectedItem.error ? (
+              <RequestState
+                loading={false}
+                error={preselectedItem.error}
+                onRetry={() => void preselectedItem.refetch()}
+              />
+            ) : null}
             {item ? (
               <div className="easy-selected-card">
                 <span className="easy-selected-label">Selected Item:</span>
@@ -431,9 +285,7 @@ export function EasySharingPage() {
                     disabled={working}
                     onClick={() => {
                       setGroup(entry)
-                      setRecord(null)
-                      setOutcome(null)
-                      resetBatch()
+                      resetSelection()
                     }}
                   >
                     <strong>{entry.title}</strong>
@@ -446,9 +298,10 @@ export function EasySharingPage() {
               ))}
             </ul>
             <RequestState
-              loading={groupSearch.isPending}
-              error={groupSearch.error}
+              loading={signedIn && groupSearch.isPending}
+              error={signedIn ? groupSearch.error : null}
               hasData={Boolean(groupSearch.data)}
+              onRetry={() => void groupSearch.refetch()}
             />
             {group ? (
               <div className="easy-selected-card">
@@ -573,287 +426,37 @@ export function EasySharingPage() {
       </section>
 
       {signedIn ? (
-        <section className="easy-card" aria-label="Approved sharing">
-          <div className="easy-card-head">
-            <h2>Approved sharing — in the Console, no .env edit</h2>
-          </div>
-          <p className="easy-muted">
-            Each approval covers one item, one group, one operation, and you. Approving is what lets
-            a preview be saved; revoking blocks further previews and applies for that change at
-            once. Revoking never changes anything in Portal itself.
-          </p>
-          <RequestState
-            loading={approvals.isPending}
-            error={approvals.error}
-            hasData={Boolean(approvals.data)}
-          />
-          {(approvals.data?.approvals ?? []).length === 0 && approvals.data ? (
-            <p className="easy-muted">
-              No approvals recorded yet. Tick the approval box in Step 3 above, or approve when
-              sharing with dependencies below.
-            </p>
-          ) : null}
-          <ul className="easy-dep-tree">
-            {(approvals.data?.approvals ?? []).map((approval) => (
-              <li key={approval.id} className="easy-dep-row">
-                <div>
-                  <strong>
-                    {approval.item_title ?? 'Item'} — {approval.operation}
-                  </strong>
-                  <span className="easy-muted">
-                    {approval.group_title ?? 'Group'} · by {approval.username} ·{' '}
-                    {new Date(approval.created_at).toLocaleString()}
-                    {approval.revoked
-                      ? ` · revoked ${approval.revoked_at ? new Date(approval.revoked_at).toLocaleString() : ''}`
-                      : ''}
-                  </span>
-                  {approval.item_title ? <CopyId id={approval.item_id} /> : null}
-                  {!approval.revoked ? (
-                    <button
-                      type="button"
-                      className="easy-button easy-button-secondary"
-                      disabled={working || revokeBusy !== null}
-                      onClick={() => void revokeApproval(approval)}
-                    >
-                      {revokeBusy === approval.id ? 'Revoking…' : 'Revoke'}
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <SharingApprovals
+          approvals={approvals}
+          working={working}
+          revokeBusy={revokeBusy}
+          revokeApproval={revokeApproval}
+        />
       ) : null}
-
       {operation === 'share' && item && group && signedIn ? (
-        <section className="easy-card" aria-label="Share with dependencies">
-          <div className="easy-card-head">
-            <h2>Share with dependencies — so it actually works</h2>
-          </div>
-          <p className="easy-muted">
-            Portal shares items one by one: sharing {item.title} does not share its layers, and
-            sharing an app does not share its maps or layers. This list shows every dependency and
-            whether {group.title} can already reach it.
-          </p>
-          <RequestState
-            loading={dependencyPlan.isPending}
-            error={dependencyPlan.error}
-            hasData={Boolean(dependencyPlan.data)}
-          />
-          {dependencyPlan.data ? (
-            <>
-              <p className="easy-muted">
-                {counts?.share ?? 0} to share · {counts?.none ?? 0} already work ·{' '}
-                {counts?.blocked ?? 0} blocked
-                {dependencyPlan.data.dependencies_truncated
-                  ? ' · Only the first 24 dependencies are shown.'
-                  : ''}
-              </p>
-              <ul className="easy-dep-tree">
-                {[dependencyPlan.data.root, ...dependencyPlan.data.dependencies].map((entry) => (
-                  <li
-                    key={entry.key}
-                    className="easy-dep-row"
-                    style={{ paddingLeft: `${entry.depth * 16}px` }}
-                  >
-                    <div>
-                      <span className="easy-item-name">
-                        <strong>{entry.title ?? 'External service address'}</strong>
-                        {entry.kind === 'item' ? <TypeBadge type={entry.item_type} /> : null}
-                      </span>
-                      <span className="easy-muted">
-                        {entry.kind === 'url'
-                          ? 'Service address'
-                          : `${entry.item_type ?? 'Item'}${entry.depth === 0 ? ' · This item' : ''}`}
-                      </span>
-                      <StatusPill
-                        status={
-                          entry.group_sharing === 'shared'
-                            ? 'ok'
-                            : entry.group_sharing === 'not_shared'
-                              ? 'check'
-                              : 'unknown'
-                        }
-                        label={
-                          entry.group_sharing === 'shared'
-                            ? `●  ${groupSharingWords(entry.group_sharing)}`
-                            : entry.group_sharing === 'not_shared'
-                              ? `○  ${groupSharingWords(entry.group_sharing)}`
-                              : `?  ${groupSharingWords(entry.group_sharing)}`
-                        }
-                      />
-                      <p className="easy-muted">
-                        {entry.plan === 'share'
-                          ? `Will share with ${group.title}.`
-                          : entry.plan === 'none'
-                            ? dependencyPlanReasonText[entry.plan_reason ?? 'already_shared']
-                            : `Blocked — ${entry.plan_reason ? dependencyPlanReasonText[entry.plan_reason] : entry.note}`}
-                      </p>
-                      {entry.plan_reason === 'not_owned' ||
-                      entry.plan_reason === 'unsupported_type' ? (
-                        <p className="easy-muted">{entry.note}</p>
-                      ) : null}
-                      {entry.item_id ? <CopyId id={entry.item_id} /> : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {targets.length > 0 ? (
-                <>
-                  <label className="easy-confirm">
-                    <input
-                      type="checkbox"
-                      checked={withDependencies}
-                      onChange={(event) => {
-                        setWithDependencies(event.currentTarget.checked)
-                        setBatchResults(null)
-                        setBatchConfirmed(false)
-                      }}
-                      disabled={working}
-                    />{' '}
-                    Share with dependencies — share {item.title} and the {targets.length} item
-                    {targets.length === 1 ? '' : 's'} above that still need it, in one go.
-                  </label>
-                  {withDependencies ? (
-                    <>
-                      <div className="easy-before-after">
-                        <p className="easy-before">
-                          <strong>Before:</strong> none of these are shared with {group.title} yet.
-                        </p>
-                        <p className="easy-after">
-                          <strong>After:</strong> {targets.map((target) => target.title).join(', ')}{' '}
-                          shared with {group.title}.
-                        </p>
-                      </div>
-                      <p className="easy-muted">
-                        Confirming records one approval per item above (share and unshare for each)
-                        — the root approval never covers a layer. Each item still gets its own
-                        preview, apply, and recheck.
-                      </p>
-                      {counts && counts.blocked > 0 ? (
-                        <p className="easy-muted">
-                          {counts.blocked} blocked item{counts.blocked === 1 ? '' : 's'}{' '}
-                          {counts.blocked === 1 ? 'is' : 'are'} not attempted — see the reasons
-                          above.
-                        </p>
-                      ) : null}
-                      <ul className="easy-limitations">
-                        {dependencyPlan.data.limitations.map((note) => (
-                          <li key={note}>{note}</li>
-                        ))}
-                      </ul>
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-                          void applyWithDependencies()
-                        }}
-                      >
-                        <label className="easy-confirm">
-                          <input
-                            type="checkbox"
-                            checked={batchConfirmed}
-                            onChange={(event) => setBatchConfirmed(event.currentTarget.checked)}
-                            disabled={working}
-                          />{' '}
-                          I confirm each of these exact changes once. They cannot be repeated or
-                          undone from here.
-                        </label>
-                        <button
-                          type="submit"
-                          className="easy-button easy-button-navy easy-confirm-button"
-                          disabled={!batchConfirmed || working}
-                        >
-                          {busy === 'batch'
-                            ? 'Sharing…'
-                            : `Share ${targets.length} item${targets.length === 1 ? '' : 's'} with ${group.title}`}
-                        </button>
-                      </form>
-                    </>
-                  ) : null}
-                </>
-              ) : (
-                <p className="easy-muted">
-                  Nothing here still needs sharing — every dependency is already shared with{' '}
-                  {group.title} or open to the group another way.
-                </p>
-              )}
-              {batchResults ? (
-                <div className="easy-batch-results" aria-label="Share results">
-                  <h3>Share results</h3>
-                  <ul className="easy-dep-tree">
-                    {batchResults.map((result) => (
-                      <li key={result.itemId} className="easy-dep-row">
-                        <div>
-                          <span className="easy-item-name">
-                            <strong>{result.title}</strong>
-                            <TypeBadge type={result.itemType} />
-                          </span>
-                          <StatusPill
-                            status={
-                              result.status === 'accepted_verified'
-                                ? 'ok'
-                                : result.status === 'accepted_unverified'
-                                  ? 'check'
-                                  : 'broken'
-                            }
-                            label={
-                              result.status === 'accepted_verified'
-                                ? '●  Shared and verified'
-                                : result.status === 'accepted_unverified'
-                                  ? '●  Accepted — recheck could not confirm'
-                                  : result.status === 'refused'
-                                    ? '○  Portal refused'
-                                    : '○  Failed'
-                            }
-                          />
-                          <p className="easy-muted">{result.detail}</p>
-                          <Link to={`/items/${result.itemId}`}>Open {result.title}</Link>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </>
-          ) : null}
-        </section>
+        <SharingDependencies
+          dependencyPlan={dependencyPlan}
+          item={item}
+          group={group}
+          working={working}
+          applying={busy === 'batch'}
+          withDependencies={withDependencies}
+          toggleDependencies={toggleDependencies}
+          batchConfirmed={batchConfirmed}
+          setBatchConfirmed={setBatchConfirmed}
+          batchResults={batchResults}
+          applyWithDependencies={applyWithDependencies}
+        />
       ) : null}
 
       {outcome && item ? (
-        <section className="easy-card easy-verified" aria-label="Verification">
-          <StatusPill status="ok" label="●  Verified in Portal" />
-          <h2>
-            Done. Portal {outcome.native_receipt === 'accepted' ? 'accepted' : 'replied'} it
-            {outcome.recheck_checked_at
-              ? ` at ${new Date(outcome.recheck_checked_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-              : ''}
-            . Checked again:{' '}
-            {outcome.recheck === 'verified'
-              ? 'sharing matches what you asked for.'
-              : 'the recheck could not confirm it — open the item to check.'}
-          </h2>
-          <p className="easy-muted">
-            Portal Console automatically re-queried the item after applying the share so you know
-            for sure it worked.
-          </p>
-          <div className="easy-verified-actions">
-            <Link className="easy-button easy-button-check" to={`/items/${item.id}`}>
-              Open {item.title}
-            </Link>
-            {record?.operation === 'share' &&
-            record.state === 'receipt_observed' &&
-            record.native_receipt === 'accepted' ? (
-              <button
-                type="button"
-                className="easy-button easy-button-secondary"
-                disabled={working}
-                onClick={() => void recovery()}
-              >
-                {busy === 'recovery' ? 'Preparing recovery…' : 'Undo (Unshare)'}
-              </button>
-            ) : null}
-          </div>
-        </section>
+        <SharingOutcome
+          outcome={outcome}
+          item={item}
+          working={working}
+          recovering={busy === 'recovery'}
+          recover={recovery}
+        />
       ) : null}
     </div>
   )

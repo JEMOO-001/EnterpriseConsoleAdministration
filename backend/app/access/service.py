@@ -204,7 +204,9 @@ class AccessService:
                 reasons.append("The item's group sharing was not checked.")
             elif shared.status == "unavailable":
                 reasons.append(
-                    "The item's group sharing was not visible, not valid, or not read within the time budget."
+                    f"The item's group sharing could not be observed ({shared.failure_code})."
+                    if shared.failure_code
+                    else "The item's group sharing did not complete within the time budget."
                 )
             else:
                 reasons.append(

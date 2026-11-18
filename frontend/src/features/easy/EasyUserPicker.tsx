@@ -30,6 +30,7 @@ export function EasyUserPicker({
       ? (session.status.identity?.username.trim() ?? '')
       : ''
   const [users, setUsers] = useState<PortalUser[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [manual, setManual] = useState(false)
 
   useEffect(() => {
@@ -37,13 +38,28 @@ export function EasyUserPicker({
     const controller = new AbortController()
     void directoryApi
       .users(new URLSearchParams(), controller.signal)
-      .then((page) => setUsers(page.users))
-      .catch(() => setUsers(null))
+      .then((page) => {
+        if (controller.signal.aborted) return
+        setUsers(page.users)
+        setLoadError(null)
+      })
+      .catch((failure: unknown) => {
+        if (controller.signal.aborted) return
+        setUsers(null)
+        setLoadError(
+          failure instanceof Error ? failure.message : 'Portal did not return a user list.',
+        )
+      })
     return () => controller.abort()
   }, [signedIn])
 
   return (
     <div className="easy-user-picker">
+      {loadError ? (
+        <p className="easy-error" role="alert">
+          Could not load users. {loadError}
+        </p>
+      ) : null}
       <p className="easy-muted">
         Selected user:{' '}
         <strong>
