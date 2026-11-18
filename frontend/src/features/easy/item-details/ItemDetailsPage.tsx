@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { contentApi, validItemId } from '../../../api/content'
 import { directoryApi } from '../../../api/directory'
@@ -36,6 +36,7 @@ export function ItemDetailsPage() {
   const session = useConsoleSession()
   const queryClient = useQueryClient()
   const valid = validItemId(itemId)
+  const signedIn = session.canRead && session.status?.state === 'authenticated'
   const contextId = session.status?.context_id
   const ownUsername =
     session.status?.state === 'authenticated'
@@ -68,21 +69,21 @@ export function ItemDetailsPage() {
   const sharing = useQuery({
     queryKey: ['item-sharing', contextId, itemId],
     queryFn: ({ signal }) => itemSharingApi.read(itemId, signal),
-    enabled: session.canRead && valid,
+    enabled: signedIn && valid,
     retry: false,
     staleTime: 30_000,
   })
   const mineGroups = useQuery({
     queryKey: ['groups-mine', contextId],
     queryFn: ({ signal }) => directoryApi.groups(new URLSearchParams({ mine: 'true' }), signal),
-    enabled: session.canRead,
+    enabled: signedIn && valid,
     retry: false,
     staleTime: 30_000,
   })
   const userTrace = useQuery({
     queryKey: ['user-trace', contextId, itemId, traceUser],
     queryFn: ({ signal }) => userTraceApi.read(itemId, traceUser, signal),
-    enabled: session.canRead && valid && traceUser.length > 0,
+    enabled: signedIn && valid && traceUser.length > 0,
     retry: false,
     staleTime: 0,
   })
@@ -99,7 +100,7 @@ export function ItemDetailsPage() {
     queries: missingIds.map((id) => ({
       queryKey: ['group-detail', contextId, id],
       queryFn: ({ signal }: { signal: AbortSignal }) => directoryApi.group(id, signal),
-      enabled: session.canRead && validItemId(id),
+      enabled: signedIn && valid && validItemId(id),
       retry: false,
       staleTime: 30_000,
     })),
@@ -161,8 +162,9 @@ export function ItemDetailsPage() {
     : dependencies.error
       ? 'error'
       : 'ready'
-  const reachState: GraphViewState =
-    traceUser === ''
+  const reachState: GraphViewState = !signedIn
+    ? 'signed-out'
+    : traceUser === ''
       ? 'idle'
       : userTrace.isPending
         ? 'loading'
@@ -173,6 +175,14 @@ export function ItemDetailsPage() {
   // its rows, so a failed list must not turn the whole card into an error
   // — the enrichment gap is reported separately (detailsFailed).
   const sharedState = sharing.isPending ? 'loading' : sharing.error ? 'error' : 'ready'
+
+  if (!valid)
+    return (
+      <div className="easy-page">
+        <h1>Invalid Portal item ID</h1>
+        <Link to="/items">Back to Items</Link>
+      </div>
+    )
 
   return (
     <div className="easy-page">
@@ -207,32 +217,34 @@ export function ItemDetailsPage() {
             onRetryStructure={retryDependencies}
             onRetryReach={retryTrace}
           />
-          <div className="easy-detail-below">
-            <SharedWithCard
-              model={sharedWith}
-              state={sharedState}
-              itemId={item.id}
-              detailsPending={detailsPending}
-              detailsFailed={detailsFailed}
-              onRetry={retrySharing}
-            />
-            <InvestigateUserCard
-              traceUsername={traceUser}
-              onSelectUser={setTraceUser}
-              trace={userTrace.data}
-              traceState={
-                traceUser === ''
-                  ? 'idle'
-                  : userTrace.isPending
-                    ? 'loading'
-                    : userTrace.error
-                      ? 'error'
-                      : 'ready'
-              }
-              traceError={userTrace.error}
-              onRetryTrace={retryTrace}
-            />
-          </div>
+          {signedIn ? (
+            <div className="easy-detail-below">
+              <SharedWithCard
+                model={sharedWith}
+                state={sharedState}
+                itemId={item.id}
+                detailsPending={detailsPending}
+                detailsFailed={detailsFailed}
+                onRetry={retrySharing}
+              />
+              <InvestigateUserCard
+                traceUsername={traceUser}
+                onSelectUser={setTraceUser}
+                trace={userTrace.data}
+                traceState={
+                  traceUser === ''
+                    ? 'idle'
+                    : userTrace.isPending
+                      ? 'loading'
+                      : userTrace.error
+                        ? 'error'
+                        : 'ready'
+                }
+                traceError={userTrace.error}
+                onRetryTrace={retryTrace}
+              />
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

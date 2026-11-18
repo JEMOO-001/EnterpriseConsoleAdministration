@@ -156,7 +156,7 @@ describe('buildChanges', () => {
   it('turns traces into plain change rows, newest first, at most five', () => {
     const traces: TraceSummary[] = Array.from({ length: 7 }, (_, index) => ({
       id: `trace-${index}`,
-      operation: index === 0 ? 'content group sharing apply' : 'health check',
+      operation: index === 0 ? 'content.group_sharing_apply' : 'content.sharing',
       actor: 'portal.admin',
       status: 'succeeded',
       started_at: new Date(Date.now() - index * 60_000).toISOString(),
@@ -168,7 +168,8 @@ describe('buildChanges', () => {
     }))
     const changes = buildChanges(traces)
     assert.equal(changes.length, 5)
-    assert.equal(changes[0].kind, 'shared')
+    assert.equal(changes[0].kind, 'sharing')
+    assert.equal(changes[1].kind, 'ok')
     assert.equal(changes[0].sentence, 'Change 0')
     assert.equal(changes[0].itemId, null)
   })
@@ -257,16 +258,18 @@ describe('buildInvestigate', () => {
       max_nodes: 25,
     }
   }
-  it('names the broken dependency as the most likely cause', () => {
+  it('names an unavailable dependency without claiming it is down', () => {
     const result = buildInvestigate(detail, dependencies(true), sharing, null)
     assert.equal(result.steps.length, 4)
-    assert.equal(result.steps[3].state, 'broken')
-    assert.match(result.cause, /Parcel_Boundaries_2026/)
+    assert.equal(result.steps[2].state, 'unknown')
+    assert.match(result.steps[2].detail, /Parcel_Boundaries_2026/)
+    assert.match(result.cause, /evidence is incomplete/)
   })
-  it('says no broken dependency when everything responds', () => {
+  it('keeps access unknown when dependency references are present but a sharing check is missing', () => {
     const result = buildInvestigate(detail, dependencies(false), sharing, null)
-    assert.equal(result.steps[3].state, 'ok')
-    assert.match(result.cause, /No broken dependency/)
+    assert.equal(result.steps[2].state, 'ok')
+    assert.equal(result.steps[3].state, 'unknown')
+    assert.match(result.cause, /evidence is incomplete/)
   })
 })
 

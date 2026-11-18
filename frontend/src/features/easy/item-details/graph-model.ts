@@ -75,6 +75,7 @@ export interface ReachGraph {
   height: number
   /** True when at least one edge cuts. */
   blocked: boolean
+  incomplete: boolean
 }
 
 export const GRAPH_NODE_WIDTH = 300
@@ -340,6 +341,7 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
     width: REACH_COLUMN_X + REACH_NODE_WIDTH,
     height,
     blocked: rows.some((row) => row.access === 'none'),
+    incomplete: trace.verdict === 'incomplete',
   }
 }
 
@@ -354,28 +356,28 @@ export function countAccessProblems(
 /** Verdict line under the reach view when the user is blocked, or null. */
 export function reachVerdictLine(trace: UserAccessTrace | undefined): string | null {
   if (!trace || trace.verdict !== 'blocked' || trace.steps.length === 0) return null
-  const root = trace.steps[0]
-  if (root.access === 'allows') {
-    return `${trace.username} can open ${root.title} but cannot reach its data.`
-  }
-  return `${trace.username} cannot open ${root.title}.`
+  const cut = trace.steps.find((step) => step.is_cut)
+  if (!cut) return null
+  return `No sharing route was observed for ${trace.username} to ${cut.title}.`
 }
 
 /** One-sentence summary of the structure graph, for the SVG's accessible name. */
 export function structureSummary(graph: StructureGraph, rootTitle: string): string {
-  const broken = graph.nodes.filter((node) => node.status === 'broken').length
+  const unverified = graph.nodes.filter((node) => node.status !== 'ok').length
   const total = graph.nodes.length
-  if (broken === 0) {
-    return `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, all responding.`
-  }
-  return `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, ${broken} not responding.`
+  const summary = `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected`
+  return unverified
+    ? `${summary}, ${unverified} unavailable or unverified.`
+    : `${summary}, all shown items inspected.`
 }
 
 /** One-sentence summary of the reach graph, for the SVG's accessible name. */
 export function reachSummary(graph: ReachGraph): string {
   const unreachable = graph.nodes.filter((node) => node.status === 'broken').length
-  if (!graph.blocked) {
-    return `${graph.username} can reach every item.`
+  if (graph.blocked) {
+    return `No sharing route was observed for ${graph.username} to ${unreachable} ${unreachable === 1 ? 'item' : 'items'}.`
   }
-  return `${graph.username} cannot reach ${unreachable} ${unreachable === 1 ? 'item' : 'items'}: the connection cuts before them.`
+  return graph.incomplete
+    ? `Sharing evidence for ${graph.username} is incomplete.`
+    : `Observed sharing allows ${graph.username} to reach all checked items.`
 }

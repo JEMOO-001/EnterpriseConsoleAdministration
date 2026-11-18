@@ -13,6 +13,7 @@ export function EasyInvestigatePage() {
   const session = useConsoleSession()
   const queryClient = useQueryClient()
   const username = session.status?.identity?.username ?? ''
+  const signedIn = session.canRead && session.status?.state === 'authenticated'
   const [report, setReport] = useState('')
   const [itemQuery, setItemQuery] = useState('')
   const [item, setItem] = useState<PortalItem | null>(null)
@@ -30,45 +31,55 @@ export function EasyInvestigatePage() {
   const detail = useQuery({
     queryKey: ['content-detail', session.status?.context_id, item?.id],
     queryFn: ({ signal }) => contentApi.detail(item?.id ?? '', signal),
-    enabled: ran && session.canRead && Boolean(item),
+    enabled: ran && signedIn && Boolean(item),
     retry: false,
     staleTime: 30_000,
   })
   const dependencies = useQuery({
     queryKey: ['dependencies', session.status?.context_id, item?.id],
     queryFn: ({ signal }) => contentApi.dependencies(item?.id ?? '', signal),
-    enabled: ran && session.canRead && Boolean(item),
+    enabled: ran && signedIn && Boolean(item),
     retry: false,
     staleTime: 30_000,
   })
   const sharing = useQuery({
     queryKey: ['item-sharing', session.status?.context_id, item?.id],
     queryFn: ({ signal }) => itemSharingApi.read(item?.id ?? '', signal),
-    enabled: ran && session.canRead && Boolean(item),
+    enabled: ran && signedIn && Boolean(item),
     retry: false,
     staleTime: 30_000,
   })
   const access = useQuery({
     queryKey: ['access', session.status?.context_id, item?.id, username],
     queryFn: ({ signal }) => contentApi.access(item?.id ?? '', username, signal),
-    enabled: ran && session.canRead && Boolean(item) && Boolean(username),
+    enabled: ran && signedIn && Boolean(item) && Boolean(username),
     retry: false,
     staleTime: 30_000,
   })
 
+  const loading =
+    detail.isPending || dependencies.isPending || sharing.isPending || access.isPending
+  const error = detail.error ?? dependencies.error ?? sharing.error ?? access.error
   const result =
-    detail.data && dependencies.data && sharing.data
-      ? buildInvestigate(detail.data, dependencies.data, sharing.data, access.data ?? null)
+    !loading && !error && detail.data && dependencies.data && sharing.data && access.data
+      ? buildInvestigate(detail.data, dependencies.data, sharing.data, access.data)
       : null
-  const loading = detail.isPending || dependencies.isPending || sharing.isPending
-  const error = detail.error ?? dependencies.error ?? sharing.error
+
+  const verdict = result?.steps.some((step) => step.state === 'broken')
+    ? 'broken'
+    : result?.steps.some((step) => step.state === 'unknown')
+      ? 'unknown'
+      : 'ok'
 
   function run() {
-    if (!item) return
+    if (!item || !signedIn) return
     setRan(true)
     void queryClient.invalidateQueries({ queryKey: ['content-detail'] })
     void queryClient.invalidateQueries({ queryKey: ['dependencies'] })
     void queryClient.invalidateQueries({ queryKey: ['item-sharing'] })
+    void queryClient.invalidateQueries({
+      queryKey: ['access', session.status?.context_id, item.id, username],
+    })
   }
 
   return (
@@ -77,8 +88,7 @@ export function EasyInvestigatePage() {
         <div>
           <h1>Investigate — Someone reported a problem, what do I do?</h1>
           <p className="easy-muted">
-            Paste what the user told you, pick the item, and read the step-by-step check timeline to
-            find the exact cause in seconds.
+            Pick an item to review its sharing and dependencies using your signed-in Portal account.
           </p>
         </div>
       </header>
@@ -101,14 +111,20 @@ export function EasyInvestigatePage() {
             placeholder="Search by name…"
           />
         </label>
-        <button
-          type="button"
-          className="easy-button easy-button-navy"
-          disabled={!item}
-          onClick={run}
-        >
-          Run Investigation
-        </button>
+        {signedIn ? (
+          <button
+            type="button"
+            className="easy-button easy-button-navy"
+            disabled={!item}
+            onClick={run}
+          >
+            Run Investigation
+          </button>
+        ) : (
+          <Link className="easy-button easy-button-secondary" to="/signin">
+            Sign in to investigate
+          </Link>
+        )}
         <ul className="easy-pick-list easy-pick-inline">
           {(itemSearch.data?.items ?? []).slice(0, 5).map((entry) => (
             <li key={entry.id}>
@@ -145,7 +161,7 @@ export function EasyInvestigatePage() {
 
       {ran && item ? (
         <>
-          <RequestState loading={loading} error={error} hasData={Boolean(result)} />
+          <RequestState loading={loading} error={error} onRetry={run} />
           {result ? (
             <>
               <section className="easy-card" aria-label="Diagnostic timeline">
@@ -164,7 +180,9 @@ export function EasyInvestigatePage() {
                         label={
                           step.state === 'broken'
                             ? `✕  Step ${index + 1}: BROKEN`
-                            : `✓  Step ${index + 1}: OK`
+                            : step.state === 'unknown'
+                              ? `○  Step ${index + 1}: Unknown`
+                              : `✓  Step ${index + 1}: Observed`
                         }
                       />
                       <div>
@@ -176,17 +194,19 @@ export function EasyInvestigatePage() {
                   ))}
                 </ol>
               </section>
-              <section className="easy-card easy-cause" aria-label="Most likely cause">
+              <section className="easy-card easy-cause" aria-label="Investigation result">
                 <StatusPill
-                  status={result.steps.some((step) => step.state === 'broken') ? 'broken' : 'ok'}
+                  status={verdict}
                   label={
-                    result.steps.some((step) => step.state === 'broken')
-                      ? '✕  Root Cause Found'
-                      : '●  No Root Cause Found'
+                    verdict === 'broken'
+                      ? 'Sharing needs review'
+                      : verdict === 'unknown'
+                        ? 'Evidence incomplete'
+                        : 'Checks observed'
                   }
                 />
                 <p className="easy-cause-text">{result.cause}</p>
-                <p className="easy-cause-changed">What changed last: {result.changedLast}</p>
+                <p className="easy-cause-changed">{result.changedLast}</p>
                 <div className="easy-cause-actions">
                   <button type="button" className="easy-button easy-button-blue" onClick={run}>
                     Check again ↻
@@ -202,7 +222,7 @@ export function EasyInvestigatePage() {
       ) : (
         <p className="easy-muted">
           Pick an item above and run the investigation. The timeline checks what the item is, who
-          can see it, which dependencies are healthy, and which one is broken.
+          can see it, and which dependencies were observed.
         </p>
       )}
     </div>

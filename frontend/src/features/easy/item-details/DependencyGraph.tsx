@@ -25,7 +25,7 @@ import {
  * screen readers, and a plain list replaces the canvas on narrow screens.
  */
 
-export type GraphViewState = 'loading' | 'error' | 'ready' | 'idle'
+export type GraphViewState = 'loading' | 'error' | 'ready' | 'idle' | 'signed-out'
 
 export function DependencyGraph({
   structure,
@@ -94,7 +94,12 @@ export function DependencyGraph({
         <p>No dependencies recorded.</p>
       )}
       <h3>2 · What {traceUsername ? traceUsername : 'a user'} can reach</h3>
-      {reachState === 'idle' ? (
+      {reachState === 'signed-out' ? (
+        <p>
+          <Link to="/signin">Sign in to Portal</Link> to inspect group sharing and investigate
+          access.
+        </p>
+      ) : reachState === 'idle' ? (
         <p>Pick a user below to see what they can reach.</p>
       ) : reachState === 'loading' ? (
         <div

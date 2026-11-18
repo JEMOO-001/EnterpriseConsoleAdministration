@@ -236,7 +236,7 @@ describe('buildStructureGraph', () => {
     const graph = buildStructureGraph(report(), rootItem())
     assert.equal(
       structureSummary(graph, 'Lakes App'),
-      'Lakes App: 4 items connected, 1 not responding.',
+      'Lakes App: 4 items connected, 1 unavailable or unverified.',
     )
   })
 })
@@ -276,10 +276,20 @@ describe('buildReachGraph', () => {
     assert.ok(graph.edges.every((edge) => edge.cut === null))
   })
 
+  it('keeps an incomplete trace incomplete even when every known edge is allowed', () => {
+    const observed = trace({
+      verdict: 'incomplete',
+      cut_node_key: null,
+      cut_title: null,
+      steps: trace().steps.map((step) => ({ ...step, access: 'allows' as const, is_cut: false })),
+    })
+    assert.equal(reachSummary(buildReachGraph(observed)), 'Sharing evidence for bob is incomplete.')
+  })
+
   it('summarises the reach in one sentence', () => {
     assert.equal(
       reachSummary(buildReachGraph(trace())),
-      'bob cannot reach 2 items: the connection cuts before them.',
+      'No sharing route was observed for bob to 2 items.',
     )
   })
 })
@@ -296,17 +306,23 @@ describe('countAccessProblems', () => {
 })
 
 describe('reachVerdictLine', () => {
-  it('says the user opens the app but cannot reach its data', () => {
-    assert.equal(reachVerdictLine(trace()), 'bob can open Lakes App but cannot reach its data.')
+  it('identifies the specific dependency without an observed sharing route', () => {
+    assert.equal(
+      reachVerdictLine(trace()),
+      'No sharing route was observed for bob to Lake Manzala Map.',
+    )
   })
 
-  it('says the user cannot open the app when the root itself is cut', () => {
+  it('names the root when its sharing route was not observed', () => {
     const blockedRoot = trace({
       steps: trace().steps.map((step, index) =>
         index === 0 ? { ...step, access: 'none' as const, is_cut: true } : step,
       ),
     })
-    assert.equal(reachVerdictLine(blockedRoot), 'bob cannot open Lakes App.')
+    assert.equal(
+      reachVerdictLine(blockedRoot),
+      'No sharing route was observed for bob to Lakes App.',
+    )
   })
 
   it('says nothing when nothing is blocked', () => {

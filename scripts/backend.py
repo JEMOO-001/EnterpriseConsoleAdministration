@@ -1620,6 +1620,7 @@ def main() -> None:
         # Each run owns its temporary area; interrupted or concurrent checks
         # must never remove or reuse another run's SQLite files.
         basetemp = ROOT / ".runtime" / f"pytest-{arguments.slice}-{uuid4().hex}"
+        basetemp.parent.mkdir(parents=True, exist_ok=True)
         run_module(
             "pytest",
             "-q",

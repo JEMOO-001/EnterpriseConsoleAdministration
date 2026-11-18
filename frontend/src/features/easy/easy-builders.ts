@@ -65,6 +65,7 @@ export function relativeTime(iso: string | null): string {
 }
 
 export function sharingWords(sharing: string, groups: { id: string; title: string }[]): string {
+  if (sharing === 'unknown') return 'Sharing unknown'
   if (sharing === 'private') return 'Nobody (Private)'
   if (sharing === 'public') return 'Shared with Everyone (Public)'
   if (sharing === 'org') return 'Shared with Everyone (Organization)'
@@ -153,7 +154,7 @@ export function buildProblems(
   return problems.sort((a, b) => severityRank[a.severity] - severityRank[b.severity])
 }
 
-export type ChangeKind = 'shared' | 'broken' | 'ok' | 'updated'
+export type ChangeKind = 'sharing' | 'broken' | 'ok' | 'running'
 
 export interface EasyChange {
   id: string
@@ -166,13 +167,13 @@ export interface EasyChange {
 function changeKind(trace: TraceSummary): ChangeKind {
   if (trace.status === 'failed' || trace.status === 'cancelled' || trace.status === 'interrupted')
     return 'broken'
-  if (trace.operation.includes('sharing')) return 'shared'
-  if (trace.operation.includes('update') || trace.operation.includes('change')) return 'updated'
+  if (trace.status === 'running') return 'running'
+  if (trace.operation === 'content.group_sharing_apply') return 'sharing'
   return 'ok'
 }
 
 /**
- * Latest changes, from the Console's own operation history. There is no Portal
+ * Recent activity, from the Console's own operation history. There is no Portal
  * change feed, so this is what the Console itself did — never Portal events
  * the Console did not perform. The item link is only shown when the trace
  * summary names an item the Console knows about; otherwise it is null.
@@ -190,7 +191,7 @@ export function buildChanges(traces: TraceSummary[], limit = 5): EasyChange[] {
 export interface InvestigateStep {
   title: string
   detail: string
-  state: 'ok' | 'broken'
+  state: 'ok' | 'broken' | 'unknown'
   time: string
 }
 
@@ -208,57 +209,56 @@ export function buildInvestigate(
 ): InvestigateResult {
   const item = detail.item
   const nodes = dependencies.nodes.filter((node) => node.key !== dependencies.root_id)
-  const broken = nodes.filter((node) => node.state !== 'observed')
-  const healthyCount = nodes.length - broken.length
+  const unavailable = nodes.filter((node) => node.state !== 'observed')
+  const dependencyIncomplete =
+    dependencies.truncated || dependencies.warnings.length > 0 || unavailable.length > 0
+  const sharingIncomplete =
+    sharing.sharing === 'unknown' ||
+    sharing.group_evidence === 'unavailable' ||
+    sharing.groups_truncated
+  const configurationIncomplete =
+    detail.data_status === 'unavailable' || detail.data_status === 'unsupported'
+  const blocked = access?.steps.find((step) => step.finding === 'sharing_blocks')
   const steps: InvestigateStep[] = [
     {
       title: 'What the item is',
-      detail: `${item.title} is a ${item.item_type} owned by ${item.owner}. It exists in Portal and its definition is ${detail.data_status === 'parsed' ? 'valid' : detail.data_status}.`,
-      state: 'ok',
-      time: 'Checked just now',
+      detail: `${item.title} is a ${item.item_type} owned by ${item.owner}. ${configurationIncomplete ? 'Its configuration could not be fully inspected.' : 'Portal reported its metadata.'}`,
+      state: configurationIncomplete ? 'unknown' : 'ok',
+      time: relativeTime(detail.checked_at),
     },
     {
-      title: 'Who can see it',
-      detail: `${sharingWords(sharing.sharing, sharing.groups)}. Last sharing check was ${relativeTime(sharing.checked_at)}.`,
-      state: 'ok',
-      time: 'Checked just now',
+      title: 'Reported sharing',
+      detail: `${sharingWords(sharing.sharing, sharing.groups)}.${sharingIncomplete ? ' Some sharing evidence is incomplete.' : ''}`,
+      state: sharingIncomplete ? 'unknown' : 'ok',
+      time: relativeTime(sharing.checked_at),
     },
     {
-      title: `Healthy dependencies (${healthyCount} of ${nodes.length})`,
+      title: `Observed dependency references (${nodes.length - unavailable.length} of ${nodes.length})`,
       detail:
-        nodes.length === 0
-          ? 'This item has no recorded dependencies.'
-          : nodes
-              .filter((node) => node.state === 'observed')
-              .map((node) => node.item?.title ?? node.target)
-              .join(', ') || 'No dependency is responding normally.',
-      state: 'ok',
-      time: 'Checked just now',
+        unavailable.length > 0
+          ? `Could not verify: ${unavailable.map((node) => node.item?.title ?? node.target).join(', ')}.`
+          : dependencyIncomplete
+            ? 'This inspection had limited coverage.'
+            : 'Portal reported all references found by this inspection.',
+      state: dependencyIncomplete ? 'unknown' : 'ok',
+      time: relativeTime(dependencies.checked_at),
+    },
+    {
+      title: 'Account sharing evidence',
+      detail:
+        blocked?.evidence ??
+        (access?.verdict === 'sharing_consistent'
+          ? 'Observed sharing prerequisites matched for this account.'
+          : 'The available sharing evidence could not establish all prerequisites.'),
+      state: blocked ? 'broken' : access?.verdict === 'sharing_consistent' ? 'ok' : 'unknown',
+      time: access ? relativeTime(access.checked_at) : '',
     },
   ]
-  if (broken.length > 0) {
-    const first = broken[0]
-    steps.push({
-      title: 'Broken dependency found',
-      detail: `${first.item?.title ?? first.target} stopped responding (${first.message || first.state}).`,
-      state: 'broken',
-      time: `Failed ${relativeTime(dependencies.checked_at)}`,
-    })
-  } else {
-    steps.push({
-      title: 'No broken dependency found',
-      detail: 'Every recorded dependency responded normally on the last check.',
-      state: 'ok',
-      time: 'Checked just now',
-    })
-  }
-  const blocked = access?.steps.find((step) => step.finding === 'sharing_blocks')
-  const cause =
-    broken.length > 0
-      ? `Most likely cause: The item itself is OK, but its ${broken.length === 1 ? 'dependency' : 'dependencies'} ${broken.map((node) => `'${node.item?.title ?? node.target}'`).join(', ')} stopped responding.`
-      : blocked
-        ? `Most likely cause: Sharing blocks access here — ${blocked.evidence}`
-        : 'Most likely cause: No broken dependency or sharing block was found. The problem may be outside what the Console can see — check the Portal log for this item.'
+  const cause = blocked
+    ? `Sharing needs review for ${blocked.title}. ${blocked.next_step}`
+    : steps.some((step) => step.state === 'unknown')
+      ? 'The available evidence is incomplete. Verify unobserved dependencies and sharing with the intended account.'
+      : 'The inspected metadata and sharing checks found no block. Verify the reported issue in the intended user’s Portal session.'
   return {
     steps,
     cause,

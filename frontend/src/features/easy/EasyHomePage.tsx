@@ -6,6 +6,7 @@ import { incidentsApi } from '../../api/incidents'
 import { operationsApi } from '../../api/operations'
 import type { HealthOverview } from '../../api/types'
 import { useConsoleSession } from '../auth/session-context'
+import { HealthRefreshAction } from './HealthRefreshAction'
 import { useHealthOverview } from './useHealthOverview'
 import { useHealthRefresh } from './useHealthRefresh'
 import { buildChanges, buildProblems, healthToEasy, relativeTime } from './easy-builders'
@@ -59,7 +60,7 @@ export function EasyHomePage() {
   const traces = useQuery({
     queryKey: ['easy-changes', session.status?.context_id],
     queryFn: ({ signal }) => operationsApi.traces(new URLSearchParams(), signal),
-    enabled: session.canRead,
+    enabled: signedIn,
     retry: false,
     staleTime: 30_000,
   })
@@ -81,18 +82,9 @@ export function EasyHomePage() {
       <header className="easy-page-head">
         <div>
           <h1>Home — Is everything OK?</h1>
-          <p className="easy-muted">
-            Last full check {lastCheck || '…'} · Everything on one screen, no scrolling needed.
-          </p>
+          <p className="easy-muted">Last Portal check {lastCheck || '…'}.</p>
         </div>
-        <button
-          type="button"
-          className="easy-button easy-button-secondary"
-          disabled={refresh.isPending || refresh.remaining > 0}
-          onClick={() => refresh.mutate()}
-        >
-          {refresh.isPending ? 'Checking…' : 'Check again ↻'}
-        </button>
+        <HealthRefreshAction signedIn={signedIn} refresh={refresh} />
       </header>
       {health.isPending ? (
         <p role="status">Reading Portal evidence…</p>
@@ -138,7 +130,6 @@ export function EasyHomePage() {
         <EmptyState
           heading="Nothing needs you."
           detail={`Last full check ${lastCheck || 'just now'}. Everything the Console watches is working normally.`}
-          onCheckAgain={() => refresh.mutate()}
         />
       )}
       {overview ? (
@@ -156,7 +147,7 @@ export function EasyHomePage() {
                 )}
                 {healthCard(
                   'Sharing API',
-                  sharing.status === 'healthy' ? 'All share rules synced' : sharing.message,
+                  sharing.status === 'healthy' ? 'Online & responding' : sharing.message,
                   `Last checked ${relativeTime(sharing.checked_at)} · Response time ${sharing.duration_ms} ms`,
                   healthToEasy(sharing.status),
                 )}
@@ -165,7 +156,9 @@ export function EasyHomePage() {
                   contentTotal.data ? `${contentTotal.data.total.toLocaleString()} items` : '…',
                   contentTotal.data
                     ? `Last checked ${relativeTime(contentTotal.data.checked_at)}`
-                    : 'Counting visible items…',
+                    : contentTotal.isError
+                      ? 'Visible items could not be counted.'
+                      : 'Counting visible items…',
                   contentTotal.data ? 'ok' : 'unknown',
                 )}
               </>
@@ -173,33 +166,38 @@ export function EasyHomePage() {
           })()}
         </div>
       ) : null}
-      <section className="easy-card" aria-label="Latest changes">
+      <section className="easy-card" aria-label="Recent Console activity">
         <div className="easy-card-head">
-          <h2>Latest changes</h2>
-          <p className="easy-muted">
-            The last {changes.length} things this Console did, written in plain sentences.
-          </p>
+          <h2>Recent Console activity</h2>
+          <p className="easy-muted">Recent operations recorded by this Console.</p>
         </div>
-        {changes.length === 0 ? (
-          <p className="easy-muted">
-            No Console operations recorded yet. The Console does not keep a Portal change feed, so
-            changes made directly in Portal do not appear here.
+        {!signedIn ? (
+          <p className="easy-muted">Sign in to see your Console operations.</p>
+        ) : traces.isPending ? (
+          <p role="status">Loading Console operations…</p>
+        ) : traces.isError ? (
+          <p className="easy-error" role="alert">
+            Console operations could not be loaded.
           </p>
+        ) : changes.length === 0 ? (
+          <p className="easy-muted">No Console operations recorded yet.</p>
         ) : (
           <ul className="easy-changes">
             {changes.map((change) => (
               <li key={change.id} className="easy-change-row">
                 <span className="easy-change-time">{change.time}</span>
                 <StatusPill
-                  status={change.kind === 'broken' ? 'broken' : 'ok'}
+                  status={
+                    change.kind === 'broken' ? 'broken' : change.kind === 'running' ? 'check' : 'ok'
+                  }
                   label={
-                    change.kind === 'shared'
-                      ? '●  Shared'
+                    change.kind === 'sharing'
+                      ? '●  Sharing action'
                       : change.kind === 'broken'
-                        ? '✕  Broken'
-                        : change.kind === 'updated'
-                          ? '●  Updated'
-                          : '●  OK'
+                        ? '✕  Unsuccessful'
+                        : change.kind === 'running'
+                          ? '▲  In progress'
+                          : '●  Recorded'
                   }
                 />
                 <span className="easy-change-sentence">{change.sentence}</span>

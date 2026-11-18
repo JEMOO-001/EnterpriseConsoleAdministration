@@ -65,7 +65,7 @@ export function InvestigateUserCard({
             {view.verdict === 'blocked' ? (
               <StatusPill status="broken" label="✕ Not all OK" />
             ) : view.verdict === 'can_reach' ? (
-              <StatusPill status="ok" label="✓ All OK" />
+              <StatusPill status="ok" label="✓ Sharing matches" />
             ) : (
               <StatusPill status="unknown" label="○ Incomplete" />
             )}{' '}

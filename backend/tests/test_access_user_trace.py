@@ -169,6 +169,16 @@ def test_unavailable_dependency_leaves_the_trace_incomplete_without_a_cut() -> N
     assert (report.verdict, report.cut_node_key) == ("incomplete", None)
 
 
+def test_uninspectable_item_configuration_keeps_the_trace_incomplete() -> None:
+    fake = FakePortal()
+    fake.items[APP] = item(APP, "public", item_type="PDF")
+
+    report = asyncio.run(trace(fake, "bob"))
+
+    assert by_key(report, APP).access == "allows"
+    assert (report.verdict, report.cut_node_key) == ("incomplete", None)
+
+
 def test_unreported_memberships_stay_unknown_instead_of_a_cut() -> None:
     fake = FakePortal()
     fake.application(item(SHARED, "shared"))

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 const mobileQuery = window.matchMedia('(max-width: 800px)')
 const subscribe = (callback: () => void) => {
@@ -13,10 +13,10 @@ export function useNavigation() {
   const menuButton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
 
-  function close() {
+  const close = useCallback(() => {
     setOpen(false)
-    if (isMobile) menuButton.current?.focus()
-  }
+    if (isMobile) window.requestAnimationFrame(() => menuButton.current?.focus())
+  }, [isMobile])
 
   useEffect(() => {
     if (!isMobile || !open) return
@@ -25,10 +25,7 @@ export function useNavigation() {
     panel.current?.querySelector<HTMLButtonElement>('button')?.focus()
 
     function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        menuButton.current?.focus()
-      }
+      if (event.key === 'Escape') close()
       if (event.key !== 'Tab') return
       const controls = panel.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input',
@@ -49,7 +46,7 @@ export function useNavigation() {
       document.removeEventListener('keydown', handleKey)
       document.body.style.overflow = previousOverflow
     }
-  }, [isMobile, open])
+  }, [close, isMobile, open])
 
   return {
     open: isMobile && open,

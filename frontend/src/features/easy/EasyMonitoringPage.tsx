@@ -4,6 +4,7 @@ import { alertsApi } from '../../api/alerts'
 import { operationsApi } from '../../api/operations'
 import type { CollectorJob } from '../../api/operations-types'
 import { useConsoleSession } from '../auth/session-context'
+import { HealthRefreshAction } from './HealthRefreshAction'
 import { useHealthOverview } from './useHealthOverview'
 import { useHealthRefresh } from './useHealthRefresh'
 import { healthToEasy, relativeTime, timeOfDay } from './easy-builders'
@@ -203,18 +204,7 @@ export function EasyMonitoringPage() {
             this page is open.
           </p>
         </div>
-        <button
-          type="button"
-          className="easy-button easy-button-secondary"
-          disabled={refresh.isPending || refresh.remaining > 0}
-          onClick={() => refresh.mutate()}
-        >
-          {refresh.isPending
-            ? 'Checking…'
-            : refresh.remaining > 0
-              ? `Check again in ${refresh.remaining}s`
-              : 'Check again ↻'}
-        </button>
+        <HealthRefreshAction signedIn={signedIn} refresh={refresh} />
       </header>
 
       {health.isPending ? (
@@ -335,7 +325,6 @@ export function EasyMonitoringPage() {
           <EmptyState
             heading="Nothing needs you."
             detail={`Last full check ${lastCheck || 'just now'}. No recent failures are recorded.`}
-            onCheckAgain={() => refresh.mutate()}
           />
         ) : (
           <ul className="easy-history">

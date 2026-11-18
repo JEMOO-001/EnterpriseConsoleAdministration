@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { alertsApi } from '../../api/alerts'
 import { incidentsApi } from '../../api/incidents'
 import { useConsoleSession } from '../auth/session-context'
+import { HealthRefreshAction } from './HealthRefreshAction'
 import { useHealthOverview } from './useHealthOverview'
 import { useHealthRefresh } from './useHealthRefresh'
 import { buildProblems, relativeTime } from './easy-builders'
@@ -40,14 +41,7 @@ export function EasyProblemsPage() {
             and one Investigate button.
           </p>
         </div>
-        <button
-          type="button"
-          className="easy-button easy-button-navy"
-          disabled={refresh.isPending || refresh.remaining > 0}
-          onClick={() => refresh.mutate()}
-        >
-          {refresh.isPending ? 'Checking…' : 'Check all now ↻'}
-        </button>
+        <HealthRefreshAction signedIn={signedIn} refresh={refresh} label="Check all now ↻" />
       </header>
       {health.isPending ? (
         <p role="status">Reading Portal evidence…</p>
@@ -60,7 +54,6 @@ export function EasyProblemsPage() {
         <EmptyState
           heading="Nothing needs you."
           detail={`Last full check ${lastCheck || 'just now'}. Everything the Console watches is working normally.`}
-          onCheckAgain={() => refresh.mutate()}
         />
       ) : (
         problems.map((problem) => (

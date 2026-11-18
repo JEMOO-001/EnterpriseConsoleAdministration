@@ -51,25 +51,12 @@ export function CopyId({ id, label = 'Copy ID' }: { id: string; label?: string }
   )
 }
 
-export function EmptyState({
-  heading,
-  detail,
-  onCheckAgain,
-}: {
-  heading: string
-  detail: string
-  onCheckAgain?: () => void
-}) {
+export function EmptyState({ heading, detail }: { heading: string; detail: string }) {
   return (
     <section className="easy-empty" aria-label={heading}>
       <StatusPill status="ok" />
       <h2>{heading}</h2>
       <p>{detail}</p>
-      {onCheckAgain ? (
-        <button type="button" className="easy-button easy-button-check" onClick={onCheckAgain}>
-          Check again ↻
-        </button>
-      ) : null}
     </section>
   )
 }

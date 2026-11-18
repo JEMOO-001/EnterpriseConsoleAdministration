@@ -25,6 +25,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
 }
 .easy-brand {
   display: flex;
@@ -248,6 +249,15 @@
 }
 
 /* Pages */
+.easy-refresh-action {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.easy-refresh-action p {
+  max-width: 34ch;
+  margin: 0;
+}
 .easy-page {
   display: flex;
   flex-direction: column;
@@ -1278,7 +1288,7 @@
     inset: 0;
     background: #10233780;
     border: 0;
-    z-index: 19;
+    z-index: 35;
   }
   .page-heading {
     flex-direction: column;

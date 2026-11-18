@@ -35,10 +35,16 @@ class UserAccessTraceService:
                     "sentence": f"{step.sentence} This is where the flow cuts.",
                 }
             )
+        if cut is not None:
+            verdict = "blocked"
+        elif report.verdict == "sharing_consistent":
+            verdict = "can_reach"
+        else:
+            verdict = "incomplete"
         return UserAccessTrace(
             item_id=item_id,
             username=name,
-            verdict=self._verdict(steps, subject),
+            verdict=verdict,
             cut_node_key=steps[cut].node_key if cut is not None else None,
             cut_title=steps[cut].title if cut is not None else None,
             steps=steps,
@@ -47,16 +53,6 @@ class UserAccessTraceService:
             checked_at=report.checked_at,
             scope=report.scope,
         )
-
-    @staticmethod
-    def _verdict(steps: list[UserTraceStep], subject: AccessSubject | None) -> str:
-        if any(step.access == "none" for step in steps):
-            return "blocked"
-        if any(step.access == "unknown" for step in steps) or (
-            subject is not None and subject.disabled is True
-        ):
-            return "incomplete"
-        return "can_reach"
 
     @staticmethod
     def _limitations(report: AccessReport) -> list[str]:

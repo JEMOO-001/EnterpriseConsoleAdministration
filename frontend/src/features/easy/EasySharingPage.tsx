@@ -93,7 +93,7 @@ export function EasySharingPage() {
   const itemSharing = useQuery({
     queryKey: ['item-sharing', session.status?.context_id, item?.id],
     queryFn: ({ signal }) => itemSharingApi.read(item?.id ?? '', signal),
-    enabled: session.canRead && Boolean(item),
+    enabled: signedIn && Boolean(item),
     retry: false,
     staleTime: 30_000,
   })
@@ -164,6 +164,8 @@ export function EasySharingPage() {
       setOutcome(result)
       setRecord(result.request)
       setConfirmed(false)
+      void itemSharing.refetch()
+      if (operation === 'share') void dependencyPlan.refetch()
     } catch (failure) {
       setError(failureMessage(failure))
     } finally {
@@ -217,6 +219,7 @@ export function EasySharingPage() {
         await runDependencyShare(targets, group.id, username, csrfToken, groupSharingApi),
       )
       setBatchConfirmed(false)
+      void itemSharing.refetch()
       void dependencyPlan.refetch()
     } catch (failure) {
       setError(failureMessage(failure))
@@ -273,22 +276,31 @@ export function EasySharingPage() {
             <strong>{item ? item.title : 'No item picked yet'}</strong>
             {item ? <TypeBadge type={item.item_type} /> : null}
           </span>
-          {item && itemSharing.data ? (
-            <>
-              <StatusPill
-                status={itemSharing.data.groups.length > 0 ? 'ok' : 'unknown'}
-                label={
-                  itemSharing.data.groups.length > 0
-                    ? `●  Shared with ${itemSharing.data.groups.length} ${itemSharing.data.groups.length === 1 ? 'group' : 'groups'} (${itemSharing.data.groups.map((entry) => entry.title).join(', ')})`
-                    : '○  Private'
-                }
-              />
-              <p className="easy-muted">
-                Plain answer: {sharingWords(itemSharing.data.sharing, itemSharing.data.groups)}.
-              </p>
-            </>
-          ) : (
+          {!item ? (
             <p className="easy-muted">Pick an item in Step 1 below.</p>
+          ) : !signedIn ? (
+            <p>
+              <Link to="/signin">Sign in to inspect sharing</Link>.
+            </p>
+          ) : (
+            <>
+              <RequestState
+                loading={itemSharing.isPending}
+                error={itemSharing.error}
+                onRetry={() => void itemSharing.refetch()}
+              />
+              {itemSharing.data && !itemSharing.isError ? (
+                <>
+                  <StatusPill
+                    status={itemSharing.data.sharing === 'unknown' ? 'unknown' : 'ok'}
+                    label={sharingWords(itemSharing.data.sharing, itemSharing.data.groups)}
+                  />
+                  {itemSharing.data.group_evidence === 'unavailable' ? (
+                    <p className="easy-muted">Portal did not report the item’s groups.</p>
+                  ) : null}
+                </>
+              ) : null}
+            </>
           )}
         </div>
         <div className="easy-lookup-panel">

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useNavigation } from '../../layout/useNavigation'
 import { useConsoleSession } from '../auth/session-context'
 import { useHealthOverview } from './useHealthOverview'
 import { healthToEasy } from './easy-builders'
@@ -38,9 +39,14 @@ export function EasyLayout() {
   const session = useConsoleSession()
   const { data } = useHealthOverview()
   const [query, setQuery] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const username = session.status?.identity?.username ?? ''
-  const portalHost = data ? data.portal_url.replace(/^https?:\/\//, '') : 'portal.example.com/portal'
+  const { open: menuOpen, isMobile, panel, menuButton, close, toggle } = useNavigation()
+  const identity = session.status?.identity
+  const username = identity?.username ?? ''
+  const portalAddress = (data?.portal_url ?? session.status?.portal_url)?.replace(
+    /^https?:\/\//,
+    '',
+  )
+  const portalHost = portalAddress?.split('/')[0]
   const problemCount = data
     ? data.checks.filter((check) => check.status === 'down' || check.status === 'degraded').length
     : 0
@@ -49,7 +55,6 @@ export function EasyLayout() {
     event.preventDefault()
     const term = query.trim()
     navigate(term ? `/items?q=${encodeURIComponent(term)}` : '/items')
-    setMenuOpen(false)
   }
 
   return (
@@ -58,20 +63,29 @@ export function EasyLayout() {
         Skip to content
       </a>
       <aside
+        ref={panel}
+        id="easy-console-navigation"
         className={`easy-sidebar ${menuOpen ? 'easy-sidebar-open' : ''}`}
         aria-label="Console sections"
+        aria-modal={menuOpen || undefined}
+        role={menuOpen ? 'dialog' : undefined}
+        inert={isMobile && !menuOpen}
       >
         <div className="easy-brand">
           <GatewayEmblem />
           <div>
             <strong>Portal Console</strong>
-            <span>ArcGIS 11.4 · Unified Gateway</span>
+            <span>
+              {data
+                ? `ArcGIS ${data.expected_arcgis_version} · Unified Gateway`
+                : 'ArcGIS Enterprise · Unified Gateway'}
+            </span>
           </div>
           <button
             className="icon-button easy-mobile-close"
             type="button"
             aria-label="Close navigation"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
           >
             ✕
           </button>
@@ -82,7 +96,7 @@ export function EasyLayout() {
               key={entry.to}
               to={entry.to}
               end={entry.end}
-              onClick={() => setMenuOpen(false)}
+              onClick={close}
               className={({ isActive }) => `easy-nav ${isActive ? 'easy-nav-active' : ''}`}
             >
               <span className="easy-nav-label">{entry.label}</span>
@@ -94,7 +108,7 @@ export function EasyLayout() {
               ) : null}
             </NavLink>
           ))}
-          <Link to="/investigate" className="easy-investigate" onClick={() => setMenuOpen(false)}>
+          <Link to="/investigate" className="easy-investigate" onClick={close}>
             <span className="easy-nav-label">Investigate a Report</span>
             <span className="easy-nav-sub">Someone reported an issue?</span>
           </Link>
@@ -103,8 +117,8 @@ export function EasyLayout() {
           <div className="easy-gateway">
             <span className="easy-gateway-eyebrow">Unified Spatial Gateway</span>
             <strong>Survey &amp; Spatial Data</strong>
-            <span className="easy-gateway-url">{portalHost}</span>
-            <Link className="easy-gateway-button" to="/settings">
+            <span className="easy-gateway-url">{portalAddress ?? 'Reading Portal settings…'}</span>
+            <Link className="easy-gateway-button" to="/settings" onClick={close}>
               Switch Gateway Service ▾
             </Link>
           </div>
@@ -114,34 +128,36 @@ export function EasyLayout() {
         <button
           className="sidebar-backdrop"
           aria-label="Close navigation"
-          onClick={() => setMenuOpen(false)}
+          onClick={close}
           tabIndex={-1}
         />
       ) : null}
-      <div className="easy-workspace">
+      <div className="easy-workspace" inert={menuOpen}>
         <header className="easy-topbar">
           <button
+            ref={menuButton}
             className="icon-button easy-menu-toggle"
             type="button"
             aria-label="Open navigation"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
+            aria-controls="easy-console-navigation"
+            onClick={toggle}
           >
             ☰
           </button>
           <form className="easy-search" onSubmit={search} role="search">
             <input
-              aria-label="Search an item, group or user"
+              aria-label="Search Portal items"
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Search an item, group or user… (e.g. Sample Web Map)"
+              placeholder="Search items by name, owner, or type…"
             />
           </form>
           {data ? (
             <span className="easy-portal-pill">
               <StatusPill
                 status={healthToEasy(data.status)}
-                label={`●  Portal ${data.status === 'healthy' ? 'OK' : data.status} · portal.example.com`}
+                label={`●  Portal ${data.status === 'healthy' ? 'OK' : data.status}${portalHost ? ` · ${portalHost}` : ''}`}
               />
             </span>
           ) : (
@@ -149,13 +165,19 @@ export function EasyLayout() {
               <StatusPill status="unknown" label="○  Portal — checking…" />
             </span>
           )}
-          <Link to="/settings" className="easy-user-pill">
+          <Link to={identity ? '/settings' : '/signin'} className="easy-user-pill">
             <span className="easy-avatar" aria-hidden="true">
               {(username || 'J').slice(0, 1).toUpperCase()}
             </span>
             <span>
               <strong>{username || 'Not signed in'}</strong>
-              <span>{username ? 'Portal Administrator' : 'Sign in to Portal'}</span>
+              <span>
+                {identity?.role === 'org_admin'
+                  ? 'Portal Administrator'
+                  : identity
+                    ? 'Portal account'
+                    : 'Sign in to Portal'}
+              </span>
             </span>
           </Link>
         </header>
