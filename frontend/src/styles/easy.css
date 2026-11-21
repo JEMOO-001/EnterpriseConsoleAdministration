@@ -13,6 +13,10 @@
     BlinkMacSystemFont,
     sans-serif;
   color: #0f172a;
+  /* Base text is 14px, not the browser 16px: the Console is dense
+     operational UI, and 16px body text with 26–28px headings made
+     every page feel oversized. Headings below are capped to match. */
+  font-size: 14px;
 }
 
 .easy-sidebar {
@@ -308,7 +312,7 @@
   gap: 16px;
 }
 .easy-page-head h1 {
-  font-size: 26px;
+  font-size: 22px;
 }
 .easy-muted {
   color: #64748b;
@@ -337,7 +341,7 @@
   padding: 16px 20px;
 }
 .easy-card h2 {
-  font-size: 18px;
+  font-size: 16px;
 }
 .easy-card-head {
   display: flex;
@@ -532,7 +536,7 @@
   margin-bottom: 16px;
 }
 .easy-status-head h2 {
-  font-size: 24px;
+  font-size: 20px;
 }
 .easy-problem-row {
   display: flex;
@@ -583,7 +587,7 @@
   margin: 4px 0 0;
 }
 .easy-problem-sentence {
-  font-size: 16px;
+  font-size: 15px;
 }
 .easy-problem-head {
   display: flex;
@@ -669,7 +673,7 @@
   color: #475569;
 }
 .easy-health-value {
-  font-size: 22px;
+  font-size: 20px;
 }
 .easy-changes {
   list-style: none;
@@ -712,7 +716,7 @@
   gap: 10px;
 }
 .easy-empty h2 {
-  font-size: 26px;
+  font-size: 22px;
   color: #14532d;
 }
 .easy-empty p {
@@ -738,7 +742,7 @@
   flex-wrap: wrap;
 }
 .easy-item-head-main h1 {
-  font-size: 28px;
+  font-size: 24px;
 }
 .easy-item-head-actions {
   display: flex;
@@ -1091,7 +1095,7 @@
   align-items: flex-start;
 }
 .easy-cause-text {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #fff;
 }
@@ -1439,10 +1443,10 @@
   margin-top: 12px;
 }
 .easy-detail-head-main h1 {
-  font-size: 26px;
+  font-size: 22px;
 }
 .easy-detail-summary {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   color: #334155;
   margin: 4px 0 0;
@@ -1474,7 +1478,7 @@
 }
 .easy-detail-grid dd {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: break-word;
   word-break: normal;
@@ -1485,7 +1489,7 @@
   gap: 12px;
 }
 .easy-detail-sharing > h2 {
-  font-size: 18px;
+  font-size: 16px;
   margin: 0;
 }
 .easy-detail-below {
@@ -1530,7 +1534,7 @@
   border: 1px solid #bfdbfe;
   border-radius: 12px;
   padding: 12px 14px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .easy-detail-link {
@@ -1568,7 +1572,7 @@
   width: 100%;
   border-collapse: collapse;
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 .easy-trace-table th,
 .easy-trace-table td {
@@ -1636,7 +1640,7 @@
 
 /* Dependency graph: HTML nodes over an SVG that only draws edges. */
 .easy-detail-graph h3 {
-  font-size: 15px;
+  font-size: 14px;
   margin: 20px 0 8px;
 }
 .graph-wrap {
@@ -1647,22 +1651,25 @@
 }
 .graph-details-summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #1d4ed8;
   margin-bottom: 8px;
 }
 .graph-legend {
   display: flex;
-  gap: 16px;
+  gap: 8px 16px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
   color: #475569;
   margin: 8px 0 0;
 }
 .graph-legend-item {
-  white-space: nowrap;
+  /* Legend entries explain the three states in plain words
+     ("Responding — checked, it answers"), so they wrap; a
+     no-wrap item would overflow the card on narrow screens. */
+  white-space: normal;
 }
 /* Legend swatches must match the colours they explain — a grey ● for
    every status is decoration, not a legend. */
@@ -1740,25 +1747,52 @@
   /* Capped: the canvas is container-query sized, so an uncapped cqw
      size grows with the page — at a 1592px canvas the label was ~25px.
      The cap keeps it readable without ballooning on wide screens. */
-  font-size: clamp(11px, 1.6cqw, 14px);
+  font-size: clamp(10px, 1.3cqw, 12px);
   font-weight: 700;
   white-space: nowrap;
 }
 .graph-node {
   position: absolute;
   display: flex;
-  /* Centred vertically: at 144px the text sat at the top and about
-     half the node was empty. The node is now 132px tall with the
-     content centred, so the remaining slack is split top and bottom. */
-  align-items: center;
-  gap: 1.2cqw;
+  /* Column layout: title row on top, badge + status on a second row.
+     The old row layout (dot + title + "Responding" + ✓ on one line)
+     left the title ~100px in a 300px node, so words broke mid-word
+     ("Permis sion", "Catego ry", "gis.co m") and the badge was clipped
+     at the bottom edge. The title now gets the full node width. The
+     content is centred vertically, so the slack in a short-titled node
+     is split top and bottom. Fixed px padding/radius: cqw padding grew
+     with the canvas and stole title width on wide screens. */
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
   background: #fff;
   border: 2px solid #94a3b8;
-  border-radius: 1.6cqw;
-  padding: 8px 1.6cqw;
+  border-radius: 10px;
+  padding: 8px 12px;
   color: #0f172a;
   box-shadow: 0 1px 3px #0f172a1f;
   overflow: hidden;
+}
+.graph-node-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.graph-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.graph-node-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 .graph-node:hover {
   text-decoration: none;
@@ -1777,10 +1811,11 @@
   background: #f8fafc;
 }
 .graph-node-dot {
-  width: clamp(9px, 1.3cqw, 14px);
-  height: clamp(9px, 1.3cqw, 14px);
+  width: clamp(8px, 1.1cqw, 12px);
+  height: clamp(8px, 1.1cqw, 12px);
   border-radius: 50%;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 .graph-node-dot-ok {
   background: #16a34a;
@@ -1795,32 +1830,37 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5cqw;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
 .graph-node-title {
-  /* Was max(15px, 2.2cqw) with overflow-wrap:anywhere + word-break:
-     break-word — at 1920px that is ~23px in a ~190px title column, so
-     "FeatureServer" broke mid-word and 4-5 lines overflowed the fixed
-     96px node and were clipped. Smaller type, one line per " / "
-     segment, breaks only at spaces/slashes. The upper cap matters as
-     much as the floor: the canvas stretches with the page, so an
-     uncapped 1.4cqw is ~22px at a 1592px canvas and ~31px at 2272px.
-     At the 16px cap the worst case (four lines + type badge) is
-     ~110px, inside the 132px node. */
-  font-size: clamp(12px, 1.4cqw, 16px);
+  /* 13px cap, down from 16px: at a ~1100px canvas the old 1.4cqw was
+     ~15px in a ~100px title column. Never break mid-word:
+     overflow-wrap is normal and word-break is normal, so a title wraps
+     only at spaces and the " / " segment boundaries the component
+     splits on — "FeatureServer", "MapServer", "root.json" and "gis.com"
+     stay whole. The title column is now the full node width
+     (~200px rendered side-by-side), so the longest single word
+     (~13 chars, ~95px at 13px bold) fits with room to spare. At the
+     13px cap the worst case (three title lines + badge + status row)
+     is ~91px, inside the 136px structure node and the 72px reach row
+     (one title line, ~58px). */
+  font-size: clamp(11px, 1.1cqw, 13px);
   font-weight: 700;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   word-break: normal;
-  line-height: 1.3;
+  hyphens: none;
+  line-height: 1.25;
   max-width: 100%;
 }
 .graph-node-title-line {
   display: block;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .graph-node-status {
-  font-size: clamp(11px, 1.2cqw, 13px);
+  font-size: clamp(10px, 1cqw, 11px);
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1835,11 +1875,11 @@
   color: #64748b;
 }
 .graph-node .easy-type-badge {
-  font-size: clamp(10px, 1.1cqw, 12px);
-  padding: 2px 8px;
+  font-size: clamp(9px, 0.9cqw, 10px);
+  padding: 1px 7px;
 }
 .graph-node-mark {
-  font-size: clamp(14px, 2.2cqw, 20px);
+  font-size: clamp(12px, 1.6cqw, 16px);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -1952,13 +1992,13 @@
 
 /* Very wide screens: the two graphs sit side by side instead of
    stacking. The canvas stretches to its container, so stacked at
-   2560px one graph is ~2272px wide and its nodes are ~660px wide and
-   ~260px tall. Side by side each canvas is ~1100px — the graph's
-   design width — so nodes stay ~320x132px and the text stays normal.
+   2560px one graph is ~2272px wide and its nodes are ~500px wide and
+   ~210px tall. Side by side each canvas is ~1100px, so structure
+   nodes render ~240x102px and the text stays normal.
    The breakpoint is 2200px on purpose: at 1920px each column would
-   be ~800px, the structure nodes would shrink to ~96px tall, and the
-   worst-case title (four lines + type badge, ~95px at the 12px floor)
-   would only just fit. Below 2200px the graphs stay stacked. */
+   be ~800px, the structure nodes would shrink to ~79px tall, and the
+   worst-case content (three title lines + badge + status row, ~93px
+   at the 11px floor) would clip. Below 2200px the graphs stay stacked. */
 @media (min-width: 2200px) {
   .easy-detail-graph {
     display: grid;

@@ -140,7 +140,7 @@ export function ItemDetailsPage() {
     [detail.data, dependencies.data],
   )
   // Service URL → Portal item id, so a URL step in the trace adopts
-  // the access of the item serving that URL instead of staying Unknown.
+  // the access of the item serving that URL instead of staying Not checked.
   const urlToItemId = useMemo(
     () => (dependencies.data ? buildUrlToItemId(dependencies.data) : new Map<string, string>()),
     [dependencies.data],

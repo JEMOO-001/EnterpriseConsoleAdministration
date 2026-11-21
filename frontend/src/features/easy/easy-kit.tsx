@@ -4,16 +4,18 @@ import { typeBadgeStyle } from './type-badge'
 
 /**
  * One status vocabulary everywhere a pill is shown without an explicit
- * label: Responding / Blocked / Unknown. "Check" is an internal
+ * label: Responding / Blocked / Not checked. "Check" is an internal
  * severity (a degraded check, a pending recheck); it is never a fourth
- * word on screen — it maps to Unknown, the same as a degraded health
- * check (see healthToEasy).
+ * word on screen — it maps to Not checked, the same as a degraded health
+ * check (see healthToEasy). "Not checked" means the Console never
+ * established a verdict for the thing — it is neither OK nor an issue.
+ * "Unknown" said the same thing but read like a verdict.
  */
 const pillText: Record<EasyStatus, string> = {
   ok: '●  Responding',
-  check: '▲  Unknown',
+  check: '▲  Not checked',
   broken: '✕  Blocked',
-  unknown: '○  Unknown',
+  unknown: '○  Not checked',
 }
 
 export function StatusPill({ status, label }: { status: EasyStatus; label?: string }) {
@@ -27,7 +29,7 @@ export function StatusPill({ status, label }: { status: EasyStatus; label?: stri
 /**
  * Coloured type badge beside an item name. The type → colour map lives in
  * type-badge.ts; this only renders it, so every screen shows the same colour
- * for the same type. Unknown types get a neutral grey badge with the type
+ * for the same type. Not checked types get a neutral grey badge with the type
  * name; a missing type reads "Item", never blank.
  */
 export function TypeBadge({ type }: { type: string | null | undefined }) {

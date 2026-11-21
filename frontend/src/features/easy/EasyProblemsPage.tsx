@@ -80,7 +80,7 @@ export function EasyProblemsPage() {
             <div className="easy-problem-head">
               <StatusPill
                 status={problem.severity === 'broken' ? 'broken' : 'unknown'}
-                label={problem.severity === 'broken' ? '✕ Blocked' : '○ Unknown'}
+                label={problem.severity === 'broken' ? '✕ Blocked' : '○ Not checked'}
               />
               <span className="easy-muted">{problem.foundLabel}</span>
             </div>

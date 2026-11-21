@@ -516,10 +516,10 @@ describe('collapseLimitations', () => {
 })
 
 describe('healthToEasy', () => {
-  it('uses one vocabulary — Responding / Blocked / Unknown — with no fourth state', () => {
+  it('uses one vocabulary — Responding / Blocked / Not checked — with no fourth state', () => {
     assert.equal(healthToEasy('healthy'), 'ok')
     assert.equal(healthToEasy('down'), 'broken')
-    // A degraded check is Unknown, not "needs checking": the Console
+    // A degraded check is Not checked, not "needs checking": the Console
     // cannot say it is responding and cannot say it is blocked.
     assert.equal(healthToEasy('degraded'), 'unknown')
     assert.equal(healthToEasy('unknown'), 'unknown')

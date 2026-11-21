@@ -46,7 +46,7 @@ export function typeBadgeStyle(type: string | null | undefined): TypeBadgeStyle 
   const raw = type?.trim() ?? ''
   const known = TYPE_BADGE_STYLES[raw.toLowerCase()]
   if (known) return known
-  // Unknown type: keep its own name on grey. No name at all means the Console
+  // Unrecognised type: keep its own name on grey. No name at all means the Console
   // knows it is an item but not what kind — say so rather than leaving a gap.
   return { label: raw || 'Item', className: 'easy-type-unknown' }
 }

@@ -193,7 +193,7 @@ export function EasyInvestigatePage() {
                           step.state === 'broken'
                             ? `✕  Step ${index + 1}: Blocked`
                             : step.state === 'unknown'
-                              ? `○  Step ${index + 1}: Unknown`
+                              ? `○  Step ${index + 1}: Not checked`
                               : `✓  Step ${index + 1}: Responding`
                         }
                       />
@@ -216,7 +216,7 @@ export function EasyInvestigatePage() {
                     verdict === 'broken'
                       ? '✕ Blocked — sharing needs review'
                       : verdict === 'unknown'
-                        ? '○ Unknown — evidence incomplete'
+                        ? '○ Not checked — evidence incomplete'
                         : '✓ Responding'
                   }
                 />

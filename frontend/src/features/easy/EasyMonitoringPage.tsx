@@ -26,8 +26,8 @@ import { EmptyState, StatusPill } from './easy-kit'
 const HEALTH_JOB_PAGES = 3
 const DOT_FILL: Record<string, string> = {
   ok: '#16A34A',
-  // A degraded check maps to Unknown (see healthToEasy); its dot is grey,
-  // the same as any other Unknown point — there is no fourth state.
+  // A degraded check maps to Not checked (see healthToEasy); its dot is grey,
+  // the same as any other Not checked point — there is no fourth state.
   check: '#94A3B8',
   broken: '#DC2626',
   unknown: '#94A3B8',
@@ -213,7 +213,7 @@ export function EasyMonitoringPage() {
               {overview.checks
                 .map(
                   (check) =>
-                    `${check.name} is ${check.status === 'healthy' ? 'Responding' : check.status === 'down' ? 'Blocked' : 'Unknown'}`,
+                    `${check.name} is ${check.status === 'healthy' ? 'Responding' : check.status === 'down' ? 'Blocked' : check.status === 'degraded' ? 'Degraded' : 'Not checked'}`,
                 )
                 .join('; ')}
               .
@@ -244,8 +244,13 @@ export function EasyMonitoringPage() {
                   : check.status === 'down'
                     ? 'Blocked'
                     : check.status === 'degraded'
-                      ? 'Unknown'
-                      : 'Unknown'}
+                      ? // Degraded genuinely means something else than
+                        // the other states: the check ran and the service
+                        // answered, but degraded. Calling it "Not checked"
+                        // would be false — it was checked. So it keeps
+                        // its own word here, and the note below it says why.
+                        'Degraded'
+                      : 'Not checked'}
               </strong>
               <p className="easy-muted" title={check.endpoint}>
                 Last checked {relativeTime(check.checked_at)} · {endpointHost(check.endpoint)}
@@ -280,14 +285,14 @@ export function EasyMonitoringPage() {
       <div className="easy-monitor-grid">
         <ResponseChart
           title="Portal response time"
-          detail="Measured Portal health checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Unknown."
+          detail="Measured Portal health checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Not checked."
           chart={portalChart}
           summary={portalSummary}
           accent="#2563EB"
         />
         <ResponseChart
           title="Sharing API response time"
-          detail="Measured Sharing API checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Unknown."
+          detail="Measured Sharing API checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Not checked."
           chart={sharingChart}
           summary={sharingSummary}
           accent="#16A34A"
@@ -342,7 +347,7 @@ export function EasyMonitoringPage() {
                       : entry.outcome === 'recovered'
                         ? '●  Recovered'
                         : entry.outcome === 'unknown'
-                          ? '○  Unknown'
+                          ? '○  Not checked'
                           : '▲  Unchanged'
                   }
                 />

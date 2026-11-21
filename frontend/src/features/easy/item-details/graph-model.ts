@@ -70,7 +70,7 @@ export interface StructureGraph {
   truncated: number
   /** URL nodes that adopted the status of their matching Portal item. */
   resolvedUrlCount: number
-  /** URL nodes with no matching Portal item; their status stays Unknown. */
+  /** URL nodes with no matching Portal item; their status stays Not checked. */
   unresolvedUrlCount: number
 }
 
@@ -90,7 +90,7 @@ export interface ReachGraph {
   adminOverride: boolean
   /** URL steps that adopted the access of their matching Portal item. */
   resolvedUrlCount: number
-  /** URL steps with no matching Portal item; their access stays Unknown. */
+  /** URL steps with no matching Portal item; their access stays Not checked. */
   unresolvedUrlCount: number
 }
 
@@ -98,21 +98,28 @@ export const GRAPH_NODE_WIDTH = 300
 /** Structure columns are wider than the reach subject node, so their
  * 3-part titles fit; reach edges must still start at x=300, as the
  * existing reach test requires. */
-export const GRAPH_STRUCTURE_NODE_WIDTH = 320
+export const GRAPH_STRUCTURE_NODE_WIDTH = 300
 /** Structure nodes carry a 3-part short title, so they need room to wrap
- * onto up to three lines without clipping. 132px fits the worst case
- * (four title lines + type badge, ~120px at 1.4cqw) with a little
- * headroom; 144px left about half of every short-titled node empty.
- * Reach nodes are 690px wide and render on one line, so they keep the
- * compact height. */
-export const GRAPH_NODE_HEIGHT = 96
-export const GRAPH_STRUCTURE_NODE_HEIGHT = 132
-const GRAPH_COLUMN_GAP = 70
-const GRAPH_ROW_GAP = 24
+ * onto up to three lines without clipping. The node is a column now —
+ * title on its own row, badge and status on a second row — so the title
+ * gets the full node width instead of the ~100px left after the status
+ * and ✓ shared its row, which broke words mid-word ("Permis sion",
+ * "Catego ry") and clipped the badge at the bottom edge. At the 13px
+ * title cap the worst case (three title lines + badge + status row) is
+ * ~91px; 136px leaves headroom for the canvas scale at side-by-side
+ * widths, with the slack centred. Reach rows are one title line, so
+ * they stay compact at 72px. */
+export const GRAPH_NODE_HEIGHT = 72
+export const GRAPH_STRUCTURE_NODE_HEIGHT = 136
+/** The reach subject is the fan-out source: taller than a row so its
+ * edge starts spread out instead of bundling on one point. */
+export const GRAPH_SUBJECT_NODE_HEIGHT = 96
+const GRAPH_COLUMN_GAP = 56
+const GRAPH_ROW_GAP = 20
 const GRAPH_COLUMN_NODE_CAP = 6
 const GRAPH_MAX_DEPTH = 3
-const REACH_COLUMN_X = 390
-const REACH_NODE_WIDTH = 690
+const REACH_COLUMN_X = 350
+const REACH_NODE_WIDTH = 520
 const CUT_T = 0.55
 
 /** Point on a cubic Bézier at parameter t. */
@@ -170,13 +177,20 @@ function statusOf(state: 'observed' | 'unavailable' | 'unverified'): GraphNodeSt
 
 /**
  * One status vocabulary everywhere the graph, its tables and the
- * investigation list report a result: Responding / Blocked / Unknown.
+ * investigation list report a result: Responding / Blocked / Not checked.
  * Colour and symbol always accompany the word, never replace it.
+ * "Not checked" is not a verdict: it means the Console never contacted
+ * the thing — it is neither OK nor an issue. "Unknown" said the same
+ * thing but read like a third verdict, which is what the maintainer asked about:
+ * if it responds we say Responding, if it does not we say Blocked, and
+ * if we never checked we say so plainly.
  */
-export function graphStatusLabel(status: GraphNodeStatus): 'Responding' | 'Blocked' | 'Unknown' {
+export function graphStatusLabel(
+  status: GraphNodeStatus,
+): 'Responding' | 'Blocked' | 'Not checked' {
   if (status === 'ok') return 'Responding'
   if (status === 'broken') return 'Blocked'
-  return 'Unknown'
+  return 'Not checked'
 }
 
 /**
@@ -256,7 +270,7 @@ export function serviceUrlBase(value: string): string {
  * that serves it: a normalised item URL (and its layer-less base) maps to
  * that item's key. The same service can appear twice in a report — once
  * as a Portal item (observed, Responding) and once as a bare service URL
- * the backend never contacted (unverified, Unknown) — and this map is
+ * the backend never contacted (unverified, Not checked) — and this map is
  * what lets the graph treat them as one service.
  */
 export function buildUrlToItemId(report: DependencyReport): Map<string, string> {
@@ -434,12 +448,12 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
   })
   // A URL node is the same service as a Portal item node when their
   // service URLs match after normalisation — the backend never contacts
-  // URL nodes, so it leaves them "unverified" (Unknown) even when the
+  // URL nodes, so it leaves them "unverified" (Not checked) even when the
   // same service is right there in the report as an observed item
   // (Responding). Adopt the item's status, type and link for the URL
   // node instead of showing one service twice with two different
-  // verdicts. A URL with no matching item stays Unknown and is counted,
-  // so the page can say why instead of showing a bare Unknown.
+  // verdicts. A URL with no matching item stays Not checked and is counted,
+  // so the page can say why instead of showing a bare Not checked.
   const urlToItem = buildUrlToItemId(report)
   if (root.url) {
     const exact = normaliseServiceUrl(root.url)
@@ -514,7 +528,7 @@ export function buildReachGraph(
   }
   const isAdmin = options.isAdmin === true
   // The access the item steps observed, by item id — so a URL step for
-  // the same service can adopt it instead of staying Unknown. The
+  // the same service can adopt it instead of staying Not checked. The
   // backend trace marks every "url:" step "unknown" ("External address
   // — not checked") even when the service it names is an item in the
   // same trace whose sharing was observed.
@@ -564,15 +578,16 @@ export function buildReachGraph(
     }
   })
   const height = rows.length * GRAPH_NODE_HEIGHT + (rows.length - 1) * GRAPH_ROW_GAP
-  const subjectY = Math.max(0, (height - GRAPH_NODE_HEIGHT) / 2)
+  const subjectY = Math.max(0, (height - GRAPH_SUBJECT_NODE_HEIGHT) / 2)
   const subject: PlacedNode = {
     key: `user:${trace.username}`,
     title: trace.username,
     shortTitle: trace.username,
     type: null,
-    // The subject is a user, not an item: Unknown is the honest status
-    // for a non-admin, but an administrator is shown as Responding —
-    // the whole point of the reach view is whether they can get in.
+    // The subject is a user, not an item: Not checked is the honest
+    // status for a non-admin — the user is not a service the Console
+    // contacted. An administrator is shown as Responding — the whole
+    // point of the reach view is whether they can get in.
     status: isAdmin ? 'ok' : 'unknown',
     itemId: null,
     to: null,
@@ -580,7 +595,7 @@ export function buildReachGraph(
     x: 0,
     y: subjectY,
     width: GRAPH_NODE_WIDTH,
-    height: GRAPH_NODE_HEIGHT,
+    height: GRAPH_SUBJECT_NODE_HEIGHT,
   }
   const nodes: PlacedNode[] = [subject]
   const edges: GraphEdge[] = []
@@ -654,7 +669,7 @@ export function structureSummary(graph: StructureGraph, rootTitle: string): stri
   // numbers, so the two lines agree without arithmetic.
   const summary = `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, ${responding} Responding`
   return unverified
-    ? `${summary}, ${unverified} unavailable or unverified (dependencies are the ${total - 1} items after the root).`
+    ? `${summary}, ${unverified} Blocked or not checked (dependencies are the ${total - 1} items after the root).`
     : `${summary}, all shown items inspected.`
 }
 

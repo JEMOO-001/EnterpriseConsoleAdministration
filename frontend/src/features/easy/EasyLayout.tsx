@@ -158,7 +158,7 @@ export function EasyLayout() {
             <span className="easy-portal-pill">
               <StatusPill
                 status={healthToEasy(data.status)}
-                label={`●  Portal ${data.status === 'healthy' ? 'Responding' : data.status === 'down' ? 'Blocked' : 'Unknown'}${portalHost ? ` · ${portalHost}` : ''}`}
+                label={`●  Portal ${data.status === 'healthy' ? 'Responding' : data.status === 'down' ? 'Blocked' : 'Not checked'}${portalHost ? ` · ${portalHost}` : ''}`}
               />
             </span>
           ) : (

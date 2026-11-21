@@ -200,9 +200,9 @@ describe('buildStructureGraph', () => {
       graph.nodes.map((node) => [node.title, node.x]),
       [
         ['Lakes App', 0],
-        ['Lake Manzala Map', 390],
-        ['Lake Manzala', 780],
-        ['https://services.test/MapServer', 780],
+        ['Lake Manzala Map', 356],
+        ['Lake Manzala', 712],
+        ['https://services.test/MapServer', 712],
       ],
     )
     assert.equal(graph.edges.length, 3)
@@ -233,20 +233,53 @@ describe('buildStructureGraph', () => {
       message: '',
     }))
     const graph = buildStructureGraph(many, rootItem())
-    assert.equal(graph.nodes.filter((node) => node.x === 390).length, 6)
+    assert.equal(graph.nodes.filter((node) => node.x === 356).length, 6)
     assert.equal(graph.truncated, 2)
   })
 
-  it('gives structure nodes room for a 3-line short title, reach nodes stay compact', () => {
+  it('gives structure nodes room for a 3-line short title, reach rows stay compact', () => {
     const graph = buildStructureGraph(report(), rootItem())
-    // 96px clipped "… / FeatureServer / layer 5" — the title alone
-    // needs three lines plus the type badge. 132px fits the worst case
-    // (four title lines + badge, ~120px); 144px left about half of
-    // every short-titled node empty.
-    assert.ok(graph.nodes.every((node) => node.height === 132))
-    assert.equal(graph.height, 2 * 132 + 24)
+    // The node is a column now — title row on top, badge + status row
+    // below — so the worst case is three title lines + badge + status
+    // row, ~91px at the 13px title cap (a four-line title is ~100px).
+    // 136px leaves headroom for the canvas scale at side-by-side
+    // widths, with the slack centred.
+    assert.ok(graph.nodes.every((node) => node.height === 136))
+    assert.ok(graph.nodes.every((node) => node.width === 300))
+    assert.equal(graph.height, 2 * 136 + 20)
     const reach = buildReachGraph(trace())
-    assert.ok(reach.nodes.every((node) => node.height === 96))
+    // Reach rows are one title line: 72px. The subject is taller
+    // (96px) so the fan-out edge starts spread instead of bundling.
+    assert.ok(reach.nodes.filter((node) => !node.subject).every((node) => node.height === 72))
+    assert.ok(reach.nodes.filter((node) => !node.subject).every((node) => node.width === 520))
+    assert.equal(reach.nodes.find((node) => node.subject)?.height, 96)
+  })
+
+  it('keeps every title segment a whole word, so a title never breaks mid-word', () => {
+    // the maintainer's screenshot showed "Permis sion", "Catego ry" and
+    // "gis.co m": the node renders one line per " / " segment and the
+    // title wraps only at spaces, so each segment must be a whole
+    // word (or words) — never a fragment of one.
+    const titles = [
+      'Editing Control Custom Widget',
+      'List Category',
+      'Permission Controller',
+      'بحيرة المنزلة / FeatureServer / layer 5',
+      'World Imagery / MapServer',
+      'cdn.arcgis.com / styles / root.json',
+    ]
+    for (const title of titles) {
+      for (const segment of title.split(' / ')) {
+        assert.ok(!/\s$/.test(segment))
+        assert.ok(segment.length > 0)
+      }
+      assert.equal(shortNodeTitle(title), title)
+    }
+    // A service URL shortens to whole segments too.
+    assert.equal(
+      shortNodeTitle('https://services.test/World_Imagery/MapServer'),
+      'World Imagery / MapServer',
+    )
   })
 
   it('orders edges from one source by target row, so their curves do not cross', () => {
@@ -276,7 +309,7 @@ describe('buildStructureGraph', () => {
     const graph = buildStructureGraph(report(), rootItem())
     assert.equal(
       structureSummary(graph, 'Lakes App'),
-      'Lakes App: 4 items connected, 3 Responding, 1 unavailable or unverified (dependencies are the 3 items after the root).',
+      'Lakes App: 4 items connected, 3 Responding, 1 Blocked or not checked (dependencies are the 3 items after the root).',
     )
   })
 })
@@ -301,10 +334,14 @@ describe('shortNodeTitle', () => {
 })
 
 describe('graphStatusLabel', () => {
-  it('uses one vocabulary — Responding / Blocked / Unknown — everywhere', () => {
+  it('uses one vocabulary — Responding / Blocked / Not checked — everywhere', () => {
     assert.equal(graphStatusLabel('ok'), 'Responding')
     assert.equal(graphStatusLabel('broken'), 'Blocked')
-    assert.equal(graphStatusLabel('unknown'), 'Unknown')
+    // "Not checked" is not a verdict: the Console never contacted the
+    // thing. "Unknown" read like a third verdict, which is what the maintainer
+    // asked about — if it responds we say Responding, if it does not
+    // we say Blocked, and if we never checked we say so plainly.
+    assert.equal(graphStatusLabel('unknown'), 'Not checked')
   })
 })
 
@@ -349,7 +386,7 @@ describe('service URL resolution', () => {
     assert.equal(byUrl.get(serviceUrlBase(`${SERVICE_URL}/5`)), SERVICE)
   })
 
-  it('shows a service-URL node with its Portal item status instead of Unknown', () => {
+  it('shows a service-URL node with its Portal item status instead of Not checked', () => {
     const r = report()
     r.nodes = [
       {

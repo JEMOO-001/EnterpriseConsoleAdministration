@@ -11,8 +11,8 @@ export type EasyStatus = 'ok' | 'check' | 'broken' | 'unknown'
 
 /**
  * Health status → the Console's one vocabulary: Responding / Blocked /
- * Unknown. A degraded check is not a fourth state ("needs checking");
- * it is Unknown — the Console cannot say the check is responding, and
+ * Not checked. A degraded check is not a fourth state ("needs checking");
+ * it is Not checked — the Console cannot say the check is responding, and
  * it cannot say it is blocked either.
  */
 export function healthToEasy(status: HealthStatus): EasyStatus {
@@ -377,7 +377,7 @@ export function buildUserTrace(
   const isAdmin = options.isAdmin === true
   const rootTitle = trace.steps[0]?.title ?? 'this item'
   // The access the item steps observed, by item id — so a URL step for
-  // the same service adopts it instead of staying Unknown.
+  // the same service adopts it instead of staying Not checked.
   const stepByItemId = new Map<string, UserAccessTrace['steps'][number]>()
   for (const step of trace.steps) {
     if (step.kind === 'item' && step.item_id) stepByItemId.set(step.item_id, step)

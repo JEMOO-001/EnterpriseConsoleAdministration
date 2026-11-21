@@ -85,7 +85,7 @@ export function DependencyGraph({
               summary={structureSummary(structure, rootTitle)}
               note={
                 structure.unresolvedUrlCount > 0
-                  ? `${structure.unresolvedUrlCount} service address${structure.unresolvedUrlCount === 1 ? '' : 'es'} ${structure.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${structure.unresolvedUrlCount === 1 ? 'its' : 'their'} status is Unknown. The address itself was never contacted.`
+                  ? `${structure.unresolvedUrlCount} service address${structure.unresolvedUrlCount === 1 ? '' : 'es'} ${structure.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${structure.unresolvedUrlCount === 1 ? 'its' : 'their'} status is Not checked. The address itself was never contacted: that is neither OK nor an issue, we simply do not know.`
                   : null
               }
             />
@@ -141,7 +141,7 @@ export function DependencyGraph({
                 reach.adminOverride
                   ? `${reach.username} is a Portal Administrator and can reach items regardless of sharing. The sharing route is shown for reference only.`
                   : reach.unresolvedUrlCount > 0
-                    ? `${reach.unresolvedUrlCount} service address${reach.unresolvedUrlCount === 1 ? '' : 'es'} ${reach.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${reach.unresolvedUrlCount === 1 ? 'its' : 'their'} access is Unknown.`
+                    ? `${reach.unresolvedUrlCount} service address${reach.unresolvedUrlCount === 1 ? '' : 'es'} ${reach.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${reach.unresolvedUrlCount === 1 ? 'its' : 'their'} access is Not checked. The address itself was never contacted: that is neither OK nor an issue, we simply do not know.`
                     : null
               }
             />
@@ -157,13 +157,16 @@ export function DependencyGraph({
 
 /**
  * One status vocabulary everywhere on this page — Responding / Blocked /
- * Unknown — coloured pill plus word, the same in the graph, its tables
- * and the investigation list.
+ * Not checked — coloured pill plus word, the same in the graph, its tables
+ * and the investigation list. Not checked means the Console never
+ * contacted the thing: checked and answering is Responding, checked and
+ * not answering is Blocked, never contacted is Not checked — neither OK
+ * nor an issue.
  */
 const statusWords: Record<GraphNodeStatus, string> = {
   ok: 'Responding',
   broken: 'Blocked',
-  unknown: 'Unknown',
+  unknown: 'Not checked',
 }
 
 const legendItems: Record<
@@ -172,14 +175,30 @@ const legendItems: Record<
 > = {
   structure: [
     { swatch: '—', text: 'contains', className: 'graph-legend-ok' },
-    { swatch: '●', text: 'Responding', className: 'graph-legend-ok' },
-    { swatch: '●', text: 'Blocked', className: 'graph-legend-broken' },
-    { swatch: '●', text: 'Unknown', className: 'graph-legend-unknown' },
+    { swatch: '●', text: 'Responding — checked, it answers', className: 'graph-legend-ok' },
+    {
+      swatch: '●',
+      text: 'Blocked — checked, it does not answer',
+      className: 'graph-legend-broken',
+    },
+    { swatch: '●', text: 'Not checked — never contacted', className: 'graph-legend-unknown' },
   ],
   reach: [
-    { swatch: '—', text: 'Solid green line: Responding', className: 'graph-legend-ok' },
-    { swatch: '- -', text: 'Red dashed line: Blocked', className: 'graph-legend-broken' },
-    { swatch: '···', text: 'Grey dotted line: Unknown', className: 'graph-legend-unknown' },
+    {
+      swatch: '—',
+      text: 'Solid green line: Responding — checked, it answers',
+      className: 'graph-legend-ok',
+    },
+    {
+      swatch: '- -',
+      text: 'Red dashed line: Blocked — checked, it does not answer',
+      className: 'graph-legend-broken',
+    },
+    {
+      swatch: '···',
+      text: 'Grey dotted line: Not checked — never contacted',
+      className: 'graph-legend-unknown',
+    },
   ],
 }
 
@@ -301,7 +320,7 @@ const GraphCanvas = memo(function GraphCanvas({
         <tbody>
           {/* The reach view's user node is the subject, not an item:
               listing it as a table row made portaladmin look like an
-              item with Type "—" and Status "Unknown". */}
+              item with Type "—" and Status "Not checked". */}
           {nodes
             .filter((node) => !node.subject)
             .map((node) => (
@@ -349,30 +368,39 @@ const GraphNode = memo(function GraphNode({
   const titleSegments = node.shortTitle.split(' / ')
   const body = (
     <>
-      <span className={`graph-node-dot graph-node-dot-${node.status}`} aria-hidden="true" />
-      <span className="graph-node-main">
-        {/* One line per " / " segment, so the layer line ("layer 5") is
-            always visible and never clipped off the bottom, and a segment
-            never breaks mid-word: "FeatureServer" stays whole. A plain
-            title with no " / " renders as a single line. */}
-        <span className="graph-node-title" title={node.title}>
-          {titleSegments.map((segment, index) => (
-            <span key={index} className="graph-node-title-line">
-              {segment}
-              {index < titleSegments.length - 1 ? ' /' : ''}
+      {/* Column layout: the title gets the full node width on its own
+          row, with the badge and status on a second row. The old row
+          layout put dot + title + "Responding" + ✓ on one line, so the
+          title had ~100px left and broke mid-word ("Permis sion",
+          "Catego ry", "gis.co m") while the badge was clipped at the
+          bottom edge. Titles wrap only at spaces and " / " boundaries,
+          never mid-word (see .graph-node-title in easy.css). */}
+      <span className="graph-node-top">
+        <span className={`graph-node-dot graph-node-dot-${node.status}`} aria-hidden="true" />
+        <span className="graph-node-main">
+          <span className="graph-node-title" title={node.title}>
+            {titleSegments.map((segment, index) => (
+              <span key={index} className="graph-node-title-line">
+                {segment}
+                {index < titleSegments.length - 1 ? ' /' : ''}
+              </span>
+            ))}
+          </span>
+        </span>
+      </span>
+      <span className="graph-node-meta">
+        {node.type ? <TypeBadge type={node.type} /> : <span />}
+        <span className="graph-node-status-wrap">
+          <span className={`graph-node-status graph-node-status-${node.status}`} aria-hidden="true">
+            {statusWords[node.status]}
+          </span>
+          {node.subject ? null : (
+            <span className={`graph-node-mark graph-node-mark-${node.status}`} aria-hidden="true">
+              {node.status === 'ok' ? '✓' : node.status === 'broken' ? '✕' : '○'}
             </span>
-          ))}
+          )}
         </span>
-        {node.type ? <TypeBadge type={node.type} /> : null}
       </span>
-      <span className={`graph-node-status graph-node-status-${node.status}`} aria-hidden="true">
-        {statusWords[node.status]}
-      </span>
-      {node.subject ? null : (
-        <span className={`graph-node-mark graph-node-mark-${node.status}`} aria-hidden="true">
-          {node.status === 'ok' ? '✓' : node.status === 'broken' ? '✕' : '○'}
-        </span>
-      )}
     </>
   )
   const className = `graph-node graph-node-${node.status}${node.subject ? ' graph-node-subject' : ''}`

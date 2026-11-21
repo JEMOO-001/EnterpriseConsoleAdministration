@@ -16,9 +16,12 @@ import { UserCombobox } from './UserCombobox'
 const resultWords = {
   ok: 'Responding',
   broken: 'Blocked',
-  unknown: 'Unknown',
-  // A trace row is never "check"; map it to Unknown rather than inventing a fourth state.
-  check: 'Unknown',
+  // A trace row that was never checked reads "Not checked", not
+  // "Unknown": it is neither OK nor an issue, the Console simply
+  // never contacted that address.
+  unknown: 'Not checked',
+  // A trace row is never "check"; map it to Not checked rather than inventing a fourth state.
+  check: 'Not checked',
 } as const
 
 export function InvestigateUserCard({
