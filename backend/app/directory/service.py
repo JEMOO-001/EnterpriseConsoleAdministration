@@ -57,6 +57,13 @@ def _group_sort_key(sort: GroupSort):
     return key
 
 
+def _group_matches_query(row: PortalGroup, needle: str) -> bool:
+    """A "mine" search matches the group title, owner, or snippet — not the
+    title alone, so an Arabic search term (e.g. "مستقبل") also finds a group
+    whose title is in English but whose description names it."""
+    return any(needle in (value or "").casefold() for value in (row.title, row.owner, row.snippet))
+
+
 class DirectoryService:
     """Read-only users, groups, and roles exactly as Portal reports them to one signed-in identity."""
 
@@ -169,7 +176,7 @@ class DirectoryService:
             rows.append(parse_group(raw).model_copy(update={"member_type": member_type}))
         needle = query.strip().casefold()
         if needle:
-            rows = [row for row in rows if needle in row.title.casefold()]
+            rows = [row for row in rows if _group_matches_query(row, needle)]
         rows.sort(key=_group_sort_key(sort), reverse=order == "desc")
         total = len(rows)
         page_rows_list = rows[start - 1 : start - 1 + num]

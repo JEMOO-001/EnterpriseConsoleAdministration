@@ -18,6 +18,7 @@ import { SharingLookup } from './SharingLookup'
 import { SharingOutcome } from './SharingOutcome'
 import { useSharingWorkflow } from './useSharingWorkflow'
 import { useDebouncedQuery } from './useDebouncedQuery'
+import { fetchAllGroups, mergeGroupLists } from './group-search'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
   if (ids.length === 0) return 'none'
@@ -70,7 +71,22 @@ export function EasySharingPage() {
   if (groupSearchTerm) groupParams.set('q', groupSearchTerm)
   const groupSearch = useQuery({
     queryKey: ['easy-share-groups', session.status?.context_id, groupParams.toString()],
-    queryFn: ({ signal }) => directoryApi.groups(groupParams, signal),
+    queryFn: async ({ signal }) => {
+      // "Mine" first: the groups the signed-in user owns or belongs to.
+      // The old picker showed only this list's first page, then only its
+      // first 8 rows, with no count — so most groups never appeared.
+      const mine = await fetchAllGroups(groupParams, signal)
+      if (!groupSearchTerm) return { groups: mine, total: mine.length }
+      // A search also asks Portal's global group search, so a group the
+      // signed-in user does not belong to (e.g. one another user belongs
+      // to) is found instead of silently returning nothing. Sharing to it
+      // is still decided by the preview, not by this list.
+      const visibleParams = new URLSearchParams()
+      visibleParams.set('q', groupSearchTerm)
+      const visible = await fetchAllGroups(visibleParams, signal)
+      const groups = mergeGroupLists(mine, visible)
+      return { groups, total: groups.length }
+    },
     enabled: signedIn,
     retry: false,
     staleTime: 30_000,
@@ -276,8 +292,19 @@ export function EasySharingPage() {
               disabled={working || !signedIn}
             />
             {!signedIn ? <p className="easy-muted">Sign in to Portal to pick a group.</p> : null}
+            {groupSearch.data ? (
+              <p className="easy-muted">
+                {groupSearch.data.groups.length} group
+                {groupSearch.data.groups.length === 1 ? '' : 's'} — groups{' '}
+                {username || 'the signed-in user'} owns or belongs to
+                {groupSearchTerm
+                  ? ', plus other groups visible in Portal matching your search'
+                  : ''}
+                .
+              </p>
+            ) : null}
             <ul className="easy-pick-list">
-              {(groupSearch.data?.groups ?? []).slice(0, 8).map((entry) => (
+              {(groupSearch.data?.groups ?? []).map((entry) => (
                 <li key={entry.id}>
                   <button
                     type="button"
@@ -291,6 +318,11 @@ export function EasySharingPage() {
                     <strong>{entry.title}</strong>
                     <span className="easy-muted">
                       {entry.owner} · {entry.access}
+                      {entry.member_type &&
+                      entry.member_type !== 'unknown' &&
+                      entry.member_type !== 'none'
+                        ? ` · ${entry.member_type}`
+                        : ''}
                       {entry.member_count !== null ? ` · ${entry.member_count} members` : ''}
                     </span>
                   </button>

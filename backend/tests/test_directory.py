@@ -1078,6 +1078,47 @@ def test_group_picker_mine_supports_name_search_and_pagination(portal):
     scenario(test)
 
 
+def test_group_picker_mine_search_matches_snippet_and_owner_not_only_title(portal):
+    """The "مستقبل" repro: the mine search only matched group titles, so an
+    Arabic term found nothing when the group title was in English but its
+    description named it. The search now matches title, owner, and snippet."""
+
+    async def test(app):
+        portal.overrides["community/users/alice"] = lambda request: ok(
+            user(
+                "alice",
+                groups=[
+                    group(
+                        G2,
+                        title="Future of Egypt",
+                        owner="alice",
+                        access="org",
+                        snippet="مستقبل مصر",
+                        memberCount=3,
+                        userMembership={"username": "alice", "memberType": "owner"},
+                    ),
+                    group(
+                        G3,
+                        title="Water Team",
+                        owner="owner1",
+                        access="org",
+                        memberCount=2,
+                        userMembership={"username": "alice", "memberType": "member"},
+                    ),
+                ],
+            )
+        )
+        portal.overrides["community/groups"] = lambda request: ok(page("results", [], total=0))
+        async with browser(app) as client:
+            await sign_in(client)
+            by_arabic = await client.get("/api/groups", params={"mine": "true", "q": "مستقبل"})
+            assert [row["title"] for row in by_arabic.json()["groups"]] == ["Future of Egypt"]
+            by_owner = await client.get("/api/groups", params={"mine": "true", "q": "owner1"})
+            assert [row["title"] for row in by_owner.json()["groups"]] == ["Water Team"]
+
+    scenario(test)
+
+
 def test_group_search_row_member_count_is_reported_without_an_extra_read(portal):
     async def test(app):
         portal.overrides["community/groups"] = lambda request: ok(
