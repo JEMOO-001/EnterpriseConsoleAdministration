@@ -254,11 +254,16 @@
 .easy-mobile-close {
   display: none;
 }
+/* The main column is fluid: it fills the space between the 240px
+   sidebar and the viewport edge, with 24px side padding. It used to
+   be capped at 1600px and centred, which on a 2560px screen left
+   (2560 - 240 - 1600) / 2 = 360px of empty gutter on each side of
+   every page. A cap must never come back here without also capping
+   the graph's cqw scaling (below), or the graph balloons. */
 .easy-main {
-  padding: 24px;
-  max-width: 1600px;
+  padding: 20px 24px;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 .easy-bottom-nav {
   display: none;
@@ -294,7 +299,7 @@
 .easy-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 .easy-page-head {
   display: flex;
@@ -329,7 +334,7 @@
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  padding: 20px 24px;
+  padding: 16px 20px;
 }
 .easy-card h2 {
   font-size: 18px;
@@ -1219,7 +1224,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 25px;
-  max-width: 1440px;
 }
 .settings-list {
   margin: 16px 0 0;
@@ -1733,7 +1737,10 @@
   color: #15803d;
   border-radius: 999px;
   padding: 1px 10px;
-  font-size: max(11px, 1.6cqw);
+  /* Capped: the canvas is container-query sized, so an uncapped cqw
+     size grows with the page — at a 1592px canvas the label was ~25px.
+     The cap keeps it readable without ballooning on wide screens. */
+  font-size: clamp(11px, 1.6cqw, 14px);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1770,10 +1777,8 @@
   background: #f8fafc;
 }
 .graph-node-dot {
-  width: 1.3cqw;
-  height: 1.3cqw;
-  min-width: 9px;
-  min-height: 9px;
+  width: clamp(9px, 1.3cqw, 14px);
+  height: clamp(9px, 1.3cqw, 14px);
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -1799,9 +1804,12 @@
      break-word — at 1920px that is ~23px in a ~190px title column, so
      "FeatureServer" broke mid-word and 4-5 lines overflowed the fixed
      96px node and were clipped. Smaller type, one line per " / "
-     segment, breaks only at spaces/slashes. At 1.4cqw the worst case
-     (four lines + type badge) is ~120px, inside the 132px node. */
-  font-size: max(12px, 1.4cqw);
+     segment, breaks only at spaces/slashes. The upper cap matters as
+     much as the floor: the canvas stretches with the page, so an
+     uncapped 1.4cqw is ~22px at a 1592px canvas and ~31px at 2272px.
+     At the 16px cap the worst case (four lines + type badge) is
+     ~110px, inside the 132px node. */
+  font-size: clamp(12px, 1.4cqw, 16px);
   font-weight: 700;
   overflow-wrap: break-word;
   word-break: normal;
@@ -1812,7 +1820,7 @@
   display: block;
 }
 .graph-node-status {
-  font-size: max(11px, 1.2cqw);
+  font-size: clamp(11px, 1.2cqw, 13px);
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1827,11 +1835,11 @@
   color: #64748b;
 }
 .graph-node .easy-type-badge {
-  font-size: max(10px, 1.1cqw);
+  font-size: clamp(10px, 1.1cqw, 12px);
   padding: 2px 8px;
 }
 .graph-node-mark {
-  font-size: max(14px, 2.2cqw);
+  font-size: clamp(14px, 2.2cqw, 20px);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -1940,6 +1948,30 @@
 }
 .easy-combobox-note {
   color: #64748b;
+}
+
+/* Very wide screens: the two graphs sit side by side instead of
+   stacking. The canvas stretches to its container, so stacked at
+   2560px one graph is ~2272px wide and its nodes are ~660px wide and
+   ~260px tall. Side by side each canvas is ~1100px — the graph's
+   design width — so nodes stay ~320x132px and the text stays normal.
+   The breakpoint is 2200px on purpose: at 1920px each column would
+   be ~800px, the structure nodes would shrink to ~96px tall, and the
+   worst-case title (four lines + type badge, ~95px at the 12px floor)
+   would only just fit. Below 2200px the graphs stay stacked. */
+@media (min-width: 2200px) {
+  .easy-detail-graph {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .easy-detail-graph > h2 {
+    grid-column: 1 / -1;
+  }
+  .graph-view {
+    min-width: 0;
+  }
 }
 
 @media (max-width: 1150px) {

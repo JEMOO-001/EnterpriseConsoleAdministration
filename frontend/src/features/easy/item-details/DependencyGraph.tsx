@@ -53,100 +53,104 @@ export function DependencyGraph({
   return (
     <section className="easy-card easy-detail-graph" aria-label="Dependency graph">
       <h2>Dependency graph</h2>
-      <h3>1 · How the items connect</h3>
-      {structureState === 'loading' ? (
-        <div
-          className="easy-skeleton easy-skeleton-graph"
-          aria-busy="true"
-          aria-label="Loading dependencies"
-        />
-      ) : structureState === 'error' ? (
-        <div>
-          <p className="easy-error">The dependencies could not be loaded.</p>
-          <p>
-            <button
-              type="button"
-              className="easy-button easy-button-secondary"
-              onClick={onRetryStructure}
-            >
-              Try again
-            </button>
-          </p>
-        </div>
-      ) : structure ? (
-        <>
-          <GraphCanvas
-            mode="structure"
-            nodes={structure.nodes}
-            edges={structure.edges}
-            width={structure.width}
-            height={structure.height}
-            summary={structureSummary(structure, rootTitle)}
-            note={
-              structure.unresolvedUrlCount > 0
-                ? `${structure.unresolvedUrlCount} service address${structure.unresolvedUrlCount === 1 ? '' : 'es'} ${structure.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${structure.unresolvedUrlCount === 1 ? 'its' : 'their'} status is Unknown. The address itself was never contacted.`
-                : null
-            }
+      <div className="graph-view">
+        <h3>1 · How the items connect</h3>
+        {structureState === 'loading' ? (
+          <div
+            className="easy-skeleton easy-skeleton-graph"
+            aria-busy="true"
+            aria-label="Loading dependencies"
           />
-          {structure.truncated > 0 ? (
+        ) : structureState === 'error' ? (
+          <div>
+            <p className="easy-error">The dependencies could not be loaded.</p>
             <p>
-              {structure.truncated} more {structure.truncated === 1 ? 'dependency' : 'dependencies'}{' '}
-              not drawn.
+              <button
+                type="button"
+                className="easy-button easy-button-secondary"
+                onClick={onRetryStructure}
+              >
+                Try again
+              </button>
             </p>
-          ) : null}
-        </>
-      ) : (
-        <p>No dependencies recorded.</p>
-      )}
-      <h3>2 · What {traceUsername ? traceUsername : 'a user'} can reach</h3>
-      {reachState === 'signed-out' ? (
-        <p>
-          <Link to="/signin">Sign in to Portal</Link> to inspect group sharing and investigate
-          access.
-        </p>
-      ) : reachState === 'idle' ? (
-        <p>Pick a user below to see what they can reach.</p>
-      ) : reachState === 'loading' ? (
-        <div
-          className="easy-skeleton easy-skeleton-graph"
-          aria-busy="true"
-          aria-label="Loading reach"
-        />
-      ) : reachState === 'error' ? (
-        <div>
-          <p className="easy-error">The reach check could not be loaded.</p>
-          <p>
-            <button
-              type="button"
-              className="easy-button easy-button-secondary"
-              onClick={onRetryReach}
-            >
-              Try again
-            </button>
-          </p>
-        </div>
-      ) : reach ? (
-        <>
-          <GraphCanvas
-            mode="reach"
-            nodes={reach.nodes}
-            edges={reach.edges}
-            width={reach.width}
-            height={reach.height}
-            summary={reachSummary(reach)}
-            note={
-              reach.adminOverride
-                ? `${reach.username} is a Portal Administrator and can reach items regardless of sharing. The sharing route is shown for reference only.`
-                : reach.unresolvedUrlCount > 0
-                  ? `${reach.unresolvedUrlCount} service address${reach.unresolvedUrlCount === 1 ? '' : 'es'} ${reach.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${reach.unresolvedUrlCount === 1 ? 'its' : 'their'} access is Unknown.`
+          </div>
+        ) : structure ? (
+          <>
+            <GraphCanvas
+              mode="structure"
+              nodes={structure.nodes}
+              edges={structure.edges}
+              width={structure.width}
+              height={structure.height}
+              summary={structureSummary(structure, rootTitle)}
+              note={
+                structure.unresolvedUrlCount > 0
+                  ? `${structure.unresolvedUrlCount} service address${structure.unresolvedUrlCount === 1 ? '' : 'es'} ${structure.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${structure.unresolvedUrlCount === 1 ? 'its' : 'their'} status is Unknown. The address itself was never contacted.`
                   : null
-            }
+              }
+            />
+            {structure.truncated > 0 ? (
+              <p>
+                {structure.truncated} more{' '}
+                {structure.truncated === 1 ? 'dependency' : 'dependencies'} not drawn.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <p>No dependencies recorded.</p>
+        )}
+      </div>
+      <div className="graph-view">
+        <h3>2 · What {traceUsername ? traceUsername : 'a user'} can reach</h3>
+        {reachState === 'signed-out' ? (
+          <p>
+            <Link to="/signin">Sign in to Portal</Link> to inspect group sharing and investigate
+            access.
+          </p>
+        ) : reachState === 'idle' ? (
+          <p>Pick a user below to see what they can reach.</p>
+        ) : reachState === 'loading' ? (
+          <div
+            className="easy-skeleton easy-skeleton-graph"
+            aria-busy="true"
+            aria-label="Loading reach"
           />
-          {verdictLine ? <p className="easy-detail-verdict">{verdictLine}</p> : null}
-        </>
-      ) : (
-        <p>No reach information for this user.</p>
-      )}
+        ) : reachState === 'error' ? (
+          <div>
+            <p className="easy-error">The reach check could not be loaded.</p>
+            <p>
+              <button
+                type="button"
+                className="easy-button easy-button-secondary"
+                onClick={onRetryReach}
+              >
+                Try again
+              </button>
+            </p>
+          </div>
+        ) : reach ? (
+          <>
+            <GraphCanvas
+              mode="reach"
+              nodes={reach.nodes}
+              edges={reach.edges}
+              width={reach.width}
+              height={reach.height}
+              summary={reachSummary(reach)}
+              note={
+                reach.adminOverride
+                  ? `${reach.username} is a Portal Administrator and can reach items regardless of sharing. The sharing route is shown for reference only.`
+                  : reach.unresolvedUrlCount > 0
+                    ? `${reach.unresolvedUrlCount} service address${reach.unresolvedUrlCount === 1 ? '' : 'es'} ${reach.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${reach.unresolvedUrlCount === 1 ? 'its' : 'their'} access is Unknown.`
+                    : null
+              }
+            />
+            {verdictLine ? <p className="easy-detail-verdict">{verdictLine}</p> : null}
+          </>
+        ) : (
+          <p>No reach information for this user.</p>
+        )}
+      </div>
     </section>
   )
 }
