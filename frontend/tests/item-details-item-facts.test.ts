@@ -27,21 +27,32 @@ describe('buildItemSummary', () => {
   it('states the block, the group count and the verified count in one sentence', () => {
     assert.equal(
       buildItemSummary({ ...base, verdict: 'blocked' }),
-      'portaladmin cannot reach this Web Map; shared with 1 group, 0 of 8 dependencies verified.',
+      'portaladmin cannot reach this Web Map; shared with 1 group, 0 of 8 dependencies verified (1 of 9 items responding, including this item).',
+    )
+  })
+
+  it('names where the flow blocks, in short form', () => {
+    assert.equal(
+      buildItemSummary({
+        ...base,
+        verdict: 'blocked',
+        cutTitle: 'https://portal.example.com/server/rest/services/Lakes/FeatureServer/5',
+      }),
+      'portaladmin cannot reach this Web Map; shared with 1 group, 0 of 8 dependencies verified (1 of 9 items responding, including this item). Blocked at Lakes / FeatureServer / layer 5.',
     )
   })
 
   it('states the reach when nothing is blocked', () => {
     assert.equal(
       buildItemSummary({ ...base, verdict: 'can_reach', verifiedDependencies: 8 }),
-      'portaladmin can reach this Web Map and its dependencies; shared with 1 group, 8 of 8 dependencies verified.',
+      'portaladmin can reach this Web Map and its dependencies; shared with 1 group, 8 of 8 dependencies verified (9 of 9 items responding, including this item).',
     )
   })
 
   it('says the check was incomplete instead of claiming a verdict', () => {
     assert.equal(
       buildItemSummary({ ...base, verdict: null }),
-      'Sharing for portaladmin could not be fully checked; shared with 1 group, 0 of 8 dependencies verified.',
+      'Sharing for portaladmin could not be fully checked; shared with 1 group, 0 of 8 dependencies verified (1 of 9 items responding, including this item).',
     )
   })
 })

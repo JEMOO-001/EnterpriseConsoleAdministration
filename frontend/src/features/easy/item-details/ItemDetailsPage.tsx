@@ -147,6 +147,7 @@ export function ItemDetailsPage() {
           groupCount: sharedWith?.rows.length ?? sharing.data.groups.length,
           verifiedDependencies,
           totalDependencies,
+          cutTitle: userTrace.data?.cut_title ?? null,
         })
       : null
   // Enrichment of the shared groups: the mine list, then per-group detail
@@ -224,12 +225,7 @@ export function ItemDetailsPage() {
             summary={summary}
             onCheckAgain={checkAgain}
           />
-          <ItemDetailsGrid
-            item={item}
-            sharingLabel={sharing.data ? sharingLabel(sharing.data) : null}
-            groupTitles={sharing.data ? sharing.data.groups : null}
-            sharingError={Boolean(sharing.error)}
-          />
+          <ItemDetailsGrid item={item} onCheckAgain={checkAgain} />
           <DependencyGraph
             structure={structure}
             structureState={structureState}

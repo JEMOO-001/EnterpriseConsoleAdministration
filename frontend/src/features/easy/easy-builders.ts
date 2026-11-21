@@ -5,6 +5,7 @@ import type { IncidentOpenings } from '../../api/incident-contract.ts'
 import type { TraceSummary } from '../../api/operations-types.ts'
 import type { HealthOverview, HealthStatus } from '../../api/types.ts'
 import type { UserAccessTrace } from '../../api/user-trace.ts'
+import { shortNodeTitle } from './item-details/graph-model.ts'
 
 export type EasyStatus = 'ok' | 'check' | 'broken' | 'unknown'
 
@@ -13,6 +14,19 @@ export function healthToEasy(status: HealthStatus): EasyStatus {
   if (status === 'down') return 'broken'
   if (status === 'degraded') return 'check'
   return 'unknown'
+}
+
+/**
+ * Short host for a health-check endpoint, so a card shows
+ * "Portal · portal.example.com" instead of a full raw URL. The full
+ * endpoint stays in the tooltip of the element that shows it.
+ */
+export function endpointHost(endpoint: string): string {
+  try {
+    return new URL(endpoint).hostname
+  } catch {
+    return endpoint
+  }
 }
 
 export function timeOfDay(iso: string | null): string {
@@ -236,7 +250,7 @@ export function buildInvestigate(
       title: `Observed dependency references (${nodes.length - unavailable.length} of ${nodes.length})`,
       detail:
         unavailable.length > 0
-          ? `Could not verify: ${unavailable.map((node) => node.item?.title ?? node.target).join(', ')}.`
+          ? `Could not verify: ${unavailable.map((node) => node.item?.title ?? shortNodeTitle(node.target)).join(', ')}.`
           : dependencyIncomplete
             ? 'This inspection had limited coverage.'
             : 'Portal reported all references found by this inspection.',
@@ -268,7 +282,9 @@ export function buildInvestigate(
 
 export interface UserTraceRow {
   key: string
+  /** Short display title; the full title is in fullTitle for the tooltip. */
   title: string
+  fullTitle: string
   depth: number
   kind: 'item' | 'url'
   itemType: string | null
@@ -316,7 +332,10 @@ export function collapseLimitations(limitations: string[]): string | null {
     /prerequisite|effective access|sign-in|service security/i.test(note)
   if (limitations.every(repeatsPrerequisite))
     return 'Sharing-prerequisite check only — it does not test sign-in, service security, or effective access.'
-  return limitations[0]
+  // A limitation saying something different is shown as-is, but in the
+  // console's own status words: "cannot reach" is the old wording for
+  // the status the page now calls "Blocked".
+  return limitations[0].replace(/cannot reach/gi, 'Blocked')
 }
 
 export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
@@ -333,7 +352,11 @@ export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
     headline,
     rows: trace.steps.map((step) => ({
       key: step.node_key,
-      title: step.title,
+      // A raw service URL in this column wrapped mid-word ("World_I /
+      // magery/MapServer"); show the same short name the graph uses
+      // and keep the full URL as the tooltip.
+      title: shortNodeTitle(step.title),
+      fullTitle: step.title,
       depth: step.depth,
       kind: step.kind,
       // Only item steps have a type; a URL step is an address, not an item.

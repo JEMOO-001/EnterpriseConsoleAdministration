@@ -358,6 +358,23 @@ describe('buildUserTrace', () => {
     assert.equal(view.fixTo, `/sharing?item=${ITEM}`)
   })
 
+  it('shows a short name for a URL step and keeps the full URL for the tooltip', () => {
+    const base = trace()
+    const urlStep = {
+      ...base.steps[0],
+      kind: 'url' as const,
+      item_id: null,
+      item_type: null,
+      title: 'https://portal.example.com/server/rest/services/World_Imagery/MapServer',
+    }
+    const view = buildUserTrace(trace({ steps: [urlStep] }))
+    assert.equal(view.rows[0].title, 'World Imagery / MapServer')
+    assert.equal(
+      view.rows[0].fullTitle,
+      'https://portal.example.com/server/rest/services/World_Imagery/MapServer',
+    )
+  })
+
   it('carries no type for a URL step, which is an address, not an item', () => {
     const base = trace()
     const urlStep = { ...base.steps[0], kind: 'url' as const, item_id: null, item_type: null }
@@ -430,6 +447,13 @@ describe('collapseLimitations', () => {
 
   it('says nothing when there are no limitations', () => {
     assert.equal(collapseLimitations([]), null)
+  })
+
+  it('says "Blocked", not "cannot reach", when a distinct limitation is shown as-is', () => {
+    assert.equal(
+      collapseLimitations(["A 'cannot reach' step means no sharing route was observed."]),
+      "A 'Blocked' step means no sharing route was observed.",
+    )
   })
 
   it('keeps a limitation that says something different, instead of hiding it', () => {

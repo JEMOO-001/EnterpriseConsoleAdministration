@@ -234,11 +234,21 @@ describe('buildStructureGraph', () => {
     assert.equal(graph.truncated, 2)
   })
 
+  it('gives structure nodes room for a 3-line short title, reach nodes stay compact', () => {
+    const graph = buildStructureGraph(report(), rootItem())
+    // 96px clipped "… / FeatureServer / layer 5" — the title alone
+    // needs three lines plus the type badge.
+    assert.ok(graph.nodes.every((node) => node.height === 144))
+    assert.equal(graph.height, 2 * 144 + 24)
+    const reach = buildReachGraph(trace())
+    assert.ok(reach.nodes.every((node) => node.height === 96))
+  })
+
   it('summarises the structure in one sentence', () => {
     const graph = buildStructureGraph(report(), rootItem())
     assert.equal(
       structureSummary(graph, 'Lakes App'),
-      'Lakes App: 4 items connected, 1 unavailable or unverified.',
+      'Lakes App: 4 items connected, 3 Responding, 1 unavailable or unverified (dependencies are the 3 items after the root).',
     )
   })
 })

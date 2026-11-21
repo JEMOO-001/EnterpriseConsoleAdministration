@@ -154,6 +154,11 @@ export function EasyInvestigatePage() {
             </li>
           ))}
         </ul>
+        {itemSearch.data && itemSearch.data.total > 5 ? (
+          <p className="easy-muted">
+            Showing 5 of {itemSearch.data.total} matches — refine your search to see more.
+          </p>
+        ) : null}
         {item ? (
           <p className="easy-muted">
             Investigating:{' '}
@@ -186,10 +191,10 @@ export function EasyInvestigatePage() {
                         status={step.state}
                         label={
                           step.state === 'broken'
-                            ? `✕  Step ${index + 1}: BROKEN`
+                            ? `✕  Step ${index + 1}: Blocked`
                             : step.state === 'unknown'
                               ? `○  Step ${index + 1}: Unknown`
-                              : `✓  Step ${index + 1}: Observed`
+                              : `✓  Step ${index + 1}: Responding`
                         }
                       />
                       <div>
@@ -201,15 +206,18 @@ export function EasyInvestigatePage() {
                   ))}
                 </ol>
               </section>
-              <section className="easy-card easy-cause" aria-label="Investigation result">
+              <section
+                className={`easy-card easy-cause easy-cause-${verdict}`}
+                aria-label="Investigation result"
+              >
                 <StatusPill
                   status={verdict}
                   label={
                     verdict === 'broken'
-                      ? 'Sharing needs review'
+                      ? '✕ Blocked — sharing needs review'
                       : verdict === 'unknown'
-                        ? 'Evidence incomplete'
-                        : 'Checks observed'
+                        ? '○ Incomplete evidence'
+                        : '✓ Responding'
                   }
                 />
                 <p className="easy-cause-text">{result.cause}</p>

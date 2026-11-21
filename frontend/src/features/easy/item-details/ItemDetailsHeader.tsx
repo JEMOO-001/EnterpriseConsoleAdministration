@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { PortalItem } from '../../../api/content-types'
 import { StatusPill, TypeBadge } from '../easy-kit'
+import { sharingPillStatus } from './shared-with-model'
 
 /**
  * Header card: name + type badge, the one plain-language summary of
@@ -33,10 +34,16 @@ export function ItemDetailsHeader({
           <h1>{item.title}</h1>
           <TypeBadge type={item.item_type} />
         </div>
-        {summary ? <p className="easy-detail-summary">{summary}</p> : null}
+        {summary ? (
+          <p className="easy-detail-summary">{summary}</p>
+        ) : (
+          <p className="easy-detail-summary easy-muted">Checking what you can reach…</p>
+        )}
         <div className="easy-detail-head-row">
           <div className="easy-detail-head-pills">
-            {sharingLabel !== null ? <StatusPill status="ok" label={`● ${sharingLabel}`} /> : null}
+            {sharingLabel !== null ? (
+              <StatusPill status={sharingPillStatus(sharingLabel)} label={`● ${sharingLabel}`} />
+            ) : null}
             {problemCount > 0 ? (
               <StatusPill
                 status="broken"

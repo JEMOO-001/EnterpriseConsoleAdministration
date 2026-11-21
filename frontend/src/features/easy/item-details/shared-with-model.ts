@@ -96,6 +96,15 @@ export function missingGroupIds(
 }
 
 /** Pill label for the sharing level: "Private", "Public", "Organization", or "Shared with N groups". */
+/**
+ * Sharing is not health, so its pill must not always be green: a Private
+ * or Unknown level is a neutral grey pill, only a level that actually
+ * shares the item is green.
+ */
+export function sharingPillStatus(label: string): 'ok' | 'unknown' {
+  return label === 'Private' || label === 'Unknown' ? 'unknown' : 'ok'
+}
+
 export function sharingLabel(sharing: ItemSharingReport): string {
   if (sharing.sharing === 'public') return 'Public'
   if (sharing.sharing === 'org') return 'Organization'

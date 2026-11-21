@@ -76,7 +76,7 @@ export function InvestigateUserCard({
         <>
           <p aria-live="polite">
             {view.verdict === 'blocked' ? (
-              <StatusPill status="broken" label="✕ Not all OK" />
+              <StatusPill status="broken" label={`✕ Blocked for ${traceUsername}`} />
             ) : view.verdict === 'can_reach' ? (
               <StatusPill status="ok" label="✓ Sharing matches" />
             ) : (
@@ -100,9 +100,9 @@ export function InvestigateUserCard({
             <tbody>
               {view.rows.map((row) => (
                 <tr key={row.key} className={row.isCut ? 'easy-trace-cut' : undefined}>
-                  <td>
+                  <td title={row.fullTitle}>
                     {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
-                    {row.isCut ? <span className="easy-trace-cut-badge">First cut</span> : null}
+                    {row.isCut ? <span className="easy-trace-cut-badge">Blocked here</span> : null}
                   </td>
                   <td>{row.itemType ? typeBadgeStyle(row.itemType).label : '—'}</td>
                   <td>
@@ -124,14 +124,7 @@ export function InvestigateUserCard({
             </tbody>
           </table>
           {cutRow?.nextStep ? (
-            <p className="easy-detail-verdict">Recommendation: {cutRow.nextStep}</p>
-          ) : null}
-          {view.verdict === 'blocked' ? (
-            <p>
-              <Link className="easy-button easy-button-secondary" to={view.fixTo}>
-                Fix sharing for this item →
-              </Link>
-            </p>
+            <p className="easy-detail-recommendation">Recommendation: {cutRow.nextStep}</p>
           ) : null}
           {limitationNote ? <p className="easy-detail-note">{limitationNote}</p> : null}
         </>

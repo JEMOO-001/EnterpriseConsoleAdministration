@@ -168,7 +168,7 @@ export function UserCombobox({
         aria-activedescendant={activeId}
         aria-autocomplete="list"
         autoComplete="off"
-        placeholder="Type a Portal username…"
+        placeholder="Type a person’s name…"
         value={query}
         disabled={disabled}
         onChange={(event) => {

@@ -54,12 +54,10 @@ export function EasyItemsPage() {
     <div className="easy-page">
       <header className="easy-page-head">
         <div>
-          <h1>
-            Items — Search-First List ({search.data ? total.toLocaleString() : '—'} items)
-          </h1>
+          <h1>Items</h1>
           <p className="easy-muted">
-            Search by name, owner, or type — then tap an item to open it. Pick from the list; never
-            type an ID.
+            {search.data ? total.toLocaleString() : '—'} items · search by name, owner, or type —
+            then tap an item to open it. Pick from the list; never type an ID.
           </p>
         </div>
       </header>
@@ -101,9 +99,7 @@ export function EasyItemsPage() {
                   <h2>{item.title}</h2>
                   <TypeBadge type={item.item_type} />
                 </div>
-                <p className="easy-muted">
-                  {item.item_type} · Owner: {item.owner}
-                </p>
+                <p className="easy-muted">Owner: {item.owner}</p>
                 <p className="easy-sharing-words">{sharingWords(item.sharing, [])}</p>
               </div>
               <div className="easy-item-row-side">
@@ -144,9 +140,9 @@ export function EasyItemsPage() {
           </button>
         </div>
       ) : null}
-      <p className="easy-muted">
-        Per-item health (OK / Broken) is not shown here: the Console has no endpoint that says
-        whether one item is broken. Open an item to see its dependencies.
+      <p className="easy-note">
+        Per-item health (Responding / Blocked) is not shown here: the Console has no endpoint that
+        says whether one item is broken. Open an item to see its dependencies.
       </p>
     </div>
   )

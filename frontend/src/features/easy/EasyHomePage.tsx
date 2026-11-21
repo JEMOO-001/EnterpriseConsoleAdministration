@@ -9,7 +9,13 @@ import { useConsoleSession } from '../auth/session-context'
 import { HealthRefreshAction } from './HealthRefreshAction'
 import { useHealthOverview } from './useHealthOverview'
 import { useHealthRefresh } from './useHealthRefresh'
-import { buildChanges, buildProblems, healthToEasy, relativeTime } from './easy-builders'
+import {
+  buildChanges,
+  buildProblems,
+  endpointHost,
+  healthToEasy,
+  relativeTime,
+} from './easy-builders'
 import { EmptyState, StatusPill } from './easy-kit'
 
 function healthCard(
@@ -102,7 +108,7 @@ export function EasyHomePage() {
               right now
             </h2>
           </div>
-          {problems.slice(0, 2).map((problem) => (
+          {problems.slice(0, 5).map((problem) => (
             <article
               key={problem.id}
               className={`easy-problem-row easy-problem-${problem.severity}`}
@@ -111,6 +117,9 @@ export function EasyHomePage() {
               <div>
                 <p className="easy-problem-sentence">{problem.sentence}</p>
                 <p className="easy-muted">{problem.detail}</p>
+                <p className="easy-problem-next">
+                  <strong>Next step:</strong> {problem.nextStep}
+                </p>
               </div>
               <Link
                 className={`easy-button ${problem.severity === 'broken' ? 'easy-button-navy' : 'easy-button-blue'}`}
@@ -120,9 +129,9 @@ export function EasyHomePage() {
               </Link>
             </article>
           ))}
-          {problems.length > 2 ? (
+          {problems.length > 5 ? (
             <p className="easy-muted">
-              And {problems.length - 2} more — <Link to="/problems">see all problems →</Link>
+              And {problems.length - 5} more — <Link to="/problems">see all problems →</Link>
             </p>
           ) : null}
         </section>
@@ -146,7 +155,7 @@ export function EasyHomePage() {
                 {healthCard(
                   'Portal',
                   portal.status === 'healthy' ? 'Online & responding' : portal.message,
-                  `Last checked ${relativeTime(portal.checked_at)} · ${portal.endpoint}`,
+                  `Last checked ${relativeTime(portal.checked_at)} · Portal · ${endpointHost(portal.endpoint)}`,
                   healthToEasy(portal.status),
                 )}
                 {healthCard(
@@ -161,7 +170,7 @@ export function EasyHomePage() {
                   contentTotal.data
                     ? `Last checked ${relativeTime(contentTotal.data.checked_at)}`
                     : contentTotal.isError
-                      ? `Visible items could not be counted. ${contentTotal.error.message}`
+                      ? 'Visible items could not be counted. Try checking again.'
                       : 'Counting visible items…',
                   contentTotal.data ? 'ok' : 'unknown',
                 )}
@@ -219,7 +228,7 @@ export function EasyHomePage() {
             ))}
           </ul>
         )}
-        <p className="easy-muted">
+        <p className="easy-note">
           Changes made directly in Portal are not listed here — the Console has no Portal change
           feed.
         </p>

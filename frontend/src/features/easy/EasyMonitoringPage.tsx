@@ -7,7 +7,7 @@ import { useConsoleSession } from '../auth/session-context'
 import { HealthRefreshAction } from './HealthRefreshAction'
 import { useHealthOverview } from './useHealthOverview'
 import { useHealthRefresh } from './useHealthRefresh'
-import { healthToEasy, relativeTime, timeOfDay } from './easy-builders'
+import { endpointHost, healthToEasy, relativeTime, timeOfDay } from './easy-builders'
 import {
   buildCheckHistory,
   buildLineChart,
@@ -206,6 +206,17 @@ export function EasyMonitoringPage() {
             Last full check {lastCheck || '…'} · Checks again automatically every 30 seconds while
             this page is open.
           </p>
+          {overview ? (
+            <p className="easy-detail-summary">
+              {overview.checks
+                .map(
+                  (check) =>
+                    `${check.name} is ${check.status === 'healthy' ? 'Responding' : check.status === 'down' ? 'Blocked' : check.status === 'degraded' ? 'degraded — needs checking' : 'Unknown'}`,
+                )
+                .join('; ')}
+              .
+            </p>
+          ) : null}
         </div>
         <HealthRefreshAction signedIn={signedIn} refresh={refresh} />
       </header>
@@ -226,12 +237,19 @@ export function EasyMonitoringPage() {
                 <StatusPill status={healthToEasy(check.status)} />
               </div>
               <strong className="easy-health-value">
-                {check.status === 'healthy' ? `${check.duration_ms} ms` : check.message}
+                {check.status === 'healthy'
+                  ? `${check.duration_ms} ms`
+                  : check.status === 'down'
+                    ? 'Blocked'
+                    : check.status === 'degraded'
+                      ? 'Needs checking'
+                      : 'Unknown'}
               </strong>
-              <p className="easy-muted">
-                Last checked {relativeTime(check.checked_at)} · {check.endpoint}
+              <p className="easy-muted" title={check.endpoint}>
+                Last checked {relativeTime(check.checked_at)} · {endpointHost(check.endpoint)}
                 {check.http_status ? ` · HTTP ${check.http_status}` : ''}
               </p>
+              {check.status !== 'healthy' ? <p className="easy-note">{check.message}</p> : null}
             </section>
           ))}
         </div>
@@ -260,20 +278,20 @@ export function EasyMonitoringPage() {
       <div className="easy-monitor-grid">
         <ResponseChart
           title="Portal response time"
-          detail="Measured Portal health checks, oldest to newest. Green dots are healthy checks; amber is degraded, red is down."
+          detail="Measured Portal health checks, oldest to newest. Legend: green — Responding · amber — needs checking · red — Blocked · grey — Unknown."
           chart={portalChart}
           summary={portalSummary}
           accent="#2563EB"
         />
         <ResponseChart
           title="Sharing API response time"
-          detail="Measured Sharing API checks, oldest to newest. Same colours: green healthy, amber degraded, red down."
+          detail="Measured Sharing API checks, oldest to newest. Legend: green — Responding · amber — needs checking · red — Blocked · grey — Unknown."
           chart={sharingChart}
           summary={sharingSummary}
           accent="#16A34A"
         />
       </div>
-      <p className="easy-muted">
+      <p className="easy-note">
         {signedIn
           ? `The line combines ${storedCount} stored health-job ${storedCount === 1 ? 'check' : 'checks'} with this page's live checks. No Portal check history older than the stored jobs exists — the backend keeps only the latest overview in memory.`
           : 'Sign in to add stored health-job checks to the line. Until then it shows only this page’s live checks.'}

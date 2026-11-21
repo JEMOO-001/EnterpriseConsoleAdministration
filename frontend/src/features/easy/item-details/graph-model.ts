@@ -81,8 +81,16 @@ export interface ReachGraph {
 }
 
 export const GRAPH_NODE_WIDTH = 300
+/** Structure columns are wider than the reach subject node, so their
+ * 3-part titles fit; reach edges must still start at x=300, as the
+ * existing reach test requires. */
+export const GRAPH_STRUCTURE_NODE_WIDTH = 320
+/** Structure nodes carry a 3-part short title, so they need room to wrap
+ * onto up to three lines without clipping. Reach nodes are 690px wide and
+ * render on one line, so they keep the compact height. */
 export const GRAPH_NODE_HEIGHT = 96
-const GRAPH_COLUMN_GAP = 90
+export const GRAPH_STRUCTURE_NODE_HEIGHT = 144
+const GRAPH_COLUMN_GAP = 70
 const GRAPH_ROW_GAP = 24
 const GRAPH_COLUMN_NODE_CAP = 6
 const GRAPH_MAX_DEPTH = 3
@@ -248,8 +256,8 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
     to: `/items/${root.id}`,
     x: 0,
     y: 0,
-    width: GRAPH_NODE_WIDTH,
-    height: GRAPH_NODE_HEIGHT,
+    width: GRAPH_STRUCTURE_NODE_WIDTH,
+    height: GRAPH_STRUCTURE_NODE_HEIGHT,
   }
   columns.set(0, [rootNode])
   let truncated = 0
@@ -284,8 +292,8 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
       to: node.kind === 'item' ? `/items/${node.key}` : null,
       x: 0,
       y: 0,
-      width: GRAPH_NODE_WIDTH,
-      height: GRAPH_NODE_HEIGHT,
+      width: GRAPH_STRUCTURE_NODE_WIDTH,
+      height: GRAPH_STRUCTURE_NODE_HEIGHT,
     }
     column.push(placed)
     columns.set(node.depth, column)
@@ -296,12 +304,12 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
   for (const depth of depths) {
     const column = columns.get(depth) ?? []
     column.forEach((node, row) => {
-      node.x = depth * (GRAPH_NODE_WIDTH + GRAPH_COLUMN_GAP)
-      node.y = row * (GRAPH_NODE_HEIGHT + GRAPH_ROW_GAP)
+      node.x = depth * (GRAPH_STRUCTURE_NODE_WIDTH + GRAPH_COLUMN_GAP)
+      node.y = row * (GRAPH_STRUCTURE_NODE_HEIGHT + GRAPH_ROW_GAP)
     })
   }
-  const width = depths.length * GRAPH_NODE_WIDTH + (depths.length - 1) * GRAPH_COLUMN_GAP
-  const height = maxRows * GRAPH_NODE_HEIGHT + (maxRows - 1) * GRAPH_ROW_GAP
+  const width = depths.length * GRAPH_STRUCTURE_NODE_WIDTH + (depths.length - 1) * GRAPH_COLUMN_GAP
+  const height = maxRows * GRAPH_STRUCTURE_NODE_HEIGHT + (maxRows - 1) * GRAPH_ROW_GAP
   const edges: GraphEdge[] = []
   // Edges sharing a source spread their start points over that node's
   // right edge instead of converging on its centre, so each edge can be
@@ -435,11 +443,15 @@ export function reachVerdictLine(trace: UserAccessTrace | undefined): string | n
 
 /** One-sentence summary of the structure graph, for the SVG's accessible name. */
 export function structureSummary(graph: StructureGraph, rootTitle: string): string {
-  const unverified = graph.nodes.filter((node) => node.status !== 'ok').length
+  const responding = graph.nodes.filter((node) => node.status === 'ok').length
   const total = graph.nodes.length
-  const summary = `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected`
+  const unverified = total - responding
+  // The header summary counts dependencies (everything except the root
+  // item), this count counts all items including the root — say both
+  // numbers, so the two lines agree without arithmetic.
+  const summary = `${rootTitle}: ${total} ${total === 1 ? 'item' : 'items'} connected, ${responding} Responding`
   return unverified
-    ? `${summary}, ${unverified} unavailable or unverified.`
+    ? `${summary}, ${unverified} unavailable or unverified (dependencies are the ${total - 1} items after the root).`
     : `${summary}, all shown items inspected.`
 }
 

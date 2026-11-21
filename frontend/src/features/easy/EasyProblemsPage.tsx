@@ -37,11 +37,12 @@ export function EasyProblemsPage() {
         <div>
           <h1>Problems — What needs me?</h1>
           <p className="easy-muted">
-            Worst problems first. Every problem includes a plain explanation, a suggested next step,
-            and one Investigate button.
+            {problems.length === 0
+              ? 'Worst problems first. Every problem includes a plain explanation, a suggested next step, and one Investigate button.'
+              : `${problems.length} ${problems.length === 1 ? 'problem needs' : 'problems need'} you — ${problems.filter((problem) => problem.severity === 'broken').length} blocked, ${problems.filter((problem) => problem.severity !== 'broken').length} to check. Worst first.`}
           </p>
         </div>
-        <HealthRefreshAction signedIn={signedIn} refresh={refresh} label="Check all now ↻" />
+        <HealthRefreshAction signedIn={signedIn} refresh={refresh} />
       </header>
       {alerts.error ? (
         <p className="easy-error" role="alert">
@@ -61,7 +62,7 @@ export function EasyProblemsPage() {
           again.
         </p>
       ) : problems.length === 0 && (alerts.error || incidents.error) ? (
-        <p className="easy-muted">
+        <p className="easy-note">
           Some checks are unavailable, so the problem list may be incomplete.
         </p>
       ) : problems.length === 0 ? (
@@ -77,7 +78,10 @@ export function EasyProblemsPage() {
             aria-label={problem.sentence}
           >
             <div className="easy-problem-head">
-              <StatusPill status={problem.severity === 'broken' ? 'broken' : 'check'} />
+              <StatusPill
+                status={problem.severity === 'broken' ? 'broken' : 'check'}
+                label={problem.severity === 'broken' ? '✕ Blocked' : '▲ Needs checking'}
+              />
               <span className="easy-muted">{problem.foundLabel}</span>
             </div>
             <p className="easy-problem-sentence">{problem.sentence}</p>
@@ -85,10 +89,7 @@ export function EasyProblemsPage() {
             <p className="easy-next-step">
               <strong>Suggested next step:</strong> {problem.nextStep}
             </p>
-            <Link
-              className={`easy-button ${problem.severity === 'broken' ? 'easy-button-navy' : 'easy-button-blue'}`}
-              to={problem.investigateTo}
-            >
+            <Link className="easy-button easy-button-navy" to={problem.investigateTo}>
               Investigate →
             </Link>
           </article>

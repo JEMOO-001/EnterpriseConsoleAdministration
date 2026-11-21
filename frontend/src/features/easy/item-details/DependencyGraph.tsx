@@ -150,17 +150,20 @@ const statusWords: Record<GraphNodeStatus, string> = {
   unknown: 'Unknown',
 }
 
-const legendItems: Record<'structure' | 'reach', { swatch: string; text: string }[]> = {
+const legendItems: Record<
+  'structure' | 'reach',
+  { swatch: string; text: string; className: string }[]
+> = {
   structure: [
-    { swatch: '—', text: 'contains' },
-    { swatch: '●', text: 'Responding' },
-    { swatch: '●', text: 'Blocked' },
-    { swatch: '●', text: 'Unknown' },
+    { swatch: '—', text: 'contains', className: 'graph-legend-ok' },
+    { swatch: '●', text: 'Responding', className: 'graph-legend-ok' },
+    { swatch: '●', text: 'Blocked', className: 'graph-legend-broken' },
+    { swatch: '●', text: 'Unknown', className: 'graph-legend-unknown' },
   ],
   reach: [
-    { swatch: '—', text: 'Solid green line: Responding' },
-    { swatch: '- -', text: 'Red dashed line: Blocked' },
-    { swatch: '···', text: 'Grey dotted line: Unknown' },
+    { swatch: '—', text: 'Solid green line: Responding', className: 'graph-legend-ok' },
+    { swatch: '- -', text: 'Red dashed line: Blocked', className: 'graph-legend-broken' },
+    { swatch: '···', text: 'Grey dotted line: Unknown', className: 'graph-legend-unknown' },
   ],
 }
 
@@ -262,7 +265,7 @@ const GraphCanvas = memo(function GraphCanvas({
       </details>
       <p className="graph-legend" aria-label="Diagram legend">
         {legendItems[mode].map((item) => (
-          <span key={item.text} className="graph-legend-item">
+          <span key={item.text} className={`graph-legend-item ${item.className}`}>
             <span aria-hidden="true">{item.swatch}</span> {item.text}
           </span>
         ))}
@@ -277,23 +280,30 @@ const GraphCanvas = memo(function GraphCanvas({
           </tr>
         </thead>
         <tbody>
-          {nodes.map((node) => (
-            <tr key={node.key}>
-              <td>{node.title}</td>
-              <td>{node.type ?? '—'}</td>
-              <td>{statusWords[node.status]}</td>
-            </tr>
-          ))}
+          {/* The reach view's user node is the subject, not an item:
+              listing it as a table row made portaladmin look like an
+              item with Type "—" and Status "Unknown". */}
+          {nodes
+            .filter((node) => !node.subject)
+            .map((node) => (
+              <tr key={node.key}>
+                <td>{node.title}</td>
+                <td>{node.type ?? '—'}</td>
+                <td>{statusWords[node.status]}</td>
+              </tr>
+            ))}
         </tbody>
       </table>
       <ul className="graph-list">
-        {nodes.map((node) => (
-          <li key={node.key} className={`graph-list-row graph-list-${node.status}`}>
-            <strong title={node.title}>{node.shortTitle}</strong>
-            {node.type ? <TypeBadge type={node.type} /> : null}
-            <span>{statusWords[node.status]}</span>
-          </li>
-        ))}
+        {nodes
+          .filter((node) => !node.subject)
+          .map((node) => (
+            <li key={node.key} className={`graph-list-row graph-list-${node.status}`}>
+              <strong title={node.title}>{node.shortTitle}</strong>
+              {node.type ? <TypeBadge type={node.type} /> : null}
+              <span>{statusWords[node.status]}</span>
+            </li>
+          ))}
       </ul>
     </div>
   )
@@ -317,12 +327,22 @@ const GraphNode = memo(function GraphNode({
   const label = node.subject
     ? node.title
     : `${node.title}, ${node.type ?? 'item'}, ${statusWords[node.status]}`
+  const titleSegments = node.shortTitle.split(' / ')
   const body = (
     <>
       <span className={`graph-node-dot graph-node-dot-${node.status}`} aria-hidden="true" />
       <span className="graph-node-main">
+        {/* One line per " / " segment, so the layer line ("layer 5") is
+            always visible and never clipped off the bottom, and a segment
+            never breaks mid-word: "FeatureServer" stays whole. A plain
+            title with no " / " renders as a single line. */}
         <span className="graph-node-title" title={node.title}>
-          {node.shortTitle}
+          {titleSegments.map((segment, index) => (
+            <span key={index} className="graph-node-title-line">
+              {segment}
+              {index < titleSegments.length - 1 ? ' /' : ''}
+            </span>
+          ))}
         </span>
         {node.type ? <TypeBadge type={node.type} /> : null}
       </span>

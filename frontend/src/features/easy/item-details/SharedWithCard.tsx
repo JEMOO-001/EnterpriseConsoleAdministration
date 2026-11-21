@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { StatusPill } from '../easy-kit'
 import type { SharedWithModel } from './shared-with-model'
 
 /**
@@ -55,7 +54,7 @@ export function SharedWithCard({
                 <li key={row.id} className="easy-shared-row">
                   <span className="easy-shared-row-head">
                     <strong>{row.title}</strong>
-                    <StatusPill status="ok" label="● Group" />
+                    {row.isMember ? <span className="easy-nowrap">· You are a member</span> : null}
                   </span>
                   <span>
                     Owner: {row.owner ?? '—'} ·{' '}
@@ -64,7 +63,6 @@ export function SharedWithCard({
                     ) : (
                       `${row.memberCount} ${row.memberCount === 1 ? 'member' : 'members'}`
                     )}
-                    {row.isMember ? ' · You are a member' : ''}
                   </span>
                 </li>
               ))}
@@ -87,6 +85,15 @@ export function SharedWithCard({
           ) : null}
           <p className="easy-audience">
             <span aria-hidden="true">○</span> {model.audience}.
+          </p>
+          {/* The card beside this one is much taller; this line uses the
+              space for something useful instead of leaving it empty:
+              whether the signed-in user can reach the item through
+              sharing, which is the fact the Investigate card traces. */}
+          <p className="easy-audience">
+            {model.rows.some((row) => row.isMember)
+              ? 'You are a member of a group this item is shared with, so you can reach it through sharing.'
+              : 'You are not a member of any group this item is shared with — that is why the trace below is Blocked.'}
           </p>
           <p>
             <Link className="easy-button easy-button-secondary" to={`/sharing?item=${itemId}`}>

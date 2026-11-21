@@ -276,6 +276,14 @@
   color: #64748b;
   font-size: 12px;
 }
+/* Load-bearing caveats and limits are notes, not muted footnotes:
+   13px, dark slate, so the sentence that changes what the page means
+   is actually read. */
+.easy-note {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .easy-error {
   color: #dc2626;
   background: #fef2f2;
@@ -504,6 +512,11 @@
   background: #fffbeb;
   border: 1px solid #fde68a;
 }
+.easy-problem-next {
+  font-size: 13px;
+  color: #334155;
+  margin: 4px 0 0;
+}
 .easy-problem-sentence {
   font-size: 14px;
   font-weight: 700;
@@ -526,7 +539,12 @@
 .easy-problem-card.easy-problem-check {
   border-color: #fde68a;
 }
-.easy-problem-card .easy-problem-sentence {
+.easy-problem-card .easy-problem-next {
+  font-size: 13px;
+  color: #334155;
+  margin: 4px 0 0;
+}
+.easy-problem-sentence {
   font-size: 16px;
 }
 .easy-problem-head {
@@ -534,13 +552,15 @@
   align-items: center;
   gap: 16px;
 }
+/* A suggested next step is advice, not a failure: neutral blue on
+   every severity. Red is reserved for the problem itself. */
 .easy-next-step {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a5f;
   border-radius: 8px;
   padding: 10px 14px;
-  font-size: 12px;
+  font-size: 13px;
   width: 100%;
 }
 .easy-problem-check .easy-next-step {
@@ -697,8 +717,10 @@
 .easy-id-text {
   font-size: 12px;
   color: #64748b;
-  overflow-wrap: anywhere;
-  word-break: break-all;
+  /* IDs break only at spaces/slashes, never mid-token: a 32-char ID
+     cut in half is unreadable, and Copy exists for the full value. */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .easy-copy-button {
   background: #f8fafc;
@@ -1004,8 +1026,10 @@
   margin-bottom: 2px;
 }
 .easy-timeline-step p {
-  font-size: 12px;
+  font-size: 13px;
   color: #334155;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .easy-timeline-broken {
   background: #fef2f2;
@@ -1029,6 +1053,30 @@
   font-size: 16px;
   font-weight: 700;
   color: #fff;
+}
+/* The cause card was dark navy with a red border even when nothing
+   was blocked. Its colour now follows the verdict: green when the
+   checks respond, amber when the evidence is incomplete, red only
+   when something is actually blocked. */
+.easy-cause-ok {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+.easy-cause-ok .easy-cause-text {
+  color: #14532d;
+}
+.easy-cause-ok .easy-cause-changed {
+  color: #475569;
+}
+.easy-cause-unknown {
+  background: #fffbeb;
+  border-color: #d97706;
+}
+.easy-cause-unknown .easy-cause-text {
+  color: #78350f;
+}
+.easy-cause-unknown .easy-cause-changed {
+  color: #57534e;
 }
 .easy-cause-changed {
   font-size: 13px;
@@ -1135,7 +1183,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 25px;
-  max-width: 880px;
+  max-width: 1440px;
 }
 .settings-list {
   margin: 16px 0 0;
@@ -1153,7 +1201,8 @@
 }
 .settings-list dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .settings-list dd a {
   display: inline-flex;
@@ -1260,7 +1309,8 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .reference-list code {
   color: var(--muted);
@@ -1386,7 +1436,8 @@
   margin: 6px 0 0;
   font-size: 14px;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .easy-detail-sharing {
   display: flex;
@@ -1427,6 +1478,17 @@
   color: #dc2626;
   font-weight: 700;
   font-size: 14px;
+}
+/* A recommendation is advice, not an error: neutral blue box, dark text,
+   never red bold type. */
+.easy-detail-recommendation {
+  color: #1e3a5f;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .easy-detail-link {
   font-weight: 700;
@@ -1471,7 +1533,11 @@
   vertical-align: baseline;
   padding: 10px 8px;
   border-bottom: 1px solid #e2e8f0;
-  overflow-wrap: anywhere;
+  /* Break at spaces and slashes, never mid-word: "World_Imagery" must
+     not become "World_I / magery". The first column shows short names
+     now, so long unbroken strings are rare. */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .easy-trace-table th {
   font-size: 12px;
@@ -1555,6 +1621,17 @@
 .graph-legend-item {
   white-space: nowrap;
 }
+/* Legend swatches must match the colours they explain — a grey ● for
+   every status is decoration, not a legend. */
+.graph-legend-ok {
+  color: #15803d;
+}
+.graph-legend-broken {
+  color: #dc2626;
+}
+.graph-legend-unknown {
+  color: #64748b;
+}
 .graph-canvas {
   position: relative;
   width: 100%;
@@ -1624,12 +1701,12 @@
 .graph-node {
   position: absolute;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1.2cqw;
   background: #fff;
   border: 2px solid #94a3b8;
   border-radius: 1.6cqw;
-  padding: 0 1.6cqw;
+  padding: 10px 1.6cqw;
   color: #0f172a;
   box-shadow: 0 1px 3px #0f172a1f;
   overflow: hidden;
@@ -1676,15 +1753,23 @@
   flex: 1;
 }
 .graph-node-title {
-  font-size: max(15px, 2.2cqw);
+  /* Was max(15px, 2.2cqw) with overflow-wrap:anywhere + word-break:
+     break-word — at 1920px that is ~23px in a ~190px title column, so
+     "FeatureServer" broke mid-word and 4-5 lines overflowed the fixed
+     96px node and were clipped. Smaller type, one line per " / "
+     segment, breaks only at spaces/slashes. */
+  font-size: max(13px, 1.6cqw);
   font-weight: 700;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.25;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.3;
   max-width: 100%;
 }
+.graph-node-title-line {
+  display: block;
+}
 .graph-node-status {
-  font-size: max(11px, 1.3cqw);
+  font-size: max(11px, 1.2cqw);
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1703,7 +1788,7 @@
   padding: 2px 8px;
 }
 .graph-node-mark {
-  font-size: max(16px, 2.6cqw);
+  font-size: max(14px, 2.2cqw);
   font-weight: 700;
   flex-shrink: 0;
 }

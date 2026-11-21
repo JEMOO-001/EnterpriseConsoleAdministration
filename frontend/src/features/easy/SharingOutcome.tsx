@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { PortalItem } from '../../api/content-types'
 import { sharingRecheckReasons, type SharingApplyView } from '../../api/group-sharing'
-import { StatusPill } from './easy-kit'
+import { relativeTime } from './easy-builders'
+import { CopyId, StatusPill } from './easy-kit'
 
 function describeOutcome(outcome: SharingApplyView) {
   if (outcome.native_receipt === 'refused') {
@@ -62,14 +63,22 @@ export function SharingOutcome({
       aria-label="Verification"
     >
       <StatusPill status={verdict.status} label={verdict.label} />
-      <h2>Sharing result for {item.title}</h2>
+      <h2>Sharing result</h2>
       <p>{verdict.detail}</p>
+      <p>
+        {record.operation === 'share' ? 'Shared' : 'Unshared'} {item.title} with{' '}
+        {record.group_title || 'this group'} — before: {record.before_groups.length}{' '}
+        {record.before_groups.length === 1 ? 'group' : 'groups'}; after:{' '}
+        {record.requested_groups.length} {record.requested_groups.length === 1 ? 'group' : 'groups'}
+        {outcome.recheck_checked_at ? ` · checked ${relativeTime(outcome.recheck_checked_at)}` : ''}
+        .
+      </p>
       <p className="easy-muted">
-        Saved request <code>{record.id}</code>
+        Request ID <CopyId id={record.id} full />
       </p>
       <div className="easy-verified-actions">
         <Link className="easy-button easy-button-secondary" to={`/items/${item.id}`}>
-          Open {item.title}
+          Open item
         </Link>
         {canRecover ? (
           <button
@@ -78,7 +87,7 @@ export function SharingOutcome({
             disabled={working}
             onClick={() => void recover()}
           >
-            {recovering ? 'Preparing recovery…' : 'Preview unshare recovery'}
+            {recovering ? 'Preparing recovery…' : 'Undo this share (preview first)'}
           </button>
         ) : null}
       </div>
