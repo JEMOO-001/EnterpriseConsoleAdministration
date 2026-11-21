@@ -220,7 +220,21 @@ def test_disabled_account_makes_an_otherwise_clear_trace_incomplete() -> None:
     assert any("disabled" in note for note in report.limitations)
 
 
-def test_external_url_dependency_is_unknown_and_never_a_cut() -> None:
+async def _public_host(_host: str) -> list[str] | None:
+    """Stub DNS for the probe: every test host resolves to one public address."""
+    return ["93.184.216.34"]
+
+
+def test_external_url_dependency_that_does_not_answer_cuts_the_trace(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A probed external address that does not answer is Blocked, and the flow cuts there.
+
+    The fake Portal answers the probe with an ArcGIS error for the unknown
+    service, so the probe is blocked. The cut is a service problem, not a
+    sharing problem: the step's sentence and next step say so.
+    """
+    monkeypatch.setattr("app.dependencies.probe_service._resolve_public", _public_host)
     fake = FakePortal()
     fake.application(item(SHARED, "shared"))
     fake.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
@@ -230,9 +244,32 @@ def test_external_url_dependency_is_unknown_and_never_a_cut() -> None:
     report = asyncio.run(trace(fake, "bob"))
 
     external = next(step for step in report.steps if step.kind == "url")
-    assert (external.access, external.how, external.is_cut) == ("unknown", "unknown", False)
-    assert "external address" in external.sentence
-    assert (report.verdict, report.cut_node_key) == ("incomplete", None)
+    assert (external.access, external.how, external.is_cut) == ("none", "unknown", True)
+    assert "did not answer when checked" in external.sentence
+    assert "Sharing is not the cause" in external.next_step
+    assert (report.verdict, report.cut_node_key) == ("blocked", external.node_key)
+
+
+def test_external_url_dependency_that_answers_is_reachable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A probed external address that answers is Responding, and the trace can reach."""
+    monkeypatch.setattr("app.dependencies.probe_service._resolve_public", _public_host)
+    fake = FakePortal()
+    fake.application(item(SHARED, "shared"))
+    fake.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
+    fake.overrides["/FeatureServer/0"] = lambda request: httpx.Response(
+        200, json={"currentVersion": 10.81}
+    )
+    fake.shares[SHARED] = shares(other=[group(G1)])
+    fake.profiles["bob"] = profile("bob", [group(G1)])
+
+    report = asyncio.run(trace(fake, "bob"))
+
+    external = next(step for step in report.steps if step.kind == "url")
+    assert (external.access, external.how, external.is_cut) == ("allows", "unknown", False)
+    assert "answered when checked" in external.sentence
+    assert (report.verdict, report.cut_node_key) == ("can_reach", None)
 
 
 def test_trace_endpoint_returns_the_trace_for_a_signed_in_operator(portal: FakePortal) -> None:

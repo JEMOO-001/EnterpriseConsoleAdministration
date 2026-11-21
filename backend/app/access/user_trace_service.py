@@ -63,6 +63,11 @@ class UserAccessTraceService:
             "service security, or effective access.",
             *report.limitations,
         ]
+        if any(step.service_probe == "blocked" for step in report.steps):
+            notes.append(
+                "A service address that did not answer was checked directly; "
+                "sharing does not explain that result."
+            )
         return notes
 
     def _classify(self, step: AccessStep, username: str, subject: AccessSubject | None) -> UserTraceStep:
@@ -89,6 +94,10 @@ class UserAccessTraceService:
     def _route(step: AccessStep, subject: AccessSubject | None) -> tuple[str, str, str]:
         """How the user reaches this node, from the investigation's finding and evidence."""
         if step.node_key.startswith("url:"):
+            if step.service_probe == "responding":
+                return "allows", "unknown", "Service address answered when checked"
+            if step.service_probe == "blocked":
+                return "none", "unknown", "Service address did not answer when checked"
             return "unknown", "unknown", "External address — not checked"
         if step.finding == "sharing_allows":
             return UserAccessTraceService._allowed_route(step)
@@ -142,6 +151,16 @@ class UserAccessTraceService:
     ) -> str:
         title = step.title
         if step.node_key.startswith("url:"):
+            if step.service_probe == "responding":
+                return (
+                    f"{title} is an external service address and it answered when checked, "
+                    f"so {username} can reach the service itself."
+                )
+            if step.service_probe == "blocked":
+                return (
+                    f"{title} is an external service address and it did not answer when checked, "
+                    f"so {username} cannot use it."
+                )
             return (
                 f"{title} is an external address, so the Console does not check "
                 f"whether {username} can reach it."
@@ -186,6 +205,15 @@ class UserAccessTraceService:
     @staticmethod
     def _next_step(step: AccessStep, username: str, access: str, how: str) -> str:
         title = step.title
+        if step.node_key.startswith("url:"):
+            if access == "allows":
+                return f"No change is needed for {title}: the service answered when checked."
+            if access == "none":
+                return (
+                    f"Check the service itself: {title} did not answer when checked. "
+                    "Sharing is not the cause."
+                )
+            return step.next_step
         if access == "allows":
             return (
                 f"No sharing change is needed for {title}. If {username} still cannot "

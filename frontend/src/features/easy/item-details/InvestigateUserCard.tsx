@@ -142,7 +142,12 @@ export function InvestigateUserCard({
               title={`Suggested by the trace: ${cutRow.nextStep}`}
             >
               Recommendation:{' '}
-              {shortRecommendation(traceUsername, view.rows[0]?.fullTitle ?? 'this item')}
+              {view.cutKind === 'url'
+                ? // The flow cuts at a service address that did not
+                  // answer: the fix is the service itself, not sharing.
+                  // The backend's next step for that row says the same.
+                  cutRow.nextStep
+                : shortRecommendation(traceUsername, view.rows[0]?.fullTitle ?? 'this item')}
             </p>
           ) : null}
           {limitationNote ? <p className="easy-detail-note">{limitationNote}</p> : null}

@@ -91,8 +91,9 @@ class DependencySharingCheck(BaseModel):
 class ReferenceCoverage(BaseModel):
     """How much of one dependency inspection was actually resolved.
 
-    `references` counts distinct non-root nodes. `inspected` counts observed item nodes;
-    URL nodes are never contacted, so they stay `unverified`. `complete` is true only when
+    `references` counts distinct non-root nodes. `inspected` counts observed
+    item nodes and service addresses that answered the probe. URL nodes the
+    probe could not check stay `unverified`. `complete` is true only when
     the inspection was not bounded and every reference was inspected.
     """
 
@@ -365,6 +366,12 @@ class AccessStep(BaseModel):
     matched_groups: list[AccessGroup] = Field(default_factory=list)
     group_evidence: Literal["not_checked", "observed", "unavailable"] = "not_checked"
     groups_truncated: bool = False
+    # Outcome of the credential-free service probe, for URL nodes only:
+    # "responding" means the address answered when checked, "blocked"
+    # means it was contacted and did not give a usable answer, and
+    # "not_checked" means the probe could not run for it. None means the
+    # node was not a probed address (an item, or no probe was wired in).
+    service_probe: Literal["responding", "blocked", "not_checked"] | None = None
 
 
 class AccessReport(BaseModel):

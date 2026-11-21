@@ -444,11 +444,28 @@ describe('service URL resolution', () => {
   })
 
   it('counts a URL node with no matching item as unresolved', () => {
-    const graph = buildStructureGraph(report(), rootItem())
+    const r = report()
+    // The fixture's URL node is unavailable (the probe ran and it did not
+    // answer); an unresolved node is one the probe could not check.
+    r.nodes.find((node) => node.key === SERVICE)!.state = 'unverified'
+    const graph = buildStructureGraph(r, rootItem())
     const service = graph.nodes.find((node) => node.key === SERVICE)
-    assert.equal(service?.status, 'broken')
+    assert.equal(service?.status, 'unknown')
     assert.equal(graph.unresolvedUrlCount, 1)
     assert.equal(graph.resolvedUrlCount, 0)
+  })
+
+  it('does not count a probed URL node as unresolved', () => {
+    const answered = report()
+    answered.nodes.find((node) => node.key === SERVICE)!.state = 'observed'
+    const okGraph = buildStructureGraph(answered, rootItem())
+    assert.equal(okGraph.nodes.find((node) => node.key === SERVICE)?.status, 'ok')
+    assert.equal(okGraph.unresolvedUrlCount, 0)
+    // The fixture's URL node is unavailable: the probe ran and it did not
+    // answer, so it is Blocked — not unresolved.
+    const blocked = buildStructureGraph(report(), rootItem())
+    assert.equal(blocked.nodes.find((node) => node.key === SERVICE)?.status, 'broken')
+    assert.equal(blocked.unresolvedUrlCount, 0)
   })
 })
 
@@ -546,6 +563,37 @@ describe('buildReachGraph', () => {
     assert.equal(graph.blocked, true)
   })
 
+  it('does not count a probed URL step as unresolved', () => {
+    const base = trace()
+    const url = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    const answered = {
+      ...base.steps[0],
+      node_key: 'url:imagery',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'allows' as const,
+      how: 'unknown' as const,
+      how_detail: 'Service address answered when checked',
+      is_cut: false,
+    }
+    const okGraph = buildReachGraph(trace({ steps: [...base.steps, answered] }))
+    assert.equal(okGraph.nodes.find((node) => node.key === 'url:imagery')?.status, 'ok')
+    assert.equal(okGraph.unresolvedUrlCount, 0)
+    const down = { ...answered, access: 'none' as const, is_cut: true }
+    const blockedGraph = buildReachGraph(
+      trace({
+        steps: [base.steps[0], down],
+        verdict: 'blocked',
+        cut_node_key: 'url:imagery',
+        cut_title: url,
+      }),
+    )
+    assert.equal(blockedGraph.nodes.find((node) => node.key === 'url:imagery')?.status, 'broken')
+    assert.equal(blockedGraph.unresolvedUrlCount, 0)
+    assert.equal(blockedGraph.blocked, true)
+  })
+
   it('summarises the reach in one sentence', () => {
     assert.equal(
       reachSummary(buildReachGraph(trace())),
@@ -566,6 +614,30 @@ describe('countAccessProblems', () => {
   it('does not count a sharing block as a problem for an administrator', () => {
     assert.equal(countAccessProblems(trace(), 0, true), 0)
     assert.equal(countAccessProblems(trace(), 2, true), 2)
+  })
+  it('does not count a down service address twice', () => {
+    const base = trace()
+    const url = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    const down = {
+      ...base.steps[0],
+      node_key: 'url:imagery',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'none' as const,
+      how: 'unknown' as const,
+      how_detail: 'Service address did not answer when checked',
+      is_cut: true,
+    }
+    const blocked = trace({
+      steps: [base.steps[0], down],
+      verdict: 'blocked',
+      cut_node_key: 'url:imagery',
+      cut_title: url,
+    })
+    // The down address is already one broken dependency; the blocked
+    // reach must not add a second problem for the same service.
+    assert.equal(countAccessProblems(blocked, 1), 1)
   })
 })
 
@@ -596,5 +668,31 @@ describe('reachVerdictLine', () => {
   })
   it('says nothing for an administrator, who is not blocked by sharing', () => {
     assert.equal(reachVerdictLine(trace(), true), null)
+  })
+
+  it('names a down service address instead of a missing sharing route', () => {
+    const base = trace()
+    const url = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    const down = {
+      ...base.steps[0],
+      node_key: 'url:imagery',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'none' as const,
+      how: 'unknown' as const,
+      how_detail: 'Service address did not answer when checked',
+      is_cut: true,
+    }
+    const blocked = trace({
+      steps: [base.steps[0], down],
+      verdict: 'blocked',
+      cut_node_key: 'url:imagery',
+      cut_title: url,
+    })
+    assert.equal(
+      reachVerdictLine(blocked),
+      `The service address ${url} did not answer when checked.`,
+    )
   })
 })

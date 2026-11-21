@@ -307,6 +307,9 @@ export interface UserTraceView {
   headline: string
   rows: UserTraceRow[]
   cutTitle: string | null
+  /** 'url' when the flow cuts at a service address that did not answer:
+      the fix is the service itself, not sharing. Null when there is no cut. */
+  cutKind: 'item' | 'url' | null
   fixTo: string
   limitations: string[]
   /** True when the user is a Portal Administrator: the trace is shown
@@ -442,6 +445,7 @@ export function buildUserTrace(
             : null,
     })),
     cutTitle: isAdmin ? null : trace.cut_title,
+    cutKind: isAdmin ? null : (trace.steps.find((step) => step.is_cut)?.kind ?? null),
     fixTo: `/sharing?item=${trace.item_id}`,
     limitations: trace.limitations,
     adminOverride: isAdmin,

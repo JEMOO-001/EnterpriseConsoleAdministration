@@ -20,6 +20,7 @@ from app.content.sharing import ItemSharingService
 from app.content.sharing_authority import SharingEvidenceReader
 from app.content.sharing_impact import GroupSharingImpactService
 from app.core.clock import Clock
+from app.dependencies.probe_service import ServiceAddressProbe
 from app.dependencies.reverse_index import ReverseIndexer
 from app.dependencies.reverse_lookup import ReverseLookup
 from app.dependencies.reverse_refresh import ReverseSourceRefresher
@@ -263,7 +264,13 @@ class ConnectionFactory:
         detail_reads: ReadItemDetail | None = None,
     ) -> ReadServices:
         content = ContentService(client, self._extractor, detail_reads)
-        dependencies = DependencyService(content, gate=self._traversal_gate)
+        # The probe reuses the factory's shared HTTP client (its TLS
+        # context and timeout), so a service address is checked with the
+        # same trust the Console already uses — and no Portal token,
+        # cookie, or Referer is ever sent to an external host.
+        dependencies = DependencyService(
+            content, gate=self._traversal_gate, probe=ServiceAddressProbe(self._http)
+        )
         directory = DirectoryService(DirectoryClient(client), username=username)
         # Membership evidence needs a verified identity; anonymous investigations are never enriched.
         evidence = MembershipEvidenceService(directory, AccessEvidenceClient(client)) if signed_in else None

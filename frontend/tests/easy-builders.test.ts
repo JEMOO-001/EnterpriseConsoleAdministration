@@ -361,6 +361,32 @@ describe('buildUserTrace', () => {
     assert.equal(view.fixTo, `/sharing?item=${ITEM}`)
   })
 
+  it('names a service address as the cut when the service did not answer', () => {
+    const base = trace()
+    const url = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    const urlStep = {
+      ...base.steps[0],
+      node_key: 'url:imagery',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'none' as const,
+      how: 'unknown' as const,
+      how_detail: 'Service address did not answer when checked',
+      sentence: `${url} is an external service address and it did not answer when checked, so bob cannot use it.`,
+      next_step: `Check the service itself: ${url} did not answer when checked. Sharing is not the cause.`,
+      is_cut: true,
+    }
+    const view = buildUserTrace(
+      trace({ steps: [base.steps[0], urlStep], cut_node_key: 'url:imagery', cut_title: url }),
+    )
+    assert.equal(view.verdict, 'blocked')
+    assert.equal(view.cutKind, 'url')
+    assert.equal(view.cutTitle, url)
+    assert.equal(view.rows[1].status, 'broken')
+    assert.equal(view.rows[1].isCut, true)
+  })
+
   it('shows a short name for a URL step and keeps the full URL for the tooltip', () => {
     const base = trace()
     const urlStep = {

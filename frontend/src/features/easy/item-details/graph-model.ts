@@ -70,7 +70,9 @@ export interface StructureGraph {
   truncated: number
   /** URL nodes that adopted the status of their matching Portal item. */
   resolvedUrlCount: number
-  /** URL nodes with no matching Portal item; their status stays Not checked. */
+  /** URL nodes with no matching Portal item that the probe could not
+      check; their status stays Not checked. A probed address is not
+      counted here, whether it answered (Responding) or not (Blocked). */
   unresolvedUrlCount: number
 }
 
@@ -90,7 +92,9 @@ export interface ReachGraph {
   adminOverride: boolean
   /** URL steps that adopted the access of their matching Portal item. */
   resolvedUrlCount: number
-  /** URL steps with no matching Portal item; their access stays Not checked. */
+  /** URL steps with no matching Portal item whose access stays Not
+      checked. A probed address is not counted here, whether it answered
+      (Responding) or not (Blocked). */
   unresolvedUrlCount: number
 }
 
@@ -447,13 +451,15 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
     )
   })
   // A URL node is the same service as a Portal item node when their
-  // service URLs match after normalisation — the backend never contacts
-  // URL nodes, so it leaves them "unverified" (Not checked) even when the
-  // same service is right there in the report as an observed item
-  // (Responding). Adopt the item's status, type and link for the URL
+  // service URLs match after normalisation — a URL the probe could not
+  // check stays "unverified" (Not checked) even when the same service is
+  // right there in the report as an observed item (Responding). Adopt the
   // node instead of showing one service twice with two different
-  // verdicts. A URL with no matching item stays Not checked and is counted,
-  // so the page can say why instead of showing a bare Not checked.
+  // verdicts. A URL with no matching item that the probe could not check
+  // stays Not checked and is counted, so the page can say why instead of
+  // showing a bare Not checked. A probed URL already carries its own
+  // verdict (Responding when it answered, Blocked when it did not), so
+  // it is not counted as unresolved.
   const urlToItem = buildUrlToItemId(report)
   if (root.url) {
     const exact = normaliseServiceUrl(root.url)
@@ -477,7 +483,7 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
       placed.type = matched.type
       placed.resolvedFromUrl = true
       resolvedUrlCount += 1
-    } else {
+    } else if (placed.status === 'unknown') {
       unresolvedUrlCount += 1
     }
   }
@@ -529,9 +535,10 @@ export function buildReachGraph(
   const isAdmin = options.isAdmin === true
   // The access the item steps observed, by item id — so a URL step for
   // the same service can adopt it instead of staying Not checked. The
-  // backend trace marks every "url:" step "unknown" ("External address
-  // — not checked") even when the service it names is an item in the
-  // same trace whose sharing was observed.
+  // backend trace marks an unprobed "url:" step "unknown" ("External
+  // address — not checked") even when the service it names is an item in
+  // the same trace whose sharing was observed; a probed step already
+  // carries its own access (allows when it answered, none when it did not).
   const accessByItemId = new Map<string, UserTraceAccess>()
   const typeByItemId = new Map<string, string | null>()
   for (const step of trace.steps) {
@@ -548,6 +555,10 @@ export function buildReachGraph(
     let to: string | null = step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null
     let type: string | null = step.item_type
     let resolvedFromUrl = false
+    // A URL step the probe answered (allows) or that did not answer
+    // (none) already carries a verdict, so it is not unresolved — only
+    // a step whose access is still unknown after every resolution counts.
+    let unmatchedUrl = false
     if (step.kind === 'url') {
       const matchedId =
         options.urlToItemId?.get(normaliseServiceUrl(step.title)) ??
@@ -561,10 +572,11 @@ export function buildReachGraph(
         resolvedFromUrl = true
         resolvedUrlCount += 1
       } else {
-        unresolvedUrlCount += 1
+        unmatchedUrl = true
       }
     }
     if (isAdmin) access = 'allows'
+    if (unmatchedUrl && access === 'unknown') unresolvedUrlCount += 1
     return {
       key: step.node_key,
       title: step.title,
@@ -638,17 +650,21 @@ export function buildReachGraph(
 }
 
 /** One blocked reach counts as one access problem, plus every broken dependency.
- * An administrator is never counted as blocked by sharing. */
+ * An administrator is never counted as blocked by sharing. A blocked reach
+ * whose cut is a service address is already counted in brokenDependencies —
+ * the same down service is one problem, not two. */
 export function countAccessProblems(
   trace: UserAccessTrace | undefined,
   brokenDependencies: number,
   isAdmin = false,
 ): number {
-  return (trace?.verdict === 'blocked' && !isAdmin ? 1 : 0) + brokenDependencies
+  const cutIsUrl = trace?.cut_node_key?.startsWith('url:') ?? false
+  return (trace?.verdict === 'blocked' && !isAdmin && !cutIsUrl ? 1 : 0) + brokenDependencies
 }
 
 /** Verdict line under the reach view when the user is blocked, or null.
- * An administrator has no sharing cut to report. */
+ * An administrator has no sharing cut to report. A cut at a service
+ * address is a service problem, not a sharing problem, so it says so. */
 export function reachVerdictLine(
   trace: UserAccessTrace | undefined,
   isAdmin = false,
@@ -656,6 +672,7 @@ export function reachVerdictLine(
   if (!trace || isAdmin || trace.verdict !== 'blocked' || trace.steps.length === 0) return null
   const cut = trace.steps.find((step) => step.is_cut)
   if (!cut) return null
+  if (cut.kind === 'url') return `The service address ${cut.title} did not answer when checked.`
   return `No sharing route was observed for ${trace.username} to ${cut.title}.`
 }
 
