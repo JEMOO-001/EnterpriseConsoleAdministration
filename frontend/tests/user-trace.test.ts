@@ -112,6 +112,73 @@ test('user trace view accepts a can-reach trace with no cut', () => {
   assert.deepEqual(userAccessTraceView(clear), clear)
 })
 
+// A probed service address has no sharing route: the backend carries its
+// probe outcome as access "allows"/"none" with how "unknown". The old
+// validator refused both shapes, so any probed address made the whole
+// trace fail to load ("The reach check could not be loaded").
+const WORLD_IMAGERY_URL =
+  'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+const urlStep = {
+  node_key: `url:${'a'.repeat(20)}`,
+  item_id: null,
+  title: WORLD_IMAGERY_URL,
+  depth: 1,
+  path: ['Sample Web Map', WORLD_IMAGERY_URL],
+  kind: 'url',
+  access: 'none',
+  how: 'unknown',
+  how_detail: 'Service address did not answer when checked',
+  sentence: `${WORLD_IMAGERY_URL} is an external service address and it did not answer when checked, so bob cannot use it.`,
+  next_step: `Check the service itself: ${WORLD_IMAGERY_URL} did not answer when checked. Sharing is not the cause.`,
+  matched_groups: [],
+  observed_sharing: null,
+  item_type: null,
+  is_cut: true,
+}
+
+test('user trace view accepts a blocked probed service address as the cut', () => {
+  const value = {
+    ...blocked,
+    cut_node_key: urlStep.node_key,
+    cut_title: WORLD_IMAGERY_URL,
+    steps: [step, urlStep],
+  }
+  assert.deepEqual(userAccessTraceView(value), value)
+})
+
+test('user trace view accepts a responding probed service address', () => {
+  const value = {
+    ...blocked,
+    verdict: 'can_reach',
+    cut_node_key: null,
+    cut_title: null,
+    steps: [
+      step,
+      {
+        ...urlStep,
+        access: 'allows',
+        how_detail: 'Service address answered when checked',
+        is_cut: false,
+      },
+    ],
+  }
+  assert.deepEqual(userAccessTraceView(value), value)
+})
+
+test('user trace view still refuses a probed address with a sharing route, and an item with none', () => {
+  for (const value of [
+    { ...blocked, steps: [step, { ...urlStep, how: 'group' }] },
+    {
+      ...blocked,
+      verdict: 'can_reach',
+      cut_node_key: null,
+      cut_title: null,
+      steps: [{ ...step, how: 'unknown' }],
+    },
+  ])
+    assert.throws(() => userAccessTraceView(value), /could not be verified/)
+})
+
 test('user trace read calls the trace endpoint with the encoded username', async (t) => {
   browserWindow(t)
   const calls: { path: unknown; options: unknown }[] = []

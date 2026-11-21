@@ -116,25 +116,36 @@ function userTraceStep(value: unknown): UserTraceStep {
     'none',
     'unknown',
   ] as const)
-  // The backend's contract: a blocked step has no route, an allowed step names
-  // one, and an unknown step stays unknown. Anything else is not a trace.
-  if (access === 'none' && how !== 'none') return refuse()
-  if (
-    access === 'allows' &&
-    how !== 'direct' &&
-    how !== 'group' &&
-    how !== 'org' &&
-    how !== 'everyone'
-  )
-    return refuse()
-  if (access === 'unknown' && how !== 'unknown') return refuse()
+  const kind = enumValue(step.kind, ['item', 'url'] as const)
+  // The backend's contract for item steps: a blocked step has no route, an
+  // allowed step names one, and an unknown step stays unknown. A service
+  // address step has no sharing route at all — the probe is its evidence —
+  // so a probed URL step carries how "unknown" with access "allows" (it
+  // answered when checked) or "none" (it did not answer when checked).
+  // Anything else is not a trace.
+  if (kind === 'url') {
+    if (access === 'allows' && how !== 'unknown') return refuse()
+    if (access === 'none' && how !== 'unknown') return refuse()
+    if (access === 'unknown' && how !== 'unknown') return refuse()
+  } else {
+    if (access === 'none' && how !== 'none') return refuse()
+    if (
+      access === 'allows' &&
+      how !== 'direct' &&
+      how !== 'group' &&
+      how !== 'org' &&
+      how !== 'everyone'
+    )
+      return refuse()
+    if (access === 'unknown' && how !== 'unknown') return refuse()
+  }
   return {
     node_key: text(step.node_key, 64),
     item_id: itemId,
     title: text(step.title, 1024),
     depth,
     path,
-    kind: enumValue(step.kind, ['item', 'url'] as const),
+    kind,
     access,
     how,
     how_detail: text(step.how_detail, 1024),

@@ -94,9 +94,33 @@ def test_not_found_is_blocked():
     assert run(inner()).outcome == "blocked"
 
 
-def test_timeout_is_blocked_not_not_checked():
+def test_connect_timeout_is_not_checked_not_blocked():
+    """A host the Console never reached is Not checked, not Blocked.
+
+    A connect timeout means no HTTP response was ever received, so the
+    Console cannot tell a down service from its own network being unable
+    to get out. Painting that Blocked would mark a reachable public
+    service red for a Console-side connectivity problem.
+    """
+
     def peer(request):
         raise httpx.ConnectTimeout("slow", request=request)
+
+    async def inner():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(peer)) as http:
+            return await probe(http).probe(SERVICE)
+
+    result = run(inner())
+    assert result.outcome == "not_checked"
+    assert "network or proxy" in result.reason
+    assert "does not mean the service is down" in result.reason
+
+
+def test_read_timeout_is_blocked():
+    """A host that was contacted but did not answer in time is Blocked."""
+
+    def peer(request):
+        raise httpx.ReadTimeout("slow", request=request)
 
     async def inner():
         async with httpx.AsyncClient(transport=httpx.MockTransport(peer)) as http:
@@ -107,7 +131,9 @@ def test_timeout_is_blocked_not_not_checked():
     assert "time limit" in result.reason
 
 
-def test_connection_failure_is_blocked():
+def test_connection_failure_is_not_checked():
+    """A connection the Console could not open is Not checked, not Blocked."""
+
     def peer(request):
         raise httpx.ConnectError("down", request=request)
 
@@ -115,7 +141,23 @@ def test_connection_failure_is_blocked():
         async with httpx.AsyncClient(transport=httpx.MockTransport(peer)) as http:
             return await probe(http).probe(SERVICE)
 
-    assert run(inner()).outcome == "blocked"
+    result = run(inner())
+    assert result.outcome == "not_checked"
+    assert "network or proxy" in result.reason
+
+
+def test_proxy_failure_is_not_checked():
+    """A proxy failure is the Console's problem, not the service's."""
+
+    def peer(request):
+        raise httpx.ProxyError("proxy down", request=request)
+
+    async def inner():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(peer)) as http:
+            return await probe(http).probe(SERVICE)
+
+    result = run(inner())
+    assert result.outcome == "not_checked"
 
 
 def test_unresolvable_host_is_not_checked():

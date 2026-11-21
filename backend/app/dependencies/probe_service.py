@@ -18,6 +18,17 @@ host and no Portal credential ever leaves the Console:
 Verdicts: an address that answers is Responding; one that was contacted
 and did not give a usable answer is Blocked, with a visible, actionable
 reason; one the probe could not run for at all stays Not checked.
+
+A transport failure is Not checked, not Blocked: when no HTTP response
+was ever received the Console cannot tell a down service from its own
+network being unable to reach the host — a browser on the same machine
+can answer while the backend process cannot, because the backend only
+honours proxy settings from its environment, never the operating
+system's proxy. Calling that Blocked would paint a reachable public
+service red for a Console-side connectivity problem. Blocked is reserved
+for a host that was actually contacted and gave a bad answer (an HTTP
+error status, or a 200 whose body is not a usable service response), and
+for a host that was contacted but did not answer in time.
 """
 
 import asyncio
@@ -44,6 +55,15 @@ _SERVICE_PATH = re.compile(
 
 MAX_PROBE_BYTES = 256 * 1024
 MAX_REDIRECTS = 2
+
+# Fixed reason when the Console itself could not reach the host: the
+# service was never contacted, so this is Not checked — and the reason
+# must say whose connectivity is suspect, not blame the service.
+_CONSOLE_UNREACHABLE = (
+    "The Console could not reach this service address from this machine. "
+    "Check the Console's network or proxy settings — this does not mean "
+    "the service is down."
+)
 
 
 @dataclass(frozen=True)
@@ -123,16 +143,30 @@ class ServiceAddressProbe:
                 "Service address returned a response larger than the probe size limit.",
                 started,
             )
-        except httpx.TimeoutException:
+        except httpx.ReadTimeout:
+            # The host was contacted and did not answer in time: that is a
+            # property of the service, so it is Blocked.
             return self._result(
                 "blocked",
-                "Service address did not answer within the probe time limit. Check connectivity and try again.",
+                "Service address did not answer within the probe time limit. Check the service and try again.",
+                started,
+            )
+        except httpx.TimeoutException:
+            # Connect, write and pool timeouts mean the host was never
+            # reached: the Console cannot tell a down service from its own
+            # network being unable to get out, so this is Not checked.
+            return self._result(
+                "not_checked",
+                _CONSOLE_UNREACHABLE,
                 started,
             )
         except httpx.RequestError:
+            # No HTTP response was ever received (connection refused,
+            # DNS failure at connect time, proxy failure): the service
+            # was never contacted, so it is Not checked, not Blocked.
             return self._result(
-                "blocked",
-                "Service address could not be reached. Check connectivity and try again.",
+                "not_checked",
+                _CONSOLE_UNREACHABLE,
                 started,
             )
 
