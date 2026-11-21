@@ -38,7 +38,7 @@ export function EasyProblemsPage() {
           <h1>Problems — What needs me?</h1>
           <p className="easy-muted">
             {problems.length === 0
-              ? 'Worst problems first. Every problem includes a plain explanation, a suggested next step, and one Investigate button.'
+              ? 'This list covers Portal health, alerts and incidents only — it does not check whether a user can reach an individual item. Worst problems first. Every problem includes a plain explanation, a suggested next step, and one Investigate button.'
               : `${problems.length} ${problems.length === 1 ? 'problem needs' : 'problems need'} you — ${problems.filter((problem) => problem.severity === 'broken').length} blocked, ${problems.filter((problem) => problem.severity !== 'broken').length} to check. Worst first.`}
           </p>
         </div>
@@ -67,8 +67,8 @@ export function EasyProblemsPage() {
         </p>
       ) : problems.length === 0 ? (
         <EmptyState
-          heading="Nothing needs you."
-          detail={`Last full check ${lastCheck || 'just now'}. Everything the Console watches is working normally.`}
+          heading="Portal health needs nothing."
+          detail={`Last full check ${lastCheck || 'just now'}. Portal health, alerts and incidents are clear. This list does not check whether a user can reach an individual item — open an item to check access for that item.`}
         />
       ) : (
         problems.map((problem) => (
@@ -79,8 +79,8 @@ export function EasyProblemsPage() {
           >
             <div className="easy-problem-head">
               <StatusPill
-                status={problem.severity === 'broken' ? 'broken' : 'check'}
-                label={problem.severity === 'broken' ? '✕ Blocked' : '▲ Needs checking'}
+                status={problem.severity === 'broken' ? 'broken' : 'unknown'}
+                label={problem.severity === 'broken' ? '✕ Blocked' : '○ Unknown'}
               />
               <span className="easy-muted">{problem.foundLabel}</span>
             </div>
@@ -95,6 +95,12 @@ export function EasyProblemsPage() {
           </article>
         ))
       )}
+      {problems.length === 0 && !health.isPending && !health.isError ? (
+        <p className="easy-note">
+          Item access is checked per item, not here — <Link to="/items">open an item →</Link> to see
+          its dependencies and who can reach it.
+        </p>
+      ) : null}
     </div>
   )
 }

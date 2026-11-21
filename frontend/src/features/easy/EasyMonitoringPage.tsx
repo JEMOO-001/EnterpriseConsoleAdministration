@@ -26,7 +26,9 @@ import { EmptyState, StatusPill } from './easy-kit'
 const HEALTH_JOB_PAGES = 3
 const DOT_FILL: Record<string, string> = {
   ok: '#16A34A',
-  check: '#D97706',
+  // A degraded check maps to Unknown (see healthToEasy); its dot is grey,
+  // the same as any other Unknown point — there is no fourth state.
+  check: '#94A3B8',
   broken: '#DC2626',
   unknown: '#94A3B8',
 }
@@ -211,7 +213,7 @@ export function EasyMonitoringPage() {
               {overview.checks
                 .map(
                   (check) =>
-                    `${check.name} is ${check.status === 'healthy' ? 'Responding' : check.status === 'down' ? 'Blocked' : check.status === 'degraded' ? 'degraded — needs checking' : 'Unknown'}`,
+                    `${check.name} is ${check.status === 'healthy' ? 'Responding' : check.status === 'down' ? 'Blocked' : 'Unknown'}`,
                 )
                 .join('; ')}
               .
@@ -242,7 +244,7 @@ export function EasyMonitoringPage() {
                   : check.status === 'down'
                     ? 'Blocked'
                     : check.status === 'degraded'
-                      ? 'Needs checking'
+                      ? 'Unknown'
                       : 'Unknown'}
               </strong>
               <p className="easy-muted" title={check.endpoint}>
@@ -278,14 +280,14 @@ export function EasyMonitoringPage() {
       <div className="easy-monitor-grid">
         <ResponseChart
           title="Portal response time"
-          detail="Measured Portal health checks, oldest to newest. Legend: green — Responding · amber — needs checking · red — Blocked · grey — Unknown."
+          detail="Measured Portal health checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Unknown."
           chart={portalChart}
           summary={portalSummary}
           accent="#2563EB"
         />
         <ResponseChart
           title="Sharing API response time"
-          detail="Measured Sharing API checks, oldest to newest. Legend: green — Responding · amber — needs checking · red — Blocked · grey — Unknown."
+          detail="Measured Sharing API checks, oldest to newest. Legend: green — Responding · red — Blocked · grey — Unknown."
           chart={sharingChart}
           summary={sharingSummary}
           accent="#16A34A"
@@ -364,7 +366,7 @@ export function EasyMonitoringPage() {
         </div>
         {failures.length === 0 ? (
           <EmptyState
-            heading="Nothing needs you."
+            heading="No recent failures."
             detail={`Last full check ${lastCheck || 'just now'}. No recent failures are recorded.`}
           />
         ) : (

@@ -86,10 +86,13 @@ export const GRAPH_NODE_WIDTH = 300
  * existing reach test requires. */
 export const GRAPH_STRUCTURE_NODE_WIDTH = 320
 /** Structure nodes carry a 3-part short title, so they need room to wrap
- * onto up to three lines without clipping. Reach nodes are 690px wide and
- * render on one line, so they keep the compact height. */
+ * onto up to three lines without clipping. 132px fits the worst case
+ * (four title lines + type badge, ~120px at 1.4cqw) with a little
+ * headroom; 144px left about half of every short-titled node empty.
+ * Reach nodes are 690px wide and render on one line, so they keep the
+ * compact height. */
 export const GRAPH_NODE_HEIGHT = 96
-export const GRAPH_STRUCTURE_NODE_HEIGHT = 144
+export const GRAPH_STRUCTURE_NODE_HEIGHT = 132
 const GRAPH_COLUMN_GAP = 70
 const GRAPH_ROW_GAP = 24
 const GRAPH_COLUMN_NODE_CAP = 6
@@ -197,8 +200,8 @@ export function shortNodeTitle(title: string): string {
 /** Start point of an edge on its source node's right edge, spread over the node's height. */
 function spreadStart(node: PlacedNode, index: number, count: number): Point {
   if (count <= 1) return { x: node.x + node.width, y: node.y + node.height / 2 }
-  const top = node.y + 14
-  const bottom = node.y + node.height - 14
+  const top = node.y + 10
+  const bottom = node.y + node.height - 10
   return { x: node.x + node.width, y: top + ((bottom - top) * index) / (count - 1) }
 }
 
@@ -315,18 +318,33 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
   // right edge instead of converging on its centre, so each edge can be
   // traced to its target. The label stays "contains" in the model; the
   // component renders that label once per graph, not once per edge.
+  // Start order follows target order (top target first): assigning
+  // ordinals in report order let curves cross when the report listed a
+  // lower target before a higher one.
   const edgesBySource = new Map<string, number>()
-  const edgeIndexBySource = new Map<string, number>()
-  for (const edge of report.edges) {
-    if (byKey.has(edge.source) && byKey.has(edge.target))
-      edgesBySource.set(edge.source, (edgesBySource.get(edge.source) ?? 0) + 1)
+  const edgeOrdinal = new Map<number, number>()
+  const edgesBySourceList = new Map<string, number[]>()
+  report.edges.forEach((edge, index) => {
+    if (byKey.has(edge.source) && byKey.has(edge.target)) {
+      const list = edgesBySourceList.get(edge.source) ?? []
+      list.push(index)
+      edgesBySourceList.set(edge.source, list)
+    }
+  })
+  for (const [source, list] of edgesBySourceList) {
+    edgesBySource.set(source, list.length)
+    list
+      .sort(
+        (a, b) =>
+          (byKey.get(report.edges[a].target)?.y ?? 0) - (byKey.get(report.edges[b].target)?.y ?? 0),
+      )
+      .forEach((edgeIndex, ordinal) => edgeOrdinal.set(edgeIndex, ordinal))
   }
   report.edges.forEach((edge, index) => {
     const source = byKey.get(edge.source)
     const target = byKey.get(edge.target)
     if (!source || !target) return
-    const ordinal = edgeIndexBySource.get(edge.source) ?? 0
-    edgeIndexBySource.set(edge.source, ordinal + 1)
+    const ordinal = edgeOrdinal.get(index) ?? 0
     edges.push(
       buildEdge(
         `struct-edge-${index}`,

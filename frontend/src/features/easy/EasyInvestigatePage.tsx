@@ -216,7 +216,7 @@ export function EasyInvestigatePage() {
                     verdict === 'broken'
                       ? '✕ Blocked — sharing needs review'
                       : verdict === 'unknown'
-                        ? '○ Incomplete evidence'
+                        ? '○ Unknown — evidence incomplete'
                         : '✓ Responding'
                   }
                 />

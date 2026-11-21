@@ -2,10 +2,17 @@ import { useState } from 'react'
 import type { EasyStatus } from './easy-builders'
 import { typeBadgeStyle } from './type-badge'
 
+/**
+ * One status vocabulary everywhere a pill is shown without an explicit
+ * label: Responding / Blocked / Unknown. "Check" is an internal
+ * severity (a degraded check, a pending recheck); it is never a fourth
+ * word on screen — it maps to Unknown, the same as a degraded health
+ * check (see healthToEasy).
+ */
 const pillText: Record<EasyStatus, string> = {
-  ok: '●  OK',
-  check: '▲  Check',
-  broken: '✕  Broken',
+  ok: '●  Responding',
+  check: '▲  Unknown',
+  broken: '✕  Blocked',
   unknown: '○  Unknown',
 }
 

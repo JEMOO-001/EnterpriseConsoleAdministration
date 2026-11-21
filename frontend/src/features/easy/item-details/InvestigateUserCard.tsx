@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { UserAccessTrace } from '../../../api/user-trace'
-import { buildUserTrace, collapseLimitations } from '../easy-builders'
+import { buildUserTrace, collapseLimitations, shortRecommendation } from '../easy-builders'
 import { StatusPill } from '../easy-kit'
 import { typeBadgeStyle } from '../type-badge'
 import { UserCombobox } from './UserCombobox'
@@ -8,7 +8,7 @@ import { UserCombobox } from './UserCombobox'
 /**
  * "Investigate against a user" card: pick a user, see the verdict for them
  * (all OK or not), every item's reach in a fixed-column table, and one
- * plain-language recommendation for the first cut. Nothing here changes
+ * plain-language recommendation for the blocked step. Nothing here changes
  * sharing — it only traces where the flow cuts. The "Fix sharing" action
  * goes to the same Sharing screen as "Change sharing" in the card beside
  * it, and uses the same button style.
@@ -124,7 +124,13 @@ export function InvestigateUserCard({
             </tbody>
           </table>
           {cutRow?.nextStep ? (
-            <p className="easy-detail-recommendation">Recommendation: {cutRow.nextStep}</p>
+            <p
+              className="easy-detail-recommendation"
+              title={`Suggested by the trace: ${cutRow.nextStep}`}
+            >
+              Recommendation:{' '}
+              {shortRecommendation(traceUsername, view.rows[0]?.fullTitle ?? 'this item')}
+            </p>
           ) : null}
           {limitationNote ? <p className="easy-detail-note">{limitationNote}</p> : null}
         </>

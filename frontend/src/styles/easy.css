@@ -82,6 +82,22 @@
   border-color: #1e293b;
   color: #fff;
 }
+/* The generic .easy-nav:hover below lightens the background. Without
+   this override the active item — dark navy, white title — turns light
+   grey on hover while its title stays white, so the title becomes
+   invisible. The active item keeps its dark background on hover. */
+.easy-nav-active:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+.easy-nav-active:hover .easy-nav-sub {
+  color: #94a3b8;
+}
+.easy-nav-active:hover .easy-nav-count {
+  background: #dc2626;
+  color: #fff;
+}
 .easy-nav-active .easy-nav-sub {
   color: #94a3b8;
 }
@@ -240,7 +256,7 @@
 }
 .easy-main {
   padding: 24px;
-  max-width: 1440px;
+  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
 }
@@ -249,13 +265,30 @@
 }
 
 /* Pages */
+/* Intro and footnote text uses the card width. It used to wrap in a
+   ~370px column inside ~1,050px cards (the refresh note was capped at
+   34ch and the page/card heads shrank their first column), leaving
+   orphan words alone on a line. 75ch is a readable line; the refresh
+   note gets the same treatment. */
+.easy-page-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.easy-page-head p,
+.easy-card-head p,
+.easy-page > .easy-muted,
+.easy-page > .easy-note,
+.easy-card > .easy-muted,
+.easy-card > .easy-note {
+  max-width: 75ch;
+}
 .easy-refresh-action {
   display: grid;
   justify-items: end;
   gap: 6px;
 }
 .easy-refresh-action p {
-  max-width: 34ch;
+  max-width: 65ch;
   margin: 0;
 }
 .easy-page {
@@ -822,6 +855,9 @@
   grid-template-columns: 1fr 1fr 1.1fr;
   gap: 16px;
   margin-top: 16px;
+  /* Steps size to their own content. Stretching made the short Step 3
+     a tall blue box that was mostly empty below its disabled button. */
+  align-items: start;
 }
 .easy-step {
   background: #f8fafc;
@@ -1452,7 +1488,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  align-items: stretch;
+  /* Cards size to their own content. Stretching made the short
+     "Shared with" card as tall as Investigate, with a large empty
+     area under "Change sharing". */
+  align-items: start;
 }
 .easy-detail-below > section {
   display: flex;
@@ -1701,12 +1740,15 @@
 .graph-node {
   position: absolute;
   display: flex;
-  align-items: flex-start;
+  /* Centred vertically: at 144px the text sat at the top and about
+     half the node was empty. The node is now 132px tall with the
+     content centred, so the remaining slack is split top and bottom. */
+  align-items: center;
   gap: 1.2cqw;
   background: #fff;
   border: 2px solid #94a3b8;
   border-radius: 1.6cqw;
-  padding: 10px 1.6cqw;
+  padding: 8px 1.6cqw;
   color: #0f172a;
   box-shadow: 0 1px 3px #0f172a1f;
   overflow: hidden;
@@ -1757,8 +1799,9 @@
      break-word — at 1920px that is ~23px in a ~190px title column, so
      "FeatureServer" broke mid-word and 4-5 lines overflowed the fixed
      96px node and were clipped. Smaller type, one line per " / "
-     segment, breaks only at spaces/slashes. */
-  font-size: max(13px, 1.6cqw);
+     segment, breaks only at spaces/slashes. At 1.4cqw the worst case
+     (four lines + type badge) is ~120px, inside the 132px node. */
+  font-size: max(12px, 1.4cqw);
   font-weight: 700;
   overflow-wrap: break-word;
   word-break: normal;

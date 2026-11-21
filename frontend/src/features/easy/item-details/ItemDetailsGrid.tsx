@@ -8,8 +8,9 @@ import { folderText } from './item-facts'
  * folder, the full item ID. Sharing lives once, in the header pill and
  * in the Shared with card below, so it is not repeated here as a
  * Sharing row and a Group access row. A fact the Console does not know
- * is a dash, never a guessed value; a fact whose read failed says so
- * ("Could not load") instead of a dash — with a retry, not a dead end.
+ * is a dash, never a guessed value; a fact whose read failed says whose
+ * folders could not be loaded ("Could not load Nessren's folders")
+ * instead of a bare "Could not load" — with a retry, not a dead end.
  */
 export function ItemDetailsGrid({
   item,
@@ -34,10 +35,9 @@ export function ItemDetailsGrid({
         <div>
           <dt>Folder</dt>
           <dd>
-            {folderText(item.folder)}
             {item.folder === null ? (
               <>
-                {' '}
+                Could not load {item.owner}&rsquo;s folders{' '}
                 <button
                   type="button"
                   className="easy-button easy-button-secondary"
@@ -46,7 +46,9 @@ export function ItemDetailsGrid({
                   Check again
                 </button>
               </>
-            ) : null}
+            ) : (
+              folderText(item.folder)
+            )}
           </dd>
         </div>
         <div>

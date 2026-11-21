@@ -87,8 +87,11 @@ export function EasyHomePage() {
     <div className="easy-page">
       <header className="easy-page-head">
         <div>
-          <h1>Home — Is everything OK?</h1>
-          <p className="easy-muted">Last Portal check {lastCheck || '…'}.</p>
+          <h1>Home — Is Portal OK?</h1>
+          <p className="easy-muted">
+            Last Portal check {lastCheck || '…'} · This page checks Portal health only — it does not
+            check whether a user can reach an individual item.
+          </p>
         </div>
         <HealthRefreshAction signedIn={signedIn} refresh={refresh} />
       </header>
@@ -113,7 +116,7 @@ export function EasyHomePage() {
               key={problem.id}
               className={`easy-problem-row easy-problem-${problem.severity}`}
             >
-              <StatusPill status={problem.severity === 'broken' ? 'broken' : 'check'} />
+              <StatusPill status={problem.severity === 'broken' ? 'broken' : 'unknown'} />
               <div>
                 <p className="easy-problem-sentence">{problem.sentence}</p>
                 <p className="easy-muted">{problem.detail}</p>
@@ -141,10 +144,16 @@ export function EasyHomePage() {
         </p>
       ) : (
         <EmptyState
-          heading="Nothing needs you."
-          detail={`Last full check ${lastCheck || 'just now'}. Everything the Console watches is working normally.`}
+          heading="Portal health needs nothing."
+          detail={`Last full check ${lastCheck || 'just now'}. Portal, Sharing API and Content are Responding. This covers Portal health only — to check whether a user can reach an item, open that item.`}
         />
       )}
+      {overview && problems.length === 0 && !alerts.error && !incidents.error ? (
+        <p className="easy-note">
+          Item access is checked per item, not here — <Link to="/items">open an item →</Link> to see
+          its dependencies and who can reach it.
+        </p>
+      ) : null}
       {overview ? (
         <div className="easy-health-row">
           {(() => {
@@ -154,13 +163,13 @@ export function EasyHomePage() {
               <>
                 {healthCard(
                   'Portal',
-                  portal.status === 'healthy' ? 'Online & responding' : portal.message,
+                  portal.status === 'healthy' ? 'Responding' : portal.message,
                   `Last checked ${relativeTime(portal.checked_at)} · Portal · ${endpointHost(portal.endpoint)}`,
                   healthToEasy(portal.status),
                 )}
                 {healthCard(
                   'Sharing API',
-                  sharing.status === 'healthy' ? 'Online & responding' : sharing.message,
+                  sharing.status === 'healthy' ? 'Responding' : sharing.message,
                   `Last checked ${relativeTime(sharing.checked_at)} · Response time ${sharing.duration_ms} ms`,
                   healthToEasy(sharing.status),
                 )}

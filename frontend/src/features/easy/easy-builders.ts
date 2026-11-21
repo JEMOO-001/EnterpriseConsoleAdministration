@@ -9,10 +9,15 @@ import { shortNodeTitle } from './item-details/graph-model.ts'
 
 export type EasyStatus = 'ok' | 'check' | 'broken' | 'unknown'
 
+/**
+ * Health status → the Console's one vocabulary: Responding / Blocked /
+ * Unknown. A degraded check is not a fourth state ("needs checking");
+ * it is Unknown — the Console cannot say the check is responding, and
+ * it cannot say it is blocked either.
+ */
 export function healthToEasy(status: HealthStatus): EasyStatus {
   if (status === 'healthy') return 'ok'
   if (status === 'down') return 'broken'
-  if (status === 'degraded') return 'check'
   return 'unknown'
 }
 
@@ -336,6 +341,18 @@ export function collapseLimitations(limitations: string[]): string | null {
   // console's own status words: "cannot reach" is the old wording for
   // the status the page now calls "Blocked".
   return limitations[0].replace(/cannot reach/gi, 'Blocked')
+}
+
+/**
+ * One short recommendation for a blocked trace, naming the item once.
+ * The backend's next_step repeats the item name three times ("Add
+ * portaladmin to one of the groups X is shared with, or share X with a
+ * group portaladmin already belongs to"); the advice is the same either
+ * way, so render the short form here and keep the backend text as the
+ * tooltip on the recommendation.
+ */
+export function shortRecommendation(username: string, itemTitle: string): string {
+  return `Add ${username} to a group ${itemTitle} is shared with, or share it with a group ${username} already belongs to.`
 }
 
 export function buildUserTrace(trace: UserAccessTrace): UserTraceView {

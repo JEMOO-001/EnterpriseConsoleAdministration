@@ -7,8 +7,10 @@ import {
   buildUserTrace,
   collapseLimitations,
   formatShortDate,
+  healthToEasy,
   relativeTime,
   sharingWords,
+  shortRecommendation,
 } from '../src/features/easy/easy-builders.ts'
 import type { UserAccessTrace } from '../src/api/user-trace.ts'
 import type { AlertsStatus } from '../src/api/alerts.ts'
@@ -461,5 +463,27 @@ describe('collapseLimitations', () => {
       collapseLimitations(['Group membership data is older than one hour.']),
       'Group membership data is older than one hour.',
     )
+  })
+})
+
+describe('healthToEasy', () => {
+  it('uses one vocabulary — Responding / Blocked / Unknown — with no fourth state', () => {
+    assert.equal(healthToEasy('healthy'), 'ok')
+    assert.equal(healthToEasy('down'), 'broken')
+    // A degraded check is Unknown, not "needs checking": the Console
+    // cannot say it is responding and cannot say it is blocked.
+    assert.equal(healthToEasy('degraded'), 'unknown')
+    assert.equal(healthToEasy('unknown'), 'unknown')
+  })
+})
+
+describe('shortRecommendation', () => {
+  it('names the item once, in one clear sentence', () => {
+    const text = shortRecommendation('portaladmin', 'بحيرة المنزلة')
+    assert.equal(
+      text,
+      'Add portaladmin to a group بحيرة المنزلة is shared with, or share it with a group portaladmin already belongs to.',
+    )
+    assert.equal(text.split('بحيرة المنزلة').length - 1, 1)
   })
 })

@@ -237,11 +237,36 @@ describe('buildStructureGraph', () => {
   it('gives structure nodes room for a 3-line short title, reach nodes stay compact', () => {
     const graph = buildStructureGraph(report(), rootItem())
     // 96px clipped "… / FeatureServer / layer 5" — the title alone
-    // needs three lines plus the type badge.
-    assert.ok(graph.nodes.every((node) => node.height === 144))
-    assert.equal(graph.height, 2 * 144 + 24)
+    // needs three lines plus the type badge. 132px fits the worst case
+    // (four title lines + badge, ~120px); 144px left about half of
+    // every short-titled node empty.
+    assert.ok(graph.nodes.every((node) => node.height === 132))
+    assert.equal(graph.height, 2 * 132 + 24)
     const reach = buildReachGraph(trace())
     assert.ok(reach.nodes.every((node) => node.height === 96))
+  })
+
+  it('orders edges from one source by target row, so their curves do not cross', () => {
+    // List MAP's edges bottom-target first: without the ordering fix
+    // the top start point would belong to the bottom target.
+    const shuffled = report()
+    shuffled.edges = [shuffled.edges[0], shuffled.edges[2], shuffled.edges[1]]
+    const graph = buildStructureGraph(shuffled, rootItem())
+    // MAP fans out to LAYER (top row, y=0) and the service URL (bottom
+    // row): the highest start point must belong to the highest target,
+    // or the curves cross on their way out of MAP.
+    const starts = graph.edges.map((edge) => {
+      const match = /^M ([\d.]+) ([\d.]+)/.exec(edge.d)
+      assert.ok(match)
+      const parts = edge.d.split(' ')
+      return { startY: Number(match[2]), endY: Number(parts[parts.length - 1]) }
+    })
+    const ordered = [...starts].sort((a, b) => a.startY - b.startY)
+    const orderedEnds = ordered.map((entry) => entry.endY)
+    assert.deepEqual(
+      orderedEnds,
+      [...orderedEnds].sort((a, b) => a - b),
+    )
   })
 
   it('summarises the structure in one sentence', () => {
