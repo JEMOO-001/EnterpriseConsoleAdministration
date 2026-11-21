@@ -15,6 +15,7 @@ import { SharedWithCard } from './SharedWithCard'
 import {
   buildReachGraph,
   buildStructureGraph,
+  buildUrlToItemId,
   countAccessProblems,
   reachVerdictLine,
 } from './graph-model'
@@ -89,6 +90,29 @@ export function ItemDetailsPage() {
     retry: false,
     staleTime: 0,
   })
+  // The sharing trace itself carries no privilege: its subject is
+  // "allowlisted facts … never a full profile or privilege list", and a
+  // step with no observed sharing route is "none" even though "privileges
+  // can still grant access". The directory user detail does report the
+  // Portal role, so fetch it for the traced user — that is what tells
+  // the graphs whether they are looking at a Portal Administrator.
+  // The signed-in identity is a second source for the signed-in user,
+  // used when the directory read has not returned (or failed).
+  const traceUserDetail = useQuery({
+    queryKey: ['user-detail', contextId, traceUser],
+    queryFn: ({ signal }) => directoryApi.user(traceUser, signal),
+    enabled: signedIn && valid && traceUser.length > 0,
+    retry: false,
+    staleTime: 30_000,
+  })
+  const adminRole =
+    traceUserDetail.data?.user.role ??
+    (traceUser !== '' && traceUser === ownUsername
+      ? (session.status?.identity?.role ?? null)
+      : null)
+  /** True for a Portal Administrator, false for a known non-admin, null
+      while the administrator status was not established. */
+  const isAdmin: boolean | null = adminRole === null ? null : adminRole === 'org_admin'
 
   // Plain computation, not memoised: the fallback list must react to the
   // mine list failing (data stays undefined then, so a memo on data alone
@@ -115,9 +139,15 @@ export function ItemDetailsPage() {
         : undefined,
     [detail.data, dependencies.data],
   )
+  // Service URL → Portal item id, so a URL step in the trace adopts
+  // the access of the item serving that URL instead of staying Unknown.
+  const urlToItemId = useMemo(
+    () => (dependencies.data ? buildUrlToItemId(dependencies.data) : new Map<string, string>()),
+    [dependencies.data],
+  )
   const reach = useMemo(
-    () => (userTrace.data ? buildReachGraph(userTrace.data) : undefined),
-    [userTrace.data],
+    () => (userTrace.data ? buildReachGraph(userTrace.data, { isAdmin, urlToItemId }) : undefined),
+    [userTrace.data, isAdmin, urlToItemId],
   )
   const sharedWith = sharing.data
     ? buildSharedWith(
@@ -127,7 +157,7 @@ export function ItemDetailsPage() {
       )
     : undefined
   const brokenDependencies = structure?.nodes.filter((node) => node.status === 'broken').length ?? 0
-  const problemCount = countAccessProblems(userTrace.data, brokenDependencies)
+  const problemCount = countAccessProblems(userTrace.data, brokenDependencies, isAdmin === true)
   // Header summary, only once the facts behind it are known: the
   // dependency counts come from the structure graph, the group count
   // from the sharing report, and the verdict from the user trace.
@@ -138,16 +168,20 @@ export function ItemDetailsPage() {
     ? structure.nodes.filter((node) => node.key !== detail.data?.item.id && node.status === 'ok')
         .length
     : 0
+  // An administrator is never blocked by sharing, so the header
+  // summary uses the effective verdict, not the sharing-only one, and
+  // never names a sharing cut for them.
+  const effectiveVerdict = isAdmin === true ? 'can_reach' : (userTrace.data?.verdict ?? null)
   const summary =
     detail.data?.item && structure && sharing.data
       ? buildItemSummary({
           itemType: detail.data.item.item_type,
           username: traceUser || 'This user',
-          verdict: userTrace.data?.verdict ?? null,
+          verdict: effectiveVerdict,
           groupCount: sharedWith?.rows.length ?? sharing.data.groups.length,
           verifiedDependencies,
           totalDependencies,
-          cutTitle: userTrace.data?.cut_title ?? null,
+          cutTitle: isAdmin === true ? null : (userTrace.data?.cut_title ?? null),
         })
       : null
   // Enrichment of the shared groups: the mine list, then per-group detail
@@ -177,6 +211,7 @@ export function ItemDetailsPage() {
     void queryClient.invalidateQueries({ queryKey: ['item-sharing'] })
     void queryClient.invalidateQueries({ queryKey: ['groups-mine'] })
     void queryClient.invalidateQueries({ queryKey: ['group-detail'] })
+    void queryClient.invalidateQueries({ queryKey: ['user-detail'] })
     void queryClient.invalidateQueries({ queryKey: ['user-trace'] })
   }
 
@@ -233,7 +268,7 @@ export function ItemDetailsPage() {
             reach={reach}
             reachState={reachState}
             traceUsername={traceUser}
-            verdictLine={reachVerdictLine(userTrace.data)}
+            verdictLine={reachVerdictLine(userTrace.data, isAdmin === true)}
             onRetryStructure={retryDependencies}
             onRetryReach={retryTrace}
           />
@@ -253,6 +288,8 @@ export function ItemDetailsPage() {
                   traceUsername={traceUser}
                   onSelectUser={setTraceUser}
                   trace={userTrace.data}
+                  isAdmin={isAdmin}
+                  urlToItemId={urlToItemId}
                   traceState={
                     traceUser === ''
                       ? 'idle'

@@ -82,6 +82,11 @@ export function DependencyGraph({
             width={structure.width}
             height={structure.height}
             summary={structureSummary(structure, rootTitle)}
+            note={
+              structure.unresolvedUrlCount > 0
+                ? `${structure.unresolvedUrlCount} service address${structure.unresolvedUrlCount === 1 ? '' : 'es'} ${structure.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${structure.unresolvedUrlCount === 1 ? 'its' : 'their'} status is Unknown. The address itself was never contacted.`
+                : null
+            }
           />
           {structure.truncated > 0 ? (
             <p>
@@ -129,6 +134,13 @@ export function DependencyGraph({
             width={reach.width}
             height={reach.height}
             summary={reachSummary(reach)}
+            note={
+              reach.adminOverride
+                ? `${reach.username} is a Portal Administrator and can reach items regardless of sharing. The sharing route is shown for reference only.`
+                : reach.unresolvedUrlCount > 0
+                  ? `${reach.unresolvedUrlCount} service address${reach.unresolvedUrlCount === 1 ? '' : 'es'} ${reach.unresolvedUrlCount === 1 ? 'was' : 'were'} not checked — no matching Portal item was found, so ${reach.unresolvedUrlCount === 1 ? 'its' : 'their'} access is Unknown.`
+                  : null
+            }
           />
           {verdictLine ? <p className="easy-detail-verdict">{verdictLine}</p> : null}
         </>
@@ -174,6 +186,7 @@ const GraphCanvas = memo(function GraphCanvas({
   width,
   height,
   summary,
+  note,
 }: {
   mode: 'structure' | 'reach'
   nodes: PlacedNode[]
@@ -181,6 +194,7 @@ const GraphCanvas = memo(function GraphCanvas({
   width: number
   height: number
   summary: string
+  note?: string | null
 }) {
   // The edge label ("contains") is one relationship, not one pill per
   // edge: identical labels share a midpoint column and stack on top of
@@ -270,6 +284,7 @@ const GraphCanvas = memo(function GraphCanvas({
           </span>
         ))}
       </p>
+      {note ? <p className="easy-detail-note">{note}</p> : null}
       <table className="easy-visually-hidden">
         <caption>{summary}</caption>
         <thead>

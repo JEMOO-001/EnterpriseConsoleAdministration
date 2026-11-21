@@ -36,6 +36,9 @@ export interface PlacedNode {
   itemId: string | null
   /** Item-page link when the node is an item; null otherwise. */
   to: string | null
+  /** True when a URL-only node adopted the status of the Portal item
+      whose service URL it is (see normaliseServiceUrl). */
+  resolvedFromUrl?: boolean
   /** True for the reach view's user node (the subject, not an item). */
   subject?: boolean
   x: number
@@ -65,6 +68,10 @@ export interface StructureGraph {
   height: number
   /** Nodes the layout dropped (column cap); 0 means the graph is complete. */
   truncated: number
+  /** URL nodes that adopted the status of their matching Portal item. */
+  resolvedUrlCount: number
+  /** URL nodes with no matching Portal item; their status stays Unknown. */
+  unresolvedUrlCount: number
 }
 
 export interface ReachGraph {
@@ -78,6 +85,13 @@ export interface ReachGraph {
   /** True when at least one edge cuts. */
   blocked: boolean
   incomplete: boolean
+  /** True when the user is a Portal Administrator: every row is shown
+      as reachable regardless of sharing, and blocked is false. */
+  adminOverride: boolean
+  /** URL steps that adopted the access of their matching Portal item. */
+  resolvedUrlCount: number
+  /** URL steps with no matching Portal item; their access stays Unknown. */
+  unresolvedUrlCount: number
 }
 
 export const GRAPH_NODE_WIDTH = 300
@@ -195,6 +209,69 @@ export function shortNodeTitle(title: string): string {
   } catch {
     return title
   }
+}
+
+/**
+ * Normalise a service URL so the same service compares equal however it
+ * was written: percent-encoded Arabic
+ * (".../services/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D8%B2%D9%84%D8%A9/FeatureServer")
+ * and the same URL in Arabic (".../services/بحيرة_المنزلة/FeatureServer")
+ * are one service, as are a URL with a trailing slash or a differently
+ * cased host. The path itself keeps its case: ArcGIS service names are
+ * case-sensitive. Query strings and fragments are not part of the service.
+ */
+export function normaliseServiceUrl(value: string): string {
+  let decoded = value.trim()
+  for (let pass = 0; pass < 2; pass += 1) {
+    try {
+      const next = decodeURIComponent(decoded)
+      if (next === decoded) break
+      decoded = next
+    } catch {
+      break
+    }
+  }
+  decoded = decoded.split('?')[0].split('#')[0]
+  while (decoded.endsWith('/')) decoded = decoded.slice(0, -1)
+  try {
+    const url = new URL(decoded)
+    return `${url.protocol}//${url.hostname.toLowerCase()}${url.port ? `:${url.port}` : ''}${url.pathname}`
+  } catch {
+    return decoded.toLowerCase()
+  }
+}
+
+/**
+ * The service a URL belongs to: the URL with a trailing layer number
+ * ("/FeatureServer/5") stripped, so a layer reference resolves to the
+ * service item that governs its sharing. A bare service URL is unchanged.
+ */
+export function serviceUrlBase(value: string): string {
+  const normalised = normaliseServiceUrl(value)
+  return normalised.replace(/\/\d+$/, '')
+}
+
+/**
+ * Map every service URL the dependency report knows to the Portal item
+ * that serves it: a normalised item URL (and its layer-less base) maps to
+ * that item's key. The same service can appear twice in a report — once
+ * as a Portal item (observed, Responding) and once as a bare service URL
+ * the backend never contacted (unverified, Unknown) — and this map is
+ * what lets the graph treat them as one service.
+ */
+export function buildUrlToItemId(report: DependencyReport): Map<string, string> {
+  const byUrl = new Map<string, string>()
+  const add = (url: string | null, key: string) => {
+    if (!url) return
+    const exact = normaliseServiceUrl(url)
+    if (!byUrl.has(exact)) byUrl.set(exact, key)
+    const base = serviceUrlBase(url)
+    if (!byUrl.has(base)) byUrl.set(base, key)
+  }
+  for (const node of report.nodes) {
+    if (node.kind === 'item' && node.item?.url) add(node.item.url, node.key)
+  }
+  return byUrl
 }
 
 /** Start point of an edge on its source node's right edge, spread over the node's height. */
@@ -355,12 +432,49 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
       ),
     )
   })
+  // A URL node is the same service as a Portal item node when their
+  // service URLs match after normalisation — the backend never contacts
+  // URL nodes, so it leaves them "unverified" (Unknown) even when the
+  // same service is right there in the report as an observed item
+  // (Responding). Adopt the item's status, type and link for the URL
+  // node instead of showing one service twice with two different
+  // verdicts. A URL with no matching item stays Unknown and is counted,
+  // so the page can say why instead of showing a bare Unknown.
+  const urlToItem = buildUrlToItemId(report)
+  if (root.url) {
+    const exact = normaliseServiceUrl(root.url)
+    if (!urlToItem.has(exact)) urlToItem.set(exact, root.id)
+    const base = serviceUrlBase(root.url)
+    if (!urlToItem.has(base)) urlToItem.set(base, root.id)
+  }
+  let resolvedUrlCount = 0
+  let unresolvedUrlCount = 0
+  for (const node of report.nodes) {
+    if (node.kind !== 'url') continue
+    const placed = byKey.get(node.key)
+    if (!placed) continue
+    const itemKey =
+      urlToItem.get(normaliseServiceUrl(node.target)) ?? urlToItem.get(serviceUrlBase(node.target))
+    const matched = itemKey ? byKey.get(itemKey) : undefined
+    if (matched && matched.status !== 'unknown') {
+      placed.status = matched.status
+      placed.itemId = matched.itemId ?? matched.key
+      placed.to = `/items/${matched.key}`
+      placed.type = matched.type
+      placed.resolvedFromUrl = true
+      resolvedUrlCount += 1
+    } else {
+      unresolvedUrlCount += 1
+    }
+  }
   return {
     nodes: depths.flatMap((depth) => columns.get(depth) ?? []),
     edges,
     width,
     height,
     truncated,
+    resolvedUrlCount,
+    unresolvedUrlCount,
   }
 }
 
@@ -369,7 +483,24 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
  * their sharing trace. The cut is always on a user → item edge, never
  * between two items.
  */
-export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
+export interface ReachGraphOptions {
+  /**
+   * True when the traced user is a Portal Administrator (role
+   * "org_admin", from the directory user detail or the signed-in
+   * identity). An administrator can reach items regardless of sharing,
+   * so no sharing-only step is shown as Blocked for them. Null means
+   * the administrator status was not established — the sharing trace is
+   * shown as-is and the Investigate card says so.
+   */
+  isAdmin?: boolean | null
+  /** Service URL → Portal item id, from buildUrlToItemId(report). */
+  urlToItemId?: Map<string, string>
+}
+
+export function buildReachGraph(
+  trace: UserAccessTrace,
+  options: ReachGraphOptions = {},
+): ReachGraph {
   interface ReachRow {
     key: string
     title: string
@@ -379,17 +510,59 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
     itemId: string | null
     to: string | null
     access: UserTraceAccess
+    resolvedFromUrl?: boolean
   }
-  const rows: ReachRow[] = trace.steps.map((step) => ({
-    key: step.node_key,
-    title: step.title,
-    shortTitle: shortNodeTitle(step.title),
-    type: step.item_type,
-    status: step.access === 'allows' ? 'ok' : step.access === 'none' ? 'broken' : 'unknown',
-    itemId: step.kind === 'item' ? step.item_id : null,
-    to: step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null,
-    access: step.access,
-  }))
+  const isAdmin = options.isAdmin === true
+  // The access the item steps observed, by item id — so a URL step for
+  // the same service can adopt it instead of staying Unknown. The
+  // backend trace marks every "url:" step "unknown" ("External address
+  // — not checked") even when the service it names is an item in the
+  // same trace whose sharing was observed.
+  const accessByItemId = new Map<string, UserTraceAccess>()
+  const typeByItemId = new Map<string, string | null>()
+  for (const step of trace.steps) {
+    if (step.kind === 'item' && step.item_id) {
+      accessByItemId.set(step.item_id, step.access)
+      typeByItemId.set(step.item_id, step.item_type)
+    }
+  }
+  let resolvedUrlCount = 0
+  let unresolvedUrlCount = 0
+  const rows: ReachRow[] = trace.steps.map((step) => {
+    let access = step.access
+    let itemId: string | null = step.kind === 'item' ? step.item_id : null
+    let to: string | null = step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null
+    let type: string | null = step.item_type
+    let resolvedFromUrl = false
+    if (step.kind === 'url') {
+      const matchedId =
+        options.urlToItemId?.get(normaliseServiceUrl(step.title)) ??
+        options.urlToItemId?.get(serviceUrlBase(step.title))
+      const matchedAccess = matchedId ? accessByItemId.get(matchedId) : undefined
+      if (matchedId && matchedAccess !== undefined) {
+        access = matchedAccess
+        itemId = matchedId
+        to = `/items/${matchedId}`
+        type = typeByItemId.get(matchedId) ?? type
+        resolvedFromUrl = true
+        resolvedUrlCount += 1
+      } else {
+        unresolvedUrlCount += 1
+      }
+    }
+    if (isAdmin) access = 'allows'
+    return {
+      key: step.node_key,
+      title: step.title,
+      shortTitle: shortNodeTitle(step.title),
+      type,
+      status: access === 'allows' ? 'ok' : access === 'none' ? 'broken' : 'unknown',
+      itemId,
+      to,
+      access,
+      resolvedFromUrl,
+    }
+  })
   const height = rows.length * GRAPH_NODE_HEIGHT + (rows.length - 1) * GRAPH_ROW_GAP
   const subjectY = Math.max(0, (height - GRAPH_NODE_HEIGHT) / 2)
   const subject: PlacedNode = {
@@ -397,7 +570,10 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
     title: trace.username,
     shortTitle: trace.username,
     type: null,
-    status: 'unknown',
+    // The subject is a user, not an item: Unknown is the honest status
+    // for a non-admin, but an administrator is shown as Responding —
+    // the whole point of the reach view is whether they can get in.
+    status: isAdmin ? 'ok' : 'unknown',
     itemId: null,
     to: null,
     subject: true,
@@ -438,22 +614,31 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
     edges,
     width: REACH_COLUMN_X + REACH_NODE_WIDTH,
     height,
-    blocked: rows.some((row) => row.access === 'none'),
-    incomplete: trace.verdict === 'incomplete',
+    blocked: isAdmin ? false : rows.some((row) => row.access === 'none'),
+    incomplete: isAdmin ? false : trace.verdict === 'incomplete',
+    adminOverride: isAdmin,
+    resolvedUrlCount,
+    unresolvedUrlCount,
   }
 }
 
-/** One blocked reach counts as one access problem, plus every broken dependency. */
+/** One blocked reach counts as one access problem, plus every broken dependency.
+ * An administrator is never counted as blocked by sharing. */
 export function countAccessProblems(
   trace: UserAccessTrace | undefined,
   brokenDependencies: number,
+  isAdmin = false,
 ): number {
-  return (trace?.verdict === 'blocked' ? 1 : 0) + brokenDependencies
+  return (trace?.verdict === 'blocked' && !isAdmin ? 1 : 0) + brokenDependencies
 }
 
-/** Verdict line under the reach view when the user is blocked, or null. */
-export function reachVerdictLine(trace: UserAccessTrace | undefined): string | null {
-  if (!trace || trace.verdict !== 'blocked' || trace.steps.length === 0) return null
+/** Verdict line under the reach view when the user is blocked, or null.
+ * An administrator has no sharing cut to report. */
+export function reachVerdictLine(
+  trace: UserAccessTrace | undefined,
+  isAdmin = false,
+): string | null {
+  if (!trace || isAdmin || trace.verdict !== 'blocked' || trace.steps.length === 0) return null
   const cut = trace.steps.find((step) => step.is_cut)
   if (!cut) return null
   return `No sharing route was observed for ${trace.username} to ${cut.title}.`
@@ -475,6 +660,9 @@ export function structureSummary(graph: StructureGraph, rootTitle: string): stri
 
 /** One-sentence summary of the reach graph, for the SVG's accessible name. */
 export function reachSummary(graph: ReachGraph): string {
+  if (graph.adminOverride) {
+    return `${graph.username} is a Portal Administrator and can reach all checked items regardless of sharing.`
+  }
   const unreachable = graph.nodes.filter((node) => node.status === 'broken').length
   if (graph.blocked) {
     return `No sharing route was observed for ${graph.username} to ${unreachable} ${unreachable === 1 ? 'item' : 'items'}.`

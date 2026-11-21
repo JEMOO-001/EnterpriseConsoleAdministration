@@ -28,6 +28,8 @@ export function InvestigateUserCard({
   traceState,
   traceError,
   onRetryTrace,
+  isAdmin,
+  urlToItemId,
 }: {
   traceUsername: string
   onSelectUser: (username: string) => void
@@ -36,8 +38,13 @@ export function InvestigateUserCard({
   traceError: Error | null
   /** Re-runs the user trace after a failed one. */
   onRetryTrace: () => void
+  /** True when the traced user is a Portal Administrator, null when
+      that was not established. */
+  isAdmin?: boolean | null
+  /** Service URL → Portal item id, from buildUrlToItemId(report). */
+  urlToItemId?: Map<string, string>
 }) {
-  const view = trace ? buildUserTrace(trace) : null
+  const view = trace ? buildUserTrace(trace, { isAdmin, urlToItemId }) : null
   const cutRow = view?.rows.find((row) => row.isCut)
   const limitationNote = view ? collapseLimitations(view.limitations) : null
   return (
@@ -75,7 +82,9 @@ export function InvestigateUserCard({
       {view ? (
         <>
           <p aria-live="polite">
-            {view.verdict === 'blocked' ? (
+            {view.adminOverride ? (
+              <StatusPill status="ok" label={`✓ Can reach — Portal Administrator`} />
+            ) : view.verdict === 'blocked' ? (
               <StatusPill status="broken" label={`✕ Blocked for ${traceUsername}`} />
             ) : view.verdict === 'can_reach' ? (
               <StatusPill status="ok" label="✓ Sharing matches" />
@@ -83,6 +92,7 @@ export function InvestigateUserCard({
               <StatusPill status="unknown" label="○ Incomplete" />
             )}
           </p>
+          {view.adminNote ? <p className="easy-detail-note">{view.adminNote}</p> : null}
           {trace?.subject?.group_count !== null && trace?.subject ? (
             <p className="easy-trace-meta">
               {traceUsername} · member of {trace.subject.group_count}{' '}

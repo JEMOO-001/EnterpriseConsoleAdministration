@@ -13,6 +13,7 @@ import {
   shortRecommendation,
 } from '../src/features/easy/easy-builders.ts'
 import type { UserAccessTrace } from '../src/api/user-trace.ts'
+import { normaliseServiceUrl } from '../src/features/easy/item-details/graph-model.ts'
 import type { AlertsStatus } from '../src/api/alerts.ts'
 import type { IncidentOpenings } from '../src/api/incident-contract.ts'
 import type { TraceSummary } from '../src/api/operations-types.ts'
@@ -432,6 +433,54 @@ describe('buildUserTrace', () => {
     assert.equal(view.verdict, 'incomplete')
     assert.equal(view.rows[0].status, 'unknown')
     assert.match(view.headline, /could not fully check whether bob can reach/)
+  })
+
+  it('shows a Portal Administrator as able to reach, with no cut and no fix to apply', () => {
+    const view = buildUserTrace(trace(), { isAdmin: true })
+    assert.equal(view.verdict, 'can_reach')
+    assert.equal(view.adminOverride, true)
+    assert.equal(view.cutTitle, null)
+    assert.deepEqual(
+      view.rows.map((row) => [row.status, row.isCut]),
+      [
+        ['ok', false],
+        ['ok', false],
+      ],
+    )
+    assert.match(view.headline, /Portal Administrator and can reach/)
+    assert.match(view.adminNote ?? '', /sharing is not the deciding factor/)
+  })
+
+  it('says so when a blocked user’s administrator status was not established', () => {
+    const view = buildUserTrace(trace(), { isAdmin: null })
+    assert.equal(view.verdict, 'blocked')
+    assert.equal(view.adminOverride, false)
+    assert.match(view.adminNote ?? '', /was not established.*does not rule out admin access/)
+  })
+
+  it('lets a URL row adopt the access of the item serving that URL', () => {
+    const base = trace()
+    const url = 'https://portal.example.com/server/rest/services/بحيرة_المنزلة/FeatureServer'
+    const urlStep = {
+      ...base.steps[1],
+      node_key: 'url:feature',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'unknown' as const,
+      how: 'unknown' as const,
+      how_detail: 'External address — not checked',
+      is_cut: false,
+    }
+    // The item step for Parcel layer is Blocked, so the URL step for the
+    // same service is Blocked too — but it now links to the item.
+    const view = buildUserTrace(trace({ steps: [...base.steps, urlStep] }), {
+      urlToItemId: new Map([[normaliseServiceUrl(url), DEP]]),
+    })
+    const row = view.rows.find((entry) => entry.key === 'url:feature')
+    assert.equal(row?.status, 'broken')
+    assert.equal(row?.to, `/items/${DEP}`)
+    assert.equal(row?.itemType, 'Feature Service')
   })
 })
 

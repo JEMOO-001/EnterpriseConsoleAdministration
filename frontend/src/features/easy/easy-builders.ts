@@ -5,7 +5,7 @@ import type { IncidentOpenings } from '../../api/incident-contract.ts'
 import type { TraceSummary } from '../../api/operations-types.ts'
 import type { HealthOverview, HealthStatus } from '../../api/types.ts'
 import type { UserAccessTrace } from '../../api/user-trace.ts'
-import { shortNodeTitle } from './item-details/graph-model.ts'
+import { normaliseServiceUrl, serviceUrlBase, shortNodeTitle } from './item-details/graph-model.ts'
 
 export type EasyStatus = 'ok' | 'check' | 'broken' | 'unknown'
 
@@ -309,6 +309,13 @@ export interface UserTraceView {
   cutTitle: string | null
   fixTo: string
   limitations: string[]
+  /** True when the user is a Portal Administrator: the trace is shown
+      as reachable regardless of sharing, with no cut and no fix. */
+  adminOverride: boolean
+  /** Explains the admin result, or — when the verdict is Blocked and
+      the administrator status was not established — that the
+      sharing-only Blocked does not rule out admin access. */
+  adminNote: string | null
 }
 
 function traceStatus(access: UserAccessTrace['steps'][number]['access']): EasyStatus {
@@ -355,19 +362,53 @@ export function shortRecommendation(username: string, itemTitle: string): string
   return `Add ${username} to a group ${itemTitle} is shared with, or share it with a group ${username} already belongs to.`
 }
 
-export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
+export interface UserTraceOptions {
+  /** As in ReachGraphOptions: true for a Portal Administrator, null
+      when the administrator status was not established. */
+  isAdmin?: boolean | null
+  /** Service URL → Portal item id, from buildUrlToItemId(report). */
+  urlToItemId?: Map<string, string>
+}
+
+export function buildUserTrace(
+  trace: UserAccessTrace,
+  options: UserTraceOptions = {},
+): UserTraceView {
+  const isAdmin = options.isAdmin === true
   const rootTitle = trace.steps[0]?.title ?? 'this item'
-  const headline =
-    trace.verdict === 'blocked'
+  // The access the item steps observed, by item id — so a URL step for
+  // the same service adopts it instead of staying Unknown.
+  const stepByItemId = new Map<string, UserAccessTrace['steps'][number]>()
+  for (const step of trace.steps) {
+    if (step.kind === 'item' && step.item_id) stepByItemId.set(step.item_id, step)
+  }
+  const resolveUrlStep = (step: UserAccessTrace['steps'][number]) => {
+    if (step.kind !== 'url') return step
+    const matchedId =
+      options.urlToItemId?.get(normaliseServiceUrl(step.title)) ??
+      options.urlToItemId?.get(serviceUrlBase(step.title))
+    const matched = matchedId ? stepByItemId.get(matchedId) : undefined
+    return matched ? { ...step, access: matched.access, item_id: matchedId } : step
+  }
+  const effectiveSteps = trace.steps.map(resolveUrlStep)
+  const verdict: UserTraceView['verdict'] = isAdmin ? 'can_reach' : trace.verdict
+  const headline = isAdmin
+    ? `${trace.username} is a Portal Administrator and can reach ${rootTitle} regardless of sharing.`
+    : verdict === 'blocked'
       ? `${trace.username} cannot reach ${rootTitle}: the flow cuts at ${trace.cut_title ?? 'a dependency'}.`
-      : trace.verdict === 'can_reach'
+      : verdict === 'can_reach'
         ? `${trace.username} can reach ${rootTitle} and every dependency through sharing.`
         : `The Console could not fully check whether ${trace.username} can reach ${rootTitle}.`
+  const adminNote = isAdmin
+    ? `${trace.username} is a Portal Administrator, so sharing is not the deciding factor for their access. The sharing route below is shown for reference only.`
+    : options.isAdmin === null && trace.verdict === 'blocked'
+      ? `Portal Administrator status for ${trace.username} was not established, so this sharing-only Blocked does not rule out admin access.`
+      : null
   return {
     username: trace.username,
-    verdict: trace.verdict,
+    verdict,
     headline,
-    rows: trace.steps.map((step) => ({
+    rows: effectiveSteps.map((step) => ({
       key: step.node_key,
       // A raw service URL in this column wrapped mid-word ("World_I /
       // magery/MapServer"); show the same short name the graph uses
@@ -377,16 +418,33 @@ export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
       depth: step.depth,
       kind: step.kind,
       // Only item steps have a type; a URL step is an address, not an item.
-      itemType: step.kind === 'item' ? step.item_type : null,
-      status: traceStatus(step.access),
-      sentence: step.sentence,
-      howDetail: step.how_detail,
+      // A URL step resolved to a Portal item takes that item's type.
+      itemType:
+        step.kind === 'item'
+          ? step.item_type
+          : step.item_id
+            ? (stepByItemId.get(step.item_id)?.item_type ?? null)
+            : null,
+      status: isAdmin ? 'ok' : traceStatus(step.access),
+      sentence: isAdmin
+        ? `${trace.username} can reach ${step.title} as a Portal Administrator, regardless of sharing.`
+        : step.sentence,
+      howDetail: isAdmin
+        ? 'Portal Administrator — access does not depend on sharing'
+        : step.how_detail,
       nextStep: step.next_step,
-      isCut: step.is_cut,
-      to: step.kind === 'item' && step.item_id ? `/items/${step.item_id}` : null,
+      isCut: isAdmin ? false : step.is_cut,
+      to:
+        step.kind === 'item' && step.item_id
+          ? `/items/${step.item_id}`
+          : step.item_id
+            ? `/items/${step.item_id}`
+            : null,
     })),
-    cutTitle: trace.cut_title,
+    cutTitle: isAdmin ? null : trace.cut_title,
     fixTo: `/sharing?item=${trace.item_id}`,
     limitations: trace.limitations,
+    adminOverride: isAdmin,
+    adminNote,
   }
 }

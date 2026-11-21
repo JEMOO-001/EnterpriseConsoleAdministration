@@ -5,10 +5,13 @@ import type { UserAccessTrace } from '../src/api/user-trace.ts'
 import {
   buildReachGraph,
   buildStructureGraph,
+  buildUrlToItemId,
   countAccessProblems,
   cubicPoint,
   graphStatusLabel,
+  normaliseServiceUrl,
   reachVerdictLine,
+  serviceUrlBase,
   shortNodeTitle,
   splitCubic,
   structureSummary,
@@ -305,6 +308,113 @@ describe('graphStatusLabel', () => {
   })
 })
 
+describe('service URL resolution', () => {
+  const SERVICE_URL = 'https://portal.example.com/server/rest/services/بحيرة_المنزلة/FeatureServer'
+  const ENCODED_URL =
+    'https://portal.example.com/server/rest/services/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D8%B2%D9%84%D8%A9/FeatureServer'
+
+  it('treats a percent-encoded Arabic URL and the same URL in Arabic as one service', () => {
+    assert.equal(normaliseServiceUrl(ENCODED_URL), normaliseServiceUrl(SERVICE_URL))
+    assert.equal(serviceUrlBase(`${SERVICE_URL}/5`), normaliseServiceUrl(SERVICE_URL))
+    assert.equal(
+      normaliseServiceUrl(`${SERVICE_URL}/`),
+      normaliseServiceUrl(
+        'HTTPS://PORTAL.EXAMPLE.COM/server/rest/services/بحيرة_المنزلة/FeatureServer',
+      ),
+    )
+  })
+
+  it('maps a service URL and its layer URLs to the Portal item that serves them', () => {
+    const r = report()
+    r.nodes = [
+      {
+        key: SERVICE,
+        kind: 'item',
+        target: SERVICE,
+        depth: 1,
+        state: 'observed',
+        item: {
+          ...rootItem(),
+          id: SERVICE,
+          title: 'بحيرة المنزلة',
+          item_type: 'Feature Service',
+          url: SERVICE_URL,
+        },
+        data_status: 'parsed',
+        message: '',
+      },
+    ]
+    const byUrl = buildUrlToItemId(r)
+    assert.equal(byUrl.get(normaliseServiceUrl(ENCODED_URL)), SERVICE)
+    assert.equal(byUrl.get(serviceUrlBase(`${SERVICE_URL}/5`)), SERVICE)
+  })
+
+  it('shows a service-URL node with its Portal item status instead of Unknown', () => {
+    const r = report()
+    r.nodes = [
+      {
+        key: SERVICE,
+        kind: 'item',
+        target: SERVICE,
+        depth: 1,
+        state: 'observed',
+        item: {
+          ...rootItem(),
+          id: SERVICE,
+          title: 'بحيرة المنزلة',
+          item_type: 'Feature Service',
+          url: SERVICE_URL,
+        },
+        data_status: 'parsed',
+        message: '',
+      },
+      {
+        key: 'e'.repeat(32),
+        kind: 'url',
+        target: ENCODED_URL,
+        depth: 2,
+        state: 'unverified',
+        item: null,
+        data_status: 'not_inspected',
+        message: 'This reference has not been inspected.',
+      },
+      {
+        key: 'f'.repeat(32),
+        kind: 'url',
+        target: `${SERVICE_URL}/5`,
+        depth: 2,
+        state: 'unverified',
+        item: null,
+        data_status: 'not_inspected',
+        message: 'This reference has not been inspected.',
+      },
+    ]
+    r.edges = [
+      { source: ROOT, target: SERVICE, path: '$.layers' },
+      { source: SERVICE, target: 'e'.repeat(32), path: '$.layers' },
+      { source: SERVICE, target: 'f'.repeat(32), path: '$.layers' },
+    ]
+    const graph = buildStructureGraph(r, rootItem())
+    const urlNode = graph.nodes.find((node) => node.key === 'e'.repeat(32))
+    const layerNode = graph.nodes.find((node) => node.key === 'f'.repeat(32))
+    assert.equal(urlNode?.status, 'ok')
+    assert.equal(urlNode?.itemId, SERVICE)
+    assert.equal(urlNode?.to, `/items/${SERVICE}`)
+    assert.equal(urlNode?.resolvedFromUrl, true)
+    assert.equal(layerNode?.status, 'ok')
+    assert.equal(graph.resolvedUrlCount, 2)
+    assert.equal(graph.unresolvedUrlCount, 0)
+  })
+
+  it('counts a URL node with no matching item as unresolved', () => {
+    const graph = buildStructureGraph(report(), rootItem())
+    const service = graph.nodes.find((node) => node.key === SERVICE)
+    assert.equal(service?.status, 'broken')
+    assert.equal(graph.unresolvedUrlCount, 1)
+    assert.equal(graph.resolvedUrlCount, 0)
+  })
+})
+
 describe('buildReachGraph', () => {
   it('spreads the fan-out over the user node instead of converging on one point', () => {
     const graph = buildReachGraph(trace())
@@ -356,6 +466,49 @@ describe('buildReachGraph', () => {
     assert.equal(reachSummary(buildReachGraph(observed)), 'Sharing evidence for bob is incomplete.')
   })
 
+  it('lets a URL step adopt the access of the item serving that URL', () => {
+    const url = 'https://portal.example.com/server/rest/services/بحيرة_المنزلة/FeatureServer'
+    const base = trace()
+    const urlStep = {
+      ...base.steps[0],
+      node_key: 'url:feature',
+      item_id: null,
+      title: url,
+      kind: 'url' as const,
+      access: 'unknown' as const,
+      how: 'unknown' as const,
+      how_detail: 'External address — not checked',
+      is_cut: false,
+    }
+    const urlToItemId = new Map([[normaliseServiceUrl(url), base.steps[0].item_id!]])
+    const graph = buildReachGraph(trace({ steps: [...base.steps, urlStep] }), { urlToItemId })
+    const urlNode = graph.nodes.find((node) => node.key === 'url:feature')
+    assert.equal(urlNode?.status, 'ok')
+    assert.equal(urlNode?.to, `/items/${base.steps[0].item_id}`)
+    assert.equal(graph.resolvedUrlCount, 1)
+    assert.equal(graph.unresolvedUrlCount, 0)
+  })
+
+  it('shows a Portal Administrator as able to reach everything, regardless of sharing', () => {
+    const graph = buildReachGraph(trace(), { isAdmin: true })
+    assert.equal(graph.adminOverride, true)
+    assert.equal(graph.blocked, false)
+    assert.equal(graph.incomplete, false)
+    assert.equal(graph.nodes[0].status, 'ok')
+    assert.ok(graph.nodes.every((node) => node.status === 'ok'))
+    assert.ok(graph.edges.every((edge) => edge.state === 'flowing'))
+    assert.equal(
+      reachSummary(graph),
+      'bob is a Portal Administrator and can reach all checked items regardless of sharing.',
+    )
+  })
+
+  it('does not assume an administrator when the status was not established', () => {
+    const graph = buildReachGraph(trace(), { isAdmin: null })
+    assert.equal(graph.adminOverride, false)
+    assert.equal(graph.blocked, true)
+  })
+
   it('summarises the reach in one sentence', () => {
     assert.equal(
       reachSummary(buildReachGraph(trace())),
@@ -372,6 +525,10 @@ describe('countAccessProblems', () => {
     assert.equal(countAccessProblems(undefined, 0), 0)
     const ok = trace({ verdict: 'can_reach', cut_node_key: null, cut_title: null })
     assert.equal(countAccessProblems(ok, 0), 0)
+  })
+  it('does not count a sharing block as a problem for an administrator', () => {
+    assert.equal(countAccessProblems(trace(), 0, true), 0)
+    assert.equal(countAccessProblems(trace(), 2, true), 2)
   })
 })
 
@@ -399,5 +556,8 @@ describe('reachVerdictLine', () => {
     assert.equal(reachVerdictLine(undefined), null)
     const ok = trace({ verdict: 'can_reach', cut_node_key: null, cut_title: null })
     assert.equal(reachVerdictLine(ok), null)
+  })
+  it('says nothing for an administrator, who is not blocked by sharing', () => {
+    assert.equal(reachVerdictLine(trace(), true), null)
   })
 })
