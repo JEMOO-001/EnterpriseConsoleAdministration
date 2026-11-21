@@ -27,6 +27,8 @@ export type GraphEdgeState = 'flowing' | 'cut' | 'unknown'
 export interface PlacedNode {
   key: string
   title: string
+  /** Short human-readable name shown on the node; the full title is the tooltip. */
+  shortTitle: string
   /** Portal type name, or null when the Console does not know it. */
   type: string | null
   status: GraphNodeStatus
@@ -141,6 +143,57 @@ function statusOf(state: 'observed' | 'unavailable' | 'unverified'): GraphNodeSt
   return 'unknown'
 }
 
+/**
+ * One status vocabulary everywhere the graph, its tables and the
+ * investigation list report a result: Responding / Blocked / Unknown.
+ * Colour and symbol always accompany the word, never replace it.
+ */
+export function graphStatusLabel(status: GraphNodeStatus): 'Responding' | 'Blocked' | 'Unknown' {
+  if (status === 'ok') return 'Responding'
+  if (status === 'broken') return 'Blocked'
+  return 'Unknown'
+}
+
+/**
+ * Short name for a graph node. Item titles pass through unchanged. A raw
+ * service URL becomes "service / ServerType / layer N" — e.g.
+ * "https://…/بحيرة_المنزلة/FeatureServer/5" becomes
+ * "بحيرة المنزلة / FeatureServer / layer 5" — so nodes that share a
+ * service are distinguishable without reading a truncated URL. The full
+ * URL stays available as the node's tooltip and in the table.
+ */
+export function shortNodeTitle(title: string): string {
+  if (!/^https?:\/\//i.test(title)) return title
+  try {
+    const url = new URL(title)
+    const parts = decodeURIComponent(url.pathname)
+      .split('/')
+      .filter((part) => part.length > 0)
+    const serverIndex = parts.findIndex((part) =>
+      /(Feature|Map|Image|VectorTile|Scene|GeoData|Globe)Server/i.test(part),
+    )
+    if (serverIndex >= 0) {
+      const service = (parts[serverIndex - 1] ?? url.hostname).replace(/_/g, ' ')
+      const server = parts[serverIndex]
+      const layer = parts[serverIndex + 1]
+      const layerText = layer && /^\d+$/.test(layer) ? ` / layer ${layer}` : ''
+      return `${service} / ${server}${layerText}`
+    }
+    const tail = parts.slice(-2).join(' / ').replace(/_/g, ' ')
+    return tail ? `${url.hostname} / ${tail}` : url.hostname
+  } catch {
+    return title
+  }
+}
+
+/** Start point of an edge on its source node's right edge, spread over the node's height. */
+function spreadStart(node: PlacedNode, index: number, count: number): Point {
+  if (count <= 1) return { x: node.x + node.width, y: node.y + node.height / 2 }
+  const top = node.y + 14
+  const bottom = node.y + node.height - 14
+  return { x: node.x + node.width, y: top + ((bottom - top) * index) / (count - 1) }
+}
+
 /** Horizontal connector between two node centres, curved like the mockup. */
 function connector(from: Point, to: Point): Cubic {
   const midX = (from.x + to.x) / 2
@@ -188,6 +241,7 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
   const rootNode: PlacedNode = {
     key: report.root_id,
     title: root.title,
+    shortTitle: root.title,
     type: root.item_type,
     status: 'ok',
     itemId: root.id,
@@ -223,6 +277,7 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
     const placed: PlacedNode = {
       key: node.key,
       title: node.item?.title ?? node.target,
+      shortTitle: node.item?.title ?? shortNodeTitle(node.target),
       type: node.item?.item_type ?? null,
       status: statusOf(node.state),
       itemId: node.kind === 'item' ? node.key : null,
@@ -248,14 +303,26 @@ export function buildStructureGraph(report: DependencyReport, root: PortalItem):
   const width = depths.length * GRAPH_NODE_WIDTH + (depths.length - 1) * GRAPH_COLUMN_GAP
   const height = maxRows * GRAPH_NODE_HEIGHT + (maxRows - 1) * GRAPH_ROW_GAP
   const edges: GraphEdge[] = []
+  // Edges sharing a source spread their start points over that node's
+  // right edge instead of converging on its centre, so each edge can be
+  // traced to its target. The label stays "contains" in the model; the
+  // component renders that label once per graph, not once per edge.
+  const edgesBySource = new Map<string, number>()
+  const edgeIndexBySource = new Map<string, number>()
+  for (const edge of report.edges) {
+    if (byKey.has(edge.source) && byKey.has(edge.target))
+      edgesBySource.set(edge.source, (edgesBySource.get(edge.source) ?? 0) + 1)
+  }
   report.edges.forEach((edge, index) => {
     const source = byKey.get(edge.source)
     const target = byKey.get(edge.target)
     if (!source || !target) return
+    const ordinal = edgeIndexBySource.get(edge.source) ?? 0
+    edgeIndexBySource.set(edge.source, ordinal + 1)
     edges.push(
       buildEdge(
         `struct-edge-${index}`,
-        { x: source.x + source.width, y: source.y + source.height / 2 },
+        spreadStart(source, ordinal, edgesBySource.get(edge.source) ?? 1),
         { x: target.x, y: target.y + target.height / 2 },
         'flowing',
         'contains',
@@ -280,6 +347,7 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
   interface ReachRow {
     key: string
     title: string
+    shortTitle: string
     type: string | null
     status: GraphNodeStatus
     itemId: string | null
@@ -289,6 +357,7 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
   const rows: ReachRow[] = trace.steps.map((step) => ({
     key: step.node_key,
     title: step.title,
+    shortTitle: shortNodeTitle(step.title),
     type: step.item_type,
     status: step.access === 'allows' ? 'ok' : step.access === 'none' ? 'broken' : 'unknown',
     itemId: step.kind === 'item' ? step.item_id : null,
@@ -300,6 +369,7 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
   const subject: PlacedNode = {
     key: `user:${trace.username}`,
     title: trace.username,
+    shortTitle: trace.username,
     type: null,
     status: 'unknown',
     itemId: null,
@@ -326,7 +396,9 @@ export function buildReachGraph(trace: UserAccessTrace): ReachGraph {
     edges.push(
       buildEdge(
         `reach-edge-${index}`,
-        { x: subject.x + subject.width, y: subject.y + subject.height / 2 },
+        // Spread the fan-out over the user node's right edge instead of
+        // converging all eight lines on its centre point.
+        spreadStart(subject, index, rows.length),
         { x: node.x, y: node.y + node.height / 2 },
         state,
         null,

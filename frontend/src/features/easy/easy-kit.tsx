@@ -28,7 +28,16 @@ export function TypeBadge({ type }: { type: string | null | undefined }) {
   return <span className={`easy-type-badge ${style.className}`}>{style.label}</span>
 }
 
-export function CopyId({ id, label = 'Copy ID' }: { id: string; label?: string }) {
+export function CopyId({
+  id,
+  label = 'Copy ID',
+  full = false,
+}: {
+  id: string
+  label?: string
+  /** Show the full ID instead of a truncated one. */
+  full?: boolean
+}) {
   const [copyState, setCopyState] = useState<'copy' | 'copied' | 'failed'>('copy')
   async function copy() {
     try {
@@ -38,7 +47,7 @@ export function CopyId({ id, label = 'Copy ID' }: { id: string; label?: string }
       setCopyState('failed')
     }
   }
-  const short = id.length > 16 ? `${id.slice(0, 12)}…` : id
+  const short = full || id.length <= 16 ? id : `${id.slice(0, 12)}…`
   return (
     <span className="easy-copy-id">
       <span className="easy-id-text" title={id}>

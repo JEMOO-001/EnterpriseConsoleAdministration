@@ -139,9 +139,29 @@ export function DependencyGraph({
   )
 }
 
-const statusWords: Record<'structure' | 'reach', Record<GraphNodeStatus, string>> = {
-  structure: { ok: 'responding', broken: 'not responding', unknown: 'not checked' },
-  reach: { ok: 'can reach', broken: 'cannot reach', unknown: 'reach unknown' },
+/**
+ * One status vocabulary everywhere on this page — Responding / Blocked /
+ * Unknown — coloured pill plus word, the same in the graph, its tables
+ * and the investigation list.
+ */
+const statusWords: Record<GraphNodeStatus, string> = {
+  ok: 'Responding',
+  broken: 'Blocked',
+  unknown: 'Unknown',
+}
+
+const legendItems: Record<'structure' | 'reach', { swatch: string; text: string }[]> = {
+  structure: [
+    { swatch: '—', text: 'contains' },
+    { swatch: '●', text: 'Responding' },
+    { swatch: '●', text: 'Blocked' },
+    { swatch: '●', text: 'Unknown' },
+  ],
+  reach: [
+    { swatch: '—', text: 'Solid green line: Responding' },
+    { swatch: '- -', text: 'Red dashed line: Blocked' },
+    { swatch: '···', text: 'Grey dotted line: Unknown' },
+  ],
 }
 
 const GraphCanvas = memo(function GraphCanvas({
@@ -159,73 +179,94 @@ const GraphCanvas = memo(function GraphCanvas({
   height: number
   summary: string
 }) {
+  // The edge label ("contains") is one relationship, not one pill per
+  // edge: identical labels share a midpoint column and stack on top of
+  // each other, so render each distinct label once and explain the rest
+  // in the legend below.
+  const shownLabels = edges.filter(
+    (edge, index) => edge.label && edges.findIndex((other) => other.label === edge.label) === index,
+  )
   return (
     <div className="graph-wrap">
-      <div
-        className="graph-canvas"
-        style={{ aspectRatio: `${width} / ${height}` } as CSSProperties}
-      >
-        <svg
-          className="graph-svg"
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={summary}
+      <details className="graph-details" open>
+        <summary className="graph-details-summary">Diagram — select to hide or show</summary>
+        <div
+          className="graph-canvas"
+          style={{ aspectRatio: `${width} / ${height}` } as CSSProperties}
         >
-          <title>{summary}</title>
-          {edges.map((edge) => (
-            <g key={edge.id}>
-              <path
-                id={edge.id}
-                d={edge.d}
-                className={`graph-edge graph-edge-${edge.state}`}
-                fill="none"
-              />
-              {edge.remainderD ? (
-                <path d={edge.remainderD} className="graph-edge graph-edge-remainder" fill="none" />
-              ) : null}
-              {edge.state === 'flowing' ? (
-                <>
-                  <circle r="6" className="graph-pulse">
-                    <animateMotion dur="2.4s" repeatCount="indefinite">
-                      <mpath href={`#${edge.id}`} />
-                    </animateMotion>
-                  </circle>
-                  <circle r="6" className="graph-pulse">
-                    <animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite">
-                      <mpath href={`#${edge.id}`} />
-                    </animateMotion>
-                  </circle>
-                </>
-              ) : null}
-              {edge.cut ? (
-                <g className="graph-cut-x" transform={`translate(${edge.cut.x} ${edge.cut.y})`}>
-                  <circle r="11" />
-                  <text y="4.5" textAnchor="middle" aria-hidden="true">
-                    ✕
-                  </text>
-                </g>
-              ) : null}
-            </g>
+          <svg
+            className="graph-svg"
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label={summary}
+          >
+            <title>{summary}</title>
+            {edges.map((edge) => (
+              <g key={edge.id}>
+                <path
+                  id={edge.id}
+                  d={edge.d}
+                  className={`graph-edge graph-edge-${edge.state}`}
+                  fill="none"
+                />
+                {edge.remainderD ? (
+                  <path
+                    d={edge.remainderD}
+                    className="graph-edge graph-edge-remainder"
+                    fill="none"
+                  />
+                ) : null}
+                {edge.state === 'flowing' ? (
+                  <>
+                    <circle r="6" className="graph-pulse">
+                      <animateMotion dur="2.4s" repeatCount="indefinite">
+                        <mpath href={`#${edge.id}`} />
+                      </animateMotion>
+                    </circle>
+                    <circle r="6" className="graph-pulse">
+                      <animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite">
+                        <mpath href={`#${edge.id}`} />
+                      </animateMotion>
+                    </circle>
+                  </>
+                ) : null}
+                {edge.cut ? (
+                  <g className="graph-cut-x" transform={`translate(${edge.cut.x} ${edge.cut.y})`}>
+                    <circle r="11" />
+                    <text y="4.5" textAnchor="middle" aria-hidden="true">
+                      ✕
+                    </text>
+                  </g>
+                ) : null}
+              </g>
+            ))}
+          </svg>
+          {shownLabels.map((edge) =>
+            edge.label && edge.labelPoint ? (
+              <span
+                key={`${edge.id}-label`}
+                className="graph-edge-label"
+                style={{
+                  left: `${(edge.labelPoint.x / width) * 100}%`,
+                  top: `${(edge.labelPoint.y / height) * 100}%`,
+                }}
+              >
+                {edge.label}
+              </span>
+            ) : null,
+          )}
+          {nodes.map((node) => (
+            <GraphNode key={node.key} node={node} width={width} height={height} />
           ))}
-        </svg>
-        {edges.map((edge) =>
-          edge.label && edge.labelPoint ? (
-            <span
-              key={`${edge.id}-label`}
-              className="graph-edge-label"
-              style={{
-                left: `${(edge.labelPoint.x / width) * 100}%`,
-                top: `${(edge.labelPoint.y / height) * 100}%`,
-              }}
-            >
-              {edge.label}
-            </span>
-          ) : null,
-        )}
-        {nodes.map((node) => (
-          <GraphNode key={node.key} mode={mode} node={node} width={width} height={height} />
+        </div>
+      </details>
+      <p className="graph-legend" aria-label="Diagram legend">
+        {legendItems[mode].map((item) => (
+          <span key={item.text} className="graph-legend-item">
+            <span aria-hidden="true">{item.swatch}</span> {item.text}
+          </span>
         ))}
-      </div>
+      </p>
       <table className="easy-visually-hidden">
         <caption>{summary}</caption>
         <thead>
@@ -240,7 +281,7 @@ const GraphCanvas = memo(function GraphCanvas({
             <tr key={node.key}>
               <td>{node.title}</td>
               <td>{node.type ?? '—'}</td>
-              <td>{statusWords[mode][node.status]}</td>
+              <td>{statusWords[node.status]}</td>
             </tr>
           ))}
         </tbody>
@@ -248,9 +289,9 @@ const GraphCanvas = memo(function GraphCanvas({
       <ul className="graph-list">
         {nodes.map((node) => (
           <li key={node.key} className={`graph-list-row graph-list-${node.status}`}>
-            <strong>{node.title}</strong>
+            <strong title={node.title}>{node.shortTitle}</strong>
             {node.type ? <TypeBadge type={node.type} /> : null}
-            <span>{statusWords[mode][node.status]}</span>
+            <span>{statusWords[node.status]}</span>
           </li>
         ))}
       </ul>
@@ -259,12 +300,10 @@ const GraphCanvas = memo(function GraphCanvas({
 })
 
 const GraphNode = memo(function GraphNode({
-  mode,
   node,
   width,
   height,
 }: {
-  mode: 'structure' | 'reach'
   node: PlacedNode
   width: number
   height: number
@@ -277,13 +316,18 @@ const GraphNode = memo(function GraphNode({
   } as CSSProperties
   const label = node.subject
     ? node.title
-    : `${node.title}, ${node.type ?? 'item'}, ${statusWords[mode][node.status]}`
+    : `${node.title}, ${node.type ?? 'item'}, ${statusWords[node.status]}`
   const body = (
     <>
       <span className={`graph-node-dot graph-node-dot-${node.status}`} aria-hidden="true" />
       <span className="graph-node-main">
-        <span className="graph-node-title">{node.title}</span>
+        <span className="graph-node-title" title={node.title}>
+          {node.shortTitle}
+        </span>
         {node.type ? <TypeBadge type={node.type} /> : null}
+      </span>
+      <span className={`graph-node-status graph-node-status-${node.status}`} aria-hidden="true">
+        {statusWords[node.status]}
       </span>
       {node.subject ? null : (
         <span className={`graph-node-mark graph-node-mark-${node.status}`} aria-hidden="true">

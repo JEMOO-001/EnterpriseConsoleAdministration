@@ -5,6 +5,7 @@ import {
   buildInvestigate,
   buildProblems,
   buildUserTrace,
+  collapseLimitations,
   formatShortDate,
   relativeTime,
   sharingWords,
@@ -412,5 +413,29 @@ describe('buildUserTrace', () => {
     assert.equal(view.verdict, 'incomplete')
     assert.equal(view.rows[0].status, 'unknown')
     assert.match(view.headline, /could not fully check whether bob can reach/)
+  })
+})
+
+describe('collapseLimitations', () => {
+  it('collapses repeated prerequisite wordings into one short note', () => {
+    assert.equal(
+      collapseLimitations([
+        'checks sharing prerequisites only',
+        'a sharing-prerequisite inspection, not a live test of effective user access',
+        'does not test sign-in, service security, or effective access',
+      ]),
+      'Sharing-prerequisite check only — it does not test sign-in, service security, or effective access.',
+    )
+  })
+
+  it('says nothing when there are no limitations', () => {
+    assert.equal(collapseLimitations([]), null)
+  })
+
+  it('keeps a limitation that says something different, instead of hiding it', () => {
+    assert.equal(
+      collapseLimitations(['Group membership data is older than one hour.']),
+      'Group membership data is older than one hour.',
+    )
   })
 })

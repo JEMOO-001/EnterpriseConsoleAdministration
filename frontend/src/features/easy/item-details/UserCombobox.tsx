@@ -168,7 +168,7 @@ export function UserCombobox({
         aria-activedescendant={activeId}
         aria-autocomplete="list"
         autoComplete="off"
-        placeholder="Search user by name…"
+        placeholder="Type a Portal username…"
         value={query}
         disabled={disabled}
         onChange={(event) => {
@@ -217,7 +217,8 @@ export function UserCombobox({
       <p>
         {selectedUsername ? (
           <>
-            Selected user: <strong>{selectedLabel}</strong>{' '}
+            Selected user: <strong>{selectedLabel}</strong>
+            {selectedUsername === ownUsername ? ' (signed-in user)' : ''}{' '}
             <button
               type="button"
               className="easy-button easy-button-secondary"

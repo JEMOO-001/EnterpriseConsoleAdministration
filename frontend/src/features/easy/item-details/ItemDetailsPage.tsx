@@ -19,11 +19,13 @@ import {
   reachVerdictLine,
 } from './graph-model'
 import { buildSharedWith, missingGroupIds, sharingLabel } from './shared-with-model'
+import { buildItemSummary } from './item-facts'
 
 /**
- * Item details page (v3 design): header, details grid, animated dependency
- * graph, then "Shared with" and "Investigate against a user" below it.
- * Nothing else on the page; the sidebar navigation is untouched.
+ * Item details page (v3 design): header with a one-line summary, the
+ * details grid (the one place for item facts), the dependency graph,
+ * then one Sharing section ("Shared with" and "Investigate against a
+ * user"). Nothing else on the page; the sidebar navigation is untouched.
  *
  * Data: item detail, dependencies and sharing load in parallel; the
  * user trace loads only once a user is picked (default: the signed-in
@@ -126,6 +128,27 @@ export function ItemDetailsPage() {
     : undefined
   const brokenDependencies = structure?.nodes.filter((node) => node.status === 'broken').length ?? 0
   const problemCount = countAccessProblems(userTrace.data, brokenDependencies)
+  // Header summary, only once the facts behind it are known: the
+  // dependency counts come from the structure graph, the group count
+  // from the sharing report, and the verdict from the user trace.
+  const totalDependencies = structure
+    ? structure.nodes.filter((node) => node.key !== detail.data?.item.id).length
+    : 0
+  const verifiedDependencies = structure
+    ? structure.nodes.filter((node) => node.key !== detail.data?.item.id && node.status === 'ok')
+        .length
+    : 0
+  const summary =
+    detail.data?.item && structure && sharing.data
+      ? buildItemSummary({
+          itemType: detail.data.item.item_type,
+          username: traceUser || 'This user',
+          verdict: userTrace.data?.verdict ?? null,
+          groupCount: sharedWith?.rows.length ?? sharing.data.groups.length,
+          verifiedDependencies,
+          totalDependencies,
+        })
+      : null
   // Enrichment of the shared groups: the mine list, then per-group detail
   // for groups it missed. Pending means facts are still arriving (dashes
   // for now); failed means some groups are still undescribed after every
@@ -198,6 +221,7 @@ export function ItemDetailsPage() {
             item={item}
             sharingLabel={sharing.data ? sharingLabel(sharing.data) : null}
             problemCount={problemCount}
+            summary={summary}
             onCheckAgain={checkAgain}
           />
           <ItemDetailsGrid
@@ -218,32 +242,35 @@ export function ItemDetailsPage() {
             onRetryReach={retryTrace}
           />
           {signedIn ? (
-            <div className="easy-detail-below">
-              <SharedWithCard
-                model={sharedWith}
-                state={sharedState}
-                itemId={item.id}
-                detailsPending={detailsPending}
-                detailsFailed={detailsFailed}
-                onRetry={retrySharing}
-              />
-              <InvestigateUserCard
-                traceUsername={traceUser}
-                onSelectUser={setTraceUser}
-                trace={userTrace.data}
-                traceState={
-                  traceUser === ''
-                    ? 'idle'
-                    : userTrace.isPending
-                      ? 'loading'
-                      : userTrace.error
-                        ? 'error'
-                        : 'ready'
-                }
-                traceError={userTrace.error}
-                onRetryTrace={retryTrace}
-              />
-            </div>
+            <section className="easy-detail-sharing" aria-label="Sharing">
+              <h2>Sharing</h2>
+              <div className="easy-detail-below">
+                <SharedWithCard
+                  model={sharedWith}
+                  state={sharedState}
+                  itemId={item.id}
+                  detailsPending={detailsPending}
+                  detailsFailed={detailsFailed}
+                  onRetry={retrySharing}
+                />
+                <InvestigateUserCard
+                  traceUsername={traceUser}
+                  onSelectUser={setTraceUser}
+                  trace={userTrace.data}
+                  traceState={
+                    traceUser === ''
+                      ? 'idle'
+                      : userTrace.isPending
+                        ? 'loading'
+                        : userTrace.error
+                          ? 'error'
+                          : 'ready'
+                  }
+                  traceError={userTrace.error}
+                  onRetryTrace={retryTrace}
+                />
+              </div>
+            </section>
           ) : null}
         </>
       ) : null}

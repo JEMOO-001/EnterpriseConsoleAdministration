@@ -59,9 +59,11 @@ export function SharedWithCard({
                   </span>
                   <span>
                     Owner: {row.owner ?? '—'} ·{' '}
-                    {row.memberCount === null
-                      ? 'member count unknown'
-                      : `${row.memberCount} ${row.memberCount === 1 ? 'member' : 'members'}`}
+                    {row.memberCount === null ? (
+                      <span className="easy-nowrap">member count unknown</span>
+                    ) : (
+                      `${row.memberCount} ${row.memberCount === 1 ? 'member' : 'members'}`
+                    )}
                     {row.isMember ? ' · You are a member' : ''}
                   </span>
                 </li>
@@ -83,10 +85,14 @@ export function SharedWithCard({
               </p>
             </div>
           ) : null}
-          <p>{model.audience}.</p>
-          <Link className="easy-detail-link" to={`/sharing?item=${itemId}`}>
-            Change sharing →
-          </Link>
+          <p className="easy-audience">
+            <span aria-hidden="true">○</span> {model.audience}.
+          </p>
+          <p>
+            <Link className="easy-button easy-button-secondary" to={`/sharing?item=${itemId}`}>
+              Change sharing →
+            </Link>
+          </p>
         </>
       ) : null}
     </section>

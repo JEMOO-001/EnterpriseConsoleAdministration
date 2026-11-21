@@ -7,7 +7,9 @@ import {
   buildStructureGraph,
   countAccessProblems,
   cubicPoint,
+  graphStatusLabel,
   reachVerdictLine,
+  shortNodeTitle,
   splitCubic,
   structureSummary,
   reachSummary,
@@ -241,7 +243,40 @@ describe('buildStructureGraph', () => {
   })
 })
 
+describe('shortNodeTitle', () => {
+  it('passes item titles through unchanged', () => {
+    assert.equal(shortNodeTitle('Lake Manzala Map'), 'Lake Manzala Map')
+  })
+
+  it('turns a service URL into service / server / layer, so layers are distinguishable', () => {
+    assert.equal(
+      shortNodeTitle(
+        'https://portal.example.com/server/rest/services/%D8%A7%D9%84%D9%85%D9%86%D8%B2%D9%84%D8%A9/FeatureServer/5',
+      ),
+      'المنزلة / FeatureServer / layer 5',
+    )
+    assert.notEqual(
+      shortNodeTitle('https://portal.example.com/server/rest/services/Lakes/FeatureServer/5'),
+      shortNodeTitle('https://portal.example.com/server/rest/services/Lakes/FeatureServer/6'),
+    )
+  })
+})
+
+describe('graphStatusLabel', () => {
+  it('uses one vocabulary — Responding / Blocked / Unknown — everywhere', () => {
+    assert.equal(graphStatusLabel('ok'), 'Responding')
+    assert.equal(graphStatusLabel('broken'), 'Blocked')
+    assert.equal(graphStatusLabel('unknown'), 'Unknown')
+  })
+})
+
 describe('buildReachGraph', () => {
+  it('spreads the fan-out over the user node instead of converging on one point', () => {
+    const graph = buildReachGraph(trace())
+    const starts = graph.edges.map((edge) => edge.d.split(' ')[2])
+    assert.equal(new Set(starts).size, 3)
+    assert.ok(graph.edges.every((edge) => edge.d.startsWith('M 300 ')))
+  })
   it('fans the user out to every traced item, cutting only the unreachable edges', () => {
     const graph = buildReachGraph(trace())
     assert.equal(graph.username, 'bob')

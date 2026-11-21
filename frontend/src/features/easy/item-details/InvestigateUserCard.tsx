@@ -1,15 +1,26 @@
 import { Link } from 'react-router-dom'
 import type { UserAccessTrace } from '../../../api/user-trace'
-import { buildUserTrace } from '../easy-builders'
+import { buildUserTrace, collapseLimitations } from '../easy-builders'
 import { StatusPill } from '../easy-kit'
 import { typeBadgeStyle } from '../type-badge'
 import { UserCombobox } from './UserCombobox'
 
 /**
  * "Investigate against a user" card: pick a user, see the verdict for them
- * (all OK or not), every item's reach, and the first cut. Nothing here
- * changes sharing — it only traces where the flow cuts.
+ * (all OK or not), every item's reach in a fixed-column table, and one
+ * plain-language recommendation for the first cut. Nothing here changes
+ * sharing — it only traces where the flow cuts. The "Fix sharing" action
+ * goes to the same Sharing screen as "Change sharing" in the card beside
+ * it, and uses the same button style.
  */
+const resultWords = {
+  ok: 'Responding',
+  broken: 'Blocked',
+  unknown: 'Unknown',
+  // A trace row is never "check"; map it to Unknown rather than inventing a fourth state.
+  check: 'Unknown',
+} as const
+
 export function InvestigateUserCard({
   traceUsername,
   onSelectUser,
@@ -27,6 +38,8 @@ export function InvestigateUserCard({
   onRetryTrace: () => void
 }) {
   const view = trace ? buildUserTrace(trace) : null
+  const cutRow = view?.rows.find((row) => row.isCut)
+  const limitationNote = view ? collapseLimitations(view.limitations) : null
   return (
     <section className="easy-card" aria-label="Investigate against a user">
       <h2>Investigate against a user</h2>
@@ -68,62 +81,59 @@ export function InvestigateUserCard({
               <StatusPill status="ok" label="✓ Sharing matches" />
             ) : (
               <StatusPill status="unknown" label="○ Incomplete" />
-            )}{' '}
-            {trace?.subject?.group_count !== null && trace?.subject
-              ? ` · member of ${trace.subject.group_count} ${trace.subject.group_count === 1 ? 'group' : 'groups'}`
-              : ''}
+            )}
           </p>
-          <ul className="easy-trace-rows">
-            {view.rows.map((row) => (
-              <li
-                key={row.key}
-                className={row.isCut ? 'easy-trace-row easy-trace-cut' : 'easy-trace-row'}
-              >
-                <span
-                  className={
-                    row.status === 'ok'
-                      ? 'easy-trace-mark easy-trace-ok'
-                      : row.status === 'broken'
-                        ? 'easy-trace-mark easy-trace-broken'
-                        : 'easy-trace-mark easy-trace-unknown'
-                  }
-                >
-                  {row.status === 'ok' ? '✓' : row.status === 'broken' ? '✕' : '○'}
-                </span>
-                <span>
-                  {row.isCut ? 'First cut: ' : ''}
-                  {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
-                  {row.itemType ? ` — ${typeBadgeStyle(row.itemType).label}` : ''}
-                </span>
-                <span>
-                  {row.status === 'ok'
-                    ? 'can reach'
-                    : row.status === 'broken'
-                      ? 'cannot reach'
-                      : 'reach unknown'}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {view.cutTitle ? (
-            <p className="easy-detail-verdict">
-              First cut: {view.cutTitle} — {view.rows.find((row) => row.isCut)?.nextStep ?? ''}
+          {trace?.subject?.group_count !== null && trace?.subject ? (
+            <p className="easy-trace-meta">
+              {traceUsername} · member of {trace.subject.group_count}{' '}
+              {trace.subject.group_count === 1 ? 'group' : 'groups'}
             </p>
+          ) : null}
+          <table className="easy-trace-table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Type</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.rows.map((row) => (
+                <tr key={row.key} className={row.isCut ? 'easy-trace-cut' : undefined}>
+                  <td>
+                    {row.to ? <Link to={row.to}>{row.title}</Link> : row.title}
+                    {row.isCut ? <span className="easy-trace-cut-badge">First cut</span> : null}
+                  </td>
+                  <td>{row.itemType ? typeBadgeStyle(row.itemType).label : '—'}</td>
+                  <td>
+                    <span
+                      className={
+                        row.status === 'ok'
+                          ? 'easy-trace-mark easy-trace-ok'
+                          : row.status === 'broken'
+                            ? 'easy-trace-mark easy-trace-broken'
+                            : 'easy-trace-mark easy-trace-unknown'
+                      }
+                    >
+                      {row.status === 'ok' ? '✓' : row.status === 'broken' ? '✕' : '○'}
+                    </span>{' '}
+                    {resultWords[row.status]}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {cutRow?.nextStep ? (
+            <p className="easy-detail-verdict">Recommendation: {cutRow.nextStep}</p>
           ) : null}
           {view.verdict === 'blocked' ? (
             <p>
-              <Link className="easy-button easy-button-navy" to={view.fixTo}>
+              <Link className="easy-button easy-button-secondary" to={view.fixTo}>
                 Fix sharing for this item →
               </Link>
             </p>
           ) : null}
-          {view.limitations.length > 0 ? (
-            <ul className="easy-limitations">
-              {view.limitations.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          ) : null}
+          {limitationNote ? <p className="easy-detail-note">{limitationNote}</p> : null}
         </>
       ) : null}
     </section>

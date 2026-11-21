@@ -5,9 +5,11 @@ import { folderText } from './item-facts'
 import { groupAccessWords } from './shared-with-model'
 
 /**
- * Details grid: every fact about this item in its own labelled place.
- * A fact the Console does not know is a dash, never a guessed value; a fact
- * whose read failed says so ("Could not load") instead of a dash.
+ * Details: the one place for every fact about this item — owner, sharing,
+ * created, folder, the full item ID, and group access. The header above
+ * carries only the name, type, summary and pills, so nothing here repeats
+ * it. A fact the Console does not know is a dash, never a guessed value;
+ * a fact whose read failed says so ("Could not load") instead of a dash.
  */
 export function ItemDetailsGrid({
   item,
@@ -54,7 +56,7 @@ export function ItemDetailsGrid({
         <div>
           <dt>Item ID</dt>
           <dd>
-            <CopyId id={item.id} />
+            <CopyId id={item.id} full />
           </dd>
         </div>
         <div>

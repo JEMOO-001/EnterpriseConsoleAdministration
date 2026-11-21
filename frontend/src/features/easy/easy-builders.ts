@@ -302,6 +302,23 @@ function traceStatus(access: UserAccessTrace['steps'][number]['access']): EasySt
  * the Sharing screen with this item pre-selected so the fix starts there.
  * Nothing here changes sharing; it only explains where the flow cuts.
  */
+/**
+ * Collapse the trace's caveat bullets into one short note. The backend
+ * repeats the same limit in several wordings ("sharing prerequisites
+ * only", "not a live test of effective access", "does not test sign-in,
+ * service security, or effective access"); when every limitation says
+ * that, one note carries it. A limitation saying something different is
+ * not a repeat — it is shown as-is, so no distinct warning is hidden.
+ */
+export function collapseLimitations(limitations: string[]): string | null {
+  if (limitations.length === 0) return null
+  const repeatsPrerequisite = (note: string) =>
+    /prerequisite|effective access|sign-in|service security/i.test(note)
+  if (limitations.every(repeatsPrerequisite))
+    return 'Sharing-prerequisite check only — it does not test sign-in, service security, or effective access.'
+  return limitations[0]
+}
+
 export function buildUserTrace(trace: UserAccessTrace): UserTraceView {
   const rootTitle = trace.steps[0]?.title ?? 'this item'
   const headline =
