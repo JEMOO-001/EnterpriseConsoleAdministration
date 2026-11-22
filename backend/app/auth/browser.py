@@ -1,9 +1,11 @@
 import json
 from hashlib import sha256
+from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 
 from app.auth.errors import ConsoleAuthError, invalid_input
+from app.core.config import is_local_network_host
 
 
 def origin_rejected() -> ConsoleAuthError:
@@ -19,8 +21,31 @@ class BrowserBoundary:
     def __init__(self, console_origin: str):
         self.origin = console_origin
         self._secure = console_origin.startswith("https://")
+        # The configured origin stays loopback (see Settings.validate_console_origin).
+        # A browser on this machine's local network reaches the Console through the
+        # same Vite server on the same scheme and port, so its Origin is the same
+        # origin with a local-network host instead of a loopback one; that is
+        # accepted too, and nothing else is.
+        parsed = urlsplit(console_origin)
+        self._origin_scheme = parsed.scheme
+        self._origin_port = parsed.port or {"http": 80, "https": 443}[parsed.scheme]
         # Distinct origins (for example a fixture and the live Console) cannot share a cookie.
         self.cookie_name = f"portal_console_session_{sha256(console_origin.encode()).hexdigest()[:12]}"
+
+    def _accepts_origin(self, origin: str | None) -> bool:
+        """The configured origin, or the same scheme and port on a local-network host."""
+        if origin is None:
+            return False
+        try:
+            parsed = urlsplit(origin)
+            port = parsed.port
+        except ValueError:
+            return False
+        if parsed.scheme != self._origin_scheme:
+            return False
+        if (port or {"http": 80, "https": 443}[parsed.scheme]) != self._origin_port:
+            return False
+        return bool(parsed.hostname) and is_local_network_host(parsed.hostname)
 
     def session_id(self, request: Request) -> str | None:
         return request.cookies.get(self.cookie_name) or None
@@ -31,11 +56,12 @@ class BrowserBoundary:
 
     def set_cookie(self, response: Response, session_id: str) -> None:
         # No Max-Age or Expires: a browser-session cookie, never a remembered sign-in.
-        # HTTP is accepted only because the Console origin is validated as loopback.
-        # `Secure` is therefore off on the default HTTP loopback origin by design:
-        # it cannot be set on plain HTTP, and loopback traffic is not visible to
-        # other hosts. If non-loopback serving is ever allowed, it must require
-        # HTTPS and set `Secure` (consider the `__Host-` prefix) first.
+        # HTTP is accepted because the Console origin is loopback or a local-network
+        # address. `Secure` is therefore off on the default HTTP origin by design:
+        # it cannot be set on plain HTTP. Loopback traffic is not visible to other
+        # hosts, but local-network traffic is visible to other hosts on that network,
+        # so use this setup only on a trusted local network and never expose it
+        # beyond the LAN (no port-forwarding, no public address).
         response.set_cookie(
             self.cookie_name,
             session_id,
@@ -48,7 +74,7 @@ class BrowserBoundary:
     def check_read(self, request: Request) -> None:
         origin = request.headers.get("origin")
         site = request.headers.get("sec-fetch-site")
-        if (origin is not None and origin != self.origin) or (
+        if (origin is not None and not self._accepts_origin(origin)) or (
             site is not None and site not in ("same-origin", "none")
         ):
             raise origin_rejected()
@@ -60,7 +86,9 @@ class BrowserBoundary:
 
     def check_mutation(self, request: Request) -> None:
         site = request.headers.get("sec-fetch-site")
-        if request.headers.get("origin") != self.origin or (site is not None and site != "same-origin"):
+        if not self._accepts_origin(request.headers.get("origin")) or (
+            site is not None and site != "same-origin"
+        ):
             raise origin_rejected()
 
     async def read_json(self, request: Request) -> object:

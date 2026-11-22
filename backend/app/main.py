@@ -6,12 +6,12 @@ from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 from traceback import extract_tb
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import ROUTERS
 from app.api.auth import register_auth_errors
@@ -27,7 +27,7 @@ from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
 from app.content.sharing_previews import GroupSharingPreviewFactory
-from app.core.config import Settings
+from app.core.config import Settings, is_local_network_host
 from app.health.service import HealthService
 from app.inventory.registry import MAX_INVENTORY_TARGETS, InventoryTarget, TargetRegistry
 from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
@@ -171,8 +171,33 @@ async def _lifespan(
             yield
 
 
+class _LocalHostMiddleware:
+    """Reject Host headers that are neither loopback nor a local-network address.
+
+    The Console is served on localhost and on this machine's local network
+    (Vite and uvicorn both listen on all interfaces), so the Host header is
+    the loopback address or whatever LAN IP the machine currently has — it
+    cannot be listed in advance. A public or documentation host is rejected,
+    exactly as the previous loopback-only TrustedHost list rejected it.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = dict(scope.get("headers", [])).get(b"host")
+            if host is not None:
+                hostname = urlsplit("//" + host.decode("latin-1")).hostname
+                if hostname is None or not is_local_network_host(hostname):
+                    response = JSONResponse(status_code=400, content={"detail": "Invalid host."})
+                    await response(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
 def _add_middleware(app: FastAPI) -> None:
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    app.add_middleware(_LocalHostMiddleware)
     # API JSON only: the backend does not serve frontend/dist, so this compresses
     # API responses (health, history, traces) and nothing else. Added last so it
     # wraps the whole stack, including the security-headers middleware below.

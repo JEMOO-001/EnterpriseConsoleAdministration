@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: '127.0.0.1',
+    // Listen on all interfaces: localhost and this machine's local network.
+    // The browser opens http://127.0.0.1:5173 or http://<LAN-IP>:5173, and
+    // /api is proxied server-side to the backend, so the page and the API
+    // stay same-origin on both addresses.
+    host: true,
     port: 5173,
     strictPort: true,
     proxy: {

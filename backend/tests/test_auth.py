@@ -18,7 +18,7 @@ from app.auth.store import SessionStore
 from app.clients.portal import PortalClient
 from app.clients.portal_auth import PortalAuthClient, PortalIdentity
 from app.content.extractor import ReferenceExtractor
-from app.core.config import Settings
+from app.core.config import Settings, is_local_network_host
 from app.health.service import HealthService
 from app.main import create_app
 
@@ -262,6 +262,82 @@ def test_cookie_names_and_console_origin_are_bound_to_loopback(monkeypatch):
     ):
         with pytest.raises(ValidationError):
             Settings(_env_file=None, console_origin=value)
+
+
+@pytest.mark.parametrize(
+    "hostname",
+    [
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "10.0.0.5",
+        "172.16.0.1",
+        "172.31.255.255",
+        "192.168.1.13",
+        "169.254.1.2",
+        "fc00::1",
+        "fe80::1",
+    ],
+)
+def test_local_network_host_accepts_loopback_and_private_addresses(hostname):
+    assert is_local_network_host(hostname) is True
+
+
+@pytest.mark.parametrize(
+    "hostname",
+    [
+        "example.com",
+        "8.8.8.8",
+        "172.32.0.1",
+        # Documentation range: `is_private` is True for it, but it is not on
+        # this machine's local network.
+        "203.0.113.5",
+        "192.0.2.1",
+        "",
+    ],
+)
+def test_local_network_host_rejects_public_and_documentation_addresses(hostname):
+    assert is_local_network_host(hostname) is False
+
+
+def test_local_network_origin_is_accepted_on_the_console_port():
+    async def test(app, portal, clock):
+        async with browser(app) as client:
+            csrf = (await client.get("/api/auth/session")).json()["csrf_token"]
+            valid = {"username": "alice", "password": PASSWORD}
+            for origin in (
+                "http://192.168.1.13:5174",
+                "http://8.8.8.8:5173",
+                "http://203.0.113.5:5173",
+            ):
+                response = await client.post(
+                    "/api/auth/login",
+                    json=valid,
+                    headers=mutation(csrf, Origin=origin),
+                )
+                assert (response.status_code, response.json()["code"]) == (403, "ORIGIN_REJECTED")
+            response = await client.post(
+                "/api/auth/login",
+                json=valid,
+                headers=mutation(csrf, Origin="http://192.168.1.13:5173"),
+            )
+            assert response.status_code == 200
+            assert response.json()["state"] == "authenticated"
+
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://192.168.1.13",
+            headers={"X-Console-Request": "1"},
+        ) as lan_client:
+            assert (await lan_client.get("/api/auth/session")).status_code == 200
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://8.8.8.8",
+            headers={"X-Console-Request": "1"},
+        ) as public_client:
+            assert (await public_client.get("/api/auth/session")).status_code == 400
+
+    scenario(test)
 
 
 @pytest.mark.parametrize(

@@ -1,5 +1,5 @@
 from datetime import datetime
-from ipaddress import ip_address
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,6 +40,37 @@ def is_loopback_host(hostname: str) -> bool:
         return ip_address(hostname).is_loopback
     except ValueError:
         return False
+
+
+# Explicit local-network ranges only. `ip_address(...).is_private` is not used
+# here: it is also True for documentation and other reserved ranges (for
+# example 203.0.113.5), which are not on this machine's local network.
+_LOCAL_NETWORKS = (
+    ip_network("10.0.0.0/8"),
+    ip_network("172.16.0.0/12"),
+    ip_network("192.168.0.0/16"),
+    ip_network("169.254.0.0/16"),
+    ip_network("fc00::/7"),
+    ip_network("fe80::/10"),
+)
+
+
+def is_local_network_host(hostname: str) -> bool:
+    """True for a host reachable only on this machine or its local network.
+
+    Loopback, `localhost`, RFC 1918 private IPv4, link-local IPv4, and IPv6
+    unique-local / link-local addresses. A public or documentation address is
+    never a local-network host, whatever its `is_private` flag says.
+    """
+    if hostname == "localhost":
+        return True
+    try:
+        address = ip_address(hostname)
+    except ValueError:
+        return False
+    if address.is_loopback:
+        return True
+    return any(address.version == network.version and address in network for network in _LOCAL_NETWORKS)
 
 
 class Settings(BaseSettings):

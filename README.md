@@ -281,12 +281,23 @@ In the frontend directory:
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. Stop each foreground server with Ctrl+C.
-`CONSOLE_ORIGIN` must match that exact browser origin; use no trailing slash.
+Open **http://127.0.0.1:5173** on this machine, or **http://&lt;LAN-IP&gt;:5173**
+from another device on the same local network. Find this machine's LAN IP
+with `ipconfig` in PowerShell (the `IPv4 Address`, usually 192.168.x.x).
+Both servers listen on all local interfaces; the page and the API stay
+same-origin on either address, so sign-in, Portal health, and the item page
+work the same on both. Stop each foreground server with Ctrl+C.
+`CONSOLE_ORIGIN` must match the loopback browser origin (`http://127.0.0.1:5173`
+by default); use no trailing slash. Local-network origins on the same scheme
+and port are accepted in addition to it — no setting is needed for the LAN IP.
 The fixture has its own origin and cookie name. Use one backend process without
 reload or multiple workers; restarting it ends all in-memory Console sessions.
 The Vite server proxies `/api` to the localhost backend on port 8000.
 `npm run preview` only serves the built frontend; it does not provide the API proxy.
+
+Only use the LAN address on a trusted local network: anyone on that network
+can open the Console. Do not port-forward it and do not expose it beyond the
+LAN.
 
 ## Verify
 
@@ -430,13 +441,19 @@ preserved. The guide includes an isolated database setup and focused test gate.
   read permissions. Startup helpers disable request access logs to keep investigation
   usernames out of server logs; outbound HTTP informational request logging is also
   suppressed. Usernames and search terms remain in local browser URLs.
-- Both servers listen on loopback. Do not expose this development setup to other
-  machines. Remote administration requires authentication, HTTPS termination,
-  authorization, durable audit storage, and the applicable deployment checks.
+- Both servers listen on all local interfaces (localhost and this machine's
+  local network). Use this development setup only on a trusted local network:
+  anyone on that network can open the Console. Do not port-forward it and do
+  not expose it beyond the LAN. Remote administration requires authentication,
+  HTTPS termination, authorization, durable audit storage, and the applicable
+  deployment checks.
 - Cookies are HttpOnly, SameSite=Strict, restricted to `/api`, and rotate on
-  identity changes. Mutations require the configured Origin and a session CSRF
-  token. The HTTP localhost setup omits Secure; local services share host cookies
-  across ports. Use this setup only on a trusted computer. HTTPS origins set Secure.
+  identity changes. Mutations require a local (loopback or local-network)
+  Origin on the configured scheme and port, and a session CSRF token. The HTTP
+  local setup omits Secure; local services share host cookies across ports.
+  Local-network traffic is visible to other hosts on that network, so use this
+  setup only on a trusted computer and a trusted local network. HTTPS origins
+  set Secure.
 - Sessions are bounded to 16 authenticated and 256 other contexts. Failed
   sign-ins are limited to five per 15 minutes. The development proxy shares one
   local client address, so this failure budget is shared by local browsers.

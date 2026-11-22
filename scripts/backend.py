@@ -915,7 +915,7 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument(
-        "--port", type=int, help="Override the loopback development server port."
+        "--port", type=int, help="Override the development server port."
     )
     parser.add_argument(
         "--slice",
@@ -1664,7 +1664,8 @@ def main() -> None:
             "uvicorn",
             module,
             "--host",
-            "127.0.0.1",
+            # Listen on all interfaces: localhost and this machine's local network.
+            "0.0.0.0",
             "--port",
             str(port),
             "--no-server-header",
@@ -1686,7 +1687,9 @@ def main() -> None:
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                 )
             print(
-                f"Backend process launched for http://127.0.0.1:{port} (PID {process.pid}); startup log: .runtime/{log_name}."
+                f"Backend listening on all local interfaces: http://127.0.0.1:{port} "
+                f"and http://<this-machine-LAN-IP>:{port} (PID {process.pid}); "
+                f"startup log: .runtime/{log_name}."
             )
         else:
             subprocess.run(command, cwd=BACKEND, check=True)
