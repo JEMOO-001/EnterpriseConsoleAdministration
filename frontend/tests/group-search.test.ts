@@ -71,4 +71,35 @@ describe('fetchAllGroups', () => {
     )
     assert.equal(fetched.length, 1)
   })
+
+  it('loads every page through the directory API by default, as the item-page panel does', async (t) => {
+    // The item-page panel calls fetchAllGroups with no custom fetcher, so
+    // the default (directoryApi.groups) must itself page — otherwise the
+    // panel would still show only the first 20 groups.
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
+    t.after(() =>
+      previous
+        ? Object.defineProperty(globalThis, 'window', previous)
+        : Reflect.deleteProperty(globalThis, 'window'),
+    )
+    const requested: string[] = []
+    t.mock.method(globalThis, 'fetch', async (path: string) => {
+      requested.push(path)
+      const start = new URL(path, 'http://console.invalid').searchParams.get('start')
+      const groups =
+        start === '2' ? [group({ id: '2'.repeat(32) })] : [group({ id: '1'.repeat(32) })]
+      return Response.json(page(groups, 2, start === '2' ? -1 : 2))
+    })
+    const fetched = await fetchAllGroups(
+      new URLSearchParams({ mine: 'true' }),
+      new AbortController().signal,
+    )
+    assert.deepEqual(
+      fetched.map((entry) => entry.id),
+      ['1'.repeat(32), '2'.repeat(32)],
+    )
+    assert.ok(requested.every((path) => path.includes('mine=true')))
+    assert.ok(requested.some((path) => path.includes('start=2')))
+  })
 })

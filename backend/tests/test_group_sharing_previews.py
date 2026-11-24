@@ -300,15 +300,21 @@ def test_unshare_preview_succeeds_when_item_is_shared_with_exactly_the_target_gr
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("operation,shared", [("unshare", False), ("share", True)])
-def test_preview_refuses_a_change_that_does_not_match_the_observed_group_list(peer, operation, shared):
+@pytest.mark.parametrize(
+    "operation,shared,code",
+    [
+        ("unshare", False, "GROUP_SHARING_EVIDENCE_UNVERIFIED"),
+        ("share", True, "GROUP_SHARING_ALREADY_SHARED"),
+    ],
+)
+def test_preview_refuses_a_change_that_does_not_match_the_observed_group_list(peer, operation, shared, code):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
             await sign_in(client)
             peer.shared = shared
             response = await post(client, PREFIX + "/previews", {**BODY, "operation": operation})
             assert response.status_code == 409, response.text
-            assert response.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert response.json()["code"] == code
             assert await saved_count(app) == 0
 
     asyncio.run(run())

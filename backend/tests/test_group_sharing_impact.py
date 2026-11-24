@@ -244,7 +244,7 @@ def test_selected_membership_is_positive_or_unknown_and_never_a_negative_access_
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("sharing", ["public", "org", "shared", "unknown"])
+@pytest.mark.parametrize("sharing", ["public", "org", "unknown"])
 def test_conflicting_root_observation_withholds_impact_report(sharing):
     async def run():
         service = GroupSharingImpactService(
@@ -257,6 +257,27 @@ def test_conflicting_root_observation_withholds_impact_report(sharing):
         with pytest.raises(OperationsError) as error:
             await service.inspect(ITEM, GROUP, "alice")
         assert error.value.code == "GROUP_SHARING_EVIDENCE_STALE"
+
+    asyncio.run(run())
+
+
+def test_impact_for_share_keeps_a_group_shared_root():
+    """A share root already shared with other groups is consistent now: the
+    additive share keeps those groups and adds the target."""
+
+    async def run():
+        evidence = Evidence()
+        service = GroupSharingImpactService(
+            evidence,
+            Dependencies(root_sharing="shared"),
+            Access(),
+            Actor("https://portal.example/portal", "alice"),
+            lambda: None,
+        )
+        report = await service.inspect(ITEM, GROUP, "alice")
+        assert report.observed_item_sharing == "shared"
+        assert report.sharing_applied is False and report.effective_access_tested is False
+        assert evidence.confirmed == 1
 
     asyncio.run(run())
 

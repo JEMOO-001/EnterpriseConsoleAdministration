@@ -9,7 +9,11 @@ from app.auth.connections import ConnectionFactory
 from app.auth.store import SessionLease
 from app.clients.observer import RequestObserver
 from app.clients.sharing import PortalAuthenticationError
-from app.content.sharing_action_models import SharingActionOriginal, SharingDependencyOriginal
+from app.content.sharing_action_models import (
+    SharingActionOriginal,
+    SharingDependencyOriginal,
+    admin_note_for,
+)
 from app.content.sharing_action_store import GroupSharingActionStore
 from app.content.sharing_approval_models import ApprovalKey
 from app.content.sharing_approval_service import GroupSharingApprovalService
@@ -143,21 +147,20 @@ def _original(
     report, native = inspection.report, inspection.native
     item, group = native.snapshot.item, native.snapshot.group
     if (
-        item.id,
-        group.id,
-        report.item_id,
-        report.group_id,
-        report.subject.username,
-        report.subject.group_id,
-        tuple(item.groups),
-    ) != (
-        request.item_id,
-        request.group_id,
-        request.item_id,
-        request.group_id,
-        request.username,
-        request.group_id,
-        (request.group_id,) if request.operation == "unshare" else (),
+        (item.id, group.id, report.item_id, report.group_id, report.subject.username, report.subject.group_id)
+        != (
+            request.item_id,
+            request.group_id,
+            request.item_id,
+            request.group_id,
+            request.username,
+            request.group_id,
+        )
+        # A share adds the target to the observed list; an unshare removes
+        # it. Either way the observed list is the before-state the preview
+        # records, including a non-empty list for an additive share.
+        or (request.operation == "share" and request.group_id in item.groups)
+        or (request.operation == "unshare" and request.group_id not in item.groups)
     ):
         raise OperationsError(
             409, "GROUP_SHARING_EVIDENCE_UNVERIFIED", "Selected sharing evidence is unverified."
@@ -167,6 +170,12 @@ def _original(
         item_id=item.id,
         group_id=group.id,
         subject=request.username,
+        # The administrator context comes from the same native evidence
+        # that verified the item: the signed-in user's Portal role, never
+        # a frontend claim. An administrator acting for another owner is
+        # named in the note; any other case reports no note.
+        is_admin=native.snapshot.principal.is_admin,
+        admin_note=admin_note_for(native.snapshot.principal.is_admin, item.owner, request.username),
         item_title=item.title,
         item_type=item.kind,
         item_modified_ms=item.modified_ms,
@@ -175,7 +184,7 @@ def _original(
         group_owner=group.owner,
         group_access=group.access,
         caller_membership=group.caller_membership,
-        before_groups=(group.id,) if request.operation == "unshare" else (),
+        before_groups=tuple(item.groups),
         membership=report.subject.state,
         memberships_truncated=report.subject.memberships_truncated,
         dependencies=tuple(

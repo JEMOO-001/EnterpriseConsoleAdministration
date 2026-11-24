@@ -5,6 +5,7 @@ import type { SharingApplyView, SharingRequestView } from '../src/api/group-shar
 import {
   approvableTargets,
   dependencyPlanReasonText,
+  dependencyShareTargets,
   groupSharingWords,
   planCounts,
   runDependencyShare,
@@ -81,6 +82,27 @@ test('share targets are the plan rows to share, root first', () => {
   assert.equal(shareTargets(untitled)[0].title, 'Untitled item')
 })
 
+test('a row shared with other groups but not the target is a share target', () => {
+  // The backend shape for that row under additive sharing: `share` with no
+  // reason — the batch shares it and keeps the other groups.
+  const elsewhere = {
+    ...plan,
+    dependencies: [
+      row({
+        key: DEP,
+        item_id: DEP,
+        title: 'Shared elsewhere',
+        depth: 1,
+        note: 'Not shared with the selected group yet; sharing adds this group and keeps any others.',
+      }),
+    ],
+  } as unknown as DependencySharingPlan
+  assert.deepEqual(shareTargets(elsewhere), [
+    { itemId: ID, title: 'Root map', itemType: 'Web Map' },
+    { itemId: DEP, title: 'Shared elsewhere', itemType: 'Web Map' },
+  ])
+})
+
 test('approvable targets add rows blocked only by a missing grant or approval', () => {
   const withUngranted = {
     ...plan,
@@ -106,6 +128,27 @@ test('approvable targets add rows blocked only by a missing grant or approval', 
     { itemId: 'f'.repeat(32), title: 'Ungranted layer', itemType: 'Feature Service' },
   ])
   assert.match(dependencyPlanReasonText.not_granted, /approval/)
+})
+
+test('share preview lists the dependencies, not the root item itself', () => {
+  assert.deepEqual(dependencyShareTargets(plan, ID), [
+    { itemId: DEP, title: 'Owned map', itemType: 'Web Map' },
+  ])
+  const rootOnly = {
+    ...plan,
+    dependencies: [],
+  } as unknown as DependencySharingPlan
+  assert.deepEqual(dependencyShareTargets(rootOnly, ID), [])
+})
+
+test('shared-with-other-groups no longer states the private-item rule', () => {
+  assert.match(
+    dependencyPlanReasonText.shared_with_other_groups,
+    /adds this group and keeps the others/,
+  )
+  assert.doesNotMatch(dependencyPlanReasonText.shared_with_other_groups, /no groups yet/)
+  // Already shared with the target still blocks: nothing to do.
+  assert.match(dependencyPlanReasonText.already_shared, /Already shared/)
 })
 
 test('plan counts split share, already-working and blocked rows', () => {

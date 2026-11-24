@@ -29,6 +29,12 @@ export interface SharingRequestView {
   username: string
   membership: 'reported_member' | 'not_reported' | 'unavailable'
   memberships_truncated: boolean
+  // Admin context, when the backend reports it: the preview was prepared
+  // under an administrator override (e.g. sharing an item owned by another
+  // user). Absent on records from before the backend reports it, and never
+  // decided by the frontend — the backend is the authority.
+  is_admin: boolean
+  admin_note: string | null
   before_groups: string[]
   requested_groups: string[]
   dependencies: SharingDependency[]
@@ -138,6 +144,22 @@ function identifier(value: unknown): string {
   if (!idPattern.test(id)) return refuse()
   return id
 }
+function optionalIdentifierList(value: unknown): string[] {
+  // The backend records before_groups on the preview/apply record, but it is
+  // optional: an older record (or a private item) carries no list, which
+  // means no groups before the change.
+  if (value === undefined || value === null) return []
+  return identifierList(value)
+}
+function optionalAdminNote(value: unknown): string | null {
+  if (value === undefined || value === null) return null
+  return text(value, 1024)
+}
+function optionalIsAdmin(value: unknown): boolean {
+  if (value === undefined || value === null) return false
+  if (typeof value !== 'boolean') return refuse()
+  return value
+}
 function identifierList(value: unknown): string[] {
   if (!Array.isArray(value)) return refuse()
   const seen = new Set<string>()
@@ -230,7 +252,9 @@ export function sharingRequestView(value: unknown, expectedItemId?: string): Sha
     username: text(data.username, 128),
     membership: data.membership as SharingRequestView['membership'],
     memberships_truncated: data.memberships_truncated,
-    before_groups: identifierList(data.before_groups),
+    is_admin: optionalIsAdmin(data.is_admin),
+    admin_note: optionalAdminNote(data.admin_note),
+    before_groups: optionalIdentifierList(data.before_groups),
     requested_groups: identifierList(data.requested_groups),
     dependencies: data.dependencies.map(dependency),
     dependency_edges: data.dependency_edges,

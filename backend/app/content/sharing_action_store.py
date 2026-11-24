@@ -7,6 +7,10 @@ A fence is released only when its unshare completes accepted: the item is back t
 Private, so nothing outstanding remains. A refused or unknown receipt never releases
 it. A fence whose owning action is already a completed accepted unshare is stale
 (it predates this release policy) and is released on the next share attempt.
+A fence whose owning share completed accepted with a verified recheck is released
+by the dispatch service at apply time (see GroupSharingActionStore.release_fence):
+the share is in a known-good state, so an additive share can follow. The fence
+row still anchors recovery: an unshare claim re-creates it when it was released.
 """
 
 import math
@@ -267,6 +271,52 @@ class GroupSharingActionStore:
         async with self._database.transaction() as session:
             return await self._live_fence(session, actor, item_id, release=False) is not None
 
+    async def release_fence(self, actor: Actor, item_id: str, action_id: str) -> None:
+        """Delete the fence for one completed accepted share, after its
+        recheck verified. Only the dispatch service calls this, only after an
+        accepted receipt with a verified recheck; anything else — in-flight,
+        refused, unknown, unverified, or a different action — leaves the
+        fence untouched, so the release never widens into a general un-fence.
+        The reserved recovery for the share stays claimable: an unshare claim
+        re-creates the fence row when it needs one.
+        """
+        _actor(actor)
+        selected_id(item_id)
+        selected_id(action_id)
+
+        async def write():
+            async with self._database.transaction() as session:
+                await lock_admission(session)
+                row = (
+                    await session.execute(
+                        select(*_columns(actions)).where(
+                            actions.c.id == action_id,
+                            _owner(actions, actor),
+                        )
+                    )
+                ).first()
+                if row is None:
+                    return
+                try:
+                    record = _record(row)
+                except StorageUnavailable:
+                    return
+                if (
+                    record.state != "completed"
+                    or record.receipt != "accepted"
+                    or record.original.operation != "share"
+                ):
+                    return
+                await session.execute(
+                    delete(fences).where(
+                        fences.c.portal == actor.portal,
+                        fences.c.item_id == item_id,
+                        fences.c.action_id == action_id,
+                    )
+                )
+
+        await shielded(write())
+
     async def check_shareable(self, actor: Actor, item_id: str) -> None:
         """Fail fast for a share preview on a fenced item, before any Portal read.
 
@@ -463,9 +513,22 @@ class GroupSharingActionStore:
                         or parent.original.item_id != expected.item_id
                         or parent.original.group_id != expected.group_id
                         or parent.original.subject != expected.subject
-                        or fence is None
-                        or fence.action_id != parent.id
                     ):
+                        raise _conflict("GROUP_SHARING_RECOVERY_UNVERIFIED")
+                    if fence is None:
+                        # The fence was released after the parent share
+                        # completed accepted with a verified recheck. The
+                        # in-flight unshare still needs its anchor, so
+                        # re-create the fence pointing at the parent; the
+                        # update below then moves it to this claim.
+                        await session.execute(
+                            insert(fences).values(
+                                portal=actor.portal,
+                                item_id=expected.item_id,
+                                action_id=parent.id,
+                            )
+                        )
+                    elif fence.action_id != parent.id:
                         raise _conflict("GROUP_SHARING_RECOVERY_UNVERIFIED")
                     reserved = (
                         await session.execute(

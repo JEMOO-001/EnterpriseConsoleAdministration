@@ -19,6 +19,8 @@ import { SharingOutcome } from './SharingOutcome'
 import { useSharingWorkflow } from './useSharingWorkflow'
 import { useDebouncedQuery } from './useDebouncedQuery'
 import { fetchAllGroups, mergeGroupLists } from './group-search'
+import { dependencyShareTargets } from './dependency-sharing'
+import { additivePreviewSentence, UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
   if (ids.length === 0) return 'none'
@@ -158,6 +160,8 @@ export function EasySharingPage() {
     ...(itemSharing.data?.groups ?? []),
     ...(group ? [{ id: group.id, title: group.title }] : []),
   ]
+  const dependencyTargets =
+    dependencyPlan.data && item ? dependencyShareTargets(dependencyPlan.data, item.id) : []
   const working = busy !== null
   const confirmVerb =
     operation === 'share'
@@ -359,6 +363,20 @@ export function EasySharingPage() {
                 <p>
                   This will {record.operation} {record.item_title} with {record.group_title}.
                 </p>
+                <p>{additivePreviewSentence(record, (ids) => groupTitles(ids, knownGroups))}</p>
+                {record.admin_note ? (
+                  <p>{record.admin_note}</p>
+                ) : record.is_admin && record.username !== item.owner ? (
+                  <p>Acting as Portal Administrator on behalf of {item.owner}.</p>
+                ) : null}
+                {record.operation === 'unshare' ? (
+                  <p>{UNSHARE_SCOPE_NOTE}</p>
+                ) : withDependencies && dependencyTargets.length > 0 ? (
+                  <p>
+                    Also sharing with {record.group_title}:{' '}
+                    {dependencyTargets.map((target) => target.title).join(', ')}.
+                  </p>
+                ) : null}
                 <div className="easy-before-after">
                   <p className="easy-before">
                     <strong>Before:</strong> {groupTitles(record.before_groups, knownGroups)}
@@ -412,8 +430,8 @@ export function EasySharingPage() {
             ) : (
               <p className="easy-muted">
                 Pick an item and a group first, then save a preview. Saving a preview sends no
-                change. Share needs a private item with no groups yet; unshare needs the item shared
-                with exactly this group.
+                change. Sharing adds the selected group and keeps the groups the item is already
+                shared with; unsharing removes only the selected group.
               </p>
             )}
             {item && group && !record ? (

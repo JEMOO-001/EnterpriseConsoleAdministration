@@ -115,6 +115,13 @@ function row(value: unknown): DependencySharingPlanRow {
   if (plan === 'share' && reason !== null) return refuse()
   if (plan === 'blocked' && reason === null) return refuse()
   if (plan === 'none' && reason !== 'already_shared' && reason !== 'broad_sharing') return refuse()
+  // `shared_with_other_groups` is no longer a live reason: the backend never
+  // emits it — a row shared with other groups but not the target falls through
+  // to the ownership, type and grant checks and is marked `share` with no
+  // reason when they pass. A row carrying it cannot be verified under additive
+  // sharing (it would claim a shareable row is blocked, or a no-change row
+  // needs a change), so refuse the whole plan rather than showing it.
+  if (reason === 'shared_with_other_groups') return refuse()
   return {
     key: rowKey,
     item_id: itemId as string | null,

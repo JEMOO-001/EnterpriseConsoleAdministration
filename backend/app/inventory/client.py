@@ -170,13 +170,24 @@ def _log_settings_acknowledgement(body: dict) -> None:
 _SELECTED_ID = re.compile(r"[0-9a-f]{32}")
 
 
-def _sharing_form(operation: str, username: str, item_id: str, group_id: str) -> dict:
+def _sharing_form(
+    operation: str,
+    username: str,
+    item_id: str,
+    group_id: str,
+    *,
+    existing_groups: tuple[str, ...] = (),
+) -> dict:
     """One fixed owner share/unshare form; no audience flag is ever reconstructed.
 
-    The Console only ever shares a verified private item with one exact ordinary
-    group: everyone/org stay false and confirmItemControl stays false because the
-    evidence subset requires a group with no update capability. Unshare sends only
-    the exact group. The caller supplies no URL, body field or audience value.
+    The Console shares a verified item with one exact ordinary group, added
+    to the groups the item is already shared with: the form sends the union
+    (observed groups first, then the new group), so the share keeps the
+    existing groups whether Portal adds to the list or replaces it. Everyone
+    and org stay false and confirmItemControl stays false because the
+    evidence subset requires a group with no update capability. Unshare sends
+    only the exact group. The caller supplies no URL, body field or audience
+    value.
     """
     if operation not in ("share", "unshare"):
         raise ValueError("A fixed owner sharing operation is required.")
@@ -187,12 +198,21 @@ def _sharing_form(operation: str, username: str, item_id: str, group_id: str) ->
         or not username.isprintable()
         or not _SELECTED_ID.fullmatch(item_id)
         or not _SELECTED_ID.fullmatch(group_id)
+        or type(existing_groups) is not tuple
+        or len(existing_groups) > 100
+        or any(not _SELECTED_ID.fullmatch(entry) for entry in existing_groups)
+        or len(set(existing_groups)) != len(existing_groups)
     ):
         raise ValueError("A verified owner, item and group are required for sharing.")
-    form = {"groups": group_id}
     if operation == "share":
+        if group_id in existing_groups:
+            raise ValueError("A share target already shared cannot be shared again.")
+        form = {"groups": ",".join((*existing_groups, group_id))}
         form.update({"everyone": "false", "org": "false", "confirmItemControl": "false"})
-    return form
+        return form
+    if existing_groups:
+        raise ValueError("An unshare sends only the exact group.")
+    return {"groups": group_id}
 
 
 def _sharing_acknowledgement(operation: str, item_id: str, group_id: str) -> Callable[[dict], None]:
@@ -411,19 +431,28 @@ class InventoryClient:
         )
 
     async def portal_share_item(
-        self, username: str, item_id: str, group_id: str, *, before_dispatch: BeforeNativeDispatch
+        self,
+        username: str,
+        item_id: str,
+        group_id: str,
+        *,
+        existing_groups: tuple[str, ...] = (),
+        before_dispatch: BeforeNativeDispatch,
     ) -> Exchange:
         """Internal fixed owner share POST; the caller must commit authorized intent before dispatch.
 
-        POST sharing/rest/content/users/{username}/items/{item_id}/share with one exact
-        group and no broader audience. Documented response: {"notSharedWith": [...],
-        "itemId": ...}; a listed group is a native refusal, projected by the caller.
+        POST sharing/rest/content/users/{username}/items/{item_id}/share with
+        the union of the item's observed groups and the new group, and no
+        broader audience. ``username`` is the item owner (the signed-in user,
+        or the owner an administrator shares for). Documented response:
+        {"notSharedWith": [...], "itemId": ...}; a listed group is a native
+        refusal, projected by the caller.
         """
         return await self._send(
             "POST",
             self._portal.endpoint("sharing", "rest", "content", "users", username, "items", item_id, "share"),
             "sharing/rest/content/users/{userName}/items/{itemId}/share",
-            form=_sharing_form("share", username, item_id, group_id),
+            form=_sharing_form("share", username, item_id, group_id, existing_groups=existing_groups),
             portal_credential=True,
             validate=_sharing_acknowledgement("share", item_id, group_id),
             before_dispatch=before_dispatch,
@@ -435,7 +464,8 @@ class InventoryClient:
         """Internal fixed owner unshare POST; the caller must commit authorized intent before dispatch.
 
         POST sharing/rest/content/users/{username}/items/{item_id}/unshare with one exact
-        group. Documented response: {"notUnsharedFrom": [...], "itemId": ...}; a listed
+        group. ``username`` is the item owner (the signed-in user, or the owner an
+        administrator shares for). Documented response: {"notUnsharedFrom": [...], "itemId": ...}; a listed
         group is a native refusal, projected by the caller.
         """
         return await self._send(

@@ -10,10 +10,16 @@ import {
 } from '../../api/group-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { TypeBadge } from './easy-kit'
+import { fetchAllGroups } from './group-search'
+import { additivePreviewSentence, UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
 import { groupOptionLabel, userOptionLabel } from './sharing-pickers'
 
-function groupList(groups: string[]): string {
-  return groups.length ? groups.join(', ') : 'none'
+/** Titles for a list of group ids, from the groups this panel knows; an id
+    with no known title is shown as itself, so the preview never hides a
+    group it cannot name. */
+function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
+  if (ids.length === 0) return 'none'
+  return ids.map((id) => known.find((entry) => entry.id === id)?.title ?? id).join(', ')
 }
 
 interface GroupSharingActionsProps {
@@ -54,13 +60,15 @@ function SharingActions({
   useEffect(() => {
     if (!signedIn) return
     const controller = new AbortController()
+    // Same source as the Sharing page: every page of the signed-in user's
+    // groups, not just the first 20, so a group past page one is pickable.
     void Promise.all([
-      directoryApi.groups(new URLSearchParams({ mine: 'true' }), controller.signal),
+      fetchAllGroups(new URLSearchParams({ mine: 'true' }), controller.signal),
       directoryApi.users(new URLSearchParams(), controller.signal),
     ])
       .then(([mine, directoryUsers]) => {
         if (controller.signal.aborted) return
-        setGroups(mine.groups)
+        setGroups(mine)
         setUsers(directoryUsers.users)
       })
       .catch((failure: unknown) => {
@@ -165,6 +173,10 @@ function SharingActions({
     }
   }
   const working = busy !== null
+  const knownGroups = [
+    ...(groups ?? []),
+    ...(record ? [{ id: record.group_id, title: record.group_title }] : []),
+  ]
   return (
     <section className="settings-section" aria-labelledby="group-sharing-actions-title">
       <h2 id="group-sharing-actions-title">Sharing actions</h2>
@@ -293,8 +305,9 @@ function SharingActions({
             )}
             <p>
               The exact group and the Portal username the change is recorded for — always the
-              signed-in operator. Saving a preview sends no change. Share needs a private item with
-              no groups yet; unshare needs the item shared with exactly this group.
+              signed-in operator. Saving a preview sends no change. Sharing adds the selected group
+              and keeps the groups the item is already shared with; unsharing removes only the
+              selected group.
             </p>
             <fieldset>
               <legend>Operation</legend>
@@ -340,9 +353,17 @@ function SharingActions({
                 {record.operation === 'share' ? 'Share' : 'Unshare'} {record.item_title}{' '}
                 <TypeBadge type={record.item_type} /> with {record.group_title} for{' '}
                 {record.username}. Membership: {record.membership.replaceAll('_', ' ')}. Before:{' '}
-                {groupList(record.before_groups)}; after: {groupList(record.requested_groups)}.
-                Saved until {new Date(record.expires_at).toLocaleString()}.
+                {groupTitles(record.before_groups, knownGroups)}; after:{' '}
+                {groupTitles(record.requested_groups, knownGroups)}. Saved until{' '}
+                {new Date(record.expires_at).toLocaleString()}.
               </p>
+              <p>{additivePreviewSentence(record, (ids) => groupTitles(ids, knownGroups))}</p>
+              {record.admin_note ? (
+                <p>{record.admin_note}</p>
+              ) : record.is_admin && record.username !== itemOwner ? (
+                <p>Acting as Portal Administrator on behalf of {itemOwner}.</p>
+              ) : null}
+              {record.operation === 'unshare' ? <p>{UNSHARE_SCOPE_NOTE}</p> : null}
               <ul className="inspection-notes">
                 {record.limitations.map((note, index) => (
                   <li key={`${index}-${note}`}>{note}</li>

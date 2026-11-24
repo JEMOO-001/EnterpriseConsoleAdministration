@@ -143,7 +143,9 @@ def test_apply_share_sends_one_fixed_post_receipt_and_verified_recheck(peer):
             assert body["request"]["confirmation_consumed"] is True
             assert len(peer.posts(SHARE)) == 1 and peer.posts(UNSHARE) == []
             assert peer.shared is True
-            assert await counts(app) == (0, 2, 1)
+            # The accepted share with a verified recheck released the fence,
+            # so an additive share can follow without an unshare first.
+            assert await counts(app) == (0, 2, 0)
             trace = (await client.get("/api/traces/" + response.headers["x-console-trace-id"])).json()
             assert trace["trace"]["operation"] == Operation.GROUP_SHARING_APPLY
             saved = (await client.get(PREFIX + "/requests/" + identifier)).json()
@@ -344,7 +346,9 @@ def test_direct_unshare_preview_applies_once_after_accepted_share_and_recheck_ve
             # One share POST since peer.calls was cleared above (the first
             # share's POST predates the clear).
             assert len(peer.posts(SHARE)) == 1 and peer.shared is True
-            assert await counts(app) == (0, 4, 1)
+            # The second share also completed accepted with a verified
+            # recheck, so its fence was released too.
+            assert await counts(app) == (0, 4, 0)
 
     asyncio.run(run())
 

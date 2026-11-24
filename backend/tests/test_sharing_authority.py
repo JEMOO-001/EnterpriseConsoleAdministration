@@ -187,7 +187,6 @@ def test_unusable_special_or_unknown_group_evidence_never_becomes_ordinary(chang
         ("item", {"classification": {"classification": "Confidential"}}),
         ("item", {"modified": 2**53}),
         ("item", {"title": "bad\ud800"}),
-        ("sharing", {"groups": [GROUP]}),
         ("sharing", {"access": "org"}),
     ],
 )
@@ -307,7 +306,9 @@ def test_unshare_evidence_accepts_an_item_shared_with_exactly_the_target_group(a
             # The same observed state is not a share candidate: it is already shared.
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP)
-            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert error.value.code == "GROUP_SHARING_ALREADY_SHARED"
+            assert error.value.status == 409
+            assert error.value.message == "This item is already shared with the selected group."
 
     asyncio.run(run())
 
@@ -317,7 +318,6 @@ def test_unshare_evidence_accepts_an_item_shared_with_exactly_the_target_group(a
     [
         ("sharing", {"groups": []}),
         ("sharing", {"groups": ["c" * 32]}),
-        ("sharing", {"groups": [GROUP, "c" * 32]}),
         ("sharing", {"access": "org", "groups": [GROUP]}),
         ("item", {"access": "org"}),
     ],
@@ -673,29 +673,34 @@ def test_flat_owner_link_example_without_explicit_wrapped_sharing_is_not_substit
     asyncio.run(run())
 
 
-def test_snapshot_reads_all_four_resources_concurrently():
-    """Each snapshot issues the portal, operator, item and group reads together.
-
-    Every read waits until all four of its snapshot round have entered; a
-    sequential snapshot would deadlock on the first read instead. The gate is
-    widened to four so it cannot serialize the reads under test.
+def test_snapshot_reads_each_wave_concurrently():
+    """Each snapshot reads the portal and operator together, then the item
+    and group together: the item read needs the owner's user-content path,
+    which for an administrator is only known after the operator read
+    establishes the role. A wave that ran its reads one at a time would
+    deadlock on the first read instead. The gate is widened to four so it
+    cannot serialize the reads under test.
     """
 
     async def run():
-        entered: dict[int, set[str]] = {1: set(), 2: set()}
-        release: dict[int, asyncio.Event] = {1: asyncio.Event(), 2: asyncio.Event()}
+        entered: dict[tuple[int, int], set[str]] = {}
+        release: dict[tuple[int, int], asyncio.Event] = {}
 
         async def barrier(path, body, round_number):
-            entered[round_number].add(path)
-            if len(entered[round_number]) == 4:
-                release[round_number].set()
-            await asyncio.wait_for(release[round_number].wait(), 5)
+            wave = 1 if path in PATHS[:2] else 2
+            key = (round_number, wave)
+            entered.setdefault(key, set()).add(path)
+            event = release.setdefault(key, asyncio.Event())
+            if len(entered[key]) == 2:
+                event.set()
+            await asyncio.wait_for(event.wait(), 5)
 
         peer = Peer(barrier)
         async with scope(peer, gate=asyncio.Semaphore(4)) as (reader, _):
             evidence = await asyncio.wait_for(reader.observe(ACTOR, ITEM, GROUP), 10)
             assert evidence.snapshot.item.id == ITEM
-        assert entered[1] == set(PATHS) and entered[2] == set(PATHS)
+        assert entered[(1, 1)] == set(PATHS[:2]) and entered[(1, 2)] == set(PATHS[2:])
+        assert entered[(2, 1)] == set(PATHS[:2]) and entered[(2, 2)] == set(PATHS[2:])
         assert len(peer.seen) == 8
 
     asyncio.run(run())

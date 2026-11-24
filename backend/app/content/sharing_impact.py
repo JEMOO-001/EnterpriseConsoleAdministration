@@ -12,7 +12,13 @@ from datetime import UTC, datetime
 from app.access.service import AccessService
 from app.clients.sharing import SharingError
 from app.content.models import DependencyNode, GroupSharingImpactReport, SharingImpactDependency
-from app.content.sharing_authority import NativeSharingEvidence, SharingEvidenceReader, SharingItem, stale
+from app.content.sharing_authority import (
+    NativeSharingEvidence,
+    SharingEvidenceReader,
+    SharingItem,
+    stale,
+    unverified,
+)
 from app.content.sharing_evidence import selected_id
 from app.content.sharing_preview_models import require_subject_is_actor
 from app.dependencies.service import DependencyService
@@ -115,12 +121,29 @@ class GroupSharingImpactService:
         candidate.confirm_current()
         self._current()
 
+        if operation == "share" and candidate.snapshot.item.owner != self._actor.username:
+            # An administrator sharing on the owner's behalf: the share can
+            # only work if the OWNER is a member of the target group — the
+            # group read reports the caller's membership, not the owner's,
+            # so the owner's own profile is the evidence. A publisher never
+            # reaches this: the owner is the actor, whose membership the
+            # group evidence already proved.
+            owner_state = await self._access.group_membership(candidate.snapshot.item.owner, group_id)
+            if owner_state.state == "not_reported":
+                raise _owner_not_member(
+                    candidate.snapshot.item.owner, candidate.snapshot.group.title, group_id
+                )
+            if owner_state.state != "reported_member":
+                raise unverified()
+            candidate.confirm_current()
+            self._current()
+
         if dependency_task is None:
             # Apply-time re-evidence: the dependency tree was already inspected
             # for the preview, and the native fingerprint below covers the root
             # item, so re-walking it would only repeat the same Portal reads.
-            # The root sharing follows from the evidence itself: a share
-            # candidate has no groups yet, an unshare candidate lists the group.
+            # The root sharing follows from the evidence itself: the candidate
+            # lists its observed groups, empty for a private item.
             dependency_rows: list[SharingImpactDependency] = []
             dependency_edges, dependencies_truncated = 0, False
             scope = "root_only"
@@ -174,13 +197,25 @@ class GroupSharingImpactService:
         return GroupSharingInspection(report, candidate)
 
 
+def _owner_not_member(owner: str, group_title: str, group_id: str) -> OperationsError:
+    """The item owner is not a member of the target group, so Portal cannot
+    share the item with it. Names the owner and the group, and the fix, so
+    the operator is never left with the coarse evidence error."""
+    return OperationsError(
+        409,
+        "GROUP_SHARING_OWNER_NOT_GROUP_MEMBER",
+        f"Item owner {owner} is not a member of the {group_title} group ({group_id}). "
+        "Add the owner to the group first, then share again.",
+    )
+
+
 def _same_private_root(node: DependencyNode | None, candidate: SharingItem, operation: str = "share") -> bool:
     item = node.item if node is not None else None
     # The evidence reader already proved the exact group list for this operation;
-    # the dependency root only has to cohere with the same item. A share root is
-    # private; an unshare root is group-shared ("shared", or "private" where
+    # the dependency root only has to cohere with the same item. Either
+    # operation may now see a group-shared root ("shared", or "private" where
     # Portal keeps the item access private while listing the group).
-    expected_sharing = ("private",) if operation == "share" else ("private", "shared")
+    expected_sharing = ("private", "shared")
     return bool(
         node is not None
         and node.state == "observed"

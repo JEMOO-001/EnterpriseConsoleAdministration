@@ -26,7 +26,7 @@ from app.content.models import (
     Sharing,
     VisibleItemGroup,
 )
-from app.content.sharing_dependencies import DependencySharingPlanService
+from app.content.sharing_dependencies import DependencySharingPlanService, _classify
 from app.content.sharing_permissions import ConfiguredGroupSharingGrant, GroupSharingPolicy
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
@@ -290,7 +290,7 @@ def _settings(**changes: bool | str | list[ConfiguredGroupSharingGrant]) -> Simp
         group_sharing_enabled=True,
         group_sharing_read_only=False,
         portal_url=PORTAL,
-        group_sharing_grants=_grants(ITEM, SHAREABLE, LAYER, MAPSVC, IMAGESVC, VECTORSVC, FENCED),
+        group_sharing_grants=_grants(ITEM, SHAREABLE, LAYER, MAPSVC, IMAGESVC, VECTORSVC, FENCED, ELSEWHERE),
     )
     values.update(changes)
     return SimpleNamespace(**values)
@@ -332,7 +332,13 @@ def test_plan_classifies_every_dependency_and_never_promises_a_change() -> None:
             )
         assert (rows[SCENE].plan, rows[SCENE].plan_reason) == ("blocked", "unsupported_type")
         assert (rows[FOREIGN].plan, rows[FOREIGN].plan_reason) == ("blocked", "not_owned")
-        assert (rows[ELSEWHERE].plan, rows[ELSEWHERE].plan_reason) == ("blocked", "shared_with_other_groups")
+        # Shared with other groups no longer blocks: the additive share keeps
+        # them and adds the target, so a granted elsewhere row is shareable.
+        assert (rows[ELSEWHERE].group_sharing, rows[ELSEWHERE].plan, rows[ELSEWHERE].plan_reason) == (
+            "not_shared",
+            "share",
+            None,
+        )
         assert (rows[BROAD].group_sharing, rows[BROAD].plan, rows[BROAD].plan_reason) == (
             "not_shared",
             "none",
@@ -382,6 +388,70 @@ def test_plan_classifies_every_dependency_and_never_promises_a_change() -> None:
         }
 
     asyncio.run(run())
+
+
+def _classify_policy(*item_ids: str) -> GroupSharingPolicy:
+    return GroupSharingPolicy(True, False, PORTAL, _grants(*item_ids))
+
+
+def _elsewhere_node() -> DependencyNode:
+    return DependencyNode(
+        key=ELSEWHERE,
+        kind="item",
+        target=ELSEWHERE,
+        depth=1,
+        state="observed",
+        item=_item(ELSEWHERE, title="Shared elsewhere", sharing="shared"),
+    )
+
+
+def test_classify_shared_with_other_groups_and_target_absent_is_share() -> None:
+    # Gap 2: the backend no longer returns `shared_with_other_groups` as a
+    # block. A granted row shared with another group but not the target falls
+    # through to the ownership, type and grant checks and is marked `share`
+    # with no reason — never `none` + `shared_with_other_groups`, which the
+    # frontend validator would refuse.
+    row = _classify(
+        _elsewhere_node(),
+        [VisibleItemGroup(id=OTHER, title="Other group")],
+        "observed",
+        GROUP,
+        _classify_policy(ELSEWHERE),
+        ALICE,
+    )
+    assert (row.group_sharing, row.plan, row.plan_reason) == ("not_shared", "share", None)
+    assert row.note == "Not shared with the selected group yet; sharing adds this group and keeps any others."
+
+
+def test_classify_shared_with_other_groups_and_target_present_is_none_already_shared() -> None:
+    # Only the target already being shared blocks with a no-change row.
+    row = _classify(
+        _elsewhere_node(),
+        [
+            VisibleItemGroup(id=OTHER, title="Other group"),
+            VisibleItemGroup(id=GROUP, title="Planning"),
+        ],
+        "observed",
+        GROUP,
+        _classify_policy(ELSEWHERE),
+        ALICE,
+    )
+    assert (row.group_sharing, row.plan, row.plan_reason) == ("shared", "none", "already_shared")
+
+
+def test_classify_shared_with_other_groups_without_a_grant_stays_blocked() -> None:
+    # Sharing elsewhere does not bypass the checks below it: without a grant
+    # for the target the row still blocks, with the grant reason — not with
+    # `shared_with_other_groups`.
+    row = _classify(
+        _elsewhere_node(),
+        [VisibleItemGroup(id=OTHER, title="Other group")],
+        "observed",
+        GROUP,
+        _classify_policy(),
+        ALICE,
+    )
+    assert (row.group_sharing, row.plan, row.plan_reason) == ("not_shared", "blocked", "not_granted")
 
 
 def test_plan_for_another_username_is_refused_before_any_portal_read() -> None:

@@ -1582,6 +1582,7 @@ def main() -> None:
             "group-sharing-impact": (
                 "test_group_sharing_previews.py",
                 "test_group_sharing_actions.py",
+                "test_group_sharing_additive.py",
                 "test_group_sharing_store.py",
                 "test_group_sharing_approvals.py",
                 "test_group_sharing_impact.py",

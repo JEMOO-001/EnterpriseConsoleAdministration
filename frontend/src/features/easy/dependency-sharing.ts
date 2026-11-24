@@ -57,6 +57,19 @@ export interface DependencyPlanCounts {
   blocked: number
 }
 
+/**
+ * The dependencies the batch would share alongside the root item: the
+ * approvable targets minus the root itself. Used by the share preview to
+ * list what else the batch will share, so the operator sees the scope
+ * before confirming. Empty when the batch covers only the root item.
+ */
+export function dependencyShareTargets(
+  plan: DependencySharingPlan,
+  rootItemId: string,
+): DependencyShareTarget[] {
+  return approvableTargets(plan).filter((target) => target.itemId !== rootItemId)
+}
+
 export function planCounts(plan: DependencySharingPlan): DependencyPlanCounts {
   const rows = [plan.root, ...plan.dependencies]
   return {
@@ -81,7 +94,7 @@ export const dependencyPlanReasonText: Record<DependencyPlanReason, string> = {
   unsupported_type:
     'Governed sharing supports Web Map, Web Mapping Application, Feature Service, Map Service, Image Service and Vector Tile Service items only — share this one in Portal itself.',
   shared_with_other_groups:
-    'Shared with other groups, but not this one — governed sharing only shares a private item with no groups yet.',
+    'Shared with other groups, but not this one — sharing adds this group and keeps the others.',
   not_granted:
     'No Console grant or in-Console approval covers sharing this item with this group, for both share and unshare — approve it in the Console to share it.',
   fenced: 'Fenced by an earlier sharing action — it cannot be shared again yet.',

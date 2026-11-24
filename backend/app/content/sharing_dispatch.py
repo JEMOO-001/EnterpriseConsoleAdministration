@@ -4,9 +4,10 @@ A saved preview is consumed exactly once. Confirmation claims it, a committed
 intent is recorded before any native byte, a synchronous final fence runs
 immediately before the single owner POST, and the projected native receipt is
 settled privately. A fresh group-list recheck follows an accepted receipt only.
-No request is ever retried or replayed, and no fence is released here: an
-unresolved or refused attempt leaves the item fenced and visible as unknown.
-Recovery is a new explicit unshare preview built from a completed accepted
+No request is ever retried or replayed. An accepted share whose recheck
+verified releases the item fence, so an additive share can follow; an
+unresolved, refused, or unverified attempt leaves the item fenced and visible
+as unknown. Recovery is a new explicit unshare preview built from a completed accepted
 share, not guaranteed rollback after external edits.
 """
 
@@ -183,7 +184,11 @@ class GroupSharingDispatchService:
             return final
 
         try:
-            exchange = await self._dispatch(original, begin)
+            # The native POST goes to the item owner's user-content endpoint:
+            # the signed-in user for an own item, the owner for an
+            # administrator sharing on their behalf. The owner comes from the
+            # fresh evidence, never from the stored preview alone.
+            exchange = await self._dispatch(original, begin, inspection.native.snapshot.item.owner)
         except BaseException as error:
             if not intents:
                 # No intent was committed, so no native request was opened.
@@ -203,6 +208,16 @@ class GroupSharingDispatchService:
         if receipt == "accepted":
             reason, checked_at = await self._recheck(original)
             recheck = "verified" if reason is None else "unverified"
+        if receipt == "accepted" and original.operation == "share" and recheck == "verified":
+            # The share is in a known-good state, so the fence's job — blocking
+            # a second change while the first is unresolved — is done. Release
+            # it so an additive share can follow. A refused, unknown, or
+            # unverified share keeps its fence. A failed release never loses
+            # the accepted receipt: the item stays fenced until its unshare.
+            try:
+                await self._store.release_fence(self._actor, original.item_id, intents[0].claim.id)
+            except (OperationsError, StorageUnavailable):
+                log.warning("Share accepted and recheck verified, but the item fence could not be released.")
         return SharingApplyView(
             request=view,
             native_receipt=receipt,
@@ -252,6 +267,10 @@ class GroupSharingDispatchService:
             item_id=original.item_id,
             group_id=original.group_id,
             subject=original.subject,
+            # The recovery unshares the same administrator-on-behalf share,
+            # so it keeps the parent record's administrator context.
+            is_admin=original.is_admin,
+            admin_note=original.admin_note,
             item_title=original.item_title,
             item_type=original.item_type,
             item_modified_ms=original.item_modified_ms,
@@ -260,7 +279,10 @@ class GroupSharingDispatchService:
             group_owner=original.group_owner,
             group_access=original.group_access,
             caller_membership=original.caller_membership,
-            before_groups=(original.group_id,),
+            # The recovery unshare removes only the target; every other
+            # observed group stays shared, so the before-state is the full
+            # observed list, not just the target.
+            before_groups=tuple(observed),
             membership=original.membership,
             memberships_truncated=original.memberships_truncated,
             dependencies=original.dependencies,
@@ -313,22 +335,39 @@ class GroupSharingDispatchService:
                     "Selected sharing evidence is unverified.",
                 )
             return inspection
-        groups = await self._item_sharing.read(original.item_id)
-        if original.group_id not in {row.id for row in groups.groups}:
-            raise _conflict(
-                "GROUP_SHARING_RECOVERY_UNVERIFIED",
-                "The item is no longer observed in the shared group. Inspect its saved status.",
+        # An unshare re-reads the full evidence too: the native POST goes to
+        # the item owner's user-content endpoint, and the owner comes from
+        # this fresh inspection, never from the stored preview alone. The
+        # evidence itself proves the target is still in the item's groups;
+        # a failure there keeps the old recovery code, so an external
+        # unshare still reports GROUP_SHARING_RECOVERY_UNVERIFIED. Other
+        # groups may have changed since the preview — the unshare POST
+        # removes only the target, so a changed group list is not a refusal
+        # here, unlike the share path above.
+        try:
+            return await self._impact.prepare(
+                original.item_id, original.group_id, original.subject, "unshare", include_dependencies=False
             )
-        return None
+        except OperationsError as error:
+            if error.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED":
+                raise _conflict(
+                    "GROUP_SHARING_RECOVERY_UNVERIFIED",
+                    "The item is no longer observed in the shared group. Inspect its saved status.",
+                ) from None
+            raise
 
-    async def _dispatch(self, original: SharingActionOriginal, begin: Callable):
+    async def _dispatch(self, original: SharingActionOriginal, begin: Callable, owner: str):
         client: InventoryClient = self._impact.dispatch_client()
         if original.operation == "share":
             return await client.portal_share_item(
-                self._actor.username, original.item_id, original.group_id, before_dispatch=begin
+                owner,
+                original.item_id,
+                original.group_id,
+                existing_groups=tuple(original.before_groups),
+                before_dispatch=begin,
             )
         return await client.portal_unshare_item(
-            self._actor.username, original.item_id, original.group_id, before_dispatch=begin
+            owner, original.item_id, original.group_id, before_dispatch=begin
         )
 
     async def _settle_unknown(self, intent: SharingIntent) -> None:
@@ -378,11 +417,33 @@ class GroupSharingDispatchService:
         checked_at = self._clock.now()
         if report.group_evidence != "observed":
             return "groups_unavailable", checked_at
-        group_seen = any(row.id == original.group_id for row in report.groups)
-        if not group_seen and report.groups_truncated:
+        observed = {row.id for row in report.groups}
+        if original.operation == "share":
+            # The share must have added the target while keeping every group
+            # the item already had: a Portal that replaced the list instead
+            # of adding to it fails this check. Presence is provable from a
+            # truncated list, so truncation only matters when an expected
+            # group is missing.
+            expected = set(original.before_groups) | {original.group_id}
+            if expected <= observed:
+                return None, checked_at
+            if report.groups_truncated:
+                return "groups_truncated", checked_at
+            return "state_mismatch", checked_at
+        # An unshare must have removed the target while keeping the other
+        # groups. Absence cannot be proven from a truncated list, so a
+        # truncated read that does not show the target stays unverified
+        # rather than verified.
+        expected = set(original.before_groups) - {original.group_id}
+        if original.group_id in observed:
+            return "state_mismatch", checked_at
+        if expected <= observed:
+            if report.groups_truncated:
+                return "groups_truncated", checked_at
+            return None, checked_at
+        if report.groups_truncated:
             return "groups_truncated", checked_at
-        expected_present = original.operation == "share"
-        return (None if group_seen == expected_present else "state_mismatch"), checked_at
+        return "state_mismatch", checked_at
 
 
 def _project_receipt(body: dict, original: SharingActionOriginal) -> str:

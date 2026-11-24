@@ -14,6 +14,7 @@ from hashlib import sha256
 
 from app.clients.sharing import SharingError
 from app.content.sharing_evidence import (
+    AlreadySharedError,
     SharingGroup,
     SharingItem,
     SharingPrincipal,
@@ -35,6 +36,14 @@ def unverified() -> OperationsError:
         409,
         "GROUP_SHARING_EVIDENCE_UNVERIFIED",
         "Current owner, item sharing and ordinary-group evidence could not be verified.",
+    )
+
+
+def already_shared() -> OperationsError:
+    return OperationsError(
+        409,
+        "GROUP_SHARING_ALREADY_SHARED",
+        "This item is already shared with the selected group.",
     )
 
 
@@ -124,6 +133,9 @@ class SharingEvidenceReader:
                     raise unverified()
                 confirm()
                 checked = self._clock.now()
+        except AlreadySharedError:
+            self._current()
+            raise already_shared() from None
         except (SharingError, ValueError):
             self._current()
             raise unverified() from None
@@ -147,9 +159,11 @@ class SharingEvidenceReader:
         self, username: str, item_id: str, group_id: str, operation: str = "share"
     ) -> SharingSnapshot:
         self._current()
-        # The four reads are independent: the portal, the operator, the item and
-        # the group. Run them together and parse only after all four bodies are
-        # in hand, so a slow read no longer serialises the others.
+        # Two waves, not one: the item read needs the owner's user-content
+        # path, and for an administrator the owner is only known after the
+        # operator read establishes the role. Wave one reads the portal and
+        # the operator; wave two reads the item (owner path) and the group.
+        # A publisher never takes the discovery read: the owner is the actor.
         try:
             async with asyncio.TaskGroup() as tasks:
                 org_task = tasks.create_task(
@@ -162,9 +176,26 @@ class SharingEvidenceReader:
                         ("sharing", "rest", "community", "self"), "sharing/rest/community/self"
                     )
                 )
+        except BaseExceptionGroup as failure:
+            raise _first_failure(failure) from None
+        org = organization(org_task.result().body)
+        user = principal(user_task.result().body, username, org)
+        owner = username
+        if user.is_admin:
+            # The owner-link read below needs the owner's path. The flat item
+            # resource names the owner; it proves nothing by itself — the
+            # owner-path read that follows verifies the item and its sharing.
+            self._client.portal_target.endpoint("sharing", "rest", "content", "items", item_id)
+            discovered = await self._client.portal_read(
+                ("sharing", "rest", "content", "items", item_id),
+                "sharing/rest/content/items/{itemId}",
+            )
+            owner = _discover_owner(discovered.body, item_id)
+        try:
+            async with asyncio.TaskGroup() as tasks:
                 item_task = tasks.create_task(
                     self._client.portal_read(
-                        ("sharing", "rest", "content", "users", username, "items", item_id),
+                        ("sharing", "rest", "content", "users", owner, "items", item_id),
                         "sharing/rest/content/users/{userName}/items/{itemId}",
                     )
                 )
@@ -176,17 +207,32 @@ class SharingEvidenceReader:
                 )
         except BaseExceptionGroup as failure:
             raise _first_failure(failure) from None
-        org = organization(org_task.result().body)
-        user = principal(user_task.result().body, username, org)
         item = owned_private_item(
             item_task.result().body,
             item_id,
             username,
-            (group_id,) if operation == "unshare" else (),
+            group_id,
+            operation,
+            admin=user.is_admin,
         )
-        group = ordinary_group(group_task.result().body, group_id, username, org)
+        group = ordinary_group(
+            group_task.result().body,
+            group_id,
+            username,
+            org,
+            require_membership=not user.is_admin,
+        )
         self._current()
         return SharingSnapshot(org, user, item, group)
+
+
+def _discover_owner(body: dict, item_id: str) -> str:
+    """The owner named by the flat item resource, for an administrator's
+    owner-path read. It names the owner only; the owner-path read that
+    follows verifies the item, its owner link and its sharing."""
+    if type(body) is not dict or body.get("id") != item_id:
+        raise ValueError("An explicit item owner is unavailable.")
+    return text(body.get("owner"), 128)
 
 
 def _first_failure(group: BaseExceptionGroup) -> BaseException:

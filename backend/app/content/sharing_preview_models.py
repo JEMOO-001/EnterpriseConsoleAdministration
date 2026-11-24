@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.content.sharing_action_models import (
     GovernedSharingItemType,
@@ -42,9 +42,10 @@ class SharingPreviewRequest(SharingProjection):
     item_id: Identifier
     group_id: Identifier
     username: Annotated[str, Field(min_length=1, max_length=128)]
-    # Share previews a private item with no groups yet; unshare previews an
-    # item shared with exactly this group. Defaults to share so existing
-    # callers keep their behaviour.
+    # Share previews adding the group to the item's observed groups, keeping
+    # any groups already shared; unshare previews removing this group while
+    # any other groups stay shared. Defaults to share so existing callers
+    # keep their behaviour.
     operation: Literal["share", "unshare"] = "share"
 
     @field_validator("item_id", "group_id")
@@ -71,6 +72,15 @@ class SharingRequestView(SharingProjection):
     group_owner: str
     group_access: Literal["private", "org", "public"]
     username: str
+    # Administrator context, stored with the original and reported here so
+    # the frontend can show "Acting as Portal Administrator on behalf of
+    # <owner>". True only when the preview was prepared under an
+    # administrator override; admin_note names the item owner then, and is
+    # null otherwise. Defaults cover records saved before the backend
+    # reported it: not an administrator, no note. Never decided by the
+    # frontend — the backend is the authority.
+    is_admin: bool = False
+    admin_note: str | None = None
     membership: Literal["reported_member", "not_reported", "unavailable"]
     memberships_truncated: bool
     before_groups: tuple[Identifier, ...]
@@ -100,6 +110,14 @@ class SharingRequestView(SharingProjection):
         "Reading a record restores no consent and sends no change; missing records do not prove noncommit.",
         "Apply a saved preview once through its confirmation endpoint; the Console never retries it.",
     )
+
+    @model_validator(mode="after")
+    def admin_context(self) -> "SharingRequestView":
+        # A note names an administrator acting for another owner; without
+        # the administrator flag it would misattribute the record.
+        if not self.is_admin and self.admin_note is not None:
+            raise ValueError("An administrator note requires an administrator preview.")
+        return self
 
 
 RecheckReason = Literal["read_failed", "groups_unavailable", "groups_truncated", "state_mismatch"]
@@ -149,6 +167,8 @@ def public_record(record: SharingStoredRecord) -> SharingRequestView:
         group_owner=original.group_owner,
         group_access=original.group_access,
         username=original.subject,
+        is_admin=original.is_admin,
+        admin_note=original.admin_note,
         membership=original.membership,
         memberships_truncated=original.memberships_truncated,
         before_groups=original.before_groups,

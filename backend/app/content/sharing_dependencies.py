@@ -310,13 +310,9 @@ def _classify(
             "broad_sharing",
             f"Shared with {audience}, so group members can already open it.",
         )
-    if group_ids:
-        return row(
-            "not_shared",
-            "blocked",
-            "shared_with_other_groups",
-            "Shared with other groups, but not this one. Governed sharing only shares a private item with no groups yet.",
-        )
+    # Shared with other groups, but not this one, no longer blocks: an
+    # additive share keeps them and adds the target. The ownership, type and
+    # grant checks below still decide whether the row can share.
     if item.sharing == "unknown":
         return row(
             "unknown",
@@ -352,5 +348,5 @@ def _classify(
         "not_shared",
         "share",
         None,
-        "Private and not shared with the selected group yet.",
+        "Not shared with the selected group yet; sharing adds this group and keeps any others.",
     )

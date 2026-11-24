@@ -80,6 +80,22 @@ test('dependency sharing plan refuses unverified or out-of-bounds plans', () => 
   const badRoot = { ...root, plan: 'share', plan_reason: 'fenced' }
   const badBlocked = { ...layer, plan: 'blocked', plan_reason: null }
   const badNone = { ...layer, plan: 'none', plan_reason: 'fenced' }
+  // `shared_with_other_groups` is no longer a live reason: the backend never
+  // emits it — a row shared with other groups but not the target is marked
+  // `share` with no reason. A row carrying it, blocked or no-change, cannot
+  // be verified under additive sharing, so the whole plan is refused.
+  const badBlockedOther = {
+    ...shareable,
+    plan: 'blocked',
+    plan_reason: 'shared_with_other_groups',
+    note: 'Shared with other groups, but not this one.',
+  }
+  const badNoneOther = {
+    ...shareable,
+    plan: 'none',
+    plan_reason: 'shared_with_other_groups',
+    note: 'Shared with other groups, but not this one.',
+  }
   const badKey = { ...shareable, key: 'not-an-id' }
   const badUrl = { ...shareable, kind: 'url', item_id: DEP }
   const badDepth = { ...shareable, depth: 4 }
@@ -90,6 +106,8 @@ test('dependency sharing plan refuses unverified or out-of-bounds plans', () => 
     { ...plan, root: badRoot },
     { ...plan, dependencies: [badBlocked] },
     { ...plan, dependencies: [badNone] },
+    { ...plan, dependencies: [badBlockedOther] },
+    { ...plan, dependencies: [badNoneOther] },
     { ...plan, dependencies: [badKey] },
     { ...plan, dependencies: [badUrl] },
     { ...plan, dependencies: [badDepth] },
@@ -117,6 +135,27 @@ test('dependency sharing plan refuses unverified or out-of-bounds plans', () => 
     dependencySharingPlan({ ...plan, dependencies: [urlRow] }, ID, GROUP).dependencies[0].kind,
     'url',
   )
+})
+
+test('dependency sharing plan accepts a row shared with other groups but not the target', () => {
+  // The backend shape for that row under additive sharing: marked `share`
+  // with no reason, not `none` or `blocked` with `shared_with_other_groups`.
+  const elsewhere = {
+    key: OTHER,
+    item_id: OTHER,
+    title: 'Shared elsewhere',
+    item_type: 'Web Map',
+    kind: 'item',
+    depth: 1,
+    group_sharing: 'not_shared',
+    plan: 'share',
+    plan_reason: null,
+    note: 'Not shared with the selected group yet; sharing adds this group and keeps any others.',
+  }
+  const kept = dependencySharingPlan({ ...plan, dependencies: [elsewhere] }, ID, GROUP)
+  assert.equal(kept.dependencies[0].plan, 'share')
+  assert.equal(kept.dependencies[0].plan_reason, null)
+  assert.equal(kept.dependencies[0].group_sharing, 'not_shared')
 })
 
 test('dependency sharing plan reads the exact endpoint and honours abort', async (t) => {

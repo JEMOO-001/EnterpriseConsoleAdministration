@@ -26,6 +26,8 @@ const view = {
   username: 'alice',
   membership: 'reported_member',
   memberships_truncated: false,
+  is_admin: false,
+  admin_note: null,
   before_groups: [],
   requested_groups: [GROUP],
   dependencies: [],
@@ -72,6 +74,114 @@ test('sharing request view keeps a valid saved preview and drops unknown fields'
   assert.equal(validUsername('a/b'), false)
   assert.equal(validUsername('.'), false)
   assert.equal(validUsername('x'.repeat(129)), false)
+})
+
+test('sharing request view accepts an additive share: existing groups kept, new group added', () => {
+  const additive = sharingRequestView(
+    {
+      ...view,
+      before_groups: ['c'.repeat(32)],
+      requested_groups: ['c'.repeat(32), GROUP],
+    },
+    ID,
+  )
+  assert.deepEqual(additive.before_groups, ['c'.repeat(32)])
+  assert.deepEqual(additive.requested_groups, ['c'.repeat(32), GROUP])
+  const unshare = sharingRequestView(
+    {
+      ...view,
+      operation: 'unshare',
+      before_groups: ['c'.repeat(32), GROUP],
+      requested_groups: ['c'.repeat(32)],
+    },
+    ID,
+  )
+  assert.deepEqual(unshare.before_groups, ['c'.repeat(32), GROUP])
+  assert.deepEqual(unshare.requested_groups, ['c'.repeat(32)])
+})
+
+test('sharing request view defaults a missing before_groups to no groups', () => {
+  const { before_groups: _before, ...withoutBefore } = view
+  void _before
+  assert.deepEqual(sharingRequestView(withoutBefore, ID).before_groups, [])
+  assert.deepEqual(sharingRequestView({ ...view, before_groups: null }, ID).before_groups, [])
+  assert.deepEqual(
+    sharingApplyView({ ...applyOutcome, request: withoutBefore }).request.before_groups,
+    [],
+  )
+})
+
+test('sharing request view keeps the backend admin context when reported', () => {
+  const admin = sharingRequestView(
+    {
+      ...view,
+      is_admin: true,
+      admin_note: 'Sharing as Portal Administrator on behalf of portal.admin.',
+    },
+    ID,
+  )
+  assert.equal(admin.is_admin, true)
+  assert.equal(admin.admin_note, 'Sharing as Portal Administrator on behalf of portal.admin.')
+  assert.equal(sharingRequestView(view, ID).is_admin, false)
+  assert.equal(sharingRequestView(view, ID).admin_note, null)
+  for (const value of [
+    { ...view, is_admin: 'yes' },
+    { ...view, admin_note: '' },
+    { ...view, admin_note: 42 },
+  ])
+    assert.throws(() => sharingRequestView(value, ID), /could not be verified/)
+})
+
+test('preview surfaces an already-shared refusal with the backend detail verbatim', async (t) => {
+  browserWindow(t)
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      { detail: 'This item is already shared with the selected group.' },
+      { status: 409 },
+    ),
+  )
+  await assert.rejects(groupSharingApi.preview(ID, GROUP, 'alice', CSRF), (failure: unknown) => {
+    assert.equal((failure as Error).message, 'This item is already shared with the selected group.')
+    return true
+  })
+})
+
+test('preview surfaces the owner-not-member refusal with the backend detail verbatim', async (t) => {
+  browserWindow(t)
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      {
+        detail:
+          'The item owner portal.admin is not a member of the selected group. Add the owner to the group first.',
+      },
+      { status: 409 },
+    ),
+  )
+  await assert.rejects(groupSharingApi.preview(ID, GROUP, 'alice', CSRF), (failure: unknown) => {
+    assert.equal(
+      (failure as Error).message,
+      'The item owner portal.admin is not a member of the selected group. Add the owner to the group first.',
+    )
+    return true
+  })
+})
+
+test('preview sends the signed-in admin username unchanged: no client ownership check', async (t) => {
+  browserWindow(t)
+  let sentBody = ''
+  t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    sentBody = String(options.body)
+    // The item is owned by another user (portal.admin); the signed-in admin
+    // portaladmin is the subject. The client never checks owner == subject —
+    // the backend decides whether the admin may share it.
+    return Response.json({ ...view, username: 'portaladmin' })
+  })
+  const result = await groupSharingApi.preview(ID, GROUP, 'portaladmin', CSRF)
+  assert.equal(result.username, 'portaladmin')
+  assert.equal(
+    sentBody,
+    JSON.stringify({ item_id: ID, group_id: GROUP, username: 'portaladmin', operation: 'share' }),
+  )
 })
 
 test('sharing request view refuses unverified or out-of-bounds records', () => {
