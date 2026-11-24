@@ -690,8 +690,9 @@ def test_apply_after_window_re_runs_evidence_without_dependency_inspection(peer)
 
 
 def test_apply_after_window_refuses_when_evidence_changed_without_a_post(peer):
-    """Re-evidence after the window still guards the apply: an externally
-    shared item no longer matches the preview, so nothing is posted."""
+    """Re-evidence after the window still guards the apply: an item shared
+    outside the Console with the target group no longer matches the preview,
+    so the apply is refused as already shared and nothing is posted."""
 
     async def run():
         async with app_scope() as (app, _, clock), browser(app) as client:
@@ -702,7 +703,7 @@ def test_apply_after_window_refuses_when_evidence_changed_without_a_post(peer):
             peer.calls.clear()
             response = await apply(client, identifier, {"confirmed": True})
             assert response.status_code == 409, response.text
-            assert response.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert response.json()["code"] == "GROUP_SHARING_ALREADY_SHARED"
             assert peer.posts(SHARE) == []
 
     asyncio.run(run())

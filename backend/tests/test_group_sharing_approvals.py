@@ -232,10 +232,13 @@ def test_approval_does_not_bypass_evidence_or_the_fence(peer: LayerPeer) -> None
             saved = await preview(client, PAIR_BODY)
             applied = await apply(client, saved["id"])
             assert applied["native_receipt"] == "accepted"
-            # The accepted share fences the item: approval or not, a second share preview is refused.
+            # The accepted share released the fence once its recheck verified, so an
+            # additive share could follow — but this item is already shared with the
+            # target group, so the second preview is refused as already shared.
+            # Approval or not, the refusal still stands: approval bypasses nothing.
             response = await post(client, PREFIX + "/previews", PAIR_BODY)
             assert response.status_code == 409, response.text
-            assert response.json()["code"] == "GROUP_SHARING_ITEM_FENCED"
+            assert response.json()["code"] == "GROUP_SHARING_ALREADY_SHARED"
 
     asyncio.run(run())
 
