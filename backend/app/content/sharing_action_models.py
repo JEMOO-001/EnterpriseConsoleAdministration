@@ -140,8 +140,9 @@ class SharingActionOriginal(SharingProjection):
         # An unshare removes exactly the selected group; any other groups
         # in before_groups stay shared. A recovery unshare names its
         # completed accepted share in recovery_of; a direct unshare preview
-        # has no parent and claims the reserved recovery at apply time
-        # instead (see GroupSharingActionStore.claim).
+        # has no parent and claims the reserved recovery at apply time when
+        # one exists, or creates the action directly when the share came
+        # from Portal (see GroupSharingActionStore.claim).
         elif self.group_id not in self.before_groups:
             raise ValueError("Unshare requires the selected group before the change.")
         if len({row.key for row in self.dependencies}) != len(self.dependencies):

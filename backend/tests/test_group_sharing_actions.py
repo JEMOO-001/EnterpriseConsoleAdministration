@@ -353,6 +353,34 @@ def test_direct_unshare_preview_applies_once_after_accepted_share_and_recheck_ve
     asyncio.run(run())
 
 
+def test_direct_unshare_of_a_portal_shared_item_applies_without_a_console_share(peer):
+    """The item was shared from Portal, so no Console share ever reserved a
+    recovery: the direct claim creates its own action row and the single
+    unshare POST lands in Portal."""
+
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.shared = True
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            direct = response.json()
+            assert direct["operation"] == "unshare"
+            assert direct["before_groups"] == [GROUP] and direct["requested_groups"] == []
+            assert direct["apply_available"] is True
+            peer.calls.clear()
+            applied = await apply(client, direct["id"], {"confirmed": True})
+            assert applied.status_code == 200, applied.text
+            body = applied.json()
+            assert body["native_receipt"] == "accepted" and body["recheck"] == "verified"
+            assert body["request"]["state"] == "receipt_observed"
+            assert len(peer.posts(UNSHARE)) == 1 and peer.posts(SHARE) == []
+            assert peer.shared is False
+            assert await counts(app) == (0, 1, 0)
+
+    asyncio.run(run())
+
+
 def test_recovery_requires_completed_accepted_share(peer):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:

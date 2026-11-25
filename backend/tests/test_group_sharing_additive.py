@@ -608,7 +608,9 @@ def test_additive_share_sends_the_union_and_recheck_verifies_and_releases_the_fe
             body = response.json()
             assert body["operation"] == "share"
             assert body["before_groups"] == [GROUP_A]
-            assert body["requested_groups"] == [GROUP]
+            # The After list is the true after-set: the kept group first,
+            # then the new group — not just the target.
+            assert body["requested_groups"] == [GROUP_A, GROUP]
             assert body["apply_available"] is True
             # A publisher sharing their own item: not an administrator, no note.
             assert body["is_admin"] is False
@@ -686,6 +688,8 @@ def test_unshare_keeps_the_other_group_and_recheck_verifies(peer: AdditivePeer) 
             unshare_a = await preview_id(client, {**BODY, "operation": "unshare", "group_id": GROUP_A})
             saved = (await client.get(PREFIX + "/requests/" + unshare_a)).json()
             assert saved["before_groups"] == [GROUP_A, GROUP]
+            # The After list is the true after-set: the group that stays.
+            assert saved["requested_groups"] == [GROUP]
             applied = await apply(client, unshare_a)
             assert applied.status_code == 200, applied.text
             assert applied.json()["native_receipt"] == "accepted"
@@ -720,6 +724,75 @@ def test_unshare_of_the_last_group_returns_the_item_to_private(peer: AdditivePee
             assert applied.json()["native_receipt"] == "accepted"
             assert applied.json()["recheck"] == "verified"
             assert peer.groups == []
+
+    asyncio.run(run())
+
+
+def test_direct_unshare_of_a_portal_shared_item_applies_and_recheck_verifies(
+    peer: AdditivePeer,
+) -> None:
+    """the maintainer's 2026-11-25 live failure: the item was shared with two groups
+    from Portal, never through the Console, so no reserved recovery existed
+    and the unshare 409'd before any Portal POST. The direct claim now
+    creates its own action row, and the preview shows the group that stays.
+    """
+
+    async def run() -> None:
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.groups = [GROUP_A, GROUP]
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            body = response.json()
+            assert body["operation"] == "unshare"
+            assert body["before_groups"] == [GROUP_A, GROUP]
+            assert body["requested_groups"] == [GROUP_A]
+            peer.calls.clear()
+            applied = await apply(client, body["id"])
+            assert applied.status_code == 200, applied.text
+            result = applied.json()
+            assert result["native_receipt"] == "accepted" and result["recheck"] == "verified"
+            assert result["request"]["state"] == "receipt_observed"
+            assert peer.groups == [GROUP_A]
+            assert len(peer.posts(peer.unshare_path())) == 1
+            assert peer.posts(peer.share_path()) == []
+            # One direct action row, and the accepted unshare released its fence.
+            assert await counts(app) == (0, 1, 0)
+
+    asyncio.run(run())
+
+
+def test_admin_direct_unshare_of_a_portal_shared_item_applies_on_the_owner_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An administrator unsharing a Portal-shared item on behalf of its
+    owner: the POST goes to the owner's endpoint, the preview names the
+    administrator context, and no reservation owned by anyone is needed."""
+
+    async def run() -> None:
+        admin_peer = AdditivePeer(owner="bob", role="org_admin")
+        admin_peer.groups = [GROUP_A, GROUP]
+        route_outbound(monkeypatch, admin_peer)
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            preview = response.json()
+            assert preview["operation"] == "unshare"
+            assert preview["before_groups"] == [GROUP_A, GROUP]
+            assert preview["requested_groups"] == [GROUP_A]
+            assert preview["is_admin"] is True
+            assert preview["admin_note"] == "Acting as Portal Administrator on behalf of bob."
+            applied = await apply(client, preview["id"])
+            assert applied.status_code == 200, applied.text
+            result = applied.json()
+            assert result["native_receipt"] == "accepted" and result["recheck"] == "verified"
+            assert result["request"]["is_admin"] is True
+            assert result["request"]["admin_note"] == "Acting as Portal Administrator on behalf of bob."
+            assert admin_peer.groups == [GROUP_A]
+            assert len(admin_peer.posts(admin_peer.unshare_path("bob"))) == 1
+            assert admin_peer.posts(admin_peer.unshare_path("alice")) == []
+            assert await counts(app) == (0, 1, 0)
 
     asyncio.run(run())
 

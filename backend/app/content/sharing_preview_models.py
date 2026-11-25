@@ -8,6 +8,7 @@ from pydantic import Field, field_validator, model_validator
 from app.content.sharing_action_models import (
     GovernedSharingItemType,
     Identifier,
+    SharingActionOriginal,
     SharingDependencyOriginal,
     SharingProjection,
     SharingStoredRecord,
@@ -149,6 +150,21 @@ class SharingRequestsPage(SharingProjection):
     limited: bool
 
 
+def after_groups(original: SharingActionOriginal) -> tuple[Identifier, ...]:
+    """The group list the change leaves behind.
+
+    A share adds the target to the observed list, keeping every group the
+    item already had; an unshare removes only the target. The preview's
+    After line and sentence read this, never a single group, so a
+    multi-group item shows the groups that stay shared. The same
+    (before minus removes) plus adds shape is what a future final-set
+    change — pick the groups the item should end up shared with — needs.
+    """
+    if original.operation == "share":
+        return tuple(dict.fromkeys((*original.before_groups, original.group_id)))
+    return tuple(group for group in original.before_groups if group != original.group_id)
+
+
 def public_record(record: SharingStoredRecord) -> SharingRequestView:
     original = record.original
     state = "preview" if record.state == "preview" else "unknown"
@@ -172,7 +188,7 @@ def public_record(record: SharingStoredRecord) -> SharingRequestView:
         membership=original.membership,
         memberships_truncated=original.memberships_truncated,
         before_groups=original.before_groups,
-        requested_groups=(original.group_id,) if original.operation == "share" else (),
+        requested_groups=after_groups(original),
         dependencies=original.dependencies,
         dependency_edges=original.dependency_edges,
         dependencies_truncated=original.dependencies_truncated,
