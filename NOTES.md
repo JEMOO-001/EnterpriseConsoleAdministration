@@ -24,3 +24,9 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Tested with sample data only: graph rendered from made-up nodes (screenshot checked). Network pages not run against a Portal.
 - Limit: Portal exposes no "everything this person can reach" query, so Connections is per item. Alternative: a background scan of items (slow on a big Portal), not built.
 - Group mode list shows each dependency's own sharing level, not group-specific access, because no per-group access read exists.
+
+## Phase 3/6 (Problems, Logs, Servers)
+- Problems: Now (inherited list) + History (incident records) + "See trend" side panel (incidents opened per day, last 14 days, from this Console's own records, not a Portal metric).
+- Logs: Portal & Server logs reuses the existing monitoring log page; Console activity reuses the operation traces page. Servers: Overview (health), Machines (host), Data stores (database), Platform (performance) reuse existing pages inside the new shell. Services, Gateways, Certificates are still "planned" placeholders.
+- These reused pages keep their older inner look; only the shell and sub-tabs are new. Not tested against a real Portal.
+- Alternative: restyle each inner page one by one (more work, no new data).

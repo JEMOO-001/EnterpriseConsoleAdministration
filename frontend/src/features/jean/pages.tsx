@@ -1,10 +1,16 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useConsoleSession } from '../auth/session-context'
 import { SettingsPage } from '../settings/SettingsPage'
+import { HealthPage } from '../health/HealthPage'
+import { LogsPage as PortalLogsPage } from '../monitoring/LogsPage'
+import { HostPage } from '../monitoring/HostPage'
+import { DatabasePage } from '../monitoring/DatabasePage'
+import { PerformancePage } from '../performance/PerformancePage'
+import { TracesPage } from '../operations/TracesPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
 import { SetupCard } from './setup'
-import { Card, NeedsConfig, PageTitle, SubTabs, Tag } from './kit'
+import { Card, PageTitle, SubTabs, Tag } from './kit'
 
 function Planned({ phase, what }: { phase: number; what: string }) {
   return (
@@ -36,14 +42,13 @@ export function ServersPage() {
     <>
       <PageTitle>Servers</PageTitle>
       <SubTabs tabs={SERVER_TABS.map((id) => ({ to: `/servers/${id}`, label: SERVER_LABEL[id] }))} />
-      {['machines', 'gateways', 'data-stores'].includes(section) ? (
-        <NeedsConfig
-          title={`${SERVER_LABEL[section]} need configuration`}
-          detail="This part reads from a source you have not set up yet. The Setup step (Settings > Connections) arrives in phase 2."
-        />
-      ) : (
+      {section === 'overview' ? <HealthPage mode="overview" /> : null}
+      {section === 'machines' ? <HostPage /> : null}
+      {section === 'data-stores' ? <DatabasePage /> : null}
+      {section === 'platform' ? <PerformancePage /> : null}
+      {['services', 'gateways', 'certificates'].includes(section) ? (
         <Planned phase={6} what={`Servers > ${SERVER_LABEL[section]}`} />
-      )}
+      ) : null}
     </>
   )
 }
@@ -60,22 +65,7 @@ export function LogsPage() {
           { to: '/logs/console', label: 'Console activity' },
         ]}
       />
-      <Planned phase={3} what={section === 'portal' ? 'Portal & Server logs' : 'Console activity'} />
-    </>
-  )
-}
-
-export function ProblemsHistoryPage() {
-  return (
-    <>
-      <PageTitle>What needs me?</PageTitle>
-      <SubTabs
-        tabs={[
-          { to: '/problems', label: 'Now' },
-          { to: '/problems/history', label: 'History' },
-        ]}
-      />
-      <Planned phase={3} what="Problems > History" />
+      {section === 'portal' ? <PortalLogsPage /> : <TracesPage />}
     </>
   )
 }

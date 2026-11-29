@@ -2,12 +2,12 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { JeanLayout } from './features/jean/JeanLayout'
 import { ConnectionsPage } from './features/jean/ConnectionsPage'
+import { ProblemsHistoryPage, ProblemsNowPage } from './features/jean/problems'
 import { PeoplePage } from './features/jean/PeoplePage'
 import { SharePage } from './features/jean/pages'
-import { LogsPage, ProblemsHistoryPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
+import { LogsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
 import { EasyHomePage } from './features/easy/EasyHomePage'
 import { EasyItemsPage } from './features/easy/EasyItemsPage'
-import { EasyProblemsPage } from './features/easy/EasyProblemsPage'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
@@ -50,7 +50,7 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route path="problems" element={<EasyProblemsPage />} />
+          <Route path="problems" element={<ProblemsNowPage />} />
           <Route path="problems/history" element={<ProblemsHistoryPage />} />
           <Route path="people" element={<Navigate to="/people/users" replace />} />
           <Route path="people/:section" element={<PeoplePage />} />
