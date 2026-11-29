@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { JeanLayout } from './features/jean/JeanLayout'
+import { ConnectionsPage } from './features/jean/ConnectionsPage'
 import { PeoplePage } from './features/jean/PeoplePage'
+import { SharePage } from './features/jean/pages'
 import { LogsPage, ProblemsHistoryPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
 import { EasyHomePage } from './features/easy/EasyHomePage'
 import { EasyItemsPage } from './features/easy/EasyItemsPage'
@@ -15,10 +17,6 @@ import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 // does not shift while the chunk loads.
 const EasyItemPage = lazy(() =>
   import('./features/easy/EasyItemPage').then((module) => ({ default: module.EasyItemPage })),
-)
-
-const EasySharingPage = lazy(() =>
-  import('./features/easy/EasySharingPage').then((module) => ({ default: module.EasySharingPage })),
 )
 
 const EasyMonitoringPage = lazy(() =>
@@ -60,7 +58,9 @@ export default function App() {
           <Route path="servers/:section" element={<ServersPage />} />
           <Route path="logs" element={<Navigate to="/logs/portal" replace />} />
           <Route path="logs/:section" element={<LogsPage />} />
-          <Route path="sharing" element={<EasySharingPage />} />
+          <Route path="sharing" element={<Navigate to="/sharing/connections" replace />} />
+          <Route path="sharing/connections" element={<ConnectionsPage />} />
+          <Route path="sharing/share" element={<SharePage />} />
           <Route path="investigate" element={<EasyInvestigatePage />} />
           <Route path="monitoring" element={<EasyMonitoringPage />} />
         </Route>

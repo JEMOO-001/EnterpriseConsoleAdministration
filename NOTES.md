@@ -17,3 +17,10 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - NOT tested at runtime: the sandbox has Python 3.10 and the backend needs 3.12 with pinned packages that cannot be installed here. Only py_compile and frontend typecheck/build ran. Please run the backend tests once on your machine (`pytest backend/tests`).
 - Problem/choice: only the Portal URL is stored in the app store; other lists (inventory targets, collectors, tokens) stay env-based for now because they carry secrets and need a safe write-only design. Alternative: extend the store later, phase by phase.
 - Change takes effect after a Console restart (settings are read at startup). Alternative: live reload.
+
+## Phase 4 (Connections)
+- Sharing now has two sub-tabs: Connections (new) and Share (the inherited muse 3-step flow with Before/After + confirm).
+- Connections: pick Person or Group, pick an item, see List or Graph (plain SVG, depth columns, colour plus word). Person uses the existing access report (sharing settings only; real access is not tested, and the page says so). Group shows whether the item's groups include it. "Share..." opens the muse share flow inside a popup, so the page behind does not change.
+- Tested with sample data only: graph rendered from made-up nodes (screenshot checked). Network pages not run against a Portal.
+- Limit: Portal exposes no "everything this person can reach" query, so Connections is per item. Alternative: a background scan of items (slow on a big Portal), not built.
+- Group mode list shows each dependency's own sharing level, not group-specific access, because no per-group access read exists.
