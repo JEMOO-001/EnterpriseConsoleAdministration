@@ -30,3 +30,9 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Logs: Portal & Server logs reuses the existing monitoring log page; Console activity reuses the operation traces page. Servers: Overview (health), Machines (host), Data stores (database), Platform (performance) reuse existing pages inside the new shell. Services, Gateways, Certificates are still "planned" placeholders.
 - These reused pages keep their older inner look; only the shell and sub-tabs are new. Not tested against a real Portal.
 - Alternative: restyle each inner page one by one (more work, no new data).
+
+## Phase 9 (assistant), and what was NOT built
+- Settings > Assistant: free phrase-matching helper (offline, only points to a page, changes nothing). The optional free-LLM option is not built; it stays off. Alternative: wire a local model later.
+- NOT built, on purpose: People writes (create/disable user, group edits), data-source move, gateway switch, session-length change. Reason: the exact Portal/Server write operations are unverified from here (no Portal access), and a blind write to a production Portal is unsafe. Safest choice: leave read-only. If you want them, tell me which operation and I build it behind preview + confirm, default off.
+- Still placeholders: Servers > Services, Gateways, Certificates; Settings > Session.
+- Everything here was checked with typecheck, lint, build and sample data only. Please run backend tests and try with your real Portal before trusting it.

@@ -9,6 +9,7 @@ import { PerformancePage } from '../performance/PerformancePage'
 import { TracesPage } from '../operations/TracesPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
+import { AssistantCard } from './assistant'
 import { SetupCard } from './setup'
 import { Card, PageTitle, SubTabs, Tag } from './kit'
 
@@ -108,7 +109,7 @@ export function SettingsLayoutPage() {
         </>
       ) : null}
       {section === 'session' ? <Planned phase={8} what="Stay signed in while the browser is open" /> : null}
-      {section === 'assistant' ? <Planned phase={9} what="Assistant (free option first)" /> : null}
+      {section === 'assistant' ? <AssistantCard /> : null}
     </>
   )
 }
