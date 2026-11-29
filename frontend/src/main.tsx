@@ -8,6 +8,7 @@ import './styles/tokens.css'
 import './styles/global.css'
 import './styles/auth.css'
 import './styles/easy.css'
+import './styles/jean.css'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 

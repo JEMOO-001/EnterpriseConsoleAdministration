@@ -1,0 +1,45 @@
+/* Jean design kit ("Calm Home"). Spec: docs/UI-KIT.md.
+   System font only. Colour always comes with a word. No decorative motion. */
+.j-shell{min-height:100vh;background:#f4f1ec;color:#1d1b19;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;letter-spacing:-.01em}
+.j-top{display:flex;align-items:center;gap:22px;padding:16px 40px;flex-wrap:wrap}
+.j-brand{font-weight:800;font-size:19px}.j-brand i{color:#ff5a2b;font-style:normal}
+.j-nav{display:flex;gap:6px;flex-wrap:wrap}
+.j-nav a{color:#6f685e;text-decoration:none;padding:6px 10px;border-radius:99px;font-weight:600}
+.j-nav a:hover{color:#1d1b19}
+.j-nav a.active{color:#1d1b19;box-shadow:inset 0 -3px 0 #ff5a2b;border-radius:0}
+.j-count{background:#c62828;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px}
+.j-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.j-invest{background:#ff5a2b;color:#fff;text-decoration:none;font-weight:700;border-radius:99px;padding:10px 20px}
+.j-invest:hover{background:#e84b1c}
+.j-user{background:#fff;border:1px solid #ddd6cb;border-radius:99px;padding:8px 14px;color:#1d1b19;text-decoration:none;font-weight:600}
+.j-main{padding:0 40px 60px;max-width:1280px;margin:0 auto}
+.j-title{font-size:36px;font-weight:800;letter-spacing:-.03em;margin:14px 0 14px}
+.j-sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.j-sub a{padding:9px 18px;border-radius:99px;background:#fff;border:1px solid #d9d3c9;color:#1d1b19;text-decoration:none;font-size:14px}
+.j-sub a.active{background:#1d1b19;color:#fff;border-color:#1d1b19}
+.j-grid{display:grid;gap:18px}
+.j-g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.j-g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.j-card{background:#fff;border-radius:22px;padding:22px;box-shadow:0 1px 2px rgba(29,27,25,.06),0 8px 24px rgba(29,27,25,.06)}
+.j-peach{background:#ffe3d4}.j-mint{background:#d7efe0}.j-sand{background:#ffefd6}.j-lav{background:#e6e1ff}.j-rose{background:#fde0e0}
+.j-h{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7c746a;font-weight:700;margin:0 0 10px}
+.j-big{font-size:36px;font-weight:800}
+.j-muted{color:#7c746a;font-size:13px}
+.j-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eee9e0}
+.j-row:first-child{border-top:0}
+.j-row>.grow{flex:1;min-width:0}
+.j-tag{display:inline-block;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700;background:#e8e4dc;color:#5b554c}
+.j-ok{background:#d7efe0;color:#1d7a46}.j-warn{background:#ffefd6;color:#8a5200}.j-bad{background:#fde0e0;color:#c62828}.j-info{background:#e6e1ff;color:#4b3fb0}
+.j-btn{border:0;cursor:pointer;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;background:#1d1b19;color:#fff;text-decoration:none;display:inline-block}
+.j-btn:disabled{opacity:.45;cursor:not-allowed}
+.j-btn2{border:1px solid #cfc8bc;cursor:pointer;border-radius:99px;padding:9px 18px;font:inherit;font-weight:600;background:#fff;color:#1d1b19;text-decoration:none;display:inline-block}
+.j-write{display:inline-block;background:#fff3e0;color:#8a5200;border:1px solid #ffb02e;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+.j-input{width:100%;box-sizing:border-box;border:1px solid #d9d3c9;border-radius:14px;padding:12px 14px;font:inherit;background:#fff}
+.j-input:focus{outline:3px solid #ffb59c;border-color:#ff5a2b}
+.j-center{text-align:center;padding:60px 20px}
+.j-overlay{position:fixed;inset:0;background:rgba(29,27,25,.45);display:grid;place-items:center;z-index:50;padding:20px}
+.j-pop{background:#fff;border-radius:24px;padding:26px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.j-side{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.25);padding:28px;box-sizing:border-box;z-index:50;overflow:auto}
+.j-bar{height:10px;border-radius:6px;background:#eee9e0;overflow:hidden}.j-bar>i{display:block;height:100%;background:#ff5a2b}
+.j-top a:focus-visible,.j-sub a:focus-visible,.j-btn:focus-visible,.j-btn2:focus-visible{outline:3px solid #ffb59c;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

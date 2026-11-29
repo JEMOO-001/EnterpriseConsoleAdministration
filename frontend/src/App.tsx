@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { SettingsPage } from './features/settings/SettingsPage'
-import { EasyLayout } from './features/easy/EasyLayout'
+import { JeanLayout } from './features/jean/JeanLayout'
+import { PeoplePage } from './features/jean/PeoplePage'
+import { LogsPage, ProblemsHistoryPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
 import { EasyHomePage } from './features/easy/EasyHomePage'
 import { EasyItemsPage } from './features/easy/EasyItemsPage'
 import { EasyProblemsPage } from './features/easy/EasyProblemsPage'
@@ -32,7 +33,7 @@ export default function App() {
       {/* Easy Console only — the old Console UI was removed 2026-11-16
           (workstream 1 of the UI v2 cleanup). Every route below is a real
           Easy page; there are no dead routes and no "More tools" fallback. */}
-      <Route element={<EasyLayout />}>
+      <Route element={<JeanLayout />}>
         <Route element={<ReadSessionBoundary />}>
           <Route index element={<Navigate to="/home" replace />} />
           <Route path="home" element={<EasyHomePage />} />
@@ -52,11 +53,19 @@ export default function App() {
             }
           />
           <Route path="problems" element={<EasyProblemsPage />} />
+          <Route path="problems/history" element={<ProblemsHistoryPage />} />
+          <Route path="people" element={<Navigate to="/people/users" replace />} />
+          <Route path="people/:section" element={<PeoplePage />} />
+          <Route path="servers" element={<Navigate to="/servers/overview" replace />} />
+          <Route path="servers/:section" element={<ServersPage />} />
+          <Route path="logs" element={<Navigate to="/logs/portal" replace />} />
+          <Route path="logs/:section" element={<LogsPage />} />
           <Route path="sharing" element={<EasySharingPage />} />
           <Route path="investigate" element={<EasyInvestigatePage />} />
           <Route path="monitoring" element={<EasyMonitoringPage />} />
         </Route>
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<Navigate to="/settings/you" replace />} />
+        <Route path="settings/:section" element={<SettingsLayoutPage />} />
         <Route path="signin" element={<SignInPage />} />
       </Route>
       {/* The Easy UI used /content for the items list and /content/:itemId for
