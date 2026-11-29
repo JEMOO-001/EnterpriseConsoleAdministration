@@ -43,3 +43,13 @@
 .j-bar{height:10px;border-radius:6px;background:#eee9e0;overflow:hidden}.j-bar>i{display:block;height:100%;background:#ff5a2b}
 .j-top a:focus-visible,.j-sub a:focus-visible,.j-btn:focus-visible,.j-btn2:focus-visible{outline:3px solid #ffb59c;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Skin for the inherited muse pages so every page matches the kit (no markup changes). */
+.j-shell .easy-page{max-width:none;padding:0}
+.j-shell .easy-page-head h1{font-size:36px;font-weight:800;letter-spacing:-.03em}
+.j-shell .easy-card{background:#fff;border:0;border-radius:24px;box-shadow:0 1px 2px rgba(60,40,20,.05),0 10px 30px rgba(60,40,20,.06);padding:24px}
+.j-shell .easy-card h2{font-size:20px;font-weight:800}
+.j-shell .easy-pill{border-radius:99px;font-weight:700}
+.j-shell .easy-button{border-radius:99px;font-weight:700;padding:10px 20px}
+.j-shell .easy-button-navy,.j-shell .easy-button-blue{background:#1d1b19;color:#fff;border-color:#1d1b19}
+.j-shell input,.j-shell select{border-radius:14px}
+.j-shell :focus-visible{outline:3px solid #ff5a2b;outline-offset:2px}
