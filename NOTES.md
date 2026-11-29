@@ -11,3 +11,9 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Added JeanLayout (top bar, 8 tabs), kit styles, People (read-only), placeholder pages for Servers, Logs, Problems history, Settings tabs.
 - Tested: tsc, lint, build pass. npm test: 12 failures exist on the untouched muse baseline too (same 12, account/401 tests); not caused by this work.
 - Visual check: layout renders; pages show "Connection unavailable" because no backend/Portal here. Real data not tested.
+
+## Phase 2 (setup store, no .env)
+- Backend: app/core/app_settings_file.py (JSON in .runtime/app-settings.json, only portal_url, no secrets) is a settings source below env/.env and above defaults. New API: GET /api/setup/status, PUT /api/setup (same-origin check, loopback clients only). Frontend: Settings > Connections shows the Portal address card.
+- NOT tested at runtime: the sandbox has Python 3.10 and the backend needs 3.12 with pinned packages that cannot be installed here. Only py_compile and frontend typecheck/build ran. Please run the backend tests once on your machine (`pytest backend/tests`).
+- Problem/choice: only the Portal URL is stored in the app store; other lists (inventory targets, collectors, tokens) stay env-based for now because they carry secrets and need a safe write-only design. Alternative: extend the store later, phase by phase.
+- Change takes effect after a Console restart (settings are read at startup). Alternative: live reload.

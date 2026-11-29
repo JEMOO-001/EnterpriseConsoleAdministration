@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.app_settings_file import AppSettingsSource
 from app.core.config_models import (
     MAX_INVENTORY_TARGETS,
     CollectionPlan,
@@ -81,6 +82,11 @@ class Settings(BaseSettings):
         # Validation errors must never repeat a configured value such as a database password.
         hide_input_in_errors=True,
     )
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+        # Order = priority: explicit arguments, environment, .env, then the in-app store, then defaults.
+        return (init_settings, env_settings, dotenv_settings, AppSettingsSource(settings_cls), file_secret_settings)
 
     portal_url: str = "https://portal.example.com/portal"
     expected_arcgis_version: str = "11.4"

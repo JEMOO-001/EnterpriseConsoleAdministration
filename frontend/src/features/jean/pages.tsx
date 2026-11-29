@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useConsoleSession } from '../auth/session-context'
 import { SettingsPage } from '../settings/SettingsPage'
+import { SetupCard } from './setup'
 import { Card, NeedsConfig, PageTitle, SubTabs, Tag } from './kit'
 
 function Planned({ phase, what }: { phase: number; what: string }) {
@@ -108,7 +109,12 @@ export function SettingsLayoutPage() {
           )}
         </Card>
       ) : null}
-      {section === 'connections' ? <SettingsPage /> : null}
+      {section === 'connections' ? (
+        <>
+          <SetupCard />
+          <SettingsPage />
+        </>
+      ) : null}
       {section === 'session' ? <Planned phase={8} what="Stay signed in while the browser is open" /> : null}
       {section === 'assistant' ? <Planned phase={9} what="Assistant (free option first)" /> : null}
     </>
