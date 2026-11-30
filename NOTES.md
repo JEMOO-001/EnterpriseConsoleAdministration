@@ -47,3 +47,4 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 ## Round 3
 - Restored the old console.css (as styles/legacy-console.css) so reused Servers/Logs/Monitoring pages are styled; this fixed words running together ("Last check11/30/2026") that I saw in my own screenshots.
 - Items: view number jump and a hint when there are many items (10,000 case). Not tested with 10,000 items, only the 8-item fixture; server pages are 20 per read, 8 shown per view.
+- People: on his real Portal the Users list showed "first 20 of 0". The code asks Portal for community/users with q=* (muse code, unchanged). Cannot test from here. Added an honest message and kept search. Alternative: ask the maintainer to type a name; if search works, the empty list is a Portal listing limit, not a bug.

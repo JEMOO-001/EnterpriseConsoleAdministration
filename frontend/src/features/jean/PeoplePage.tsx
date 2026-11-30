@@ -97,6 +97,11 @@ export function PeoplePage() {
                 </div>
               ))
             : null}
+          {active.data && active.data.total === 0 && !text.trim() && section !== 'roles' ? (
+            <p>
+              Portal returned an empty list without a search. This is not "no people": try typing a name above (the search asks Portal directly), or ask the Portal admin to let this account list members.
+            </p>
+          ) : null}
           {active.data ? (
             <p className="j-muted" style={{ marginTop: 12 }}>
               Showing the first {section === 'roles' ? roles.data?.roles.length : 20} of {active.data.total}. Read only: changes to
