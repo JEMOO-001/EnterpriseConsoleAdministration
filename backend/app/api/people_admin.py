@@ -74,6 +74,22 @@ async def group(request: Request, lease: Reader, id: Annotated[str, Query(min_le
         raise _fail(error) from None
 
 
+@router.get("/role")
+async def role(request: Request, lease: Reader, id: Annotated[str, Query(min_length=1, max_length=64)]) -> dict:
+    try:
+        return await _people(request, lease).role_detail(id)
+    except SharingError as error:
+        raise _fail(error) from None
+
+
+@router.get("/privileges")
+async def privileges(request: Request, lease: Reader) -> list[dict]:
+    try:
+        return await _people(request, lease).privilege_catalog()
+    except SharingError as error:
+        raise _fail(error) from None
+
+
 @router.post("/apply", response_model=ApplyResult)
 async def apply(request: Request, lease: Changer, body: ApplyRequest) -> ApplyResult:
     try:

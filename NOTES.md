@@ -83,3 +83,11 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Esri endpoints: community/createGroup, groups/<id>/update, removeUsers (max 25), updateUsers (admins=... promotes, users=... demotes; from Esri's arcgis-rest-js, not in the REST reference pages), reassign, delete. Reads: community/groups/<id> and userList.
 - Every change is re-read from Portal. Success shows only if the re-read matches (title/access, owner, members, role in group, group gone).
 - Owner cannot be removed; protected groups cannot be deleted from here. Real Portal untested; synthetic fixture only.
+
+## People round 9: Roles
+- Roles tab: every role from portals/self/roles with Built-in / Custom tag. Click one: name, description, privileges, people who hold it (found by scanning the Members list, capped at 4000 people). Built-in roles are read-only.
+- Custom roles: + New role (name up to 128, description up to 250, privilege checklist with search), Edit role, Delete role (refused while anyone still has it).
+- Esri endpoints: portals/self/createRole, roles/<id>/update, roles/<id>/setPrivileges (privileges={"privileges":[...]}), roles/<id>/delete. "self" is used as the portal id, as for updateUserRole.
+- The privilege checklist is the built-in Administrator role's privilege list as this Portal reports it (so it matches 11.4), with Esri's wording from the setPrivileges reference page. If Portal does not report it, the list falls back to the names in Esri's page, which includes some privileges that only exist in newer versions.
+- Every change is re-read from Portal; success shows only when name, description and privileges match.
+- Real Portal untested; synthetic fixture and fake client only.

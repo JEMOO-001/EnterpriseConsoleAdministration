@@ -16,6 +16,9 @@ export type ChangeOp =
   | 'group_member_type'
   | 'group_owner'
   | 'group_delete'
+  | 'role_create'
+  | 'role_update'
+  | 'role_delete'
 
 export interface Change {
   op: ChangeOp
@@ -38,6 +41,8 @@ export interface Change {
   invitation_only?: string
   view_only?: string
   member_type?: string
+  role_id?: string
+  privileges?: string[]
 }
 
 export interface PlanStep {
@@ -81,6 +86,20 @@ export interface GroupState {
   view_only: boolean
   owner: string
   protected: boolean
+}
+export interface RoleDetail {
+  id: string
+  name: string
+  description: string
+  privileges: string[]
+  privileges_reported: boolean
+  builtin: boolean
+  members: string[]
+}
+export interface PrivilegeInfo {
+  id: string
+  group: string
+  label: string
 }
 export interface GroupPeople {
   owner: string
@@ -137,6 +156,17 @@ export const peopleAdminApi = {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       }),
+    ),
+  role: async (id: string): Promise<RoleDetail> =>
+    read<RoleDetail>(
+      await fetch(`/api/people-admin/role?${new URLSearchParams({ id })}`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      }),
+    ),
+  privileges: async (): Promise<PrivilegeInfo[]> =>
+    read<PrivilegeInfo[]>(
+      await fetch('/api/people-admin/privileges', { credentials: 'same-origin', headers: { Accept: 'application/json' } }),
     ),
   member: async (username: string): Promise<Member> =>
     read<Member>(

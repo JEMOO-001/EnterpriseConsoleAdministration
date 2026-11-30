@@ -224,3 +224,39 @@ def test_group_owner_cannot_be_removed_and_apply_is_verified():
     assert result.failed and not result.done  # fake Portal keeps the old title: no success is shown
     change = Change(op="group_owner", group_id=G1, transfer_to="bob")
     assert run(pa.preview(change)).ok
+
+
+class RoleDirectory(FakeDirectory):
+    def __init__(self):
+        super().__init__()
+        self.roles_list = [
+            SimpleNamespace(id="custom1", name="Field", description="d", privileges=["a:b:c"]),
+            SimpleNamespace(id="org_admin", name="Administrator", description="", privileges=["a:b:c", "a:b:d"]),
+        ]
+
+    async def roles(self, start, num):
+        return SimpleNamespace(roles=self.roles_list, next_start=-1)
+
+
+def role_admin(members=()):
+    d = RoleDirectory()
+
+    async def org_users(start, num):
+        return {"users": [{"username": m, "roleId": "custom1"} for m in members], "nextStart": -1}
+
+    d._client.org_users = org_users
+    return PeopleAdmin(FakeClient(), d, lambda: None, lambda: True)
+
+
+def test_built_in_roles_are_read_only_and_delete_needs_no_members():
+    pa = role_admin(members=["bob"])
+    assert "read-only" in run(pa.preview(Change(op="role_update", role_id="org_admin", title="x"))).errors[0]
+    assert "still have this role" in run(pa.preview(Change(op="role_delete", role_id="custom1"))).errors[0]
+    assert run(role_admin().preview(Change(op="role_delete", role_id="custom1"))).ok
+
+
+def test_role_update_is_verified_against_portal():
+    pa = role_admin()
+    change = Change(op="role_update", role_id="custom1", title="New name", description="d", privileges=["a:b:c"])
+    result = run(pa.apply(change, token_for(change), True))
+    assert result.failed and not result.done  # fake Portal never renames, so no success is shown

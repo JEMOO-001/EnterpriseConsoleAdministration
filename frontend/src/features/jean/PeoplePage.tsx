@@ -23,6 +23,7 @@ import {
   OwnerDialog,
   RemovePeopleDialog,
 } from './GroupDialogs'
+import { DeleteRoleDialog, EditRoleDialog, NewRoleDialog } from './RoleDialogs'
 import { Card, PageTitle, SubTabs, Tag, WriteTag } from './kit'
 
 function when(ms: number | null) {
@@ -43,6 +44,8 @@ export function PeoplePage() {
   const [picked, setPicked] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string[]>([])
   const [dialog, setDialog] = useState<Dialog>(null)
+  const [pickedRole, setPickedRole] = useState<string | null>(null)
+  const [rDialog, setRDialog] = useState<'rnew' | 'redit' | 'rdelete' | null>(null)
   const [pickedGroup, setPickedGroup] = useState<string | null>(null)
   const [gDialog, setGDialog] = useState<GDialog>(null)
   const [gChosen, setGChosen] = useState<string[]>([])
@@ -85,6 +88,12 @@ export function PeoplePage() {
     enabled: signedIn && pickedGroup !== null,
     staleTime: 0,
   })
+  const rdetail = useQuery({
+    queryKey: ['jean-rdetail', ctx, pickedRole],
+    queryFn: () => peopleAdminApi.role(pickedRole ?? ''),
+    enabled: signedIn && pickedRole !== null,
+    staleTime: 0,
+  })
   const users = useQuery({
     queryKey: ['jean-users', ctx, params.toString()],
     queryFn: ({ signal }) => directoryApi.users(params, signal),
@@ -104,6 +113,8 @@ export function PeoplePage() {
     void client.invalidateQueries({ queryKey: ['jean-user-detail'] })
     void client.invalidateQueries({ queryKey: ['jean-member'] })
     void client.invalidateQueries({ queryKey: ['jean-gdetail'] })
+    void client.invalidateQueries({ queryKey: ['jean-rdetail'] })
+    void options.refetch()
     void client.invalidateQueries({ queryKey: ['jean-n-groups'] })
     setGChosen([])
     void client.invalidateQueries({ queryKey: ['jean-groups'] })
@@ -219,11 +230,53 @@ export function PeoplePage() {
       </Card>
     ) : null
 
+  const rd = rdetail.data
+  const rClose = () => setRDialog(null)
+  const roleCard =
+    section === 'roles' && pickedRole ? (
+      <Card tone="sand">
+        {rdetail.isPending ? <p role="status">Loading…</p> : null}
+        {rdetail.isError ? <p role="alert">Could not read this role from Portal.</p> : null}
+        {rd ? (
+          <>
+            <h2 style={{ margin: '4px 0 2px' }}>{rd.name}</h2>
+            <div className="j-muted">{rd.builtin ? 'Built-in role (read-only)' : 'Custom role'} · {rd.members.length} people</div>
+            {rd.description ? <p>{rd.description}</p> : null}
+            <details style={{ marginTop: 8 }}>
+              <summary style={{ cursor: 'pointer' }}>Privileges ({rd.privileges_reported ? rd.privileges.length : 'not reported'})</summary>
+              <div className="j-muted" style={{ marginTop: 6, maxHeight: 200, overflow: 'auto', fontSize: 13, lineHeight: 1.6 }}>
+                {rd.privileges.map((p) => <div key={p}>{p}</div>)}
+              </div>
+            </details>
+            <h3>People with this role</h3>
+            <div style={{ maxHeight: 180, overflow: 'auto' }}>
+              {rd.members.length ? rd.members.map((m) => <div className="j-row" key={m}>{m}</div>) : <p className="j-muted">No one, or Portal did not report it.</p>}
+            </div>
+            {!rd.builtin ? (
+              <>
+                <h3>Actions</h3>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="j-btn2" onClick={() => setRDialog('redit')}>Edit role…</button>
+                  <button type="button" className="j-btn2" onClick={() => setRDialog('rdelete')}>Delete role…</button>
+                </div>
+                <p style={{ marginTop: 12 }}><WriteTag /></p>
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+    ) : null
+
   return (
     <>
       <PageTitle>People</PageTitle>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <SubTabs tabs={tabs} />
+        {section === 'roles' && open ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="j-btn" onClick={() => setRDialog('rnew')}>+ New role</button>
+          </div>
+        ) : null}
         {section === 'groups' && open ? (
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="j-btn" onClick={() => setGDialog('gnew')}>+ New group</button>
@@ -253,7 +306,7 @@ export function PeoplePage() {
       {!signedIn ? (
         <Card tone="sand"><p>Sign in to see people and groups from your Portal.</p></Card>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: (section === 'users' && picked) || (section === 'groups' && pickedGroup) ? 'minmax(0,1fr) 380px' : '1fr', gap: 16, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: (section === 'users' && picked) || (section === 'groups' && pickedGroup) || (section === 'roles' && pickedRole) ? 'minmax(0,1fr) 380px' : '1fr', gap: 16, alignItems: 'start' }}>
           <Card>
             {section !== 'roles' ? (
               <input
@@ -300,8 +353,9 @@ export function PeoplePage() {
               : null}
             {section === 'roles' && open
               ? open.roles.map((role) => (
-                  <div className="j-row" key={role.id}>
+                  <div className="j-row" key={role.id} role="button" tabIndex={0} style={{ cursor: 'pointer', background: pickedRole === role.id ? '#fff3dc' : undefined }} onClick={() => setPickedRole(role.id)} onKeyDown={(e) => (e.key === 'Enter' ? setPickedRole(role.id) : undefined)}>
                     <div className="grow"><b>{role.name}</b></div>
+                    <Tag tone="ok">{role.id.startsWith('org_') || /^i[A-Z]{15}$/.test(role.id) ? 'Built-in' : 'Custom'}</Tag>
                   </div>
                 ))
               : null}
@@ -328,8 +382,12 @@ export function PeoplePage() {
           </Card>
           {detailCard}
           {groupCard}
+          {roleCard}
         </div>
       )}
+      {rDialog === 'rnew' ? <NewRoleDialog writesOn={writesOn} onClose={rClose} onDone={refresh} /> : null}
+      {rd && rDialog === 'redit' ? <EditRoleDialog role={rd} writesOn={writesOn} onClose={rClose} onDone={refresh} /> : null}
+      {rd && rDialog === 'rdelete' ? <DeleteRoleDialog role={rd} writesOn={writesOn} onClose={rClose} onDone={() => { refresh(); setPickedRole(null) }} /> : null}
       {gDialog === 'gnew' ? <NewGroupDialog writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
       {gs && gp && gDialog === 'gedit' ? <EditGroupDialog group={gs} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
       {gs && gp && gDialog === 'gadd' ? <AddPeopleDialog group={gs} existing={[...gp.admins, ...gp.members]} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}

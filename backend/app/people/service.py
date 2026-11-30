@@ -19,6 +19,7 @@ MAX_OWNED = 1000
 Op = Literal[
     "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user", "change_type",
     "group_create", "group_update", "group_remove", "group_member_type", "group_owner", "group_delete",
+    "role_create", "role_update", "role_delete",
 ]
 
 
@@ -43,6 +44,8 @@ class Change(BaseModel):
     invitation_only: str = Field(default="", max_length=5)
     view_only: str = Field(default="", max_length=5)
     member_type: str = Field(default="", max_length=6)
+    role_id: str = Field(default="", max_length=64)
+    privileges: list[str] = Field(default_factory=list, max_length=400)
 
 
 class Step(BaseModel):
@@ -223,6 +226,9 @@ class PeopleAdmin:
             after = f"{who} becomes user type {self._type_name(change.user_type)}. The role stays."
             notes.append("Portal needs the current role to be compatible with the new user type, and a free license of that type.")
             steps.append(Step(label="Change the user type", path="sharing/rest/portals/self/updateUserLicenseType (not in Esri's public reference; used by Portal itself)"))
+        elif change.op.startswith("role_"):
+            await self._plan_role(change, errors, notes, steps)
+            before, after = self._group_text["before"], self._group_text["after"]
         elif change.op.startswith("group_"):
             await self._plan_group(change, errors, notes, steps)
             before, after = self._group_text["before"], self._group_text["after"]
@@ -283,6 +289,8 @@ class PeopleAdmin:
         roles = await self.roles()
         who = change.username.strip()
 
+        last: dict = {}
+
         async def run(label: str, segments: tuple[str, ...], template: str, form: dict) -> bool:
             try:
                 body = (await self._client.portal_member_post(segments, template, form)).body
@@ -298,6 +306,8 @@ class PeopleAdmin:
                 )
                 failed.append(f"{label}: {error.message} ({detail})")
                 return False
+            last.clear()
+            last.update(body)
             for key, word in (("notAdded", "add"), ("notRemoved", "remove"), ("notUpdated", "update")):
                 missed = body.get(key)
                 if isinstance(missed, list) and missed:
@@ -339,6 +349,8 @@ class PeopleAdmin:
         elif change.op == "change_type":
             await run(f"User type of {who} changed", ("sharing", "rest", "portals", "self", "updateUserLicenseType"),
                       "sharing/rest/portals/{id}/updateUserLicenseType", {"users": who, "userLicenseType": change.user_type, "f": "json"})
+        elif change.op.startswith("role_"):
+            await self._apply_role(change, run, done, failed, last)
         elif change.op.startswith("group_"):
             await self._apply_group(change, run, done, failed)
         elif change.op == "add_to_group":
@@ -626,3 +638,166 @@ class PeopleAdmin:
                     return
                 done.clear()
                 failed.append("Portal still returns the group after the delete. It was not deleted.")
+
+
+    # ---- roles -------------------------------------------------------------------------
+    @staticmethod
+    def is_builtin(role_id: str) -> bool:
+        return role_id in rules.DEFAULT_ROLES or role_id.startswith("org_")
+
+    async def _role_record(self, role_id: str) -> dict | None:
+        start = 1
+        for _ in range(10):
+            page = await self._directory.roles(start, 50)
+            for r in page.roles:
+                if r.id == role_id:
+                    return {
+                        "id": r.id, "name": r.name, "description": r.description or "",
+                        "privileges": sorted(r.privileges or []), "builtin": self.is_builtin(r.id),
+                        "privileges_reported": r.privileges is not None,
+                    }
+            if page.next_start < 1:
+                break
+            start = page.next_start
+        return None
+
+    async def role_members(self, role_id: str) -> list[str]:
+        found: list[str] = []
+        start = 1
+        for _ in range(40):
+            try:
+                body = await self._directory._client.org_users(start, 100)
+            except SharingError:
+                break
+            for row in body.get("users", []) or []:
+                if isinstance(row, dict) and (row.get("roleId") == role_id or row.get("role") == role_id):
+                    found.append(str(row.get("username")))
+            nxt = body.get("nextStart", -1)
+            if not isinstance(nxt, int) or nxt < 1:
+                break
+            start = nxt
+        return found
+
+    async def role_detail(self, role_id: str) -> dict:
+        record = await self._role_record(role_id)
+        if record is None:
+            raise SharingError("NOT_VISIBLE", "Portal did not report that role.", 404)
+        record["members"] = await self.role_members(role_id)
+        return record
+
+    async def privilege_catalog(self) -> list[dict]:
+        """Every privilege this Portal knows, taken from the built-in Administrator role, with Esri's wording."""
+        import pathlib
+        labels = json.loads((pathlib.Path(__file__).parent / "privilege_labels.json").read_text(encoding="utf-8"))
+        admin = await self._role_record("org_admin")
+        names = set(admin["privileges"]) if admin else set()
+        if not names:
+            names = set(labels)  # Portal did not report the Administrator role privileges
+        return [
+            {"id": n, "group": labels.get(n, {}).get("group") or n.split(":")[1] if n.count(":") > 1 else "Other",
+             "label": labels.get(n, {}).get("label", "")}
+            for n in sorted(names)
+        ]
+
+    async def _plan_role(self, change: Change, errors: list[str], notes: list[str], steps: list[Step]) -> None:
+        text = {"before": "", "after": ""}
+        self._group_text = text
+        name, rid = change.title.strip(), change.role_id.strip()
+        wanted = sorted(set(change.privileges))
+        if change.op == "role_create":
+            if not name or len(name) > 128:
+                errors.append("A name up to 128 characters is required.")
+            if len(change.description) > 250:
+                errors.append("The description can be up to 250 characters.")
+            text["before"] = "The role does not exist yet"
+            text["after"] = f'New role "{name}" with {len(wanted)} privileges.'
+            steps.append(Step(label="Create the role", path="sharing/rest/portals/self/createRole"))
+            if wanted:
+                steps.append(Step(label="Set its privileges", path="sharing/rest/portals/self/roles/{role}/setPrivileges"))
+            return
+        record = await self._role_record(rid)
+        if record is None:
+            errors.append("Portal did not report that role.")
+            return
+        if record["builtin"]:
+            errors.append("Built-in roles are read-only.")
+            return
+        if change.op == "role_update":
+            diffs = []
+            if name and name != record["name"]:
+                diffs.append(("Name", record["name"], name))
+            if change.description != record["description"]:
+                diffs.append(("Description", record["description"] or "empty", change.description or "empty"))
+            if record["privileges_reported"] and wanted != record["privileges"]:
+                add, drop = sorted(set(wanted) - set(record["privileges"])), sorted(set(record["privileges"]) - set(wanted))
+                diffs.append(("Privileges", f"{len(record['privileges'])}", f"{len(wanted)} (+{len(add)} added, -{len(drop)} removed)"))
+                notes += [f"Added: {', '.join(add[:8])}" if add else "", f"Removed: {', '.join(drop[:8])}" if drop else ""]
+                notes[:] = [n for n in notes if n]
+                steps.append(Step(label="Set the privileges", path="sharing/rest/portals/self/roles/{role}/setPrivileges"))
+            if not diffs:
+                errors.append("Nothing is different from what Portal has now.")
+            if name == "" and change.title != "":
+                errors.append("The name cannot be empty.")
+            steps.insert(0, Step(label="Update name and description", path="sharing/rest/portals/self/roles/{role}/update")) if any(d[0] != "Privileges" for d in diffs) else None
+            text["before"] = "; ".join(f"{a}: {b}" for a, b, _ in diffs) or record["name"]
+            text["after"] = "; ".join(f"{a}: {c}" for a, _, c in diffs) or record["name"]
+        elif change.op == "role_delete":
+            members = await self.role_members(rid)
+            if members:
+                errors.append(f"{len(members)} people still have this role ({', '.join(members[:5])}). Change their role first.")
+            text["before"] = f'Role "{record["name"]}" exists'
+            text["after"] = f'Role "{record["name"]}" is deleted. This cannot be undone.'
+            steps.append(Step(label="Delete the role", path="sharing/rest/portals/self/roles/{role}/delete"))
+
+    async def _apply_role(self, change: Change, run, done: list[str], failed: list[str], last: dict) -> None:
+        base = ("sharing", "rest", "portals", "self")
+        name, rid = change.title.strip(), change.role_id.strip()
+        wanted = sorted(set(change.privileges))
+        priv_form = lambda: {"privileges": json.dumps({"privileges": wanted}), "f": "json"}
+        if change.op == "role_create":
+            if not await run(f'Role "{name}" created', base + ("createRole",), "sharing/rest/portals/{id}/createRole",
+                             {"name": name, "description": change.description, "f": "json"}):
+                return
+            rid = str(last.get("id") or "")
+            if not rid:
+                failed.append("Portal did not return the new role's id, so privileges were not set.")
+                return
+            if wanted and not await run("Privileges set", base + ("roles", rid, "setPrivileges"), "sharing/rest/portals/{id}/roles/{roleId}/setPrivileges", priv_form()):
+                failed.append("The role exists but its privileges were not set. Open it and set them again.")
+                return
+            rec = await self._role_record(rid)
+            if rec is None or rec["name"] != name or (wanted and rec["privileges_reported"] and rec["privileges"] != wanted):
+                done.clear()
+                failed.append("Portal does not show the role as requested after creating it.")
+            return
+        before = await self._role_record(rid)
+        if before is None:
+            failed.append("Portal did not report that role.")
+            return
+        if change.op == "role_update":
+            if (name and name != before["name"]) or change.description != before["description"]:
+                if not await run("Name and description updated", base + ("roles", rid, "update"), "sharing/rest/portals/{id}/roles/{roleId}/update",
+                                 {"name": name or before["name"], "description": change.description, "f": "json"}):
+                    return
+            if before["privileges_reported"] and wanted != before["privileges"]:
+                if not await run("Privileges set", base + ("roles", rid, "setPrivileges"), "sharing/rest/portals/{id}/roles/{roleId}/setPrivileges", priv_form()):
+                    return
+            after = await self._role_record(rid)
+            bad = []
+            if after is None:
+                bad.append("role")
+            else:
+                if name and after["name"] != name:
+                    bad.append("name")
+                if after["description"] != change.description:
+                    bad.append("description")
+                if before["privileges_reported"] and after["privileges_reported"] and after["privileges"] != wanted:
+                    bad.append("privileges")
+            if bad:
+                done.clear()
+                failed.append("Portal still reports the old value for: " + ", ".join(bad) + ". The change was not applied.")
+        elif change.op == "role_delete":
+            if await run("Role deleted", base + ("roles", rid, "delete"), "sharing/rest/portals/{id}/roles/{roleId}/delete", {"f": "json"}):
+                if await self._role_record(rid) is not None:
+                    done.clear()
+                    failed.append("Portal still lists the role after the delete. It was not deleted.")

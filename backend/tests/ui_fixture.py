@@ -127,7 +127,7 @@ def _inner(request: httpx.Request) -> httpx.Response:
         username = "fixture-owner"
     if request.method == "POST" and any(
         path.endswith(tail)
-        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/removeUsers", "/updateUsers", "/createGroup", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
+        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/removeUsers", "/updateUsers", "/createGroup", "/createRole", "/setPrivileges", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
     ):
         # Synthetic member administration: acknowledged, never stored anywhere real.
         form = parse_qs(request.content.decode())
@@ -138,6 +138,21 @@ def _inner(request: httpx.Request) -> httpx.Response:
             STATE.setdefault(form.get("user", [""])[0], {})["roleId"] = form.get("role", [""])[0]
         elif path.endswith("/updateUserLicenseType"):
             STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get("userLicenseType", [""])[0]
+        if path.endswith("/createRole"):
+            rid = f"fixtureNewRole{len(RSTATE['added'])}"
+            RSTATE["added"].append({"id": rid, "name": form.get("name", [""])[0], "description": form.get("description", [""])[0], "privileges": []})
+            return httpx.Response(200, json={"success": True, "id": rid})
+        if "/portals/" in path and "/roles/" in path:
+            rid = path.split("/roles/")[1].split("/")[0]
+            rec = RSTATE["upd"].setdefault(rid, {})
+            if path.endswith("/update"):
+                rec["name"] = form.get("name", [""])[0]
+                rec["description"] = form.get("description", [""])[0]
+            elif path.endswith("/setPrivileges"):
+                rec["privileges"] = json.loads(form.get("privileges", ['{"privileges": []}'])[0])["privileges"]
+            elif path.endswith("/delete"):
+                RSTATE["deleted"].add(rid)
+            return httpx.Response(200, json={"success": True, "roleId": rid})
         gparts = path.split("/")
         if "groups" in gparts and path.endswith(("/update", "/removeUsers", "/updateUsers", "/reassign", "/delete")):
             gid = gparts[gparts.index("groups") + 1]
@@ -560,11 +575,19 @@ app.router.lifespan_context = fixture_lifespan
 
 STATE: dict[str, dict] = {}
 GSTATE: dict[str, dict] = {}
+RSTATE: dict = {"added": [], "upd": {}, "deleted": set()}
 
 
 def handler(request: httpx.Request) -> httpx.Response:
     """Synthetic Portal that remembers member changes so the Console's re-read can verify them."""
     response = _inner(request)
+    if request.method == "GET" and request.url.path.endswith("/portals/self/roles") and (RSTATE["added"] or RSTATE["upd"] or RSTATE["deleted"]):
+        body = json.loads(response.content)
+        rows = [dict(r, **RSTATE["upd"].get(r["id"], {})) for r in body.get("roles", []) if r["id"] not in RSTATE["deleted"]]
+        rows += [dict(r, **RSTATE["upd"].get(r["id"], {})) for r in RSTATE["added"] if r["id"] not in RSTATE["deleted"]]
+        body["roles"] = rows
+        body["total"] = len(rows)
+        return httpx.Response(200, json=body)
     if request.method == "GET" and GSTATE and "/community/groups/" in request.url.path:
         gid = request.url.path.split("/community/groups/")[1].split("/")[0]
         st = GSTATE.get(gid)
