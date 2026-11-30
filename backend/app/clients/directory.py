@@ -33,6 +33,9 @@ class DirectoryClient:
             {"q": query, "start": start, "num": num, **_sort_params(sort, order, get_args(UserSort))},
         )
 
+    async def org_users(self, start: int, num: int) -> dict:
+        return await self._sharing.read("portals/self/users", {"start": start, "num": num})
+
     async def user(self, username: str) -> dict:
         # The whole username is one path segment: "/", "\\", "@", and Unicode are percent-encoded.
         return await self._sharing.read(f"community/users/{quote(username, safe='')}")

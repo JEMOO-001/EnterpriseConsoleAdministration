@@ -48,3 +48,9 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Restored the old console.css (as styles/legacy-console.css) so reused Servers/Logs/Monitoring pages are styled; this fixed words running together ("Last check11/30/2026") that I saw in my own screenshots.
 - Items: view number jump and a hint when there are many items (10,000 case). Not tested with 10,000 items, only the 8-item fixture; server pages are 20 per read, 8 shown per view.
 - People: on his real Portal the Users list showed "first 20 of 0". The code asks Portal for community/users with q=* (muse code, unchanged). Cannot test from here. Added an honest message and kept search. Alternative: ask the maintainer to type a name; if search works, the empty list is a Portal listing limit, not a bug.
+
+## People (round 4)
+- Users list: if Portal returns nothing for a blank search, the backend retries with the organization member list (portals/self/users, read only). Needs a test on the real Portal; directory backend tests (167) pass. Paging 20 per page, search kept.
+- People matches the agreed sheet: tabs with counts, checkbox list with bulk bar, detail card (member of, Can they open an item, Add to group, Change role, Reset password, Disable, Delete), + New user / + New group.
+- Every change opens Before/After + confirm tick. The Apply button is DISABLED: no Portal write for users/groups is wired because those Portal calls cannot be verified from here. Safest choice; alternative: wire them after one test on his real Portal with a test user.
+- New group: members come from the ticked users in the list.

@@ -53,3 +53,4 @@
 .j-shell .easy-button-navy,.j-shell .easy-button-blue{background:#1d1b19;color:#fff;border-color:#1d1b19}
 .j-shell input,.j-shell select{border-radius:14px}
 .j-shell :focus-visible{outline:3px solid #ff5a2b;outline-offset:2px}
+.j-avatar{width:36px;height:36px;border-radius:50%;background:#e4dcf7;display:grid;place-items:center;font-weight:700;flex:none}

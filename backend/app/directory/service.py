@@ -64,6 +64,13 @@ def _group_matches_query(row: PortalGroup, needle: str) -> bool:
     return any(needle in (value or "").casefold() for value in (row.title, row.owner, row.snippet))
 
 
+def _has_rows(body: dict) -> bool:
+    for key in ("results", "users"):
+        if isinstance(body.get(key), list) and body[key]:
+            return True
+    return False
+
+
 class DirectoryService:
     """Read-only users, groups, and roles exactly as Portal reports them to one signed-in identity."""
 
@@ -90,6 +97,15 @@ class DirectoryService:
         self, query: str, start: int, num: int, sort: UserSort = "username", order: SortOrder = "asc"
     ) -> UsersPage:
         body = await self._client.search_users(literal_query(query), start, num, sort, order)
+        if not query.strip() and not _has_rows(body):
+            # Some Portal versions return nothing for a blank community search; the organization
+            # member listing is the documented way to list everyone, so try it (read only).
+            try:
+                alt = await self._client.org_users(start, num)
+            except SharingError:
+                alt = None
+            if alt is not None and _has_rows(alt):
+                body = alt
         # Documented examples return "results"; the operation table names "users". Either is validated.
         key = "results" if "results" in body else "users"
         rows, total, next_start = page_rows(body, key, start, num, "user search results")
