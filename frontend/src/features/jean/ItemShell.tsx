@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { contentApi, validItemId } from '../../api/content'
 import { useConsoleSession } from '../auth/session-context'
 import { ItemDetailsPage } from '../easy/item-details/ItemDetailsPage'
+import { ItemOverview } from './ItemOverview'
 import { ItemSharingPanel } from '../easy/ItemSharingPanel'
 import { ConnectionsPage } from './ConnectionsPage'
 import { Card, PageTitle, SubTabs } from './kit'
@@ -18,7 +19,7 @@ export function ItemShell() {
     retry: false,
     staleTime: 30_000,
   })
-  if (!validItemId(itemId) || !['overview', 'connections', 'access'].includes(tab)) return <Navigate to="/items" replace />
+  if (!validItemId(itemId) || !['overview', 'connections', 'access', 'technical'].includes(tab)) return <Navigate to="/items" replace />
   const title = detail.data?.item.title ?? 'Item'
   const base = `/items/${itemId}`
   return (
@@ -32,7 +33,8 @@ export function ItemShell() {
           { to: `${base}/access`, label: 'Who can open it' },
         ]}
       />
-      {tab === 'overview' ? <ItemDetailsPage /> : null}
+      {tab === 'overview' ? <ItemOverview itemId={itemId} /> : null}
+      {tab === 'technical' ? <ItemDetailsPage /> : null}
       {tab === 'connections' ? <ConnectionsPage fixedItem={{ id: itemId, title }} /> : null}
       {tab === 'access' ? (
         <Card>
