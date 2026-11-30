@@ -1,11 +1,11 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { JeanLayout } from './features/jean/JeanLayout'
 import { ConnectionsPage } from './features/jean/ConnectionsPage'
 import { ProblemsHistoryPage, ProblemsNowPage } from './features/jean/problems'
 import { PeoplePage } from './features/jean/PeoplePage'
 import { SharePage } from './features/jean/pages'
-import { LogsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
+import { LogsPage, MonitoringTabsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
 import { JeanHomePage } from './features/jean/HomePage'
 import { JeanItemsPage } from './features/jean/ItemsPage'
 import { ItemShell } from './features/jean/ItemShell'
@@ -13,14 +13,6 @@ import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 
-// The item details page is its own chunk: users who never open an item
-// never download it. The fallback reserves the page's space so the layout
-// does not shift while the chunk loads.
-const EasyMonitoringPage = lazy(() =>
-  import('./features/easy/EasyMonitoringPage').then((module) => ({
-    default: module.EasyMonitoringPage,
-  })),
-)
 
 export default function App() {
   return (
@@ -47,7 +39,8 @@ export default function App() {
           <Route path="sharing/connections" element={<ConnectionsPage />} />
           <Route path="sharing/share" element={<SharePage />} />
           <Route path="investigate" element={<EasyInvestigatePage />} />
-          <Route path="monitoring" element={<EasyMonitoringPage />} />
+          <Route path="monitoring" element={<Navigate to="/monitoring/live" replace />} />
+          <Route path="monitoring/:section" element={<MonitoringTabsPage />} />
         </Route>
         <Route path="settings" element={<Navigate to="/settings/you" replace />} />
         <Route path="settings/:section" element={<SettingsLayoutPage />} />

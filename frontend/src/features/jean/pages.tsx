@@ -7,6 +7,9 @@ import { HostPage } from '../monitoring/HostPage'
 import { DatabasePage } from '../monitoring/DatabasePage'
 import { PerformancePage } from '../performance/PerformancePage'
 import { TracesPage } from '../operations/TracesPage'
+import { UsageHistoryPage } from '../monitoring/UsageHistoryPage'
+import { AlertsPage } from '../alerts/AlertsPage'
+import { EasyMonitoringPage } from '../easy/EasyMonitoringPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
 import { AssistantCard } from './assistant'
@@ -120,6 +123,28 @@ export function SharePage() {
       <PageTitle>Sharing</PageTitle>
       <SubTabs tabs={SHARING_TABS} />
       <EasySharingPage />
+    </>
+  )
+}
+
+const MON = [
+  { to: '/monitoring/live', label: 'Live' },
+  { to: '/monitoring/slowest', label: 'Slowest steps' },
+  { to: '/monitoring/usage', label: 'Usage history' },
+  { to: '/monitoring/checks', label: 'Check history' },
+]
+
+export function MonitoringTabsPage() {
+  const { section = 'live' } = useParams()
+  if (!MON.some((tab) => tab.to.endsWith(section))) return <Navigate to="/monitoring/live" replace />
+  return (
+    <>
+      <PageTitle>Monitoring</PageTitle>
+      <SubTabs tabs={MON} />
+      {section === 'live' ? <EasyMonitoringPage /> : null}
+      {section === 'slowest' ? <PerformancePage /> : null}
+      {section === 'usage' ? <UsageHistoryPage /> : null}
+      {section === 'checks' ? <AlertsPage /> : null}
     </>
   )
 }
