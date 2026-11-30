@@ -65,6 +65,15 @@ async def member(request: Request, lease: Reader, username: Annotated[str, Query
         raise _fail(error) from None
 
 
+@router.get("/group")
+async def group(request: Request, lease: Reader, id: Annotated[str, Query(min_length=32, max_length=32, pattern="^[0-9a-fA-F]{32}$")]) -> dict:
+    try:
+        service = _people(request, lease)
+        return {"group": await service.group_state(id.lower()), "people": await service.group_people(id.lower())}
+    except SharingError as error:
+        raise _fail(error) from None
+
+
 @router.post("/apply", response_model=ApplyResult)
 async def apply(request: Request, lease: Changer, body: ApplyRequest) -> ApplyResult:
     try:

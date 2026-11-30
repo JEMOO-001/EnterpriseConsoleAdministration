@@ -1059,7 +1059,8 @@ def test_group_picker_lists_owned_groups_when_global_search_is_empty(portal):
             assert (rows[G2]["member_type"], rows[G2]["member_count"]) == ("owner", 1)
             assert (rows[G3]["member_type"], rows[G3]["member_count"]) == ("member", 2)
             search = await client.get("/api/groups")
-            assert search.json()["total"] == 0
+            # A blank search that comes back empty now falls back to the user's own groups.
+            assert search.json()["total"] == 2
 
     scenario(test)
 

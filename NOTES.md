@@ -76,3 +76,10 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 ## People round 7: one "Change role / type" dialog
 - Pick user type, then a role that fits it. Preview shows "Viewer / Viewer -> Creator / Data Editor". Applies type first, then role, and re-reads from Portal after each step. If step 1 fails or Portal still reports the old type, the role is not attempted and the message says which step failed.
 - The separate "Change user type" button is removed from the card (the op still exists in the API).
+
+## People round 8: Groups
+- Listing: a blank group search that comes back empty now tries the organization-wide query (orgid:<id>, read from portals/self) and then falls back to the signed-in user's own groups. Cause on the maintainer's Portal not confirmed from here.
+- Group page (click a group): owner, people with Owner / Group manager / Member tags, Details expander. Actions: Add people (searchable picker), Edit group (title, description, summary, tags, access, invitation only, view only), Change owner (reassign), Delete group, Remove people and Change access (member / group manager) for ticked people, + New group.
+- Esri endpoints: community/createGroup, groups/<id>/update, removeUsers (max 25), updateUsers (admins=... promotes, users=... demotes; from Esri's arcgis-rest-js, not in the REST reference pages), reassign, delete. Reads: community/groups/<id> and userList.
+- Every change is re-read from Portal. Success shows only if the re-read matches (title/access, owner, members, role in group, group gone).
+- Owner cannot be removed; protected groups cannot be deleted from here. Real Portal untested; synthetic fixture only.

@@ -14,12 +14,22 @@ import {
   TypeDialog,
   ToggleDialog,
 } from './PeopleDialogs'
+import {
+  AddPeopleDialog,
+  EditGroupDialog,
+  GroupDeleteDialog,
+  MemberAccessDialog,
+  NewGroupDialog,
+  OwnerDialog,
+  RemovePeopleDialog,
+} from './GroupDialogs'
 import { Card, PageTitle, SubTabs, Tag, WriteTag } from './kit'
 
 function when(ms: number | null) {
   return ms ? new Date(ms).toLocaleDateString() : 'never'
 }
 
+type GDialog = 'gnew' | 'gedit' | 'gadd' | 'gremove' | 'gaccess' | 'gowner' | 'gdelete' | null
 type Dialog = 'new' | 'import' | 'group' | 'role' | 'type' | 'password' | 'toggle' | 'delete' | null
 
 export function PeoplePage() {
@@ -33,6 +43,9 @@ export function PeoplePage() {
   const [picked, setPicked] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string[]>([])
   const [dialog, setDialog] = useState<Dialog>(null)
+  const [pickedGroup, setPickedGroup] = useState<string | null>(null)
+  const [gDialog, setGDialog] = useState<GDialog>(null)
+  const [gChosen, setGChosen] = useState<string[]>([])
   const [switchAsk, setSwitchAsk] = useState(false)
   const params = new URLSearchParams()
   if (text.trim()) params.set('q', text.trim())
@@ -66,6 +79,12 @@ export function PeoplePage() {
     const m = member.data
     if (picked && m) setSeen((s) => ({ ...s, [picked]: { disabled: m.disabled, role: m.role_id ?? m.role } }))
   }, [member.data, picked])
+  const gdetail = useQuery({
+    queryKey: ['jean-gdetail', ctx, pickedGroup],
+    queryFn: () => peopleAdminApi.group(pickedGroup ?? ''),
+    enabled: signedIn && pickedGroup !== null,
+    staleTime: 0,
+  })
   const users = useQuery({
     queryKey: ['jean-users', ctx, params.toString()],
     queryFn: ({ signal }) => directoryApi.users(params, signal),
@@ -84,6 +103,9 @@ export function PeoplePage() {
     void client.invalidateQueries({ queryKey: ['jean-n-users'] })
     void client.invalidateQueries({ queryKey: ['jean-user-detail'] })
     void client.invalidateQueries({ queryKey: ['jean-member'] })
+    void client.invalidateQueries({ queryKey: ['jean-gdetail'] })
+    void client.invalidateQueries({ queryKey: ['jean-n-groups'] })
+    setGChosen([])
     void client.invalidateQueries({ queryKey: ['jean-groups'] })
     setChosen([])
   }
@@ -143,11 +165,70 @@ export function PeoplePage() {
       </Card>
     ) : null
 
+  const gs = gdetail.data?.group
+  const gp = gdetail.data?.people
+  const gAll = gp ? [...(gp.owner ? [{ n: gp.owner, t: 'Owner' }] : []), ...gp.admins.map((n) => ({ n, t: 'Group manager' })), ...gp.members.map((n) => ({ n, t: 'Member' }))] : []
+  const gClose = () => setGDialog(null)
+  const gDone = () => { refresh(); void gdetail.refetch() }
+  const groupCard =
+    section === 'groups' && pickedGroup ? (
+      <Card tone="sand">
+        {gdetail.isPending ? <p role="status">Loading…</p> : null}
+        {gdetail.isError ? <p role="alert">Could not read this group from Portal.</p> : null}
+        {gs && gp ? (
+          <>
+            <h2 style={{ margin: '4px 0 2px' }}>{gs.title}</h2>
+            <div className="j-muted">Owner {gs.owner || gp.owner} · {gp.admins.length + gp.members.length} people</div>
+            <details style={{ marginTop: 8 }}>
+              <summary style={{ cursor: 'pointer' }}>Details</summary>
+              <div className="j-muted" style={{ marginTop: 6, lineHeight: 1.7 }}>
+                Visible to: {gs.access || 'not reported'}<br />
+                Invitation only: {gs.invitation_only ? 'yes' : 'no'}<br />
+                View only: {gs.view_only ? 'yes' : 'no'}<br />
+                Summary: {gs.snippet || 'none'}<br />
+                Tags: {gs.tags || 'none'}<br />
+                Description: {gs.description || 'none'}
+              </div>
+            </details>
+            <h3>People</h3>
+            <div style={{ maxHeight: 240, overflow: 'auto' }}>
+              {gAll.map((m) => (
+                <div className="j-row" key={m.n}>
+                  <input type="checkbox" disabled={m.t === 'Owner'} aria-label={`Select ${m.n}`} checked={gChosen.includes(m.n)} onChange={() => setGChosen((c) => (c.includes(m.n) ? c.filter((x) => x !== m.n) : [...c, m.n]))} />
+                  <span className="grow">{m.n}</span>
+                  <Tag tone="ok">{m.n === (gs.owner || gp.owner) ? 'Owner' : m.t}</Tag>
+                </div>
+              ))}
+            </div>
+            {gChosen.length ? (
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gaccess')}>Change access…</button>
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gremove')}>Remove…</button>
+              </div>
+            ) : null}
+            <h3>Actions</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button type="button" className="j-btn2" onClick={() => setGDialog('gadd')}>Add people…</button>
+              <button type="button" className="j-btn2" onClick={() => setGDialog('gedit')}>Edit group…</button>
+              <button type="button" className="j-btn2" onClick={() => setGDialog('gowner')}>Change owner…</button>
+              <button type="button" className="j-btn2" onClick={() => setGDialog('gdelete')}>Delete group…</button>
+            </div>
+            <p style={{ marginTop: 12 }}><WriteTag /></p>
+          </>
+        ) : null}
+      </Card>
+    ) : null
+
   return (
     <>
       <PageTitle>People</PageTitle>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <SubTabs tabs={tabs} />
+        {section === 'groups' && open ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="j-btn" onClick={() => setGDialog('gnew')}>+ New group</button>
+          </div>
+        ) : null}
         {section === 'users' && open ? (
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="j-btn2" onClick={() => setDialog('import')}>Add from CSV…</button>
@@ -172,7 +253,7 @@ export function PeoplePage() {
       {!signedIn ? (
         <Card tone="sand"><p>Sign in to see people and groups from your Portal.</p></Card>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: section === 'users' && picked ? 'minmax(0,1fr) 380px' : '1fr', gap: 16, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: (section === 'users' && picked) || (section === 'groups' && pickedGroup) ? 'minmax(0,1fr) 380px' : '1fr', gap: 16, alignItems: 'start' }}>
           <Card>
             {section !== 'roles' ? (
               <input
@@ -209,7 +290,7 @@ export function PeoplePage() {
               : null}
             {section === 'groups' && groups.data
               ? groups.data.groups.map((group) => (
-                  <div className="j-row" key={group.id}>
+                  <div className="j-row" key={group.id} role="button" tabIndex={0} style={{ cursor: 'pointer', background: pickedGroup === group.id ? '#fff3dc' : undefined }} onClick={() => { setPickedGroup(group.id); setGChosen([]) }} onKeyDown={(e) => (e.key === 'Enter' ? setPickedGroup(group.id) : undefined)}>
                     <div className="grow">
                       <b>{group.title}</b>
                       <div className="j-muted">{group.member_count === null ? 'members not reported' : `${group.member_count} people`} · owner {group.owner}</div>
@@ -246,8 +327,16 @@ export function PeoplePage() {
             ) : null}
           </Card>
           {detailCard}
+          {groupCard}
         </div>
       )}
+      {gDialog === 'gnew' ? <NewGroupDialog writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gp && gDialog === 'gedit' ? <EditGroupDialog group={gs} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gp && gDialog === 'gadd' ? <AddPeopleDialog group={gs} existing={[...gp.admins, ...gp.members]} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gDialog === 'gremove' ? <RemovePeopleDialog group={gs} users={gChosen} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gDialog === 'gaccess' ? <MemberAccessDialog group={gs} users={gChosen} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gDialog === 'gowner' ? <OwnerDialog group={gs} writesOn={writesOn} onClose={gClose} onDone={gDone} /> : null}
+      {gs && gDialog === 'gdelete' ? <GroupDeleteDialog group={gs} writesOn={writesOn} onClose={gClose} onDone={() => { gDone(); setPickedGroup(null) }} /> : null}
       {open && dialog === 'new' ? <NewUserDialog options={open} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'import' ? <ImportDialog writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'group' ? <GroupDialog users={chosen.length ? chosen : picked ? [picked] : []} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}

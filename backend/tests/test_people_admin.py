@@ -184,3 +184,43 @@ def test_combined_type_and_role_preview_and_order():
     result = run(pa.apply(change, token_for(change), True))
     assert [c[0][-1] for c in client.calls[:2]] == ["updateUserLicenseType", "updateUserRole"] or client.calls[0][0][-1] == "updateUserLicenseType"
     assert result.failed  # fake Portal never changes, so the re-read must not claim success
+
+
+G1 = "a" * 32
+
+
+class GroupDirectory(FakeDirectory):
+    def __init__(self):
+        super().__init__()
+        self.group = {"title": "Old", "access": "private", "owner": "alice", "isInvitationOnly": False}
+        self._client.group = self._group
+
+    async def _group(self, gid):
+        return dict(self.group)
+
+    async def group_members(self, gid, start, num):
+        return SimpleNamespace(owner=SimpleNamespace(username="alice"), members=[SimpleNamespace(username="bob", member_type="member")], next_start=-1)
+
+
+def group_admin():
+    client = FakeClient()
+    return PeopleAdmin(client, GroupDirectory(), lambda: None, lambda: True), client
+
+
+def test_group_update_preview_lists_only_real_differences():
+    pa, _ = group_admin()
+    plan = run(pa.preview(Change(op="group_update", group_id=G1, title="New", access="private")))
+    assert plan.ok and plan.before == "Title: Old" and plan.after == "Title: New"
+    nothing = run(pa.preview(Change(op="group_update", group_id=G1, title="Old")))
+    assert not nothing.ok
+
+
+def test_group_owner_cannot_be_removed_and_apply_is_verified():
+    pa, client = group_admin()
+    plan = run(pa.preview(Change(op="group_remove", group_id=G1, usernames=["alice"])))
+    assert not plan.ok
+    change = Change(op="group_update", group_id=G1, title="New")
+    result = run(pa.apply(change, token_for(change), True))
+    assert result.failed and not result.done  # fake Portal keeps the old title: no success is shown
+    change = Change(op="group_owner", group_id=G1, transfer_to="bob")
+    assert run(pa.preview(change)).ok

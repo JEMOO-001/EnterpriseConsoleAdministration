@@ -168,6 +168,20 @@ class DirectoryService:
         if mine:
             return await self.my_groups(query, start, num, sort, order)
         body = await self._client.search_groups(literal_query(query), start, num, sort, order)
+        if not query.strip() and not _has_rows(body):
+            # A blank group search can come back empty on Portal. Try the organization-wide
+            # query Portal's own admin pages use, then fall back to the signed-in user's groups.
+            try:
+                org = await self._client.organization()
+                org_id = org.get("id") if isinstance(org, dict) else None
+                if isinstance(org_id, str) and org_id.isalnum():
+                    alt = await self._client.search_groups(f"orgid:{org_id}", start, num, sort, order)
+                    if _has_rows(alt):
+                        body = alt
+            except SharingError:
+                pass
+            if not _has_rows(body) and self._username is not None:
+                return await self.my_groups(query, start, num, sort, order)
         rows, total, next_start = page_rows(body, "results", start, num, "group search results")
         return GroupsPage(groups=[parse_group(row) for row in rows], **self._paging(start, total, next_start))
 

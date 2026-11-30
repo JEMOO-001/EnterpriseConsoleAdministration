@@ -10,6 +10,12 @@ export type ChangeOp =
   | 'enable'
   | 'delete_user'
   | 'change_type'
+  | 'group_create'
+  | 'group_update'
+  | 'group_remove'
+  | 'group_member_type'
+  | 'group_owner'
+  | 'group_delete'
 
 export interface Change {
   op: ChangeOp
@@ -24,6 +30,14 @@ export interface Change {
   password?: string
   csv_text?: string
   transfer_to?: string
+  title?: string
+  description?: string
+  snippet?: string
+  tags?: string
+  access?: string
+  invitation_only?: string
+  view_only?: string
+  member_type?: string
 }
 
 export interface PlanStep {
@@ -55,6 +69,23 @@ export interface Member {
   role_id: string | null
   user_type: string | null
   disabled: boolean | null
+}
+export interface GroupState {
+  id: string
+  title: string
+  description: string
+  snippet: string
+  tags: string
+  access: string
+  invitation_only: boolean
+  view_only: boolean
+  owner: string
+  protected: boolean
+}
+export interface GroupPeople {
+  owner: string
+  admins: string[]
+  members: string[]
 }
 export interface ApplyResult {
   done: string[]
@@ -100,6 +131,13 @@ async function post<T>(path: string, body: unknown, method = 'POST'): Promise<T>
 export const peopleAdminApi = {
   options: async (): Promise<Options> =>
     read<Options>(await fetch('/api/people-admin/options', { credentials: 'same-origin', headers: { Accept: 'application/json' } })),
+  group: async (id: string): Promise<{ group: GroupState; people: GroupPeople }> =>
+    read<{ group: GroupState; people: GroupPeople }>(
+      await fetch(`/api/people-admin/group?${new URLSearchParams({ id })}`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      }),
+    ),
   member: async (username: string): Promise<Member> =>
     read<Member>(
       await fetch(`/api/people-admin/member?${new URLSearchParams({ username })}`, {

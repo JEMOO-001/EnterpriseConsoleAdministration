@@ -17,7 +17,8 @@ from app.people import rules
 _SECRET = secrets.token_bytes(32)
 MAX_OWNED = 1000
 Op = Literal[
-    "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user", "change_type"
+    "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user", "change_type",
+    "group_create", "group_update", "group_remove", "group_member_type", "group_owner", "group_delete",
 ]
 
 
@@ -34,6 +35,14 @@ class Change(BaseModel):
     password: str = Field(default="", max_length=128, repr=False)
     csv_text: str = Field(default="", max_length=400_000, repr=False)
     transfer_to: str = Field(default="", max_length=128)
+    title: str = Field(default="", max_length=250)
+    description: str = Field(default="", max_length=4000)
+    snippet: str = Field(default="", max_length=250)
+    tags: str = Field(default="", max_length=500)
+    access: str = Field(default="", max_length=10)
+    invitation_only: str = Field(default="", max_length=5)
+    view_only: str = Field(default="", max_length=5)
+    member_type: str = Field(default="", max_length=6)
 
 
 class Step(BaseModel):
@@ -214,6 +223,9 @@ class PeopleAdmin:
             after = f"{who} becomes user type {self._type_name(change.user_type)}. The role stays."
             notes.append("Portal needs the current role to be compatible with the new user type, and a free license of that type.")
             steps.append(Step(label="Change the user type", path="sharing/rest/portals/self/updateUserLicenseType (not in Esri's public reference; used by Portal itself)"))
+        elif change.op.startswith("group_"):
+            await self._plan_group(change, errors, notes, steps)
+            before, after = self._group_text["before"], self._group_text["after"]
         elif change.op == "add_to_group":
             users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
             if not users:
@@ -286,10 +298,11 @@ class PeopleAdmin:
                 )
                 failed.append(f"{label}: {error.message} ({detail})")
                 return False
-            not_added = body.get("notAdded")
-            if isinstance(not_added, list) and not_added:
-                failed.append(f"{label}: Portal did not add {len(not_added)} of them.")
-                return False
+            for key, word in (("notAdded", "add"), ("notRemoved", "remove"), ("notUpdated", "update")):
+                missed = body.get(key)
+                if isinstance(missed, list) and missed:
+                    failed.append(f"{label}: Portal did not {word} {len(missed)} of them ({', '.join(str(x) for x in missed[:5])}).")
+                    return False
             done.append(label)
             return True
 
@@ -326,6 +339,8 @@ class PeopleAdmin:
         elif change.op == "change_type":
             await run(f"User type of {who} changed", ("sharing", "rest", "portals", "self", "updateUserLicenseType"),
                       "sharing/rest/portals/{id}/updateUserLicenseType", {"users": who, "userLicenseType": change.user_type, "f": "json"})
+        elif change.op.startswith("group_"):
+            await self._apply_group(change, run, done, failed)
         elif change.op == "add_to_group":
             users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
             for index in range(0, len(users), 25):
@@ -426,3 +441,188 @@ class PeopleAdmin:
 
     async def member(self, username: str) -> dict:
         return await self._current(username.strip())
+
+
+    # ---- groups ------------------------------------------------------------------------
+    _group_text: dict = {}
+    _ACCESS = ("private", "org", "public")
+
+    async def group_state(self, group_id: str) -> dict:
+        raw = await self._directory._client.group(group_id)
+        if not isinstance(raw, dict):
+            raise SharingError("INVALID_RESPONSE", "Portal returned malformed group metadata.")
+        owner = raw.get("owner")
+        return {
+            "id": group_id,
+            "title": raw.get("title") or "",
+            "description": raw.get("description") or "",
+            "snippet": raw.get("snippet") or "",
+            "tags": ", ".join(t for t in raw.get("tags", []) if isinstance(t, str)) if isinstance(raw.get("tags"), list) else "",
+            "access": raw.get("access") or "",
+            "invitation_only": bool(raw.get("isInvitationOnly")),
+            "view_only": bool(raw.get("isViewOnly")),
+            "owner": owner if isinstance(owner, str) else "",
+            "protected": bool(raw.get("protected")),
+        }
+
+    async def group_people(self, group_id: str) -> dict:
+        admins: list[str] = []
+        members: list[str] = []
+        owner = ""
+        start = 1
+        for _ in range(40):
+            page = await self._directory.group_members(group_id, start, 100)
+            if page.owner:
+                owner = page.owner.username
+            for m in page.members:
+                (admins if m.member_type == "admin" else members).append(m.username)
+            if page.next_start < 1:
+                break
+            start = page.next_start
+        return {"owner": owner, "admins": admins, "members": members}
+
+    async def _plan_group(self, change: Change, errors: list[str], notes: list[str], steps: list[Step]) -> None:
+        gid = change.group_id.strip()
+        text = {"before": "", "after": ""}
+        self._group_text = text
+        users = [u.strip() for u in (change.usernames or []) if u.strip()]
+        if change.op != "group_create":
+            if not gid:
+                errors.append("Pick a group.")
+                return
+            try:
+                state = await self.group_state(gid)
+            except SharingError:
+                errors.append("Portal did not let this identity read that group.")
+                return
+        else:
+            state = {}
+        name = state.get("title") or gid
+        if change.op == "group_create":
+            if not change.title.strip():
+                errors.append("A title is required.")
+            if change.access not in self._ACCESS:
+                errors.append("Pick who can see the group (private, organization, public).")
+            text["before"] = "The group does not exist yet"
+            text["after"] = f'New group "{change.title.strip()}", visible to {change.access or "?"}. You become its owner.'
+            steps.append(Step(label="Create the group", path="sharing/rest/community/createGroup"))
+        elif change.op == "group_update":
+            diffs = []
+            for label, key, new in (("Title", "title", change.title), ("Description", "description", change.description),
+                                    ("Summary", "snippet", change.snippet), ("Tags", "tags", change.tags), ("Access", "access", change.access)):
+                if new != "" and new != state.get(key):
+                    diffs.append((label, state.get(key) or "empty", new))
+            for label, key, new in (("Invitation only", "invitation_only", change.invitation_only), ("View only", "view_only", change.view_only)):
+                if new in ("true", "false") and (new == "true") != state.get(key):
+                    diffs.append((label, "yes" if state.get(key) else "no", "yes" if new == "true" else "no"))
+            if change.access and change.access not in self._ACCESS:
+                errors.append("Access must be private, org or public.")
+            if "title" in [d[0].lower() for d in diffs] and not change.title.strip():
+                errors.append("The title cannot be empty.")
+            if not diffs:
+                errors.append("Nothing is different from what Portal has now.")
+            text["before"] = "; ".join(f"{a}: {b}" for a, b, _ in diffs) or name
+            text["after"] = "; ".join(f"{a}: {c}" for a, _, c in diffs) or name
+            steps.append(Step(label="Update the group", path="sharing/rest/community/groups/{group}/update"))
+        elif change.op == "group_remove":
+            if not users:
+                errors.append("Pick at least one person.")
+            if len(users) > 25:
+                errors.append("Up to 25 people at a time.")
+            if state.get("owner") in users:
+                errors.append("The group owner cannot be removed. Change the owner first.")
+            text["before"] = f"{', '.join(users)} are in {name}"
+            text["after"] = f"{', '.join(users)} are removed from {name}. Their items stay with them."
+            steps.append(Step(label="Remove from the group", path="sharing/rest/community/groups/{group}/removeUsers"))
+        elif change.op == "group_member_type":
+            if change.member_type not in ("admin", "member"):
+                errors.append("Pick Member or Group manager.")
+            if not users:
+                errors.append("Pick at least one person.")
+            if state.get("owner") in users:
+                errors.append("The owner is always a group manager.")
+            now = "group manager" if change.member_type == "member" else "member"
+            text["before"] = f"{', '.join(users)}: {now}"
+            text["after"] = f"{', '.join(users)}: {'group manager' if change.member_type == 'admin' else 'member'}"
+            steps.append(Step(label="Change member access", path="sharing/rest/community/groups/{group}/updateUsers"))
+        elif change.op == "group_owner":
+            target = change.transfer_to.strip()
+            if not target:
+                errors.append("Pick the new owner.")
+            if target == state.get("owner"):
+                errors.append("That person already owns the group.")
+            text["before"] = f"{name} is owned by {state.get('owner')}"
+            text["after"] = f"{name} is owned by {target}."
+            notes.append("The new owner must be a member of the organization and allowed to own groups.")
+            steps.append(Step(label="Change the owner", path="sharing/rest/community/groups/{group}/reassign"))
+        elif change.op == "group_delete":
+            if state.get("protected"):
+                errors.append("This group is protected. Turn off protection in Portal first.")
+            text["before"] = f'Group "{name}" exists'
+            text["after"] = f'Group "{name}" is deleted. Items that were shared to it stay with their owners. This cannot be undone.'
+            steps.append(Step(label="Delete the group", path="sharing/rest/community/groups/{group}/delete"))
+
+    async def _apply_group(self, change: Change, run, done: list[str], failed: list[str]) -> None:
+        gid = change.group_id.strip()
+        base = ("sharing", "rest", "community", "groups", gid)
+        users = [u.strip() for u in (change.usernames or []) if u.strip()]
+        if change.op == "group_create":
+            form = {"title": change.title.strip(), "access": change.access, "f": "json"}
+            for key, value in (("description", change.description), ("snippet", change.snippet), ("tags", change.tags)):
+                if value:
+                    form[key] = value
+            form["isInvitationOnly"] = "true" if change.invitation_only == "true" else "false"
+            form["isViewOnly"] = "true" if change.view_only == "true" else "false"
+            await run(f'Group "{change.title.strip()}" created', ("sharing", "rest", "community", "createGroup"), "sharing/rest/community/createGroup", form)
+            return
+        before = await self.group_state(gid)
+        if change.op == "group_update":
+            form = {"f": "json", "clearEmptyFields": "false"}
+            for key, raw, value in (("title", "title", change.title), ("description", "description", change.description),
+                                    ("snippet", "snippet", change.snippet), ("tags", "tags", change.tags), ("access", "access", change.access)):
+                if value != "" and value != before.get(key):
+                    form[raw] = value
+            if change.invitation_only in ("true", "false"):
+                form["isInvitationOnly"] = change.invitation_only
+            if change.view_only in ("true", "false"):
+                form["isViewOnly"] = change.view_only
+            if await run("Group updated", base + ("update",), "sharing/rest/community/groups/{groupId}/update", form):
+                after = await self.group_state(gid)
+                bad = [k for k, v in (("title", change.title), ("description", change.description), ("snippet", change.snippet), ("access", change.access)) if v and after.get(k) != v]
+                for k, flag in (("invitation_only", change.invitation_only), ("view_only", change.view_only)):
+                    if flag in ("true", "false") and after.get(k) != (flag == "true"):
+                        bad.append(k)
+                if bad:
+                    done.clear()
+                    failed.append("Portal still reports the old value for: " + ", ".join(bad) + ". The change was not applied.")
+        elif change.op == "group_remove":
+            if await run(f"Removed {len(users)} from the group", base + ("removeUsers",), "sharing/rest/community/groups/{groupId}/removeUsers", {"users": ",".join(users), "f": "json"}):
+                people = await self.group_people(gid)
+                still = [u for u in users if u in people["admins"] + people["members"]]
+                if still:
+                    done.clear()
+                    failed.append("Portal still lists: " + ", ".join(still) + " in the group.")
+        elif change.op == "group_member_type":
+            key = "admins" if change.member_type == "admin" else "users"
+            if await run("Member access changed", base + ("updateUsers",), "sharing/rest/community/groups/{groupId}/updateUsers", {key: ",".join(users), "f": "json"}):
+                people = await self.group_people(gid)
+                want = people["admins"] if change.member_type == "admin" else people["members"]
+                wrong = [u for u in users if u not in want]
+                if wrong:
+                    done.clear()
+                    failed.append("Portal still shows a different access for: " + ", ".join(wrong) + ". The change was not applied.")
+        elif change.op == "group_owner":
+            target = change.transfer_to.strip()
+            if await run("Group owner changed", base + ("reassign",), "sharing/rest/community/groups/{groupId}/reassign", {"targetUsername": target, "f": "json"}):
+                after = await self.group_state(gid)
+                if after.get("owner", "").lower() != target.lower():
+                    done.clear()
+                    failed.append(f"Portal still reports {after.get('owner')} as the owner. The change was not applied.")
+        elif change.op == "group_delete":
+            if await run("Group deleted", base + ("delete",), "sharing/rest/community/groups/{groupId}/delete", {"f": "json"}):
+                try:
+                    await self.group_state(gid)
+                except SharingError:
+                    return
+                done.clear()
+                failed.append("Portal still returns the group after the delete. It was not deleted.")

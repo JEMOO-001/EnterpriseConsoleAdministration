@@ -127,7 +127,7 @@ def _inner(request: httpx.Request) -> httpx.Response:
         username = "fixture-owner"
     if request.method == "POST" and any(
         path.endswith(tail)
-        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
+        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/removeUsers", "/updateUsers", "/createGroup", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
     ):
         # Synthetic member administration: acknowledged, never stored anywhere real.
         form = parse_qs(request.content.decode())
@@ -138,6 +138,30 @@ def _inner(request: httpx.Request) -> httpx.Response:
             STATE.setdefault(form.get("user", [""])[0], {})["roleId"] = form.get("role", [""])[0]
         elif path.endswith("/updateUserLicenseType"):
             STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get("userLicenseType", [""])[0]
+        gparts = path.split("/")
+        if "groups" in gparts and path.endswith(("/update", "/removeUsers", "/updateUsers", "/reassign", "/delete")):
+            gid = gparts[gparts.index("groups") + 1]
+            st = GSTATE.setdefault(gid, {"set": {}, "removed": set(), "admins": set(), "demoted": set()})
+            if path.endswith("/update"):
+                for key in ("title", "description", "snippet", "access"):
+                    if key in form:
+                        st["set"][key] = form[key][0]
+                for key in ("isInvitationOnly", "isViewOnly"):
+                    if key in form:
+                        st["set"][key] = form[key][0] == "true"
+            elif path.endswith("/removeUsers"):
+                st["removed"] |= {u.strip() for u in form.get("users", [""])[0].split(",") if u.strip()}
+            elif path.endswith("/updateUsers"):
+                if "admins" in form:
+                    st["admins"] |= {u.strip() for u in form["admins"][0].split(",")}
+                if "users" in form:
+                    st["demoted"] |= {u.strip() for u in form["users"][0].split(",")}
+                    st["admins"] -= st["demoted"]
+            elif path.endswith("/reassign"):
+                st["set"]["owner"] = form.get("targetUsername", [""])[0]
+            elif path.endswith("/delete"):
+                st["deleted"] = True
+            return httpx.Response(200, json={"success": True, "notRemoved": [], "notUpdated": []})
         if path.endswith("/updateUserLicenseType"):
             return httpx.Response(200, json={"results": [{"username": form.get("users", [""])[0], "status": True}]})
         return httpx.Response(200, json={"success": True, "status": "success", "notAdded": []})
@@ -535,11 +559,33 @@ app.router.lifespan_context = fixture_lifespan
 
 
 STATE: dict[str, dict] = {}
+GSTATE: dict[str, dict] = {}
 
 
 def handler(request: httpx.Request) -> httpx.Response:
     """Synthetic Portal that remembers member changes so the Console's re-read can verify them."""
     response = _inner(request)
+    if request.method == "GET" and GSTATE and "/community/groups/" in request.url.path:
+        gid = request.url.path.split("/community/groups/")[1].split("/")[0]
+        st = GSTATE.get(gid)
+        if st is not None:
+            if st.get("deleted"):
+                return httpx.Response(200, json={"error": {"code": 404, "message": "Group does not exist or is inaccessible."}})
+            body = json.loads(response.content)
+            if request.url.path.endswith("/userList"):
+                users = [dict(u) for u in body.get("users", []) if u.get("username") not in st["removed"]]
+                for u in users:
+                    if u["username"] in st["admins"]:
+                        u["memberType"] = "admin"
+                    if u["username"] in st["demoted"]:
+                        u["memberType"] = "member"
+                body["users"] = users
+                body["total"] = len(users)
+                if "owner" in st["set"]:
+                    body["owner"] = {"username": st["set"]["owner"]}
+            else:
+                body.update(st["set"])
+            return httpx.Response(200, json=body)
     if request.method != "GET" or not STATE or response.status_code != 200:
         return response
     try:
