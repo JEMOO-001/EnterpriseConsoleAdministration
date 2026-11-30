@@ -43,3 +43,7 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Added the older style sheets (monitoring, inventory, content, directory, operations) so reused Logs/Monitoring pages are styled.
 - Known gaps vs the design sheets: (fixed in round 3: item Overview is now the 3 colored cards; the older detailed page is at /items/<id>/technical, linked from Overview); Servers Overview/Services/others still use older inner look; Services/Gateways/Certificates/Session still placeholders; Monitoring sub-tabs (Live, Slowest, Usage, Check history) not split; Setup wizard (6 steps) not built, only the Portal address card; Connections graph is one-sided (uses), not "used by | item | uses".
 - Sign-in rate limit (5 per 15 min) can make tests look broken; restart the fixture backend to reset.
+
+## Round 3
+- Restored the old console.css (as styles/legacy-console.css) so reused Servers/Logs/Monitoring pages are styled; this fixed words running together ("Last check11/30/2026") that I saw in my own screenshots.
+- Items: view number jump and a hint when there are many items (10,000 case). Not tested with 10,000 items, only the 8-item fixture; server pages are 20 per read, 8 shown per view.

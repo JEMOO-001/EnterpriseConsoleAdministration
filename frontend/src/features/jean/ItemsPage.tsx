@@ -25,6 +25,7 @@ export function JeanItemsPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all')
   const [start, setStart] = useState(0)
   const [slice, setSlice] = useState(0)
+  const [jump, setJump] = useState('')
   const params = new URLSearchParams(FILTERS.find((f) => f.id === filter)?.params ?? {})
   if (sent) params.set('q', sent)
   if (start) params.set('start', String(start))
@@ -71,11 +72,28 @@ export function JeanItemsPage() {
           </Card>
         ))}
       </div>
+      {search.data && search.data.total > 200 ? (
+        <p className="j-muted">{search.data.total.toLocaleString()} items. Search or pick a filter to narrow it down, or jump to a view number.</p>
+      ) : null}
       {search.data ? (
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'flex-end', marginTop: 16 }}>
           <span className="j-muted">
             {all.length ? `${start + slice * PER_VIEW + 1}-${start + slice * PER_VIEW + shown.length}` : '0'} of {search.data.total.toLocaleString()}
           </span>
+          <form
+            style={{ display: 'flex', gap: 6 }}
+            onSubmit={(e) => {
+              e.preventDefault()
+              const n = Math.max(1, Math.floor(Number(jump)))
+              if (!Number.isFinite(n)) return
+              const index = (n - 1) * PER_VIEW
+              setStart(Math.floor(index / 20) * 20)
+              setSlice(Math.floor((index % 20) / PER_VIEW))
+            }}
+          >
+            <input className="j-input" style={{ width: 90 }} type="number" min={1} aria-label="Go to view number" placeholder="Go to #" value={jump} onChange={(e) => setJump(e.currentTarget.value)} />
+            <button type="submit" className="j-btn2">Go</button>
+          </form>
           <button type="button" className="j-btn2" disabled={slice === 0 && start === 0}
             onClick={() => (slice > 0 ? setSlice(slice - 1) : (setStart(Math.max(0, start - 20)), setSlice(2)))}>Back</button>
           <button type="button" className="j-btn2" disabled={!hasMoreHere && !hasMoreServer}
