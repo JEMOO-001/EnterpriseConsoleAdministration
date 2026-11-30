@@ -52,12 +52,13 @@ function Picker<T>({ label, text, onText, rows, onPick, name, note }: {
 const FINDING_TONE = { sharing_allows: 'ok', sharing_blocks: 'bad', unknown: 'warn' } as const
 const FINDING_WORD = { sharing_allows: 'Allowed', sharing_blocks: 'Blocked', unknown: 'Unknown' } as const
 
-export function ConnectionsPage() {
+export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
   const session = useConsoleSession()
   const signedIn = session.canRead && session.status?.state === 'authenticated'
   const [kind, setKind] = useState<Kind>('person')
   const [subject, setSubject] = useState<Subject | null>(null)
-  const [item, setItem] = useState<Item | null>(null)
+  const [pickedItem, setItem] = useState<Item | null>(null)
+  const item = fixedItem ?? pickedItem
   const [who, setWho] = useState('')
   const [what, setWhat] = useState('')
   const [view, setView] = useState<'list' | 'graph'>('list')
@@ -92,8 +93,12 @@ export function ConnectionsPage() {
 
   return (
     <>
-      <PageTitle>Sharing</PageTitle>
-      <SubTabs tabs={SHARING_TABS} />
+      {fixedItem ? null : (
+        <>
+          <PageTitle>Sharing</PageTitle>
+          <SubTabs tabs={SHARING_TABS} />
+        </>
+      )}
       {!signedIn ? (
         <Card tone="sand"><p>Sign in to see who can reach what.</p></Card>
       ) : (
@@ -120,6 +125,7 @@ export function ConnectionsPage() {
                   onPick={(g) => setSubject({ kind: 'group', id: g.id, label: g.title })} />
               )}
             </Card>
+            {fixedItem ? null : (
             <Card tone="mint">
               <h2 style={{ marginTop: 0 }}>2. Which item?</h2>
               {item ? (
@@ -129,11 +135,12 @@ export function ConnectionsPage() {
                   onPick={(i) => setItem({ id: i.id, title: i.title })} />
               )}
             </Card>
+            )}
           </div>
           {ready ? (
             <Card>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                <h2 style={{ margin: 0, flex: 1 }}>{subject.label} and {item.title}</h2>
+                <h2 style={{ margin: 0, flex: 1 }}>{subject.label} {subject.kind === 'group' ? 'and' : 'can see'} {subject.kind === 'group' ? item.title : access.data ? `${access.data.steps.filter((x) => x.finding === 'sharing_allows').length} of ${access.data.steps.length}` : '…'}</h2>
                 <div role="group" aria-label="View">
                   {(['list', 'graph'] as const).map((v) => (
                     <button key={v} type="button" className={v === view ? 'j-btn' : 'j-btn2'} aria-pressed={v === view} onClick={() => setView(v)}>
@@ -163,18 +170,32 @@ export function ConnectionsPage() {
                 </p>
               ) : null}
               {view === 'graph' && deps.data ? <ConnectionGraph report={deps.data} findings={findings} /> : null}
-              {view === 'list' && subject.kind === 'person' && access.data
-                ? access.data.steps.map((step) => (
-                    <div className="j-row" key={step.node_key}>
-                      <div className="grow">
-                        <b>{step.title}</b>
-                        <div className="j-muted">{step.evidence}</div>
-                        {step.finding === 'sharing_blocks' ? <div>{step.next_step}</div> : null}
-                      </div>
-                      <Tag tone={FINDING_TONE[step.finding]}>{FINDING_WORD[step.finding]}</Tag>
-                    </div>
-                  ))
-                : null}
+              {view === 'list' && subject.kind === 'person' && access.data ? (
+                <div className="j-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
+                  {[
+                    { head: 'Can see', rows: access.data.steps.filter((x) => x.finding === 'sharing_allows'), tone: '' as const },
+                    { head: 'Cannot see or unknown', rows: access.data.steps.filter((x) => x.finding !== 'sharing_allows'), tone: 'rose' as const },
+                  ].map((col) => (
+                    <Card key={col.head} tone={col.tone}>
+                      <h3 style={{ marginTop: 0 }}>{col.head} · {col.rows.length}</h3>
+                      {col.rows.length === 0 ? <p className="j-muted">None.</p> : null}
+                      {col.rows.slice(0, 6).map((step) => (
+                        <div className="j-row" key={step.node_key}>
+                          <div className="grow">
+                            <b>{step.title}</b>
+                            <div className="j-muted">{step.item_type ?? ''}</div>
+                          </div>
+                          <Tag tone={FINDING_TONE[step.finding]}>{FINDING_WORD[step.finding]}</Tag>
+                          {step.finding === 'sharing_blocks' ? (
+                            <button type="button" className="j-btn2" onClick={() => setSharing(true)}>Share…</button>
+                          ) : null}
+                        </div>
+                      ))}
+                      {col.rows.length > 6 ? <p className="j-muted">{col.rows.length - 6} more. Use Graph to see all.</p> : null}
+                    </Card>
+                  ))}
+                </div>
+              ) : null}
               {view === 'list' && subject.kind === 'group' && deps.data
                 ? deps.data.nodes.map((node) => (
                     <div className="j-row" key={node.key}>

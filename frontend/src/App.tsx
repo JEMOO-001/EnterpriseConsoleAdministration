@@ -6,8 +6,9 @@ import { ProblemsHistoryPage, ProblemsNowPage } from './features/jean/problems'
 import { PeoplePage } from './features/jean/PeoplePage'
 import { SharePage } from './features/jean/pages'
 import { LogsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
-import { EasyHomePage } from './features/easy/EasyHomePage'
-import { EasyItemsPage } from './features/easy/EasyItemsPage'
+import { JeanHomePage } from './features/jean/HomePage'
+import { JeanItemsPage } from './features/jean/ItemsPage'
+import { ItemShell } from './features/jean/ItemShell'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
@@ -15,10 +16,6 @@ import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 // The item details page is its own chunk: users who never open an item
 // never download it. The fallback reserves the page's space so the layout
 // does not shift while the chunk loads.
-const EasyItemPage = lazy(() =>
-  import('./features/easy/EasyItemPage').then((module) => ({ default: module.EasyItemPage })),
-)
-
 const EasyMonitoringPage = lazy(() =>
   import('./features/easy/EasyMonitoringPage').then((module) => ({
     default: module.EasyMonitoringPage,
@@ -34,22 +31,10 @@ export default function App() {
       <Route element={<JeanLayout />}>
         <Route element={<ReadSessionBoundary />}>
           <Route index element={<Navigate to="/home" replace />} />
-          <Route path="home" element={<EasyHomePage />} />
-          <Route path="items" element={<EasyItemsPage />} />
-          <Route
-            path="items/:itemId"
-            element={
-              <Suspense
-                fallback={
-                  <div className="easy-page">
-                    <div className="easy-skeleton easy-skeleton-page" aria-label="Loading item" />
-                  </div>
-                }
-              >
-                <EasyItemPage />
-              </Suspense>
-            }
-          />
+          <Route path="home" element={<JeanHomePage />} />
+          <Route path="items" element={<JeanItemsPage />} />
+          <Route path="items/:itemId" element={<Suspense fallback={null}><ItemShell /></Suspense>} />
+          <Route path="items/:itemId/:tab" element={<ItemShell />} />
           <Route path="problems" element={<ProblemsNowPage />} />
           <Route path="problems/history" element={<ProblemsHistoryPage />} />
           <Route path="people" element={<Navigate to="/people/users" replace />} />

@@ -36,3 +36,10 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - NOT built, on purpose: People writes (create/disable user, group edits), data-source move, gateway switch, session-length change. Reason: the exact Portal/Server write operations are unverified from here (no Portal access), and a blind write to a production Portal is unsafe. Safest choice: leave read-only. If you want them, tell me which operation and I build it behind preview + confirm, default off.
 - Still placeholders: Servers > Services, Gateways, Certificates; Settings > Session.
 - Everything here was checked with typecheck, lint, build and sample data only. Please run backend tests and try with your real Portal before trusting it.
+
+## Round 2 (checked against the built-in synthetic Portal)
+- Ran the repo's own fixture backend (backend/tests/ui_fixture.py, fake data) plus the frontend, signed in as fixture-owner, took screenshots of every tab. Sample data only.
+- Changed to match the agreed design: Home (greeting, Action needed / Portal / Content cards, recent activity), Items (card grid, filter chips, Open + Who can open it?, 8 per view), Item page with 3 tabs (Overview, Connections, Who can open it), Connections now has Can see / Cannot see columns and "X can see N of M".
+- Added the older style sheets (monitoring, inventory, content, directory, operations) so reused Logs/Monitoring pages are styled.
+- Known gaps vs the design sheets: item Overview still shows the older item page inside the new shell (not the 3 colored cards); Servers Overview/Services/others still use older inner look; Services/Gateways/Certificates/Session still placeholders; Monitoring sub-tabs (Live, Slowest, Usage, Check history) not split; Setup wizard (6 steps) not built, only the Portal address card; Connections graph is one-sided (uses), not "used by | item | uses".
+- Sign-in rate limit (5 per 15 min) can make tests look broken; restart the fixture backend to reset.
