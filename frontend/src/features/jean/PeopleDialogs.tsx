@@ -222,16 +222,23 @@ export function GroupDialog(props: { users: string[]; writesOn: boolean; onClose
 }
 
 export function RoleDialog(props: { username: string; currentRole: string; currentType: string | null; options: Options; writesOn: boolean; onClose: () => void; onDone: () => void }) {
+  const [type, setType] = useState(props.currentType ?? '')
   const [role, setRole] = useState('')
-  const t = props.options.user_types.find((x) => x.id === props.currentType)
+  const t = props.options.user_types.find((x) => x.id === type)
   const roles = props.options.roles.filter((r) => !t || t.role_ids.includes(r.id))
-  const change: Change | null = role ? { op: 'change_role', username: props.username, role } : null
+  const change: Change | null = role ? { op: 'change_role', username: props.username, role, user_type: type || undefined } : null
+  const now = props.options.user_types.find((x) => x.id === props.currentType)
   return (
-    <ChangeDialog title="Change role" change={change} writesOn={props.writesOn} onClose={props.onClose} onDone={props.onDone} confirmLabel="Change role">
-      <p>Now: <b>{props.currentRole}</b>{t ? <> · user type <b>{t.name}</b></> : null}</p>
-      {t ? <p className="j-muted">Only roles that fit this user type are listed. To get another role, change the user type first.</p> : <p className="j-muted">Portal did not report this person's user type, so all roles are listed. Portal checks the final result.</p>}
-      <Field label="New role">
-        <Select label="New role" value={role} onChange={setRole}>
+    <ChangeDialog title="Change user type / role" change={change} writesOn={props.writesOn} onClose={props.onClose} onDone={props.onDone} confirmLabel="Apply">
+      <p>Now: <b>{now?.name ?? 'type not reported'} / {props.currentRole}</b></p>
+      <Field label="User type">
+        <Select label="User type" value={type} onChange={(v) => { setType(v); setRole('') }}>
+          {props.currentType ? null : <option value="">Keep as it is</option>}
+          {props.options.user_types.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </Select>
+      </Field>
+      <Field label="Role (only roles that fit the user type)">
+        <Select label="Role" value={role} onChange={setRole}>
           <option value="">Pick a role</option>
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </Select>

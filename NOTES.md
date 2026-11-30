@@ -72,3 +72,7 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - Card: name as title, role under it, everything else under "Details". List rows no longer print "role not reported" (the search list does not carry the role).
 - Disable/Enable badge: the Portal search list can lag, so the badge uses the fresh re-read.
 - Alternative: if updateUserLicenseType fails, change the user type in Portal's Members page, then use Change role here.
+
+## People round 7: one "Change role / type" dialog
+- Pick user type, then a role that fits it. Preview shows "Viewer / Viewer -> Creator / Data Editor". Applies type first, then role, and re-reads from Portal after each step. If step 1 fails or Portal still reports the old type, the role is not attempted and the message says which step failed.
+- The separate "Change user type" button is removed from the card (the op still exists in the API).

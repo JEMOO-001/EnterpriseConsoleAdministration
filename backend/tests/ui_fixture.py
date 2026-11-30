@@ -127,7 +127,7 @@ def _inner(request: httpx.Request) -> httpx.Response:
         username = "fixture-owner"
     if request.method == "POST" and any(
         path.endswith(tail)
-        for tail in ("/createUser", "/updateUserRole", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
+        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
     ):
         # Synthetic member administration: acknowledged, never stored anywhere real.
         form = parse_qs(request.content.decode())
@@ -138,6 +138,8 @@ def _inner(request: httpx.Request) -> httpx.Response:
             STATE.setdefault(form.get("user", [""])[0], {})["roleId"] = form.get("role", [""])[0]
         elif path.endswith("/updateUserLicenseType"):
             STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get("userLicenseType", [""])[0]
+        if path.endswith("/updateUserLicenseType"):
+            return httpx.Response(200, json={"results": [{"username": form.get("users", [""])[0], "status": True}]})
         return httpx.Response(200, json={"success": True, "status": "success", "notAdded": []})
     monitoring = (
         log_settings_response(request)

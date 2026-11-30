@@ -132,8 +132,7 @@ export function PeoplePage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <Link className="j-btn" to="/sharing/connections">Can they open an item?</Link>
               <button type="button" className="j-btn2" onClick={() => setDialog('group')}>Add to group…</button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('role')}>Change role…</button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('type')}>Change user type…</button>
+              <button type="button" className="j-btn2" onClick={() => setDialog('role')}>Change role / type…</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('password')}>Reset password…</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('toggle')}>{isDisabled ? 'Enable…' : 'Disable…'}</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('delete')}>Delete…</button>

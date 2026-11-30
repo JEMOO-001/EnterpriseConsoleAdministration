@@ -187,14 +187,22 @@ class PeopleAdmin:
                 errors.append("Pick a role from the list.")
             current = await self._current(who)
             cur_type = current.get("user_type")
-            if cur_type in rules.ALLOWED_DEFAULT_ROLES and change.role in roles and change.role not in rules.allowed_roles(cur_type, roles):
+            new_type = change.user_type or cur_type
+            if change.user_type and change.user_type not in rules.USER_TYPES.values():
+                errors.append("Pick a user type from the list.")
+            if new_type in rules.ALLOWED_DEFAULT_ROLES and change.role in roles and change.role not in rules.allowed_roles(new_type, roles):
                 errors.append(
-                    f"{roles.get(change.role, change.role)} cannot be used with the user type {self._type_name(cur_type)}. "
-                    "Change the user type first, or pick another role."
+                    f"{roles.get(change.role, change.role)} cannot be used with the user type {self._type_name(new_type)}. Pick another role or user type."
                 )
-            before = f"{who} is {roles.get(current.get('role_id') or '', roles.get(current.get('role', ''), current.get('role') or 'role not reported'))}"
-            after = f"{who} becomes {roles.get(change.role, change.role)}. Groups stay."
-            steps.append(Step(label="Change the role", path="sharing/rest/portals/self/updateUserRole"))
+            cur_role = roles.get(current.get('role_id') or '', roles.get(current.get('role', ''), current.get('role') or 'role not reported'))
+            cur_type_name = self._type_name(cur_type or "") if cur_type else "type not reported"
+            before = f"{who} is {cur_type_name} / {cur_role}"
+            type_changes = bool(change.user_type) and change.user_type != cur_type
+            after = f"{who} becomes {self._type_name(new_type or '') if new_type else cur_type_name} / {roles.get(change.role, change.role)}. Groups stay."
+            if type_changes:
+                notes.append("The user type is changed first, then the role. Portal needs a free license of the new type.")
+                steps.append(Step(label="1. Change the user type", path="sharing/rest/portals/self/updateUserLicenseType (not in Esri's public reference; Portal's own Licenses page uses it)"))
+            steps.append(Step(label=("2. " if type_changes else "") + "Change the role", path="sharing/rest/portals/self/updateUserRole"))
         elif change.op == "change_type":
             current = await self._current(who)
             if change.user_type not in rules.USER_TYPES.values():
@@ -299,8 +307,22 @@ class PeopleAdmin:
                     },
                 )
         elif change.op == "change_role":
-            await run(f"Role of {who} changed", ("sharing", "rest", "portals", "self", "updateUserRole"),
-                      "sharing/rest/portals/{id}/updateUserRole", {"user": who, "role": change.role, "f": "json"})
+            before_state = await self._current(who)
+            go = True
+            if change.user_type and change.user_type != before_state.get("user_type"):
+                go = await run(f"User type of {who} changed", ("sharing", "rest", "portals", "self", "updateUserLicenseType"),
+                               "sharing/rest/portals/{id}/updateUserLicenseType", {"users": who, "userLicenseType": change.user_type, "f": "json"})
+                if go:
+                    now = await self._current(who)
+                    if now.get("user_type") not in (change.user_type, None):
+                        done.pop()
+                        failed.append(f"Step 1 (user type): Portal still reports {self._type_name(now.get('user_type') or '')}. The role was not changed.")
+                        go = False
+                else:
+                    failed.append("The role was not changed because the user type step failed.")
+            if go:
+                await run(f"Role of {who} changed", ("sharing", "rest", "portals", "self", "updateUserRole"),
+                          "sharing/rest/portals/{id}/updateUserRole", {"user": who, "role": change.role, "f": "json"})
         elif change.op == "change_type":
             await run(f"User type of {who} changed", ("sharing", "rest", "portals", "self", "updateUserLicenseType"),
                       "sharing/rest/portals/{id}/updateUserLicenseType", {"users": who, "userLicenseType": change.user_type, "f": "json"})
@@ -355,8 +377,12 @@ class PeopleAdmin:
                     "enable": (lambda m: m.get("disabled") is not True, "Portal still reports the account as disabled"),
                 }[change.op]
                 if done and not want[0](member):
-                    done.clear()
-                    failed.append(want[1] + ". The change was not applied.")
+                    if change.op == "change_role":
+                        done[:] = [d for d in done if not d.startswith("Role of")]
+                        failed.append("Step 2 (role): " + want[1] + ". The role was not applied.")
+                    else:
+                        done.clear()
+                        failed.append(want[1] + ". The change was not applied.")
         return ApplyResult(done=done, failed=failed, member=member)
 
     # ---- helpers -----------------------------------------------------------------------

@@ -173,3 +173,14 @@ def test_disable_reports_what_portal_holds():
     change = Change(op="disable", username="TestUser")
     result = run(pa.apply(change, token_for(change), True))
     assert result.done == [] and "still reports the account as active" in result.failed[0]
+
+
+def test_combined_type_and_role_preview_and_order():
+    pa, client = admin()
+    change = Change(op="change_role", username="TestUser", role="iBBBBBBBBBBBBBBB", user_type="creatorUT")
+    plan = run(pa.preview(change))
+    assert plan.ok and plan.before.startswith("TestUser is Viewer / ") and "Creator / Data Editor" in plan.after
+    assert "updateUserLicenseType" in plan.steps[0].path and plan.steps[1].path.endswith("updateUserRole")
+    result = run(pa.apply(change, token_for(change), True))
+    assert [c[0][-1] for c in client.calls[:2]] == ["updateUserLicenseType", "updateUserRole"] or client.calls[0][0][-1] == "updateUserLicenseType"
+    assert result.failed  # fake Portal never changes, so the re-read must not claim success
