@@ -24,6 +24,7 @@ class PortalUser(BaseModel):
     last_login_ms: int | None
     created_ms: int | None
     org_id: str | None
+    user_type: str | None = None
 
 
 class PortalGroup(BaseModel):

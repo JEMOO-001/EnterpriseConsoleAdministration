@@ -32,6 +32,9 @@ class FakeDirectoryClient:
     def __init__(self, items=(), groups=()):
         self.items, self.groups = list(items), list(groups)
 
+    async def org_users(self, start, num):
+        return {"users": [], "nextStart": -1}
+
     async def user_content(self, username, folder, start, num):
         return {"items": [{"id": i} for i in self.items] if folder is None else [], "folders": [], "nextStart": -1}
 
@@ -48,7 +51,9 @@ class FakeDirectory:
         return SimpleNamespace(roles=roles, next_start=-1)
 
     async def user_detail(self, username):
-        return SimpleNamespace(user=SimpleNamespace(role="org_user"))
+        return SimpleNamespace(user=SimpleNamespace(role="org_user", role_id=None, user_type=self.user_type, disabled=False))
+
+    user_type = "viewerUT"
 
 
 def admin(enabled=True, fail=(), **owned):
@@ -89,7 +94,7 @@ def test_apply_needs_switch_confirm_and_matching_preview():
         run(service.apply(Change(op="disable", username="other"), token, True))
     assert client.calls == []
     result = run(service.apply(change, token, True))
-    assert result.done and not result.failed
+    assert client.calls and len(result.failed) == 1  # fake Portal keeps the account active, so no success is shown
     assert client.calls[0][0] == ("sharing", "rest", "community", "users", "someone", "disable")
 
 
@@ -147,3 +152,24 @@ def test_delete_without_owned_things_deletes_directly():
     assert plan.ok
     run(service.apply(change, plan.token, True))
     assert [c[0][-1] for c in client.calls] == ["delete"]
+
+
+def test_role_must_fit_the_current_user_type():
+    plan = run(admin()[0].preview(Change(op="change_role", username="TestUser", role="iBBBBBBBBBBBBBBB")))
+    assert not plan.ok and "cannot be used" in plan.errors[0]
+
+
+def test_success_is_never_shown_unless_portal_reports_the_change():
+    pa, client = admin()
+    pa._directory.user_type = "creatorUT"
+    change = Change(op="change_role", username="TestUser", role="iBBBBBBBBBBBBBBB")
+    result = run(pa.apply(change, token_for(change), True))
+    # The fake Portal says success but still reports the old role: must be a failure.
+    assert result.done == [] and "not applied" in result.failed[0]
+
+
+def test_disable_reports_what_portal_holds():
+    pa, _ = admin()
+    change = Change(op="disable", username="TestUser")
+    result = run(pa.apply(change, token_for(change), True))
+    assert result.done == [] and "still reports the account as active" in result.failed[0]

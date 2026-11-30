@@ -468,6 +468,11 @@ class InventoryClient:
             raise ValueError("Member administration uses the Portal sharing or portaladmin API only.")
 
         def acknowledged(body: dict) -> None:
+            results = body.get("results")
+            if isinstance(results, list) and results:
+                if any(not isinstance(r, dict) or r.get("status") is not True for r in results):
+                    raise SharingError("ARCGIS_ERROR", "Portal reported that it did not apply the change.", 502)
+                return
             if body.get("success") is not True and body.get("status") != "success" and "notAdded" not in body:
                 raise SharingError("ARCGIS_ERROR", "Portal did not acknowledge the change.", 502)
 

@@ -420,6 +420,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": 1_791_380_000_000,
                 "created_ms": 1_700_000_000_000,
                 "org_id": "org1",
+                "user_type": None,
             },
             {
                 "username": "bob",
@@ -432,6 +433,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": None,
                 "created_ms": None,
                 "org_id": None,
+                "user_type": None,
             },
             {
                 "username": "carol",
@@ -444,6 +446,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": None,
                 "created_ms": None,
                 "org_id": None,
+                "user_type": None,
             },
         ]
 

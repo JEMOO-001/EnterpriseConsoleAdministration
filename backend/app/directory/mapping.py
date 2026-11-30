@@ -114,6 +114,7 @@ def parse_user(raw: dict) -> PortalUser:
         last_login_ms=_timestamp(raw.get("lastLogin")),
         created_ms=_timestamp(raw.get("created")),
         org_id=_identifier(raw.get("orgId")),
+        user_type=_identifier(raw.get("userLicenseTypeId")),
     )
 
 

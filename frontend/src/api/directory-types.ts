@@ -12,6 +12,7 @@ export interface PortalUser {
   last_login_ms: number | null
   created_ms: number | null
   org_id: string | null
+  user_type?: string | null
 }
 
 export interface PortalGroup {

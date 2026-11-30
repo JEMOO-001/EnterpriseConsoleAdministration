@@ -221,25 +221,36 @@ export function GroupDialog(props: { users: string[]; writesOn: boolean; onClose
   )
 }
 
-export function RoleDialog(props: { username: string; currentRole: string; options: Options; writesOn: boolean; onClose: () => void; onDone: () => void }) {
+export function RoleDialog(props: { username: string; currentRole: string; currentType: string | null; options: Options; writesOn: boolean; onClose: () => void; onDone: () => void }) {
   const [role, setRole] = useState('')
-  const [type, setType] = useState('')
-  const t = props.options.user_types.find((x) => x.id === type)
+  const t = props.options.user_types.find((x) => x.id === props.currentType)
   const roles = props.options.roles.filter((r) => !t || t.role_ids.includes(r.id))
   const change: Change | null = role ? { op: 'change_role', username: props.username, role } : null
   return (
     <ChangeDialog title="Change role" change={change} writesOn={props.writesOn} onClose={props.onClose} onDone={props.onDone} confirmLabel="Change role">
-      <p>Now: <b>{props.currentRole}</b></p>
-      <Field label="Show roles that fit this user type (optional, Portal checks the final result)">
-        <Select label="User type filter" value={type} onChange={(v) => { setType(v); setRole('') }}>
-          <option value="">All roles</option>
-          {props.options.user_types.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </Select>
-      </Field>
+      <p>Now: <b>{props.currentRole}</b>{t ? <> · user type <b>{t.name}</b></> : null}</p>
+      {t ? <p className="j-muted">Only roles that fit this user type are listed. To get another role, change the user type first.</p> : <p className="j-muted">Portal did not report this person's user type, so all roles are listed. Portal checks the final result.</p>}
       <Field label="New role">
         <Select label="New role" value={role} onChange={setRole}>
           <option value="">Pick a role</option>
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </Select>
+      </Field>
+    </ChangeDialog>
+  )
+}
+
+export function TypeDialog(props: { username: string; currentType: string | null; options: Options; writesOn: boolean; onClose: () => void; onDone: () => void }) {
+  const [type, setType] = useState('')
+  const now = props.options.user_types.find((x) => x.id === props.currentType)
+  const change: Change | null = type ? { op: 'change_type', username: props.username, user_type: type } : null
+  return (
+    <ChangeDialog title="Change user type" change={change} writesOn={props.writesOn} onClose={props.onClose} onDone={props.onDone} confirmLabel="Change user type">
+      <p>Now: <b>{now?.name ?? 'not reported'}</b></p>
+      <Field label="New user type">
+        <Select label="New user type" value={type} onChange={setType}>
+          <option value="">Pick a user type</option>
+          {props.options.user_types.filter((x) => x.id !== props.currentType).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </Select>
       </Field>
     </ChangeDialog>

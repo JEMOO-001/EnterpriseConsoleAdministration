@@ -6,6 +6,7 @@ an owned local HTTPS peer with real transport callbacks and synthetic response b
 """
 
 import asyncio
+import json
 import os
 import ssl
 import time
@@ -118,7 +119,7 @@ def item_groups(item_id: str, caller: str) -> dict:
     return buckets
 
 
-def handler(request: httpx.Request) -> httpx.Response:
+def _inner(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     bearer = request.headers.get("X-Esri-Authorization", "")
     username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
@@ -129,6 +130,14 @@ def handler(request: httpx.Request) -> httpx.Response:
         for tail in ("/createUser", "/updateUserRole", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
     ):
         # Synthetic member administration: acknowledged, never stored anywhere real.
+        form = parse_qs(request.content.decode())
+        parts = path.split("/")
+        if path.endswith(("/disable", "/enable")):
+            STATE.setdefault(parts[-2], {})["disabled"] = path.endswith("/disable")
+        elif path.endswith("/updateUserRole"):
+            STATE.setdefault(form.get("user", [""])[0], {})["roleId"] = form.get("role", [""])[0]
+        elif path.endswith("/updateUserLicenseType"):
+            STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get("userLicenseType", [""])[0]
         return httpx.Response(200, json={"success": True, "status": "success", "notAdded": []})
     monitoring = (
         log_settings_response(request)
@@ -521,3 +530,24 @@ async def fixture_lifespan(application):
 
 
 app.router.lifespan_context = fixture_lifespan
+
+
+STATE: dict[str, dict] = {}
+
+
+def handler(request: httpx.Request) -> httpx.Response:
+    """Synthetic Portal that remembers member changes so the Console's re-read can verify them."""
+    response = _inner(request)
+    if request.method != "GET" or not STATE or response.status_code != 200:
+        return response
+    try:
+        body = json.loads(response.content)
+    except ValueError:
+        return response
+    if isinstance(body, dict) and isinstance(body.get("username"), str) and body["username"] in STATE:
+        body.update(STATE[body["username"]])
+    if isinstance(body, dict) and isinstance(body.get("users"), list):
+        for row in body["users"]:
+            if isinstance(row, dict) and row.get("username") in STATE:
+                row.update(STATE[row["username"]])
+    return httpx.Response(200, json=body)

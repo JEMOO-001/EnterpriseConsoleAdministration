@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { directoryApi } from '../../api/directory'
@@ -11,6 +11,7 @@ import {
   NewUserDialog,
   PasswordDialog,
   RoleDialog,
+  TypeDialog,
   ToggleDialog,
 } from './PeopleDialogs'
 import { Card, PageTitle, SubTabs, Tag, WriteTag } from './kit'
@@ -19,7 +20,7 @@ function when(ms: number | null) {
   return ms ? new Date(ms).toLocaleDateString() : 'never'
 }
 
-type Dialog = 'new' | 'import' | 'group' | 'role' | 'password' | 'toggle' | 'delete' | null
+type Dialog = 'new' | 'import' | 'group' | 'role' | 'type' | 'password' | 'toggle' | 'delete' | null
 
 export function PeoplePage() {
   const { section = 'users' } = useParams()
@@ -37,6 +38,7 @@ export function PeoplePage() {
   if (text.trim()) params.set('q', text.trim())
   if (start > 1) params.set('start', String(start))
 
+  const [seen, setSeen] = useState<Record<string, { disabled: boolean | null; role: string | null }>>({})
   const options = useQuery({ queryKey: ['jean-pa-options', ctx], queryFn: () => peopleAdminApi.options(), enabled: signedIn })
   const roleName = (id: string | null) => (id ? (options.data?.roles.find((r) => r.id === id)?.name ?? id) : 'role not reported')
   const writesOn = options.data?.writes_enabled === true
@@ -54,6 +56,16 @@ export function PeoplePage() {
     queryFn: ({ signal }) => directoryApi.user(picked ?? '', signal),
     enabled: signedIn && picked !== null,
   })
+  const member = useQuery({
+    queryKey: ['jean-member', ctx, picked],
+    queryFn: () => peopleAdminApi.member(picked ?? ''),
+    enabled: signedIn && picked !== null,
+    staleTime: 0,
+  })
+  useEffect(() => {
+    const m = member.data
+    if (picked && m) setSeen((s) => ({ ...s, [picked]: { disabled: m.disabled, role: m.role_id ?? m.role } }))
+  }, [member.data, picked])
   const users = useQuery({
     queryKey: ['jean-users', ctx, params.toString()],
     queryFn: ({ signal }) => directoryApi.users(params, signal),
@@ -71,10 +83,14 @@ export function PeoplePage() {
     void client.invalidateQueries({ queryKey: ['jean-users'] })
     void client.invalidateQueries({ queryKey: ['jean-n-users'] })
     void client.invalidateQueries({ queryKey: ['jean-user-detail'] })
+    void client.invalidateQueries({ queryKey: ['jean-member'] })
     void client.invalidateQueries({ queryKey: ['jean-groups'] })
     setChosen([])
   }
   const u = detail.data?.user
+  const m = member.data
+  const typeName = options.data?.user_types.find((t) => t.id === (m?.user_type ?? u?.user_type))?.name ?? 'not reported'
+  const isDisabled = m?.disabled ?? u?.disabled === true
   const name = u ? u.full_name || u.username : ''
   const close = () => setDialog(null)
   const flip = async (on: boolean) => {
@@ -93,7 +109,18 @@ export function PeoplePage() {
           <>
             <div className="j-avatar" style={{ width: 56, height: 56, fontSize: 24 }}>{name.charAt(0).toUpperCase()}</div>
             <h2 style={{ margin: '10px 0 2px' }}>{name}</h2>
-            <div className="j-muted">{u.username} · {roleName(u.role_id ?? u.role)} · last login {when(u.last_login_ms)}</div>
+            <div className="j-muted">{member.isPending ? 'Reading role from Portal…' : roleName(m?.role_id ?? m?.role ?? u.role_id ?? u.role)}</div>
+            <details style={{ marginTop: 8 }}>
+              <summary style={{ cursor: 'pointer' }}>Details</summary>
+              <div className="j-muted" style={{ marginTop: 6, lineHeight: 1.7 }}>
+                Username: {u.username}<br />
+                User type: {typeName}<br />
+                Status: {isDisabled ? 'Disabled' : 'Active'}<br />
+                Last login: {when(u.last_login_ms)}<br />
+                Created: {when(u.created_ms)}<br />
+                Provider: {u.provider ?? 'not reported'}
+              </div>
+            </details>
             <h3>Member of</h3>
             {detail.data?.groups === null ? <p className="j-muted">Portal did not report groups.</p> : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -106,8 +133,9 @@ export function PeoplePage() {
               <Link className="j-btn" to="/sharing/connections">Can they open an item?</Link>
               <button type="button" className="j-btn2" onClick={() => setDialog('group')}>Add to group…</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('role')}>Change role…</button>
+              <button type="button" className="j-btn2" onClick={() => setDialog('type')}>Change user type…</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('password')}>Reset password…</button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('toggle')}>{u.disabled ? 'Enable…' : 'Disable…'}</button>
+              <button type="button" className="j-btn2" onClick={() => setDialog('toggle')}>{isDisabled ? 'Enable…' : 'Disable…'}</button>
               <button type="button" className="j-btn2" onClick={() => setDialog('delete')}>Delete…</button>
             </div>
             <p style={{ marginTop: 12 }}><WriteTag /></p>
@@ -174,9 +202,9 @@ export function PeoplePage() {
                     <div className="j-avatar">{(user.full_name || user.username).charAt(0).toUpperCase()}</div>
                     <div className="grow">
                       <b>{user.full_name || user.username}</b>
-                      <div className="j-muted">{user.username} · {roleName(user.role_id ?? user.role)} · last login {when(user.last_login_ms)}</div>
+                      <div className="j-muted">{user.username} · last login {when(user.last_login_ms)}</div>
                     </div>
-                    <Tag tone={user.disabled ? 'bad' : 'ok'}>{user.disabled ? 'Disabled' : 'Active'}</Tag>
+                    <Tag tone={(seen[user.username]?.disabled ?? user.disabled) ? 'bad' : 'ok'}>{(seen[user.username]?.disabled ?? user.disabled) ? 'Disabled' : 'Active'}</Tag>
                   </div>
                 ))
               : null}
@@ -224,9 +252,10 @@ export function PeoplePage() {
       {open && dialog === 'new' ? <NewUserDialog options={open} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'import' ? <ImportDialog writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'group' ? <GroupDialog users={chosen.length ? chosen : picked ? [picked] : []} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
-      {open && dialog === 'role' && picked ? <RoleDialog username={picked} currentRole={roleName(u?.role_id ?? u?.role ?? null)} options={open} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
+      {open && dialog === 'role' && picked ? <RoleDialog username={picked} currentRole={roleName(m?.role_id ?? m?.role ?? u?.role_id ?? u?.role ?? null)} currentType={m?.user_type ?? u?.user_type ?? null} options={open} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
+      {open && dialog === 'type' && picked ? <TypeDialog username={picked} currentType={m?.user_type ?? u?.user_type ?? null} options={open} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'password' && picked ? <PasswordDialog username={picked} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
-      {dialog === 'toggle' && picked ? <ToggleDialog username={picked} disabled={u?.disabled === true} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
+      {dialog === 'toggle' && picked ? <ToggleDialog username={picked} disabled={isDisabled} writesOn={writesOn} onClose={close} onDone={refresh} /> : null}
       {dialog === 'delete' && picked ? <DeleteDialog username={picked} writesOn={writesOn} onClose={close} onDone={() => { refresh(); setPicked(null) }} /> : null}
     </>
   )

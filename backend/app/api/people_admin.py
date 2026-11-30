@@ -57,6 +57,14 @@ async def ownership(request: Request, lease: Reader, username: Annotated[str, Qu
         raise _fail(error) from None
 
 
+@router.get("/member")
+async def member(request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]) -> dict:
+    try:
+        return await _people(request, lease).member(username)
+    except SharingError as error:
+        raise _fail(error) from None
+
+
 @router.post("/apply", response_model=ApplyResult)
 async def apply(request: Request, lease: Changer, body: ApplyRequest) -> ApplyResult:
     try:

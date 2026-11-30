@@ -17,7 +17,7 @@ from app.people import rules
 _SECRET = secrets.token_bytes(32)
 MAX_OWNED = 1000
 Op = Literal[
-    "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user"
+    "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user", "change_type"
 ]
 
 
@@ -56,6 +56,7 @@ class Preview(BaseModel):
 class ApplyResult(BaseModel):
     done: list[str]
     failed: list[str]
+    member: dict | None = None
 
 
 class Ownership(BaseModel):
@@ -185,9 +186,26 @@ class PeopleAdmin:
             if change.role not in roles:
                 errors.append("Pick a role from the list.")
             current = await self._current(who)
-            before = f"{who} is {roles.get(current.get('role', ''), current.get('role') or 'role not reported')}"
+            cur_type = current.get("user_type")
+            if cur_type in rules.ALLOWED_DEFAULT_ROLES and change.role in roles and change.role not in rules.allowed_roles(cur_type, roles):
+                errors.append(
+                    f"{roles.get(change.role, change.role)} cannot be used with the user type {self._type_name(cur_type)}. "
+                    "Change the user type first, or pick another role."
+                )
+            before = f"{who} is {roles.get(current.get('role_id') or '', roles.get(current.get('role', ''), current.get('role') or 'role not reported'))}"
             after = f"{who} becomes {roles.get(change.role, change.role)}. Groups stay."
             steps.append(Step(label="Change the role", path="sharing/rest/portals/self/updateUserRole"))
+        elif change.op == "change_type":
+            current = await self._current(who)
+            if change.user_type not in rules.USER_TYPES.values():
+                errors.append("Pick a user type from the list.")
+            cur_role = current.get("role_id") or current.get("role") or ""
+            if change.user_type in rules.ALLOWED_DEFAULT_ROLES and cur_role in rules.DEFAULT_ROLES and cur_role not in rules.allowed_roles(change.user_type, roles):
+                errors.append(f"The current role ({roles.get(cur_role, cur_role)}) does not fit this user type. Change the role first.")
+            before = f"{who} is user type {self._type_name(current.get('user_type') or '') or 'not reported'}"
+            after = f"{who} becomes user type {self._type_name(change.user_type)}. The role stays."
+            notes.append("Portal needs the current role to be compatible with the new user type, and a free license of that type.")
+            steps.append(Step(label="Change the user type", path="sharing/rest/portals/self/updateUserLicenseType (not in Esri's public reference; used by Portal itself)"))
         elif change.op == "add_to_group":
             users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
             if not users:
@@ -283,6 +301,9 @@ class PeopleAdmin:
         elif change.op == "change_role":
             await run(f"Role of {who} changed", ("sharing", "rest", "portals", "self", "updateUserRole"),
                       "sharing/rest/portals/{id}/updateUserRole", {"user": who, "role": change.role, "f": "json"})
+        elif change.op == "change_type":
+            await run(f"User type of {who} changed", ("sharing", "rest", "portals", "self", "updateUserLicenseType"),
+                      "sharing/rest/portals/{id}/updateUserLicenseType", {"users": who, "userLicenseType": change.user_type, "f": "json"})
         elif change.op == "add_to_group":
             users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
             for index in range(0, len(users), 25):
@@ -319,7 +340,24 @@ class PeopleAdmin:
                           "sharing/rest/community/users/{userName}/delete", {"f": "json"})
             else:
                 failed.append("The account was NOT deleted because some items or groups could not be moved.")
-        return ApplyResult(done=done, failed=failed)
+        member = None
+        if change.op in ("change_role", "change_type", "disable", "enable") and who:
+            # Re-read from Portal: report what Portal holds now, never what we asked for.
+            try:
+                member = await self._current(who)
+            except SharingError:
+                failed.append("Could not re-read the person from Portal to verify the change.")
+            if member is not None:
+                want = {
+                    "change_role": (lambda m: change.role in (m.get("role"), m.get("role_id")), f"Portal still reports the role as {roles.get(member.get('role_id') or '', member.get('role') or 'not reported')}"),
+                    "change_type": (lambda m: m.get("user_type") == change.user_type or m.get("user_type") is None, f"Portal still reports the user type as {self._type_name(member.get('user_type') or '')}"),
+                    "disable": (lambda m: m.get("disabled") is True, "Portal still reports the account as active"),
+                    "enable": (lambda m: m.get("disabled") is not True, "Portal still reports the account as disabled"),
+                }[change.op]
+                if done and not want[0](member):
+                    done.clear()
+                    failed.append(want[1] + ". The change was not applied.")
+        return ApplyResult(done=done, failed=failed, member=member)
 
     # ---- helpers -----------------------------------------------------------------------
     @staticmethod
@@ -334,7 +372,31 @@ class PeopleAdmin:
         return next((name for name, tid in rules.USER_TYPES.items() if tid == type_id), type_id)
 
     async def _current(self, username: str) -> dict:
+        """What Portal holds now. Prefers the organization members list (what Portal's own
+        Members page shows) and falls back to the single-user record."""
         if not username:
             return {}
-        detail = await self._directory.user_detail(username)
-        return {"role": detail.user.role}
+        detail = (await self._directory.user_detail(username)).user
+        found = {"role": detail.role, "role_id": detail.role_id, "user_type": detail.user_type, "disabled": detail.disabled}
+        start = 1
+        for _ in range(40):
+            try:
+                body = await self._directory._client.org_users(start, 100)
+            except SharingError:
+                break  # members list unavailable: keep the single-user record
+            for row in body.get("users", []) or []:
+                if isinstance(row, dict) and str(row.get("username", "")).lower() == username.lower():
+                    for key, raw in (("role", "role"), ("role_id", "roleId"), ("user_type", "userLicenseTypeId")):
+                        if isinstance(row.get(raw), str) and row[raw]:
+                            found[key] = row[raw]
+                    if isinstance(row.get("disabled"), bool):
+                        found["disabled"] = row["disabled"]
+                    return found
+            nxt = body.get("nextStart", -1)
+            if not isinstance(nxt, int) or nxt < 1:
+                break
+            start = nxt
+        return found
+
+    async def member(self, username: str) -> dict:
+        return await self._current(username.strip())

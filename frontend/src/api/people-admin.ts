@@ -9,6 +9,7 @@ export type ChangeOp =
   | 'disable'
   | 'enable'
   | 'delete_user'
+  | 'change_type'
 
 export interface Change {
   op: ChangeOp
@@ -49,9 +50,16 @@ export interface Plan {
   rows: PlanRow[]
   token: string
 }
+export interface Member {
+  role: string | null
+  role_id: string | null
+  user_type: string | null
+  disabled: boolean | null
+}
 export interface ApplyResult {
   done: string[]
   failed: string[]
+  member?: Member | null
 }
 export interface Options {
   roles: { id: string; name: string }[]
@@ -92,6 +100,13 @@ async function post<T>(path: string, body: unknown, method = 'POST'): Promise<T>
 export const peopleAdminApi = {
   options: async (): Promise<Options> =>
     read<Options>(await fetch('/api/people-admin/options', { credentials: 'same-origin', headers: { Accept: 'application/json' } })),
+  member: async (username: string): Promise<Member> =>
+    read<Member>(
+      await fetch(`/api/people-admin/member?${new URLSearchParams({ username })}`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      }),
+    ),
   ownership: async (username: string): Promise<Ownership> =>
     read<Ownership>(
       await fetch(`/api/people-admin/ownership?${new URLSearchParams({ username })}`, {

@@ -64,3 +64,11 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - CSV: Role and User Type swapped columns are auto-detected with a warning (Creator is a user type; Data Editor is a role). Passwords need 8+ chars with a letter and a digit.
 - Delete: checks ownership first (capped at 1000 items); items/groups are moved to the chosen user first; if any move fails the account is NOT deleted.
 - No Console audit record is kept for these writes yet.
+
+## People round 6 (the maintainer's real-Portal test of round 5)
+- Problem: Change role showed Data Editor in the Console but Portal's Members page still showed Viewer/Viewer (user type Viewer only fits the Viewer role). Cause not provable from here (no Portal access): either Portal accepted the call without applying it, or the single-user record and the Members list disagree.
+- Did: every role/type/disable/enable change is now re-read from Portal (the organization Members list first, the single-user record as fallback). Success is shown only when the re-read matches; otherwise "not applied" with what Portal reports.
+- Change role only offers roles that fit the person's current user type, and the preview refuses a role that does not fit. New Change user type action (portals/self/updateUserLicenseType). This endpoint is NOT in Esri's public REST reference (confirmed by an Esri community thread and the Esri support article that uses it from the Portal Directory); it is what Portal's own Licenses page uses. Parameters used: users, userLicenseType. Untested on a real Portal.
+- Card: name as title, role under it, everything else under "Details". List rows no longer print "role not reported" (the search list does not carry the role).
+- Disable/Enable badge: the Portal search list can lag, so the badge uses the fresh re-read.
+- Alternative: if updateUserLicenseType fails, change the user type in Portal's Members page, then use Change role here.
