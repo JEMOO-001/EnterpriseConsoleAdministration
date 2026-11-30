@@ -63,5 +63,13 @@ class DirectoryClient:
             "portals/self/roles", {"start": start, "num": num, "returnPrivileges": "true"}
         )
 
+    async def user_content(self, username: str, folder: str | None, start: int, num: int) -> dict:
+        path = f"content/users/{quote(username, safe='')}" + (f"/{quote(folder, safe='')}" if folder else "")
+        return await self._sharing.read(path, {"start": start, "num": num})
+
+    async def groups_owned_by(self, username: str, start: int, num: int) -> dict:
+        query = 'owner:"' + username.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        return await self._sharing.read("community/groups", {"q": query, "start": start, "num": num})
+
     async def organization(self) -> dict:
         return await self._sharing.read("portals/self")

@@ -1,0 +1,149 @@
+"""Plans and changes for members: validation, preview match, switch, transfer-before-delete. Sample data only."""
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from app.clients.sharing import SharingError
+from app.people import rules
+from app.people.service import Change, PeopleAdmin, token_for
+
+ROLES = {**rules.DEFAULT_ROLES, "mowPBsNMfxNNGF1N": "Web Tool Publisher"}
+CSV = (
+    "Email,Role,User Type,First Name,Last Name,Username,Password\n"
+    "a@example.org,Viewer,Viewer,A,One,UserViewer,Passw0rd!x\n"
+    "b@example.org,Creator,DataEditor,B,Two,UserEditor,Passw0rd!x\n"
+)
+
+
+class FakeClient:
+    def __init__(self, fail=()):
+        self.calls, self.fail = [], set(fail)
+
+    async def portal_member_post(self, segments, template, form):
+        self.calls.append((segments, dict(form)))
+        if segments[-1] in self.fail:
+            raise SharingError("ARCGIS_ERROR", "refused", 502)
+        return SimpleNamespace(body={"success": True})
+
+
+class FakeDirectoryClient:
+    def __init__(self, items=(), groups=()):
+        self.items, self.groups = list(items), list(groups)
+
+    async def user_content(self, username, folder, start, num):
+        return {"items": [{"id": i} for i in self.items] if folder is None else [], "folders": [], "nextStart": -1}
+
+    async def groups_owned_by(self, username, start, num):
+        return {"results": [{"id": g, "owner": username} for g in self.groups], "nextStart": -1}
+
+
+class FakeDirectory:
+    def __init__(self, **owned):
+        self._client = FakeDirectoryClient(**owned)
+
+    async def roles(self, start, num):
+        roles = [SimpleNamespace(id=k, name=v) for k, v in ROLES.items()]
+        return SimpleNamespace(roles=roles, next_start=-1)
+
+    async def user_detail(self, username):
+        return SimpleNamespace(user=SimpleNamespace(role="org_user"))
+
+
+def admin(enabled=True, fail=(), **owned):
+    client = FakeClient(fail)
+    return PeopleAdmin(client, FakeDirectory(**owned), lambda: None, lambda: enabled), client
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def test_csv_swapped_columns_are_detected_and_password_rule_applies():
+    rows = rules.parse_csv(CSV, ROLES)
+    assert rows[0].role == "iAAAAAAAAAAAAAAA" and rows[0].user_type == "viewerUT" and not rows[0].errors
+    assert rows[1].role == "iBBBBBBBBBBBBBBB" and rows[1].user_type == "creatorUT"
+    assert rows[1].notes and not rows[1].errors
+    weak = rules.parse_csv(CSV.replace("Passw0rd!x", "PasswordTest"), ROLES)
+    assert any("Password" in e for e in weak[0].errors)
+
+
+def test_viewer_type_cannot_take_publisher_role():
+    row = rules.Row("A", "B", "a@b.co", "someuser1", "Passw0rd1", "org_publisher", "viewerUT")
+    assert rules.validate_row(row, ROLES).errors
+
+
+def test_apply_needs_switch_confirm_and_matching_preview():
+    change = Change(op="disable", username="someone")
+    service, client = admin(enabled=False)
+    token = token_for(change)
+    for kwargs, code in (({}, "WRITES_OFF"),):
+        with pytest.raises(SharingError) as caught:
+            run(service.apply(change, token, True))
+        assert caught.value.code == code
+    service, client = admin()
+    with pytest.raises(SharingError):
+        run(service.apply(change, token, False))
+    with pytest.raises(SharingError):
+        run(service.apply(Change(op="disable", username="other"), token, True))
+    assert client.calls == []
+    result = run(service.apply(change, token, True))
+    assert result.done and not result.failed
+    assert client.calls[0][0] == ("sharing", "rest", "community", "users", "someone", "disable")
+
+
+def test_create_user_form_matches_esri_parameters():
+    change = Change(op="create_user", first_name="A", last_name="B", email="a@b.co", username="someuser1",
+                    password="Passw0rd1", role="iBBBBBBBBBBBBBBB", user_type="editorUT")
+    service, client = admin()
+    plan = run(service.preview(change))
+    assert plan.ok and plan.token
+    run(service.apply(change, plan.token, True))
+    segments, form = client.calls[0]
+    assert segments == ("portaladmin", "security", "users", "createUser")
+    assert form["userLicenseTypeId"] == "editorUT" and form["firstname"] == "A" and form["role"] == "iBBBBBBBBBBBBBBB"
+    assert "Passw0rd1" not in plan.model_dump_json()
+
+
+def test_import_preview_flags_all_rows_and_refuses_bad_rows():
+    service, client = admin()
+    plan = run(service.preview(Change(op="import_users", csv_text=CSV.replace("Passw0rd!x", "short"))))
+    assert not plan.ok and len(plan.rows) == 2
+    with pytest.raises(SharingError):
+        run(service.apply(Change(op="import_users", csv_text=CSV.replace("Passw0rd!x", "short")), "x", True))
+    assert client.calls == []
+    good = Change(op="import_users", csv_text=CSV)
+    plan = run(service.preview(good))
+    assert plan.ok
+    run(service.apply(good, plan.token, True))
+    assert len(client.calls) == 2
+
+
+def test_delete_requires_transfer_when_user_owns_things_and_moves_before_delete():
+    service, client = admin(items=["a" * 32, "b" * 32], groups=["g" * 32])
+    plan = run(service.preview(Change(op="delete_user", username="leaver")))
+    assert not plan.ok
+    change = Change(op="delete_user", username="leaver", transfer_to="stayer")
+    plan = run(service.preview(change))
+    assert plan.ok
+    run(service.apply(change, plan.token, True))
+    last = [call[0][-1] for call in client.calls]
+    assert last == ["reassign", "reassign", "reassign", "delete"]
+
+
+def test_delete_not_run_when_a_move_fails():
+    service, client = admin(fail=("reassign",), items=["a" * 32])
+    change = Change(op="delete_user", username="leaver", transfer_to="stayer")
+    plan = run(service.preview(change))
+    result = run(service.apply(change, plan.token, True))
+    assert result.failed and all(call[0][-1] != "delete" for call in client.calls)
+
+
+def test_delete_without_owned_things_deletes_directly():
+    service, client = admin()
+    change = Change(op="delete_user", username="plain")
+    plan = run(service.preview(change))
+    assert plan.ok
+    run(service.apply(change, plan.token, True))
+    assert [c[0][-1] for c in client.calls] == ["delete"]

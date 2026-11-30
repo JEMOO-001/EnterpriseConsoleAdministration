@@ -1,0 +1,340 @@
+"""Member administration. Every change is planned first (Before/After, exact calls),
+then applied only when the writes switch is on, the caller confirms, and the request
+is byte-for-byte the one that was previewed. Passwords are never stored, logged or returned."""
+
+import hashlib
+import hmac
+import json
+import secrets
+from collections.abc import Callable
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.clients.sharing import SharingError
+from app.people import rules
+
+_SECRET = secrets.token_bytes(32)
+MAX_OWNED = 1000
+Op = Literal[
+    "create_user", "import_users", "change_role", "add_to_group", "reset_password", "disable", "enable", "delete_user"
+]
+
+
+class Change(BaseModel):
+    op: Op
+    username: str = Field(default="", max_length=128)
+    usernames: list[str] = Field(default_factory=list, max_length=100)
+    group_id: str = Field(default="", max_length=64)
+    role: str = Field(default="", max_length=64)
+    user_type: str = Field(default="", max_length=40)
+    first_name: str = Field(default="", max_length=100)
+    last_name: str = Field(default="", max_length=100)
+    email: str = Field(default="", max_length=254)
+    password: str = Field(default="", max_length=128, repr=False)
+    csv_text: str = Field(default="", max_length=400_000, repr=False)
+    transfer_to: str = Field(default="", max_length=128)
+
+
+class Step(BaseModel):
+    label: str
+    method: str = "POST"
+    path: str
+
+
+class Preview(BaseModel):
+    ok: bool
+    errors: list[str]
+    notes: list[str]
+    before: str
+    after: str
+    steps: list[Step]
+    rows: list[dict] = Field(default_factory=list)
+    token: str = ""
+
+
+class ApplyResult(BaseModel):
+    done: list[str]
+    failed: list[str]
+
+
+class Ownership(BaseModel):
+    items: int
+    groups: int
+    capped: bool
+
+
+def token_for(change: Change) -> str:
+    body = json.dumps(change.model_dump(), sort_keys=True, ensure_ascii=True).encode()
+    return hmac.new(_SECRET, body, hashlib.sha256).hexdigest()
+
+
+class PeopleAdmin:
+    def __init__(self, client, directory, confirm: Callable[[], None], writes_enabled: Callable[[], bool]):
+        self._client, self._directory = client, directory
+        self._confirm, self._writes_enabled = confirm, writes_enabled
+
+    # ---- reads -------------------------------------------------------------------------
+    async def roles(self) -> dict[str, str]:
+        found: dict[str, str] = {}
+        start = 1
+        for _ in range(10):
+            page = await self._directory.roles(start, 50)
+            for role in page.roles:
+                found[role.id] = role.name
+            if page.next_start < 1:
+                break
+            start = page.next_start
+        for role_id, name in rules.DEFAULT_ROLES.items():
+            found.setdefault(role_id, name)
+        return found
+
+    async def options(self) -> dict:
+        roles = await self.roles()
+        return {
+            "roles": [{"id": rid, "name": name} for rid, name in roles.items()],
+            "user_types": [
+                {"id": tid, "name": name, "role_ids": rules.allowed_roles(tid, roles)}
+                for name, tid in rules.USER_TYPES.items()
+            ],
+            "writes_enabled": self._writes_enabled(),
+        }
+
+    async def ownership(self, username: str) -> Ownership:
+        items, capped = len(await self._owned_item_ids(username)), False
+        groups = len(await self._owned_group_ids(username))
+        capped = items >= MAX_OWNED or groups >= MAX_OWNED
+        return Ownership(items=items, groups=groups, capped=capped)
+
+    async def _owned_item_ids(self, username: str) -> list[tuple[str, str | None]]:
+        found: list[tuple[str, str | None]] = []
+        client = self._directory._client
+        folders: list[str | None] = [None]
+        index = 0
+        while index < len(folders) and len(found) < MAX_OWNED:
+            folder, start = folders[index], 1
+            index += 1
+            for _ in range(20):
+                body = await client.user_content(username, folder, start, 100)
+                for item in body.get("items", []) or []:
+                    if isinstance(item, dict) and isinstance(item.get("id"), str):
+                        found.append((item["id"], folder))
+                if folder is None and start == 1:
+                    folders += [f["id"] for f in body.get("folders", []) or [] if isinstance(f, dict) and f.get("id")]
+                nxt = body.get("nextStart", -1)
+                if not isinstance(nxt, int) or nxt < 1 or len(found) >= MAX_OWNED:
+                    break
+                start = nxt
+        return found[:MAX_OWNED]
+
+    async def _owned_group_ids(self, username: str) -> list[str]:
+        found: list[str] = []
+        start = 1
+        for _ in range(20):
+            body = await self._directory._client.groups_owned_by(username, start, 100)
+            for group in body.get("results", []) or []:
+                if isinstance(group, dict) and group.get("owner") == username and isinstance(group.get("id"), str):
+                    found.append(group["id"])
+            nxt = body.get("nextStart", -1)
+            if not isinstance(nxt, int) or nxt < 1:
+                break
+            start = nxt
+        return found[:MAX_OWNED]
+
+    # ---- planning ----------------------------------------------------------------------
+    async def preview(self, change: Change) -> Preview:
+        roles = await self.roles()
+        errors: list[str] = []
+        notes: list[str] = []
+        steps: list[Step] = []
+        rows: list[dict] = []
+        before = after = ""
+        who = change.username.strip()
+        if change.op in ("change_role", "reset_password", "disable", "enable", "delete_user") and not who:
+            errors.append("Pick a person first.")
+        if change.op == "create_user":
+            row = rules.validate_row(self._row(change), roles)
+            errors += row.errors
+            before = "Account does not exist"
+            after = f"{row.username} ({row.first_name} {row.last_name}) is created as {roles.get(row.role, row.role)} / {self._type_name(row.user_type)}. The password is set by you and never shown again."
+            steps.append(Step(label="Create the account", path="portaladmin/security/users/createUser"))
+        elif change.op == "import_users":
+            try:
+                parsed = rules.parse_csv(change.csv_text, roles)
+            except ValueError as error:
+                errors.append(str(error))
+                parsed = []
+            for row in parsed:
+                rows.append(
+                    {
+                        "username": row.username,
+                        "name": f"{row.first_name} {row.last_name}".strip(),
+                        "email": row.email,
+                        "role": roles.get(row.role, row.role),
+                        "user_type": self._type_name(row.user_type),
+                        "notes": row.notes,
+                        "errors": row.errors,
+                    }
+                )
+                errors += [f"{row.username or 'row'}: {e}" for e in row.errors]
+                notes += [f"{row.username}: {n}" for n in row.notes]
+            before = "None of these accounts exist yet"
+            after = f"{len(parsed)} accounts are created, one by one."
+            steps.append(Step(label=f"Create {len(parsed)} accounts", path="portaladmin/security/users/createUser (each)"))
+        elif change.op == "change_role":
+            if change.role not in roles:
+                errors.append("Pick a role from the list.")
+            current = await self._current(who)
+            before = f"{who} is {roles.get(current.get('role', ''), current.get('role') or 'role not reported')}"
+            after = f"{who} becomes {roles.get(change.role, change.role)}. Groups stay."
+            steps.append(Step(label="Change the role", path="sharing/rest/portals/self/updateUserRole"))
+        elif change.op == "add_to_group":
+            users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
+            if not users:
+                errors.append("Pick at least one person.")
+            if not change.group_id:
+                errors.append("Pick a group.")
+            before = f"{len(users)} people: not necessarily in this group"
+            after = f"{', '.join(users)} are added to the group you picked. Other groups stay."
+            steps.append(Step(label="Add to the group", path="sharing/rest/community/groups/{group}/addUsers"))
+        elif change.op == "reset_password":
+            if len(change.password) < 8:
+                errors.append("The new password needs 8 or more characters.")
+            before = f"{who} signs in with the current password"
+            after = f"{who} gets the new password you typed. Tell them it; it is never shown again."
+            steps.append(Step(label="Set the new password", path="sharing/rest/community/users/{user}/update"))
+        elif change.op in ("disable", "enable"):
+            word = "cannot sign in" if change.op == "disable" else "can sign in again"
+            before = f"{who} is {'active' if change.op == 'disable' else 'disabled'}"
+            after = f"{who} {word}. Items and groups stay."
+            steps.append(Step(label=change.op.capitalize() + " the account", path="sharing/rest/community/users/{user}/" + change.op))
+        elif change.op == "delete_user":
+            owned = await self.ownership(who) if who else Ownership(items=0, groups=0, capped=False)
+            before = f"{who} owns {owned.items} items and {owned.groups} groups"
+            if owned.capped:
+                errors.append("Too many items to move from here. Move them in Portal, then delete.")
+            if (owned.items or owned.groups) and not change.transfer_to.strip():
+                errors.append("This person owns items or groups. Pick who they go to first.")
+            if change.transfer_to.strip().casefold() == who.casefold():
+                errors.append("Pick someone else to receive them.")
+            after = (
+                f"{owned.items} items and {owned.groups} groups move to {change.transfer_to}, then {who} is deleted."
+                if owned.items or owned.groups
+                else f"{who} is deleted."
+            )
+            if owned.items or owned.groups:
+                steps.append(Step(label="Move items and groups", path="sharing/rest/content/users/{user}/items/{id}/reassign and community/groups/{id}/reassign"))
+            steps.append(Step(label="Delete the account", path="sharing/rest/community/users/{user}/delete"))
+        ok = not errors
+        return Preview(ok=ok, errors=errors, notes=notes, before=before, after=after, steps=steps, rows=rows, token=token_for(change) if ok else "")
+
+    # ---- applying ----------------------------------------------------------------------
+    async def apply(self, change: Change, token: str, confirmed: bool) -> ApplyResult:
+        if not self._writes_enabled():
+            raise SharingError("WRITES_OFF", "Changes to people are switched off. Switch them on in Settings first.", 403)
+        if not confirmed:
+            raise SharingError("NOT_CONFIRMED", "Tick the confirmation first.", 400)
+        if not hmac.compare_digest(token_for(change), token):
+            raise SharingError("PREVIEW_MISMATCH", "This is not the change that was previewed. Preview it again.", 409)
+        plan = await self.preview(change)
+        if not plan.ok:
+            raise SharingError("INVALID", "; ".join(plan.errors)[:300], 422)
+        self._confirm()
+        done: list[str] = []
+        failed: list[str] = []
+        roles = await self.roles()
+        who = change.username.strip()
+
+        async def run(label: str, segments: tuple[str, ...], template: str, form: dict) -> bool:
+            try:
+                body = (await self._client.portal_member_post(segments, template, form)).body
+            except SharingError as error:
+                detail = ", ".join(
+                    f"{name} {value}"
+                    for name, value in (
+                        ("code", error.code),
+                        ("HTTP", getattr(error, "http_status", None)),
+                        ("Portal code", getattr(error, "arcgis_code", None)),
+                    )
+                    if value is not None
+                )
+                failed.append(f"{label}: {error.message} ({detail})")
+                return False
+            not_added = body.get("notAdded")
+            if isinstance(not_added, list) and not_added:
+                failed.append(f"{label}: Portal did not add {len(not_added)} of them.")
+                return False
+            done.append(label)
+            return True
+
+        if change.op in ("create_user", "import_users"):
+            rows = [self._row(change)] if change.op == "create_user" else rules.parse_csv(change.csv_text, roles)
+            for row in rows:
+                await run(
+                    f"Created {row.username}",
+                    ("portaladmin", "security", "users", "createUser"),
+                    "portaladmin/security/users/createUser",
+                    {
+                        "username": row.username, "password": row.password, "firstname": row.first_name,
+                        "lastname": row.last_name, "email": row.email, "role": row.role,
+                        "userLicenseTypeId": row.user_type, "provider": "arcgis", "f": "json",
+                    },
+                )
+        elif change.op == "change_role":
+            await run(f"Role of {who} changed", ("sharing", "rest", "portals", "self", "updateUserRole"),
+                      "sharing/rest/portals/{id}/updateUserRole", {"user": who, "role": change.role, "f": "json"})
+        elif change.op == "add_to_group":
+            users = [u.strip() for u in (change.usernames or [who]) if u.strip()]
+            for index in range(0, len(users), 25):
+                chunk = users[index : index + 25]
+                await run(f"Added {len(chunk)} to the group", ("sharing", "rest", "community", "groups", change.group_id, "addUsers"),
+                          "sharing/rest/community/groups/{groupId}/addUsers", {"users": ",".join(chunk), "f": "json"})
+        elif change.op == "reset_password":
+            await run(f"Password of {who} set", ("sharing", "rest", "community", "users", who, "update"),
+                      "sharing/rest/community/users/{userName}/update", {"password": change.password, "f": "json"})
+        elif change.op in ("disable", "enable"):
+            await run(f"{who} {change.op}d", ("sharing", "rest", "community", "users", who, change.op),
+                      "sharing/rest/community/users/{userName}/" + change.op, {"f": "json"})
+        elif change.op == "delete_user":
+            target = change.transfer_to.strip()
+            moved_ok = True
+            for item_id, folder in await self._owned_item_ids(who):
+                self._confirm()
+                moved_ok &= await run(
+                    f"Item {item_id[:8]} moved",
+                    ("sharing", "rest", "content", "users", who, "items", item_id, "reassign"),
+                    "sharing/rest/content/users/{userName}/items/{itemId}/reassign",
+                    {"targetUsername": target, "targetFolderName": "/", "f": "json"},
+                )
+            for group_id in await self._owned_group_ids(who):
+                self._confirm()
+                moved_ok &= await run(
+                    f"Group {group_id[:8]} moved",
+                    ("sharing", "rest", "community", "groups", group_id, "reassign"),
+                    "sharing/rest/community/groups/{groupId}/reassign",
+                    {"targetUsername": target, "f": "json"},
+                )
+            if moved_ok:
+                await run(f"{who} deleted", ("sharing", "rest", "community", "users", who, "delete"),
+                          "sharing/rest/community/users/{userName}/delete", {"f": "json"})
+            else:
+                failed.append("The account was NOT deleted because some items or groups could not be moved.")
+        return ApplyResult(done=done, failed=failed)
+
+    # ---- helpers -----------------------------------------------------------------------
+    @staticmethod
+    def _row(change: Change) -> rules.Row:
+        return rules.Row(
+            first_name=change.first_name.strip(), last_name=change.last_name.strip(), email=change.email.strip(),
+            username=change.username.strip(), password=change.password, role=change.role, user_type=change.user_type,
+        )
+
+    @staticmethod
+    def _type_name(type_id: str) -> str:
+        return next((name for name, tid in rules.USER_TYPES.items() if tid == type_id), type_id)
+
+    async def _current(self, username: str) -> dict:
+        if not username:
+            return {}
+        detail = await self._directory.user_detail(username)
+        return {"role": detail.user.role}

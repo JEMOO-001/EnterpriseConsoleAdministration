@@ -124,6 +124,12 @@ def handler(request: httpx.Request) -> httpx.Response:
     username = bearer.removeprefix("Bearer synthetic-") if bearer else "anonymous"
     if bearer == "Bearer backend-fixture-owner":
         username = "fixture-owner"
+    if request.method == "POST" and any(
+        path.endswith(tail)
+        for tail in ("/createUser", "/updateUserRole", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
+    ):
+        # Synthetic member administration: acknowledged, never stored anywhere real.
+        return httpx.Response(200, json={"success": True, "status": "success", "notAdded": []})
     monitoring = (
         log_settings_response(request)
         or log_context_response(request)
@@ -155,6 +161,10 @@ def handler(request: httpx.Request) -> httpx.Response:
                 "disabled": False,
             },
         )
+    if "/content/users/" in path and request.method == "GET":
+        owner = path.rsplit("/", 1)[-1]
+        items = [{"id": "e" * 32, "title": "Sample map"}, {"id": "f" * 32, "title": "Sample layer"}]
+        return httpx.Response(200, json={"items": items if owner == "fixture-user-01" else [], "folders": [], "nextStart": -1})
     directory = directory_response(request, username)
     if directory is not None:
         return directory

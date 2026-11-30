@@ -54,18 +54,20 @@ export function Bar({ percent }: { percent: number }) {
 
 function useDialog(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     ref.current?.focus()
     function key(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') closeRef.current()
     }
     document.addEventListener('keydown', key)
     return () => {
       document.removeEventListener('keydown', key)
       previous?.focus()
     }
-  }, [onClose])
+  }, [])
   return ref
 }
 

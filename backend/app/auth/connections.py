@@ -247,6 +247,17 @@ class ConnectionFactory:
             ),
         )
 
+    def people_admin(self, lease):
+        """Member administration for one signed-in session (plans and changes; see app.people)."""
+        from app.people import switch
+        from app.people.service import PeopleAdmin
+
+        services = self.for_session(lease)
+        client = InventoryClient(
+            self._http, TrustedTarget(self._portal_url), lease, self._referer, self._request_gate, None
+        )
+        return PeopleAdmin(client, services.directory, lease.confirm, switch.enabled)
+
     def monitoring_sources(self) -> list[MonitoringSource]:
         return configured_sources(self._inventory_registry)
 

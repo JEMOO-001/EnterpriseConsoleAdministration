@@ -38,6 +38,7 @@ from app.api import (
     operations,
     performance,
     reverse_references,
+    people_admin,
     setup,
     usage_associations,
     usage_history,
@@ -71,6 +72,7 @@ ROUTERS: tuple[tuple[APIRouter, str | None], ...] = (
     (database_metrics.router, database_metrics.INPUT_ERROR),
     (host_metrics.router, host_metrics.INPUT_ERROR),
     (investigations.router, investigations.INPUT_ERROR),
+    (people_admin.router, None),
     (setup.router, None),
     (usage_history.router, usage_history.INPUT_ERROR),
 )

@@ -458,6 +458,28 @@ class InventoryClient:
             before_dispatch=before_dispatch,
         )
 
+    async def portal_member_post(self, segments: tuple[str, ...], template: str, form: dict) -> Exchange:
+        """One fixed member-administration POST built by the people service (never by a caller).
+
+        The service passes only its own constant path segments and a flat string form; the
+        response must acknowledge success ({"success": true} or {"status": "success"}).
+        """
+        if not segments or segments[0] not in ("sharing", "portaladmin"):
+            raise ValueError("Member administration uses the Portal sharing or portaladmin API only.")
+
+        def acknowledged(body: dict) -> None:
+            if body.get("success") is not True and body.get("status") != "success" and "notAdded" not in body:
+                raise SharingError("ARCGIS_ERROR", "Portal did not acknowledge the change.", 502)
+
+        return await self._send(
+            "POST",
+            self._portal.endpoint(*segments),
+            template,
+            form={key: str(value) for key, value in form.items()},
+            portal_credential=True,
+            validate=acknowledged,
+        )
+
     async def portal_unshare_item(
         self, username: str, item_id: str, group_id: str, *, before_dispatch: BeforeNativeDispatch
     ) -> Exchange:

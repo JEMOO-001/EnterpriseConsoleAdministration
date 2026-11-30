@@ -54,3 +54,13 @@ Log every problem, the safe choice made, and what the maintainer could do differ
 - People matches the agreed sheet: tabs with counts, checkbox list with bulk bar, detail card (member of, Can they open an item, Add to group, Change role, Reset password, Disable, Delete), + New user / + New group.
 - Every change opens Before/After + confirm tick. The Apply button is DISABLED: no Portal write for users/groups is wired because those Portal calls cannot be verified from here. Safest choice; alternative: wire them after one test on his real Portal with a test user.
 - New group: members come from the ticked users in the list.
+
+## People round 5 (real Portal calls, preview + confirm, off by default)
+- Implemented per Esri docs: createUser (portaladmin), updateUserRole, addUsers (max 25/request), community update (password), disable/enable, item/group reassign, delete. Add members from CSV (header Email, Role, User Type, First Name, Last Name, Username, Password; max 200 rows).
+- All writes: preview (Before/After) then confirm tick; apply needs the admin switch ON (file `.runtime/people-writes.json`, off by default, turned on from the People page, loopback only).
+- Tested only against the synthetic fixture and a fake client. NOT tested on a real Portal.
+- Problem: Esri documents no one-call "reset password". Did: Update User with a typed new password (arcgis provider). Alternative: let Portal send the reset email.
+- Problem: role/user-type compatibility matrix is an approximation (viewer type -> Viewer only; Creator/Professional -> all). Portal does the final check and its refusal is shown.
+- CSV: Role and User Type swapped columns are auto-detected with a warning (Creator is a user type; Data Editor is a role). Passwords need 8+ chars with a letter and a digit.
+- Delete: checks ownership first (capped at 1000 items); items/groups are moved to the chosen user first; if any move fails the account is NOT deleted.
+- No Console audit record is kept for these writes yet.
