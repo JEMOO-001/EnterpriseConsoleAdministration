@@ -82,9 +82,13 @@ class ContentService:
             return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
         clauses = [f"({query.strip()})"] if query.strip() else []
-        for field, value in (("owner", owner), ("type", item_type), ("access", sharing)):
+        for field, value in (("owner", owner), ("access", sharing)):
             if value:
                 clauses.append(f"{field}:{quoted(value)}")
+        # One type, or several separated by commas (a category such as Feature Service + Map Service).
+        types = [t.strip() for t in item_type.split(",") if t.strip()][:8]
+        if types:
+            clauses.append("(" + " OR ".join(f"type:{quoted(t)}" for t in types) + ")")
         body = await self._client.search(" AND ".join(clauses) if clauses else BROWSE_QUERY, start, num)
         if (
             not isinstance(body.get("results"), list)

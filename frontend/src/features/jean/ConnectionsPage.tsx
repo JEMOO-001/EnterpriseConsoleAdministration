@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { contentApi } from '../../api/content'
 import { directoryApi } from '../../api/directory'
@@ -7,19 +7,20 @@ import { useConsoleSession } from '../auth/session-context'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { ConnectionGraph, type Finding } from './graph'
 import { SHARING_TABS } from './sharing-tabs'
+import { ItemKindFilter, kindTypes, type ItemKindId } from './ItemKindFilter'
 import { Card, PageTitle, Popup, SubTabs, Tag, WriteTag } from './kit'
 
 type Kind = 'person' | 'group'
 type Subject = { kind: Kind; id: string; label: string }
 type Item = { id: string; title: string }
 
-function useSearch<T>(key: string, text: string, enabled: boolean, load: (q: URLSearchParams, s: AbortSignal) => Promise<T[]>) {
+function useSearch<T>(key: string, text: string, enabled: boolean, load: (q: URLSearchParams, s: AbortSignal) => Promise<T[]>, extra = '') {
   const session = useConsoleSession()
   const q = text.trim()
   return useQuery({
-    queryKey: ['jean-conn', key, session.status?.context_id, q],
-    queryFn: ({ signal }) => load(new URLSearchParams(q ? { q } : {}), signal),
-    enabled: enabled && q.length > 1,
+    queryKey: ['jean-conn', key, session.status?.context_id, q, extra],
+    queryFn: ({ signal }) => load(new URLSearchParams({ ...(q ? { q } : {}), ...(extra ? { item_type: extra } : {}) }), signal),
+    enabled: enabled && (q.length > 1 || Boolean(extra)),
   })
 }
 
@@ -29,7 +30,7 @@ function Picker<T>({ label, text, onText, rows, onPick, name, note }: {
   onText: (value: string) => void
   rows: T[] | undefined
   onPick: (row: T) => void
-  name: (row: T) => string
+  name: (row: T) => ReactNode
   note?: string
 }) {
   return (
@@ -61,12 +62,13 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
   const item = fixedItem ?? pickedItem
   const [who, setWho] = useState('')
   const [what, setWhat] = useState('')
+  const [kindId, setKindId] = useState<ItemKindId>('all')
   const [view, setView] = useState<'list' | 'graph'>('list')
   const [sharing, setSharing] = useState(false)
 
   const people = useSearch('u', who, signedIn && kind === 'person' && !subject, async (q, s) => (await directoryApi.users(q, s)).users)
   const groups = useSearch('g', who, signedIn && kind === 'group' && !subject, async (q, s) => (await directoryApi.groups(q, s)).groups)
-  const items = useSearch('i', what, signedIn && !item, async (q, s) => (await contentApi.search(q, s)).items)
+  const items = useSearch('i', what, signedIn && !item, async (q, s) => (await contentApi.search(q, s)).items, kindTypes(kindId))
 
   const ready = signedIn && subject && item
   const deps = useQuery({
@@ -131,8 +133,11 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
               {item ? (
                 <p><b>{item.title}</b>{' '}<button type="button" className="j-btn2" onClick={() => setItem(null)}>Change</button></p>
               ) : (
-                <Picker label="Search items" text={what} onText={setWhat} rows={items.data} name={(i) => i.title}
-                  onPick={(i) => setItem({ id: i.id, title: i.title })} />
+                <>
+                <ItemKindFilter value={kindId} onChange={setKindId} />
+                <Picker label="Search items by name" text={what} onText={setWhat} rows={items.data} name={(i) => <><b>{i.title}</b> <span className="j-muted">{i.item_type}</span></>}
+                  onPick={(i) => setItem({ id: i.id, title: i.title })} note={kindId === 'all' ? 'Pick a kind above to browse without typing.' : undefined} />
+                </>
               )}
             </Card>
             )}

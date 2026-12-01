@@ -20,6 +20,7 @@ import { useSharingWorkflow } from './useSharingWorkflow'
 import { useDebouncedQuery } from './useDebouncedQuery'
 import { fetchAllGroups, mergeGroupLists } from './group-search'
 import { dependencyShareTargets } from './dependency-sharing'
+import { ItemKindFilter, kindTypes, type ItemKindId } from '../jean/ItemKindFilter'
 import { additivePreviewSentence, UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
@@ -41,6 +42,9 @@ export function EasySharingPage() {
   const [searchParams] = useSearchParams()
   const preselectedItemId = searchParams.get('item') ?? ''
   const [itemQuery, setItemQuery] = useState('')
+  const [kindId, setKindId] = useState<ItemKindId>('all')
+  const [moreItems, setMoreItems] = useState(false)
+  const [moreGroups, setMoreGroups] = useState(false)
   const [groupQuery, setGroupQuery] = useState('')
   const [pickedItem, setPickedItem] = useState<PortalItem | null>(null)
   const [group, setGroup] = useState<PortalGroup | null>(null)
@@ -50,6 +54,7 @@ export function EasySharingPage() {
 
   const itemParams = new URLSearchParams()
   if (itemSearchTerm) itemParams.set('q', itemSearchTerm)
+  if (kindTypes(kindId)) itemParams.set('item_type', kindTypes(kindId))
   const itemSearch = useQuery({
     queryKey: ['easy-share-items', session.status?.context_id, itemParams.toString()],
     queryFn: ({ signal }) => contentApi.search(itemParams, signal),
@@ -189,7 +194,7 @@ export function EasySharingPage() {
 
       <section className="easy-card" aria-label="Change sharing">
         <div className="easy-card-head">
-          <h2>Change Sharing — Safe 3-Step Flow (Always Previews Before &amp; After)</h2>
+          <h2>Change sharing</h2>
           <div className="easy-action-toggle" role="group" aria-label="Action">
             <button
               type="button"
@@ -201,7 +206,7 @@ export function EasySharingPage() {
                 resetSelection()
               }}
             >
-              Action: Share
+              Share
             </button>
             <button
               type="button"
@@ -213,14 +218,15 @@ export function EasySharingPage() {
                 resetSelection()
               }}
             >
-              Action: Unshare
+              Unshare
             </button>
           </div>
         </div>
         <div className="easy-steps">
           <section className="easy-step" aria-label="Step 1: Choose item">
             <span className="easy-step-badge">Step 1</span>
-            <h3>Choose item</h3>
+            <h3>Which item?</h3>
+            <ItemKindFilter value={kindId} onChange={(id) => { setKindId(id); setMoreItems(false) }} disabled={working} />
             <input
               aria-label="Search items by name"
               value={itemQuery}
@@ -229,7 +235,7 @@ export function EasySharingPage() {
               disabled={working}
             />
             <ul className="easy-pick-list">
-              {(itemSearch.data?.items ?? []).slice(0, 8).map((entry) => (
+              {(itemSearch.data?.items ?? []).slice(0, moreItems ? 20 : 5).map((entry) => (
                 <li key={entry.id}>
                   <button
                     type="button"
@@ -251,6 +257,9 @@ export function EasySharingPage() {
                 </li>
               ))}
             </ul>
+            {(itemSearch.data?.items.length ?? 0) > 5 && !moreItems ? (
+              <button type="button" className="j-link" onClick={() => setMoreItems(true)}>Show more</button>
+            ) : null}
             <RequestState
               loading={itemSearch.isPending}
               error={itemSearch.error}
@@ -287,7 +296,7 @@ export function EasySharingPage() {
 
           <section className="easy-step" aria-label="Step 2: Choose group">
             <span className="easy-step-badge">Step 2</span>
-            <h3>Choose group</h3>
+            <h3>Which group?</h3>
             <input
               aria-label="Search your groups by name"
               value={groupQuery}
@@ -299,16 +308,12 @@ export function EasySharingPage() {
             {groupSearch.data ? (
               <p className="easy-muted">
                 {groupSearch.data.groups.length} group
-                {groupSearch.data.groups.length === 1 ? '' : 's'} — groups{' '}
-                {username || 'the signed-in user'} owns or belongs to
-                {groupSearchTerm
-                  ? ', plus other groups visible in Portal matching your search'
-                  : ''}
-                .
+                {groupSearch.data.groups.length === 1 ? '' : 's'}
+                {groupSearchTerm ? ' found' : ' you own or belong to'}.
               </p>
             ) : null}
             <ul className="easy-pick-list">
-              {(groupSearch.data?.groups ?? []).map((entry) => (
+              {(groupSearch.data?.groups ?? []).slice(0, moreGroups ? 200 : 5).map((entry) => (
                 <li key={entry.id}>
                   <button
                     type="button"
@@ -333,6 +338,9 @@ export function EasySharingPage() {
                 </li>
               ))}
             </ul>
+            {(groupSearch.data?.groups.length ?? 0) > 5 && !moreGroups ? (
+              <button type="button" className="j-link" onClick={() => setMoreGroups(true)}>Show all {groupSearch.data?.groups.length}</button>
+            ) : null}
             <RequestState
               loading={signedIn && groupSearch.isPending}
               error={signedIn ? groupSearch.error : null}
@@ -357,7 +365,7 @@ export function EasySharingPage() {
 
           <section className="easy-step easy-step-preview" aria-label="Step 3: Preview and Confirm">
             <span className="easy-step-badge easy-step-badge-blue">Step 3</span>
-            <h3>Preview &amp; Confirm</h3>
+            <h3>Check and confirm</h3>
             {record && item && group ? (
               <>
                 <p>

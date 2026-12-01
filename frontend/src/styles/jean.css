@@ -90,3 +90,35 @@
 .j-calls summary{cursor:pointer}
 .j-foot{position:sticky;bottom:-28px;background:#fff;margin:12px -30px -28px;padding:14px 30px 20px;border-top:1px solid #eee9e0;display:flex;align-items:center;gap:16px;justify-content:space-between;border-radius:0 0 24px 24px}
 .j-confirm{display:flex;gap:8px;align-items:center;font-weight:600}
+/* Item kind chips */
+.j-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.j-chip{border:1px solid #d9d3c9;background:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;color:#1d1b19;cursor:pointer}
+.j-chip-on{background:#1d1b19;color:#fff;border-color:#1d1b19}
+.j-chip:disabled{opacity:.5;cursor:not-allowed}
+/* Sharing > Share and the share popup: same calm cards as the rest of the kit. */
+.j-shell .easy-page-head{display:none}
+.j-shell .easy-lookup{display:none}
+.j-pop .easy-lookup{display:none}
+.j-shell .easy-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.j-shell .easy-card-head h2{font-size:22px;margin:0}
+.j-shell .easy-action-toggle{display:flex;gap:6px}
+.j-shell .easy-toggle,.j-shell .easy-toggle-active{border:1px solid #d9d3c9;background:#fff;border-radius:99px;padding:8px 18px;font:inherit;font-weight:700;cursor:pointer;color:#1d1b19}
+.j-shell .easy-toggle-active{background:#1d1b19;color:#fff;border-color:#1d1b19}
+.j-shell .easy-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.j-shell .easy-step{border:0;border-radius:22px;padding:20px;background:#ffe3d4;box-shadow:none}
+.j-shell .easy-step:nth-child(2){background:#d7efe0}
+.j-shell .easy-step-preview{background:#fff;box-shadow:0 1px 2px rgba(29,27,25,.06),0 8px 24px rgba(29,27,25,.06)}
+.j-shell .easy-step-badge,.j-shell .easy-step-badge-blue{display:none}
+.j-shell .easy-step h3{font-size:19px;margin:0 0 10px}
+.j-shell .easy-step input[type=text],.j-shell .easy-step input:not([type]){width:100%;box-sizing:border-box;border:1px solid #d9d3c9;border-radius:14px;padding:11px 14px;font:inherit;background:#fff}
+.j-shell .easy-pick-list{list-style:none;margin:10px 0 4px;padding:0;display:flex;flex-direction:column;gap:6px}
+.j-shell .easy-pick-list button{width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:10px 14px;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.j-shell .easy-pick-list button:hover{box-shadow:inset 0 0 0 2px #ffb59c}
+.j-shell .easy-pick-selected{box-shadow:inset 0 0 0 2px #ff5a2b!important}
+.j-shell .easy-selected-card{background:rgba(255,255,255,.7);border-radius:14px;padding:10px 14px;margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.j-shell .easy-before-after{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.j-shell .easy-before-after p{margin:0;border-radius:14px;padding:10px 14px}
+.j-shell .easy-before{background:#f4f1ec}.j-shell .easy-after{background:#d7efe0}
+.j-shell .easy-limitations{font-size:12px;color:#7c746a;padding-left:18px}
+.j-shell .easy-confirm{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:10px 0}
+.j-shell .easy-confirm-button,.j-shell .easy-step-preview .easy-button{border-radius:99px;font-weight:700;padding:11px 22px}

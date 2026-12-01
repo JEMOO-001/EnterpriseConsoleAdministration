@@ -44,7 +44,7 @@ async def search(
     service: Annotated[ContentService, Depends(get_content)],
     q: Annotated[str, Query(max_length=200)] = "",
     owner: Annotated[str, Query(max_length=128)] = "",
-    item_type: Annotated[str, Query(max_length=100)] = "",
+    item_type: Annotated[str, Query(max_length=300)] = "",
     sharing: Literal["", "public", "org", "private", "shared"] = "",
     start: Annotated[int, Query(ge=1, le=10000)] = 1,
     num: Annotated[int, Query(ge=1, le=50)] = 20,
