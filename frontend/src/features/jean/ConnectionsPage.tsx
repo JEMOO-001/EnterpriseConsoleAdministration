@@ -186,7 +186,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
                   <span className="j-muted">Hidden groups are not ruled out.</span>
                 </p>
               ) : null}
-              {view === 'graph' && deps.data ? <ConnectionGraph report={deps.data} statuses={explained} /> : null}
+              {view === 'graph' && deps.data ? <ConnectionGraph report={deps.data} statuses={explained} onShare={() => setSharing(true)} /> : null}
               {view === 'list' && subject.kind === 'person' && access.data ? (
                 <div className="j-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
                   {[

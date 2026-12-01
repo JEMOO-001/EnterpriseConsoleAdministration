@@ -177,16 +177,20 @@
 
 /* Connected graph: cards on rings, the line carries the answer. */
 .j-cgraph{display:flex;flex-direction:column;gap:10px}
-.j-cgraph-tools{display:flex;align-items:center;gap:8px}
-.j-cgraph-view{position:relative;height:min(72vh,720px);overflow:hidden;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;cursor:grab;touch-action:none}
-.j-cgraph-view:active{cursor:grabbing}
-.j-cgraph-stage{position:absolute;top:0;left:0;transform-origin:0 0}
+.j-cgraph-heads{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8a8278}
+.j-cgraph-view{position:relative;max-height:660px;overflow:auto;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;padding:8px}
+.j-cgraph-stage{position:relative;transform-origin:0 0}
 .j-cgraph-lines{position:absolute;top:0;left:0;pointer-events:none}
-.j-cgraph-node{position:absolute;width:184px;transform:translate(-50%,-50%);background:#fff;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:16px;padding:9px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.j-cgraph-seen{border-left-color:#1f7a44}
-.j-cgraph-not_seen{border-left-color:#c62828}
-.j-cgraph-unknown{border-left-color:#b08968;border-style:dashed;border-left-style:solid}
-.j-cgraph-word{font-size:12px;font-weight:800}
+.j-cgraph-node{position:absolute;width:210px;height:56px;transform:translate(-50%,-50%);box-sizing:border-box;background:#fff;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:12px;padding:5px 10px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;overflow:hidden;text-align:left;font:inherit}
+.j-cgraph-name{min-width:0;flex:1;overflow:hidden}
+.j-cgraph-word{white-space:nowrap}
+.j-cgraph-root{background:#ffe3d6;border-left-color:#e8643c}
+.j-cgraph-seen{border-left-color:#1f7a44;background:#e1f3e8}
+.j-cgraph-not_seen{border-left-color:#c62828;background:#fde2e2}
+.j-cgraph-click{cursor:pointer;border-style:dashed;border-left-style:solid;border-color:#c62828}
+.j-cgraph-unknown{border-left-color:#b08968;border-style:dashed;border-left-style:solid;background:#faf5ee}
+.j-cgraph-word{font-size:11px;font-weight:800;line-height:1}
+.j-cgraph-why{font-size:10px;line-height:1.1;color:#6b635a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .j-cgraph-word-seen{color:#1f7a44}
 .j-cgraph-word-not_seen{color:#c62828}
 .j-cgraph-word-unknown{color:#8a6a4a}
