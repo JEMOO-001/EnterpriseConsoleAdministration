@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { contentApi } from '../../api/content'
 import { useConsoleSession } from '../auth/session-context'
 import { Card, PageTitle, Tag } from './kit'
+import { TypeBadge } from '../easy/easy-kit'
 
 const FILTERS = [
   { id: 'all', label: 'All', params: {} },
@@ -61,8 +62,8 @@ export function JeanItemsPage() {
       <div className="j-grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))' }}>
         {shown.map((item) => (
           <Card key={item.id}>
-            <div className="j-muted" style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: 12 }}>{item.item_type}</div>
-            <h2 style={{ fontSize: 20, margin: '4px 0' }}>{item.title}</h2>
+            <h2 style={{ fontSize: 20, margin: '0 0 6px' }}><bdi>{item.title}</bdi></h2>
+            <TypeBadge type={item.item_type} />
             <div className="j-muted">Owner {item.owner}</div>
             <p><Tag tone={SHARE_TONE[item.sharing]}>{SHARE_WORD[item.sharing]}</Tag></p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

@@ -1,10 +1,32 @@
 import type { DependencyReport } from '../../api/content-types'
+import { Tag } from './kit'
+import { ItemName } from './item-name'
 
 export type Finding = 'sharing_allows' | 'sharing_blocks' | 'unknown'
-const COLOR: Record<Finding, string> = { sharing_allows: '#2e7d32', sharing_blocks: '#c62828', unknown: '#9a8f7e' }
-const WORD: Record<Finding, string> = { sharing_allows: 'allowed', sharing_blocks: 'blocked', unknown: 'unknown' }
+const WORD: Record<Finding, string> = {
+  sharing_allows: 'Allowed',
+  sharing_blocks: 'Blocked',
+  unknown: 'Unknown',
+}
+const TONE: Record<Finding, 'ok' | 'bad' | 'warn'> = {
+  sharing_allows: 'ok',
+  sharing_blocks: 'bad',
+  unknown: 'warn',
+}
+const CHIP: Record<Finding, string> = {
+  sharing_allows: 'j-chip-ok',
+  sharing_blocks: 'j-chip-bad',
+  unknown: 'j-chip-warn',
+}
+const ORDER: Record<Finding, number> = { sharing_allows: 0, sharing_blocks: 1, unknown: 2 }
 
-/** Compact layered graph in plain SVG: columns are dependency depth, colour always comes with a word. */
+/**
+ * The graph, without drawn lines. Portal's answer is a tree, so the view is built from the
+ * tree itself: one block per distance from the item, and each block wraps into as many chips
+ * as the data needs. Nothing crosses because nothing is drawn between nodes; being in a block
+ * is the connection, and the block header says what the distance means. With 6 links it is
+ * three short rows; with 60 it is three full blocks. Same layout either way.
+ */
 export function ConnectionGraph({
   report,
   findings,
@@ -12,49 +34,52 @@ export function ConnectionGraph({
   report: DependencyReport
   findings: Record<string, Finding>
 }) {
-  const nodes = report.nodes.slice(0, 40)
-  const columns = new Map<number, typeof nodes>()
-  for (const node of nodes) columns.set(node.depth, [...(columns.get(node.depth) ?? []), node])
-  const depths = [...columns.keys()].sort((a, b) => a - b)
-  const colWidth = 280
-  const rowHeight = 54
-  const position = new Map<string, { x: number; y: number }>()
-  let tallest = 1
-  depths.forEach((depth, column) => {
-    const list = columns.get(depth) ?? []
-    tallest = Math.max(tallest, list.length)
-    list.forEach((node, row) => position.set(node.key, { x: 20 + column * colWidth, y: 20 + row * rowHeight }))
-  })
-  const width = 40 + depths.length * colWidth
-  const height = 40 + tallest * rowHeight
+  const nodes = report.nodes.slice(0, 60)
+  const levels = new Map<number, typeof nodes>()
+  for (const node of nodes) levels.set(node.depth, [...(levels.get(node.depth) ?? []), node])
+  const depths = [...levels.keys()].sort((a, b) => a - b)
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <svg role="img" aria-label="Connection graph" width={width} height={height}>
-        {report.edges.map((edge, index) => {
-          const a = position.get(edge.source)
-          const b = position.get(edge.target)
-          if (!a || !b) return null
-          return <line key={index} x1={a.x + 240} y1={a.y + 18} x2={b.x} y2={b.y + 18} stroke="#cfc8bc" strokeWidth={2} />
-        })}
-        {nodes.map((node) => {
-          const at = position.get(node.key)
-          if (!at) return null
-          const finding = findings[node.key] ?? 'unknown'
-          const label = (node.item?.title ?? node.target).slice(0, 32)
-          return (
-            <g key={node.key} transform={`translate(${at.x},${at.y})`}>
-              <rect width={240} height={38} rx={19} fill="#fff" stroke={COLOR[finding]} strokeWidth={2} />
-              <text x={14} y={16} fontSize={12} fontWeight={700} fill="#1d1b19">
-                {label}
-              </text>
-              <text x={14} y={30} fontSize={11} fill={COLOR[finding]}>
-                {WORD[finding]}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
-      {report.nodes.length > nodes.length ? <p className="j-muted">Showing the first 40 of {report.nodes.length}. Use List for all.</p> : null}
+    <div className="j-graph">
+      {depths.map((depth) => {
+        const list = [...(levels.get(depth) ?? [])].sort((a, b) => {
+          const order = ORDER[findings[a.key] ?? 'unknown'] - ORDER[findings[b.key] ?? 'unknown']
+          return order || (a.item?.title ?? a.target).localeCompare(b.item?.title ?? b.target)
+        })
+        const allowed = list.filter((node) => (findings[node.key] ?? 'unknown') === 'sharing_allows').length
+        return (
+          <section className="j-graph-level" key={depth}>
+            <header className="j-graph-head">
+              <h3>
+                {depth === 0
+                  ? 'The item'
+                  : depth === 1
+                    ? 'Linked to it directly'
+                    : `Linked through ${depth - 1} step${depth > 2 ? 's' : ''}`}
+              </h3>
+              <span className="j-muted">
+                {list.length} {list.length === 1 ? 'thing' : 'things'}
+                {depth > 0 ? ` · ${allowed} allowed` : ''}
+              </span>
+            </header>
+            <div className="j-graph-chips">
+              {list.map((node) => {
+                const finding = findings[node.key] ?? 'unknown'
+                return (
+                  <article className={`j-graph-chip ${CHIP[finding]}`} key={node.key}>
+                    <ItemName title={node.item?.title ?? node.target} type={node.item?.item_type} />
+                    <Tag tone={TONE[finding]}>{WORD[finding]}</Tag>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+      {report.nodes.length > nodes.length ? (
+        <p className="j-muted">
+          Showing the first {nodes.length} of {report.nodes.length}. Use List for the rest.
+        </p>
+      ) : null}
     </div>
   )
 }

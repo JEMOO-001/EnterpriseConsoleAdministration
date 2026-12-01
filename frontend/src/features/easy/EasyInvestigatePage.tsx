@@ -148,7 +148,7 @@ export function EasyInvestigatePage() {
                   <TypeBadge type={entry.item_type} />
                 </span>
                 <span className="easy-muted">
-                  {entry.item_type} · Owner: {entry.owner}
+                  <TypeBadge type={entry.item_type} /> · Owner: {entry.owner}
                 </span>
               </button>
             </li>

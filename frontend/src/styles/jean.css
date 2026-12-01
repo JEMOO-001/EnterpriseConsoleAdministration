@@ -12,7 +12,7 @@
 .j-invest{background:#ff5a2b;color:#fff;text-decoration:none;font-weight:700;border-radius:99px;padding:10px 20px}
 .j-invest:hover{background:#e84b1c}
 .j-user{background:#fff;border:1px solid #ddd6cb;border-radius:99px;padding:8px 14px;color:#1d1b19;text-decoration:none;font-weight:600}
-.j-main{padding:0 40px 60px;max-width:1280px;margin:0 auto}
+.j-main{padding:0 clamp(20px,2.6vw,56px) 60px;max-width:none;margin:0 auto}
 .j-title{font-size:36px;font-weight:800;letter-spacing:-.03em;margin:14px 0 14px}
 .j-sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 .j-sub a{padding:9px 18px;border-radius:99px;background:#fff;border:1px solid #d9d3c9;color:#1d1b19;text-decoration:none;font-size:14px}
@@ -124,3 +124,20 @@
 .j-shell .easy-confirm-button,.j-shell .easy-step-preview .easy-button{border-radius:99px;font-weight:700;padding:11px 22px}
 .j-pair-none{color:#8a5200;font-size:13px}
 .j-pair-head{font-weight:700;margin:14px 0 0}
+
+/* An item name with its type badge underneath, the same shape on every screen. */
+.j-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.j-name-text{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.j-name-detail{font-size:12px}
+
+/* Graph: the tree laid out as blocks of chips, one block per distance from the item.
+   No lines are drawn between nodes, so nothing can cross. */
+.j-graph{display:flex;flex-direction:column;gap:12px}
+.j-graph-level{background:#fff;border:1px solid #eee9e0;border-radius:18px;padding:14px 16px}
+.j-graph-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.j-graph-head h3{margin:0;font-size:15px}
+.j-graph-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.j-graph-chip{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#fffdf9;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:14px;padding:10px 12px}
+.j-graph-chip.j-chip-ok{border-left-color:#2e7d32}
+.j-graph-chip.j-chip-bad{border-left-color:#c62828}
+.j-graph-chip.j-chip-warn{border-left-color:#c9a227}

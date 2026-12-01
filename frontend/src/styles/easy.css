@@ -461,11 +461,11 @@
 /* An item name with its type badge beside it. Inline so it can sit inside a
    sentence as well as on its own line. */
 .easy-item-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  vertical-align: middle;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
 }
 
 /* Buttons */

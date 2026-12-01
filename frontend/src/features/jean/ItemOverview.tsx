@@ -6,6 +6,7 @@ import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { Card, Popup, Tag } from './kit'
+import { TypeBadge } from '../easy/easy-kit'
 
 const WORD = { public: 'Public', org: 'Organization', shared: 'Shared with groups', private: 'Private', unknown: 'Sharing unknown' } as const
 
@@ -44,7 +45,11 @@ export function ItemOverview({ itemId }: { itemId: string }) {
           <div className="j-muted" style={{ fontWeight: 700 }}>FACTS</div>
           {item ? (
             <>
-              <p style={{ margin: '8px 0' }}>{item.item_type}<br />Owner {item.owner}<br />Changed {fmt(item.modified_ms)}</p>
+              <p style={{ margin: '8px 0' }}>
+                <TypeBadge type={item.item_type} />
+                <br />Owner {item.owner}
+                <br />Changed {fmt(item.modified_ms)}
+              </p>
               <p><Tag tone="info">{WORD[item.sharing]}</Tag></p>
               <a className="j-btn2" href={item.portal_item_url} target="_blank" rel="noreferrer">Open in Portal ↗</a>
             </>

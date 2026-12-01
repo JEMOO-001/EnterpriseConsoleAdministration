@@ -8,6 +8,7 @@ import { EasySharingPage } from '../easy/EasySharingPage'
 import { ConnectionGraph, type Finding } from './graph'
 import { SHARING_TABS } from './sharing-tabs'
 import { ItemKindFilter, kindTypes, type ItemKindId } from './ItemKindFilter'
+import { ItemName } from './item-name'
 import { Card, PageTitle, Popup, SubTabs, Tag, WriteTag } from './kit'
 
 type Kind = 'person' | 'group'
@@ -135,7 +136,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
               ) : (
                 <>
                 <ItemKindFilter value={kindId} onChange={setKindId} />
-                <Picker label="Search items by name" text={what} onText={setWhat} rows={items.data} name={(i) => <><b>{i.title}</b> <span className="j-muted">{i.item_type}</span></>}
+                <Picker label="Search items by name" text={what} onText={setWhat} rows={items.data} name={(i) => <ItemName title={i.title} type={i.item_type} />}
                   onPick={(i) => setItem({ id: i.id, title: i.title })} note={kindId === 'all' ? 'Pick a kind above to browse without typing.' : undefined} />
                 </>
               )}
@@ -184,11 +185,10 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
                     <Card key={col.head} tone={col.tone}>
                       <h3 style={{ marginTop: 0 }}>{col.head} · {col.rows.length}</h3>
                       {col.rows.length === 0 ? <p className="j-muted">None.</p> : null}
-                      {col.rows.slice(0, 6).map((step) => (
+                      {col.rows.slice(0, 12).map((step) => (
                         <div className="j-row" key={step.node_key}>
                           <div className="grow">
-                            <b>{step.title}</b>
-                            <div className="j-muted">{step.item_type ?? ''}</div>
+                            <ItemName title={step.title} type={step.item_type} />
                           </div>
                           <Tag tone={FINDING_TONE[step.finding]}>{FINDING_WORD[step.finding]}</Tag>
                           {step.finding === 'sharing_blocks' ? (
@@ -196,7 +196,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
                           ) : null}
                         </div>
                       ))}
-                      {col.rows.length > 6 ? <p className="j-muted">{col.rows.length - 6} more. Use Graph to see all.</p> : null}
+                      {col.rows.length > 12 ? <p className="j-muted">{col.rows.length - 12} more. Use Graph to see all.</p> : null}
                     </Card>
                   ))}
                 </div>
@@ -204,7 +204,9 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
               {view === 'list' && subject.kind === 'group' && deps.data
                 ? deps.data.nodes.map((node) => (
                     <div className="j-row" key={node.key}>
-                      <div className="grow">{node.item?.title ?? node.target}</div>
+                      <div className="grow">
+                        <ItemName title={node.item?.title ?? node.target} type={node.item?.item_type} />
+                      </div>
                       <span className="j-muted">{node.item?.sharing ?? 'unknown'}</span>
                     </div>
                   ))
