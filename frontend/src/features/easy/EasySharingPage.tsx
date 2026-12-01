@@ -599,12 +599,23 @@ export function EasySharingPage() {
         </p>
       ) : null}
 
-      <SharingApprovals
-        approvals={approvals}
-        working={working}
-        revokeBusy={revokeBusy}
-        revokeApproval={revokeApproval}
-      />
+      <details className="j-approvals">
+        <summary>
+          Approved sharing
+          {approvals.data ? ` · ${approvals.data.approvals.length}` : ''}
+        </summary>
+        <p className="j-muted">
+          Each approval lets a preview be saved for one item and one group without a .env grant.
+          Revoking one blocks that change from being previewed again. This is the Console’s own
+          record; nothing here changes Portal by itself.
+        </p>
+        <SharingApprovals
+          approvals={approvals}
+          working={working}
+          revokeBusy={revokeBusy}
+          revokeApproval={revokeApproval}
+        />
+      </details>
     </div>
   )
 }

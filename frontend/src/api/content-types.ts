@@ -77,6 +77,8 @@ export interface AccessReport {
     groups_truncated: boolean
     observed_sharing?: Sharing | null
     item_type?: string | null
+    /** For a bare service address: what the Console's own check of that address found. */
+    service_probe?: 'responding' | 'blocked' | 'not_checked' | null
   }[]
   limitations: string[]
   effective_access_tested: boolean

@@ -5,7 +5,8 @@ import { directoryApi } from '../../api/directory'
 import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { EasySharingPage } from '../easy/EasySharingPage'
-import { ConnectionGraph, type Finding } from './graph'
+import { ConnectionGraph } from './graph'
+import { explainStep, statusCounts } from './access-status'
 import { SHARING_TABS } from './sharing-tabs'
 import { ItemKindFilter, kindTypes, type ItemKindId } from './ItemKindFilter'
 import { ItemName } from './item-name'
@@ -51,8 +52,17 @@ function Picker<T>({ label, text, onText, rows, onPick, name, note }: {
   )
 }
 
-const FINDING_TONE = { sharing_allows: 'ok', sharing_blocks: 'bad', unknown: 'warn' } as const
-const FINDING_WORD = { sharing_allows: 'Allowed', sharing_blocks: 'Blocked', unknown: 'Unknown' } as const
+const SHARING_WORD = {
+  public: 'Shared with everyone',
+  org: 'Shared with the organization',
+  shared: 'Shared with groups',
+  private: 'Private',
+  unknown: 'Sharing not reported',
+} as const
+
+function sharingWord(sharing: string | null | undefined): string {
+  return SHARING_WORD[(sharing ?? 'unknown') as keyof typeof SHARING_WORD] ?? 'Sharing not reported'
+}
 
 export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
   const session = useConsoleSession()
@@ -91,8 +101,9 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
     retry: false,
   })
 
-  const findings: Record<string, Finding> = {}
-  for (const step of access.data?.steps ?? []) findings[step.node_key] = step.finding
+  const explained: Record<string, ReturnType<typeof explainStep>> = {}
+  for (const step of access.data?.steps ?? []) explained[step.node_key] = explainStep(step)
+  const counts = statusCounts(access.data?.steps ?? [])
 
   return (
     <>
@@ -146,7 +157,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
           {ready ? (
             <Card>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                <h2 style={{ margin: 0, flex: 1 }}>{subject.label} {subject.kind === 'group' ? 'and' : 'can see'} {subject.kind === 'group' ? item.title : access.data ? `${access.data.steps.filter((x) => x.finding === 'sharing_allows').length} of ${access.data.steps.length}` : '…'}</h2>
+                <h2 style={{ margin: 0, flex: 1 }}>{subject.kind === 'group' ? `${subject.label} and ${item.title}` : `${subject.label} can see ${access.data ? `${counts.seen} of ${access.data.steps.length}` : '…'}`}</h2>
                 <div role="group" aria-label="View">
                   {(['list', 'graph'] as const).map((v) => (
                     <button key={v} type="button" className={v === view ? 'j-btn' : 'j-btn2'} aria-pressed={v === view} onClick={() => setView(v)}>
@@ -161,10 +172,10 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
               {deps.isError || access.isError ? <p role="alert">Could not read this from Portal. Nothing was changed.</p> : null}
               {subject.kind === 'person' && access.data ? (
                 <p>
-                  <Tag tone={access.data.verdict === 'sharing_consistent' ? 'ok' : access.data.verdict === 'blocked_by_sharing' ? 'bad' : 'warn'}>
-                    {access.data.verdict === 'sharing_consistent' ? 'Sharing allows it' : access.data.verdict === 'blocked_by_sharing' ? 'Blocked by sharing' : 'Not fully known'}
-                  </Tag>{' '}
-                  <span className="j-muted">Sharing settings only; real access was not tested.</span>
+                  <Tag tone="ok">{counts.seen} seen</Tag>{' '}
+                  <Tag tone="bad">{counts.notSeen} not seen</Tag>{' '}
+                  {counts.unknown > 0 ? <Tag tone="warn">{counts.unknown} cannot tell</Tag> : null}{' '}
+                  <span className="j-muted">Sharing settings only; a real sign-in was not tested.</span>
                 </p>
               ) : null}
               {subject.kind === 'group' && itemGroups.data ? (
@@ -175,30 +186,43 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
                   <span className="j-muted">Hidden groups are not ruled out.</span>
                 </p>
               ) : null}
-              {view === 'graph' && deps.data ? <ConnectionGraph report={deps.data} findings={findings} /> : null}
+              {view === 'graph' && deps.data ? <ConnectionGraph report={deps.data} statuses={explained} /> : null}
               {view === 'list' && subject.kind === 'person' && access.data ? (
                 <div className="j-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
                   {[
-                    { head: 'Can see', rows: access.data.steps.filter((x) => x.finding === 'sharing_allows'), tone: '' as const },
-                    { head: 'Cannot see or unknown', rows: access.data.steps.filter((x) => x.finding !== 'sharing_allows'), tone: 'rose' as const },
-                  ].map((col) => (
-                    <Card key={col.head} tone={col.tone}>
-                      <h3 style={{ marginTop: 0 }}>{col.head} · {col.rows.length}</h3>
-                      {col.rows.length === 0 ? <p className="j-muted">None.</p> : null}
-                      {col.rows.slice(0, 12).map((step) => (
-                        <div className="j-row" key={step.node_key}>
-                          <div className="grow">
-                            <ItemName title={step.title} type={step.item_type} />
-                          </div>
-                          <Tag tone={FINDING_TONE[step.finding]}>{FINDING_WORD[step.finding]}</Tag>
-                          {step.finding === 'sharing_blocks' ? (
-                            <button type="button" className="j-btn2" onClick={() => setSharing(true)}>Share…</button>
-                          ) : null}
-                        </div>
-                      ))}
-                      {col.rows.length > 12 ? <p className="j-muted">{col.rows.length - 12} more. Use Graph to see all.</p> : null}
-                    </Card>
-                  ))}
+                    { head: 'Seen', status: 'seen' as const, tone: '' as const },
+                    { head: 'Not seen', status: 'not_seen' as const, tone: 'rose' as const },
+                    { head: 'Cannot tell', status: 'unknown' as const, tone: 'sand' as const },
+                  ]
+                    .map((col) => ({
+                      ...col,
+                      rows: access.data.steps.filter((step) => explainStep(step).status === col.status),
+                    }))
+                    .filter((col) => col.status !== 'unknown' || col.rows.length > 0)
+                    .map((col) => (
+                      <Card key={col.head} tone={col.tone}>
+                        <h3 style={{ marginTop: 0 }}>{col.head} · {col.rows.length}</h3>
+                        {col.rows.length === 0 ? <p className="j-muted">None.</p> : null}
+                        {col.rows.slice(0, 12).map((step) => {
+                          const explained = explainStep(step)
+                          return (
+                            <div className="j-row" key={step.node_key}>
+                              <div className="grow">
+                                <ItemName title={step.title} type={step.item_type} />
+                                <p className="j-reason">{explained.reason}</p>
+                              </div>
+                              <Tag tone={explained.status === 'seen' ? 'ok' : explained.status === 'not_seen' ? 'bad' : 'warn'}>
+                                {explained.word}
+                              </Tag>
+                              {explained.status === 'not_seen' ? (
+                                <button type="button" className="j-btn2" onClick={() => setSharing(true)}>Share…</button>
+                              ) : null}
+                            </div>
+                          )
+                        })}
+                        {col.rows.length > 12 ? <p className="j-muted">{col.rows.length - 12} more. Use Graph to see all.</p> : null}
+                      </Card>
+                    ))}
                 </div>
               ) : null}
               {view === 'list' && subject.kind === 'group' && deps.data
@@ -207,7 +231,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
                       <div className="grow">
                         <ItemName title={node.item?.title ?? node.target} type={node.item?.item_type} />
                       </div>
-                      <span className="j-muted">{node.item?.sharing ?? 'unknown'}</span>
+                      <span className="j-muted">{sharingWord(node.item?.sharing)}</span>
                     </div>
                   ))
                 : null}
