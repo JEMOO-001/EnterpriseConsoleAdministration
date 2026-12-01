@@ -10,7 +10,6 @@ import { dependencySharingApi } from '../../api/group-sharing-dependencies'
 import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
-import { sharingWords } from './easy-builders'
 import { CopyId, TypeBadge } from './easy-kit'
 import { SharingApprovals } from './SharingApprovals'
 import { SharingDependencies } from './SharingDependencies'
@@ -21,6 +20,7 @@ import { useDebouncedQuery } from './useDebouncedQuery'
 import { fetchAllGroups, mergeGroupLists } from './group-search'
 import { dependencyShareTargets } from './dependency-sharing'
 import { ItemKindFilter, kindTypes, type ItemKindId } from '../jean/ItemKindFilter'
+import { usePairedMapLayer } from './pair-layer'
 import { additivePreviewSentence, UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
 
 function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
@@ -128,8 +128,12 @@ export function EasySharingPage() {
     staleTime: 30_000,
   })
 
+  const pairQuery = usePairedMapLayer(item, session.status?.context_id, signedIn)
+  const pair = pairQuery.data ?? null
   const {
     record,
+    pairRecord,
+    pairOutcome,
     outcome,
     confirmed,
     setConfirmed,
@@ -151,6 +155,7 @@ export function EasySharingPage() {
     resetSelection,
   } = useSharingWorkflow({
     item,
+    pair,
     group,
     username,
     csrfToken,
@@ -235,7 +240,7 @@ export function EasySharingPage() {
               disabled={working}
             />
             <ul className="easy-pick-list">
-              {(itemSearch.data?.items ?? []).slice(0, moreItems ? 20 : 5).map((entry) => (
+              {(itemSearch.data?.items ?? []).filter((row) => row.item_type !== 'Map Service').slice(0, moreItems ? 20 : 5).map((entry) => (
                 <li key={entry.id}>
                   <button
                     type="button"
@@ -249,9 +254,6 @@ export function EasySharingPage() {
                     <span className="easy-item-name">
                       <strong>{entry.title}</strong>
                       <TypeBadge type={entry.item_type} />
-                    </span>
-                    <span className="easy-muted">
-                      {entry.item_type} · Owner: {entry.owner}
                     </span>
                   </button>
                 </li>
@@ -280,16 +282,15 @@ export function EasySharingPage() {
                   <strong>{item.title}</strong>
                   <TypeBadge type={item.item_type} />
                 </span>
-                <span className="easy-muted">
-                  Type: {item.item_type} · Owner: {item.owner}
-                </span>
-                <span className="easy-muted">
-                  Current access:{' '}
-                  {itemSharing.data
-                    ? sharingWords(itemSharing.data.sharing, itemSharing.data.groups)
-                    : '…'}
-                </span>
-                <CopyId id={item.id} />
+                {item.item_type === 'Feature Service' ? (
+                  <span className={pair ? 'easy-muted' : 'j-pair-none'}>
+                    {pairQuery.isPending
+                      ? 'Looking for its map image layer…'
+                      : pair
+                        ? `Changes together with ${pair.title} (map image layer).`
+                        : 'No paired map image layer found; only this layer will change.'}
+                  </span>
+                ) : null}
               </div>
             ) : null}
           </section>
@@ -393,6 +394,21 @@ export function EasySharingPage() {
                     <strong>After:</strong> {groupTitles(record.requested_groups, knownGroups)}
                   </p>
                 </div>
+                {pairRecord ? (
+                  <>
+                    <p className="j-pair-head">Also changed together: {pairRecord.item_title} (map image layer)</p>
+                    <div className="easy-before-after">
+                      <p className="easy-before">
+                        <strong>Before:</strong> {groupTitles(pairRecord.before_groups, knownGroups)}
+                      </p>
+                      <p className="easy-after">
+                        <strong>After:</strong> {groupTitles(pairRecord.requested_groups, knownGroups)}
+                      </p>
+                    </div>
+                  </>
+                ) : item.item_type === 'Feature Service' && !pairQuery.isPending ? (
+                  <p className="j-pair-none">No paired map image layer found. Only this feature layer is in this preview.</p>
+                ) : null}
                 <ul className="easy-limitations">
                   {record.limitations.map((note) => (
                     <li key={note}>{note}</li>
@@ -416,7 +432,7 @@ export function EasySharingPage() {
                         onChange={(event) => setConfirmed(event.currentTarget.checked)}
                         disabled={working}
                       />{' '}
-                      I confirm this exact change once. It cannot be repeated or undone from here.
+                      I confirm this exact change{pairRecord ? ' to both layers' : ''} once. It cannot be repeated or undone from here.
                     </label>
                     <button
                       type="submit"
@@ -515,6 +531,14 @@ export function EasySharingPage() {
           recovering={busy === 'recovery'}
           recover={recovery}
         />
+      ) : null}
+
+      {pairOutcome && pairRecord ? (
+        <p className={pairOutcome.native_receipt === 'accepted' ? 'easy-muted' : 'j-pair-none'}>
+          {pairRecord.item_title} (map image layer): Portal replied{' '}
+          {pairOutcome.native_receipt ?? 'unknown'}
+          {pairOutcome.recheck === 'verified' ? ', recheck confirmed.' : ', recheck unverified.'}
+        </p>
       ) : null}
     </div>
   )

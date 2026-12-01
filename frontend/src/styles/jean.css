@@ -122,3 +122,5 @@
 .j-shell .easy-limitations{font-size:12px;color:#7c746a;padding-left:18px}
 .j-shell .easy-confirm{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:10px 0}
 .j-shell .easy-confirm-button,.j-shell .easy-step-preview .easy-button{border-radius:99px;font-weight:700;padding:11px 22px}
+.j-pair-none{color:#8a5200;font-size:13px}
+.j-pair-head{font-weight:700;margin:14px 0 0}

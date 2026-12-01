@@ -22,6 +22,7 @@ type Work = 'preview' | 'apply' | 'recovery' | 'batch'
 
 interface SharingWorkflowOptions {
   item: PortalItem | null
+  pair?: PortalItem | null
   group: PortalGroup | null
   username: string
   csrfToken: string
@@ -34,6 +35,7 @@ interface SharingWorkflowOptions {
 
 export function useSharingWorkflow({
   item,
+  pair = null,
   group,
   username,
   csrfToken,
@@ -44,6 +46,8 @@ export function useSharingWorkflow({
   approvals,
 }: SharingWorkflowOptions) {
   const [record, setRecord] = useState<SharingRequestView | null>(null)
+  const [pairRecord, setPairRecord] = useState<SharingRequestView | null>(null)
+  const [pairOutcome, setPairOutcome] = useState<SharingApplyView | null>(null)
   const [outcome, setOutcome] = useState<SharingApplyView | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState<Work | null>(null)
@@ -86,6 +90,8 @@ export function useSharingWorkflow({
 
   function resetSelection() {
     setRecord(null)
+    setPairRecord(null)
+    setPairOutcome(null)
     setOutcome(null)
     setConfirmed(false)
     setApprovePair(false)
@@ -112,17 +118,31 @@ export function useSharingWorkflow({
       if (approvePair) {
         try {
           await approve(item.id, group.id, item.title, group.title)
+          if (pair) await approve(pair.id, group.id, pair.title, group.title)
           setApprovePair(false)
         } finally {
           void approvals.refetch()
         }
       }
-      setRecord(await groupSharingApi.preview(item.id, group.id, username, csrfToken, operation))
+      setPairRecord(null)
+      setPairOutcome(null)
+      const main = await groupSharingApi.preview(item.id, group.id, username, csrfToken, operation)
+      // The paired map image layer always travels with its feature layer: both are previewed first.
+      if (pair) {
+        try {
+          setPairRecord(await groupSharingApi.preview(pair.id, group.id, username, csrfToken, operation))
+        } catch (failure) {
+          setRecord(null)
+          throw new Error(`The paired map image layer "${pair.title}" could not be previewed, so nothing is offered for either layer. ${message(failure)}`)
+        }
+      }
+      setRecord(main)
     })
   }
 
   async function apply() {
     if (!record || !confirmed || !record.apply_available) return
+    if (pair && !pairRecord?.apply_available) return
     if (
       record.item_id !== item?.id ||
       record.group_id !== group?.id ||
@@ -137,6 +157,15 @@ export function useSharingWorkflow({
       const result = await groupSharingApi.apply(record.id, csrfToken)
       setOutcome(result)
       setRecord(result.request)
+      if (pairRecord && pair) {
+        try {
+          const second = await groupSharingApi.apply(pairRecord.id, csrfToken)
+          setPairOutcome(second)
+          setPairRecord(second.request)
+        } catch (failure) {
+          throw new Error(`The feature layer was changed but its paired map image layer "${pair.title}" was NOT. Preview and apply it again right away so both match. ${message(failure)}`)
+        }
+      }
       void itemSharing.refetch()
       if (operation === 'share') void dependencyPlan.refetch()
     })
@@ -193,6 +222,8 @@ export function useSharingWorkflow({
 
   return {
     record,
+    pairRecord,
+    pairOutcome,
     outcome,
     confirmed,
     setConfirmed,

@@ -68,7 +68,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
 
   const people = useSearch('u', who, signedIn && kind === 'person' && !subject, async (q, s) => (await directoryApi.users(q, s)).users)
   const groups = useSearch('g', who, signedIn && kind === 'group' && !subject, async (q, s) => (await directoryApi.groups(q, s)).groups)
-  const items = useSearch('i', what, signedIn && !item, async (q, s) => (await contentApi.search(q, s)).items, kindTypes(kindId))
+  const items = useSearch('i', what, signedIn && !item, async (q, s) => (await contentApi.search(q, s)).items.filter((row) => row.item_type !== 'Map Service'), kindTypes(kindId))
 
   const ready = signedIn && subject && item
   const deps = useQuery({
