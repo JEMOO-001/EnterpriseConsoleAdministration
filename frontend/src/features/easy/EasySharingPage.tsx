@@ -5,33 +5,58 @@ import { contentApi, validItemId } from '../../api/content'
 import type { PortalItem } from '../../api/content-types'
 import { directoryApi } from '../../api/directory'
 import type { PortalGroup } from '../../api/directory-types'
-import { groupSharingApi } from '../../api/group-sharing'
-import { dependencySharingApi } from '../../api/group-sharing-dependencies'
-import { itemSharingApi } from '../../api/item-sharing'
+import {
+  groupSharingApi,
+  type SharingApproval,
+  type SharingRequestView,
+} from '../../api/group-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
+import { Card } from '../jean/kit'
 import { TypeBadge } from './easy-kit'
 import { SharingApprovals } from './SharingApprovals'
-import { SharingDependencies } from './SharingDependencies'
-import { SharingLookup } from './SharingLookup'
-import { SharingOutcome } from './SharingOutcome'
-import { useSharingWorkflow } from './useSharingWorkflow'
 import { useDebouncedQuery } from './useDebouncedQuery'
 import { fetchAllGroups, mergeGroupLists } from './group-search'
-import { dependencyShareTargets } from './dependency-sharing'
+import { findPairedMapLayer } from './pair-layer'
 import { ItemKindFilter, kindTypes, type ItemKindId } from '../jean/ItemKindFilter'
-import { usePairedMapLayer } from './pair-layer'
-import { additivePreviewSentence, UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
+import { UNSHARE_SCOPE_NOTE } from './sharing-preview-words'
 
-function groupTitles(ids: string[], known: { id: string; title: string }[]): string {
+/**
+ * Give access: two questions and one confirm.
+ *
+ * 1. Who gets it? — one group.
+ * 2. What do they get? — tick as many items as they should be able to open.
+ *
+ * Review and confirm saves one preview per item (and per paired map image layer) and shows the
+ * Before/After for each of them; the confirm tick covers exactly that list and nothing else.
+ * Nothing is written until the confirm button is pressed.
+ */
+
+interface PlanRow {
+  item: PortalItem
+  record: SharingRequestView
+  pair: { item: PortalItem; record: SharingRequestView } | null
+}
+interface Skipped {
+  title: string
+  reason: string
+}
+interface Applied {
+  title: string
+  receipt: string
+  recheck: string
+}
+
+function groupNames(ids: string[], group: PortalGroup | null): string {
   if (ids.length === 0) return 'none'
-  return ids
-    .map(
-      (id) =>
-        known.find((entry) => entry.id === id)?.title ??
-        `${ids.length} group${ids.length === 1 ? '' : 's'}`,
-    )
-    .join(', ')
+  if (group && ids.length === 1 && ids[0] === group.id) return group.title
+  return `${ids.length} group${ids.length === 1 ? '' : 's'}`
+}
+
+function failureText(failure: unknown): string {
+  return failure instanceof Error
+    ? failure.message
+    : 'The Console received an unexpected sharing error.'
 }
 
 export function EasySharingPage() {
@@ -41,16 +66,41 @@ export function EasySharingPage() {
   const username = session.status?.identity?.username ?? ''
   const [searchParams] = useSearchParams()
   const preselectedItemId = searchParams.get('item') ?? ''
+
+  const [operation, setOperation] = useState<'share' | 'unshare'>('share')
+  const [group, setGroup] = useState<PortalGroup | null>(null)
+  const [picked, setPicked] = useState<PortalItem[]>([])
+  const [groupQuery, setGroupQuery] = useState('')
   const [itemQuery, setItemQuery] = useState('')
   const [kindId, setKindId] = useState<ItemKindId>('all')
   const [moreItems, setMoreItems] = useState(false)
-  const [moreGroups, setMoreGroups] = useState(false)
-  const [groupQuery, setGroupQuery] = useState('')
-  const [pickedItem, setPickedItem] = useState<PortalItem | null>(null)
-  const [group, setGroup] = useState<PortalGroup | null>(null)
-  const [operation, setOperation] = useState<'share' | 'unshare'>('share')
-  const itemSearchTerm = useDebouncedQuery(itemQuery)
+  const [phase, setPhase] = useState<'pick' | 'review'>('pick')
+  const [rows, setRows] = useState<PlanRow[] | null>(null)
+  const [skipped, setSkipped] = useState<Skipped[]>([])
+  const [applied, setApplied] = useState<Applied[] | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [busy, setBusy] = useState<'review' | 'apply' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [revokeBusy, setRevokeBusy] = useState<string | null>(null)
+
   const groupSearchTerm = useDebouncedQuery(groupQuery)
+  const itemSearchTerm = useDebouncedQuery(itemQuery)
+
+  const groupParams = new URLSearchParams({ mine: 'true' })
+  if (groupSearchTerm) groupParams.set('q', groupSearchTerm)
+  const groupSearch = useQuery({
+    queryKey: ['easy-share-groups', session.status?.context_id, groupParams.toString()],
+    queryFn: async ({ signal }) => {
+      const mine = await fetchAllGroups(groupParams, signal)
+      if (!groupSearchTerm) return { groups: mine, total: mine.length }
+      const visible = await fetchAllGroups(new URLSearchParams({ q: groupSearchTerm }), signal)
+      const groups = mergeGroupLists(mine, visible)
+      return { groups, total: groups.length }
+    },
+    enabled: signedIn,
+    retry: false,
+    staleTime: 30_000,
+  })
 
   const itemParams = new URLSearchParams()
   if (itemSearchTerm) itemParams.set('q', itemSearchTerm)
@@ -62,61 +112,10 @@ export function EasySharingPage() {
     retry: false,
     staleTime: 30_000,
   })
-  // Deep link from an investigation (e.g. a user trace): pre-select the item
-  // named by ?item= so the fix starts with Step 1 already done. The picked
-  // item wins once the operator chooses one; until then the deep link is the
-  // selection, derived during render rather than copied into state.
-  const preselectedItem = useQuery({
+  const preselected = useQuery({
     queryKey: ['easy-share-preselected', session.status?.context_id, preselectedItemId],
     queryFn: ({ signal }) => contentApi.detail(preselectedItemId, signal),
-    enabled: session.canRead && validItemId(preselectedItemId) && !pickedItem,
-    retry: false,
-    staleTime: 30_000,
-  })
-  const item = pickedItem ?? preselectedItem.data?.item ?? null
-  const groupParams = new URLSearchParams({ mine: 'true' })
-  if (groupSearchTerm) groupParams.set('q', groupSearchTerm)
-  const groupSearch = useQuery({
-    queryKey: ['easy-share-groups', session.status?.context_id, groupParams.toString()],
-    queryFn: async ({ signal }) => {
-      // "Mine" first: the groups the signed-in user owns or belongs to.
-      // The old picker showed only this list's first page, then only its
-      // first 8 rows, with no count — so most groups never appeared.
-      const mine = await fetchAllGroups(groupParams, signal)
-      if (!groupSearchTerm) return { groups: mine, total: mine.length }
-      // A search also asks Portal's global group search, so a group the
-      // signed-in user does not belong to (e.g. one another user belongs
-      // to) is found instead of silently returning nothing. Sharing to it
-      // is still decided by the preview, not by this list.
-      const visibleParams = new URLSearchParams()
-      visibleParams.set('q', groupSearchTerm)
-      const visible = await fetchAllGroups(visibleParams, signal)
-      const groups = mergeGroupLists(mine, visible)
-      return { groups, total: groups.length }
-    },
-    enabled: signedIn,
-    retry: false,
-    staleTime: 30_000,
-  })
-  const itemSharing = useQuery({
-    queryKey: ['item-sharing', session.status?.context_id, item?.id],
-    queryFn: ({ signal }) => itemSharingApi.read(item?.id ?? '', signal),
-    enabled: signedIn && Boolean(item),
-    retry: false,
-    staleTime: 30_000,
-  })
-  const groupDetail = useQuery({
-    queryKey: ['group-detail', session.status?.context_id, group?.id],
-    queryFn: ({ signal }) => directoryApi.group(group?.id ?? '', signal),
-    enabled: signedIn && Boolean(group),
-    retry: false,
-    staleTime: 30_000,
-  })
-  const dependencyPlan = useQuery({
-    queryKey: ['easy-share-dependencies', session.status?.context_id, item?.id, group?.id],
-    queryFn: ({ signal }) =>
-      dependencySharingApi.plan(item?.id ?? '', group?.id ?? '', username, signal),
-    enabled: signedIn && operation === 'share' && Boolean(item) && Boolean(group),
+    enabled: signedIn && validItemId(preselectedItemId) && picked.length === 0,
     retry: false,
     staleTime: 30_000,
   })
@@ -127,402 +126,485 @@ export function EasySharingPage() {
     retry: false,
     staleTime: 30_000,
   })
-
-  const pairQuery = usePairedMapLayer(item, session.status?.context_id, signedIn)
-  const pair = pairQuery.data ?? null
-  const {
-    record,
-    pairRecord,
-    pairOutcome,
-    outcome,
-    confirmed,
-    setConfirmed,
-    busy,
-    error,
-    withDependencies,
-    batchResults,
-    batchConfirmed,
-    setBatchConfirmed,
-    approvePair,
-    setApprovePair,
-    revokeBusy,
-    preview,
-    apply,
-    recovery,
-    applyWithDependencies,
-    revokeApproval,
-    toggleDependencies,
-    resetSelection,
-  } = useSharingWorkflow({
-    item,
-    pair,
-    group,
-    username,
-    csrfToken,
-    operation,
-    setOperation,
-    dependencyPlan,
-    itemSharing,
-    approvals,
+  const groupDetail = useQuery({
+    queryKey: ['group-detail', session.status?.context_id, group?.id],
+    queryFn: ({ signal }) => directoryApi.group(group?.id ?? '', signal),
+    enabled: signedIn && Boolean(group),
+    retry: false,
+    staleTime: 30_000,
   })
 
-  const knownGroups = [
-    ...(itemSharing.data?.groups ?? []),
-    ...(group ? [{ id: group.id, title: group.title }] : []),
-  ]
-  const dependencyTargets =
-    dependencyPlan.data && item ? dependencyShareTargets(dependencyPlan.data, item.id) : []
+  const deepLinked = preselected.data?.item ?? null
+  const chosen = deepLinked && !picked.some((entry) => entry.id === deepLinked.id)
+    ? [deepLinked, ...picked]
+    : picked
+  const featureCount = chosen.filter((entry) => entry.item_type === 'Feature Service').length
   const working = busy !== null
-  const confirmVerb =
-    operation === 'share'
-      ? `Share with ${group?.title ?? '…'}`
-      : `Unshare from ${group?.title ?? '…'}`
+
+  function toggleItem(entry: PortalItem) {
+    setPhase('pick')
+    setRows(null)
+    setSkipped([])
+    setConfirmed(false)
+    setError(null)
+    setApplied(null)
+    setPicked((current) =>
+      current.some((row) => row.id === entry.id)
+        ? current.filter((row) => row.id !== entry.id)
+        : [...current, entry],
+    )
+  }
+
+  function chooseGroup(entry: PortalGroup) {
+    setGroup(entry)
+    setPhase('pick')
+    setRows(null)
+    setSkipped([])
+    setConfirmed(false)
+    setError(null)
+    setApplied(null)
+  }
+
+  async function review() {
+    if (!group || chosen.length === 0 || working) return
+    setBusy('review')
+    setError(null)
+    setApplied(null)
+    try {
+      const plan: PlanRow[] = []
+      const misses: Skipped[] = []
+      for (const entry of chosen) {
+        let record: SharingRequestView
+        try {
+          record = await groupSharingApi.preview(entry.id, group.id, username, csrfToken, operation)
+        } catch (failure) {
+          misses.push({ title: entry.title, reason: failureText(failure) })
+          continue
+        }
+        let pair: PlanRow['pair'] = null
+        if (entry.item_type === 'Feature Service') {
+          try {
+            const pairItem = await findPairedMapLayer(entry, new AbortController().signal)
+            if (pairItem) {
+              pair = {
+                item: pairItem,
+                record: await groupSharingApi.preview(
+                  pairItem.id,
+                  group.id,
+                  username,
+                  csrfToken,
+                  operation,
+                ),
+              }
+            }
+          } catch (failure) {
+            misses.push({
+              title: entry.title,
+              reason: `its map image layer could not be previewed, so neither layer is included. ${failureText(failure)}`,
+            })
+            continue
+          }
+        }
+        plan.push({ item: entry, record, pair })
+      }
+      setRows(plan)
+      setSkipped(misses)
+      setConfirmed(false)
+      setPhase('review')
+      if (plan.length === 0) {
+        setError('Nothing could be previewed, so there is nothing to confirm. Nothing was changed.')
+      }
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function apply() {
+    if (!group || !rows || !confirmed || working) return
+    if (rows.some((row) => !row.record.apply_available)) return
+    setBusy('apply')
+    setError(null)
+    const done: Applied[] = []
+    try {
+      for (const row of rows) {
+        const first = await groupSharingApi.apply(row.record.id, csrfToken)
+        done.push({
+          title: row.item.title,
+          receipt: first.native_receipt ?? 'unknown',
+          recheck: first.recheck,
+        })
+        if (row.pair) {
+          try {
+            const second = await groupSharingApi.apply(row.pair.record.id, csrfToken)
+            done.push({
+              title: row.pair.item.title,
+              receipt: second.native_receipt ?? 'unknown',
+              recheck: second.recheck,
+            })
+          } catch (failure) {
+            setApplied(done)
+            throw new Error(
+              `${row.item.title} was changed but its map image layer "${row.pair.item.title}" was NOT. Review and apply that pair again right away so both match. ${failureText(failure)}`,
+            )
+          }
+        }
+      }
+      setApplied(done)
+      setRows(null)
+      setSkipped([])
+      setConfirmed(false)
+      setPhase('pick')
+      setPicked([])
+      void approvals.refetch()
+    } catch (failure) {
+      setError(failureText(failure))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function revokeApproval(approval: SharingApproval) {
+    setError(null)
+    setRevokeBusy(approval.id)
+    try {
+      await groupSharingApi.revokeApproval(approval.id, csrfToken)
+      void approvals.refetch()
+    } catch (failure) {
+      setError(failureText(failure))
+    } finally {
+      setRevokeBusy(null)
+    }
+  }
+
+  const confirmable = Boolean(rows && rows.length > 0 && rows.every((row) => row.record.apply_available))
+  const pairCount = rows?.filter((row) => row.pair).length ?? 0
 
   return (
-    <div className="easy-page">
-      <header className="easy-page-head">
+    <div className="j-share2">
+      <div className="j-share2-head">
         <div>
-          <h1>Sharing — Who can see what?</h1>
-          <p className="easy-muted">
-            Pick an item to see its sharing in one line, or use the 3-step safe flow below to Share
-            or Unshare with a Before / After preview.
+          <h2 className="j-share2-title">
+            {operation === 'share' ? 'Give access' : 'Take access away'}
+          </h2>
+          <p className="j-muted" style={{ margin: '4px 0 0' }}>
+            Two questions, then one confirm. Nothing changes until you press the button at the
+            bottom.
           </p>
         </div>
-      </header>
-      <SharingLookup
-        signedIn={signedIn}
-        item={item}
-        group={group}
-        itemSharing={itemSharing}
-        groupDetail={groupDetail}
-      />
-
-      <section className="easy-card" aria-label="Change sharing">
-        <div className="easy-card-head">
-          <h2>Change sharing</h2>
-          <div className="easy-action-toggle" role="group" aria-label="Action">
-            <button
-              type="button"
-              className={operation === 'share' ? 'easy-toggle-active' : 'easy-toggle'}
-              aria-pressed={operation === 'share'}
-              disabled={working}
-              onClick={() => {
-                setOperation('share')
-                resetSelection()
-              }}
-            >
-              Share
-            </button>
-            <button
-              type="button"
-              className={operation === 'unshare' ? 'easy-toggle-active' : 'easy-toggle'}
-              aria-pressed={operation === 'unshare'}
-              disabled={working}
-              onClick={() => {
-                setOperation('unshare')
-                resetSelection()
-              }}
-            >
-              Unshare
-            </button>
-          </div>
+        <div className="j-sub" role="group" aria-label="Operation">
+          <button
+            type="button"
+            className={operation === 'share' ? 'j-btn' : 'j-btn2'}
+            aria-pressed={operation === 'share'}
+            onClick={() => {
+              setOperation('share')
+              setPhase('pick')
+              setRows(null)
+              setApplied(null)
+            }}
+          >
+            Share
+          </button>
+          <button
+            type="button"
+            className={operation === 'unshare' ? 'j-btn' : 'j-btn2'}
+            aria-pressed={operation === 'unshare'}
+            onClick={() => {
+              setOperation('unshare')
+              setPhase('pick')
+              setRows(null)
+              setApplied(null)
+            }}
+          >
+            Unshare
+          </button>
         </div>
-        <div className="easy-steps">
-          <section className="easy-step" aria-label="Step 1: Choose item">
-            <span className="easy-step-badge">Step 1</span>
-            <h3>Which item?</h3>
-            <ItemKindFilter value={kindId} onChange={(id) => { setKindId(id); setMoreItems(false) }} disabled={working} />
-            <input
-              aria-label="Search items by name"
-              value={itemQuery}
-              onChange={(event) => setItemQuery(event.currentTarget.value)}
-              placeholder="Search by name…"
+      </div>
+
+      <div className="j-share2-grid">
+        <Card tone="peach">
+          <h2 className="j-share2-h">1. Who gets it?</h2>
+          <p className="j-muted j-share2-hint">
+            One group. Portal gives people access through a group, so a single person needs a
+            group of their own.
+          </p>
+          <input
+            className="j-input"
+            aria-label="Search groups by name"
+            placeholder="Search groups by name…"
+            value={groupQuery}
+            onChange={(event) => setGroupQuery(event.currentTarget.value)}
+            disabled={working}
+          />
+          {groupSearch.data ? (
+            <p className="j-muted j-share2-count">
+              {groupSearch.data.groups.length} group
+              {groupSearch.data.groups.length === 1 ? '' : 's'}
+              {groupSearchTerm ? ' found' : ' you own or belong to'}
+            </p>
+          ) : null}
+          <ul className="j-pick-list">
+            {(groupSearch.data?.groups ?? []).slice(0, 8).map((entry) => (
+              <li key={entry.id}>
+                <button
+                  type="button"
+                  className={group?.id === entry.id ? 'j-pick j-pick-on' : 'j-pick'}
+                  aria-pressed={group?.id === entry.id}
+                  disabled={working}
+                  onClick={() => chooseGroup(entry)}
+                >
+                  <span className="j-pick-name">{entry.title}</span>
+                  <span className={group?.id === entry.id ? 'j-pick-tick j-pick-tick-on' : 'j-pick-tick'}>
+                    {group?.id === entry.id ? '✓' : ''}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <RequestState
+            loading={signedIn && groupSearch.isPending}
+            error={signedIn ? groupSearch.error : null}
+            hasData={Boolean(groupSearch.data)}
+            onRetry={() => void groupSearch.refetch()}
+          />
+          {!signedIn ? <p className="j-muted">Sign in to Portal to pick a group.</p> : null}
+        </Card>
+
+        <Card tone="mint">
+          <h2 className="j-share2-h">2. What do they get?</h2>
+          <p className="j-muted j-share2-hint">
+            Tick everything they should be able to open. A feature layer brings its map image layer
+            with it.
+          </p>
+          <input
+            className="j-input"
+            aria-label="Search items by name"
+            placeholder="Search items by name…"
+            value={itemQuery}
+            onChange={(event) => setItemQuery(event.currentTarget.value)}
+            disabled={working}
+          />
+          <div style={{ margin: '10px 0 6px' }}>
+            <ItemKindFilter
+              value={kindId}
+              onChange={(id) => {
+                setKindId(id)
+                setMoreItems(false)
+              }}
               disabled={working}
             />
-            <ul className="easy-pick-list">
-              {(itemSearch.data?.items ?? []).filter((row) => row.item_type !== 'Map Service').slice(0, moreItems ? 20 : 5).map((entry) => (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    className={item?.id === entry.id ? 'easy-pick-selected' : ''}
-                    disabled={working}
-                    onClick={() => {
-                      setPickedItem(entry)
-                      resetSelection()
-                    }}
-                  >
-                    <span className="easy-item-name">
-                      <strong>{entry.title}</strong>
-                      <TypeBadge type={entry.item_type} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {(itemSearch.data?.items.length ?? 0) > 5 && !moreItems ? (
-              <button type="button" className="j-link" onClick={() => setMoreItems(true)}>Show more</button>
-            ) : null}
+          </div>
+          <ul className="j-pick-list">
+            {(itemSearch.data?.items ?? [])
+              .filter((row) => row.item_type !== 'Map Service')
+              .slice(0, moreItems ? 20 : 5)
+              .map((entry) => {
+                const on = chosen.some((row) => row.id === entry.id)
+                return (
+                  <li key={entry.id}>
+                    <button
+                      type="button"
+                      className={on ? 'j-pick j-pick-on' : 'j-pick'}
+                      aria-pressed={on}
+                      disabled={working}
+                      onClick={() => toggleItem(entry)}
+                    >
+                      <span className="j-pick-body">
+                        <span className="j-pick-name">
+                          <bdi>{entry.title}</bdi>
+                        </span>
+                        <TypeBadge type={entry.item_type} />
+                      </span>
+                      <span className={on ? 'j-pick-tick j-pick-tick-on' : 'j-pick-tick'}>
+                        {on ? '✓' : ''}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+          </ul>
+          {(itemSearch.data?.items.length ?? 0) > 5 && !moreItems ? (
+            <button type="button" className="j-link" onClick={() => setMoreItems(true)}>
+              Show more
+            </button>
+          ) : null}
+          <RequestState
+            loading={itemSearch.isPending}
+            error={itemSearch.error}
+            hasData={Boolean(itemSearch.data)}
+            onRetry={() => void itemSearch.refetch()}
+          />
+          {preselected.error ? (
             <RequestState
-              loading={itemSearch.isPending}
-              error={itemSearch.error}
-              hasData={Boolean(itemSearch.data)}
-              onRetry={() => void itemSearch.refetch()}
+              loading={false}
+              error={preselected.error}
+              onRetry={() => void preselected.refetch()}
             />
-            {!pickedItem && preselectedItem.error ? (
-              <RequestState
-                loading={false}
-                error={preselectedItem.error}
-                onRetry={() => void preselectedItem.refetch()}
-              />
-            ) : null}
-            {item ? (
-              <div className="easy-selected-card">
-                <span className="easy-selected-label">Selected Item:</span>
-                <span className="easy-item-name">
-                  <strong>{item.title}</strong>
-                  <TypeBadge type={item.item_type} />
-                </span>
-                {item.item_type === 'Feature Service' ? (
-                  <span className={pair ? 'easy-muted' : 'j-pair-none'}>
-                    {pairQuery.isPending
-                      ? 'Looking for its map image layer…'
-                      : pair
-                        ? `Changes together with ${pair.title} (map image layer).`
-                        : 'No paired map image layer found; only this layer will change.'}
+          ) : null}
+        </Card>
+      </div>
+
+      {phase === 'review' && rows ? (
+        <Card>
+          <h2 className="j-share2-h">What will change</h2>
+          <p className="j-muted j-share2-hint">
+            {rows.length} item{rows.length === 1 ? '' : 's'} for {group?.title ?? 'the group'}.
+            Saving this preview changed nothing.
+          </p>
+          <ul className="j-share2-lines">
+            {rows.map((row) => (
+              <li key={row.item.id} className="j-share2-line">
+                <div className="j-pick-body">
+                  <span className="j-pick-name">
+                    <bdi>{row.item.title}</bdi>
                   </span>
-                ) : null}
-              </div>
-            ) : null}
-          </section>
-
-          <section className="easy-step" aria-label="Step 2: Choose group">
-            <span className="easy-step-badge">Step 2</span>
-            <h3>Which group?</h3>
-            <input
-              aria-label="Search your groups by name"
-              value={groupQuery}
-              onChange={(event) => setGroupQuery(event.currentTarget.value)}
-              placeholder="Search your groups by name…"
-              disabled={working || !signedIn}
-            />
-            {!signedIn ? <p className="easy-muted">Sign in to Portal to pick a group.</p> : null}
-            {groupSearch.data ? (
-              <p className="easy-muted">
-                {groupSearch.data.groups.length} group
-                {groupSearch.data.groups.length === 1 ? '' : 's'}
-                {groupSearchTerm ? ' found' : ' you own or belong to'}.
-              </p>
-            ) : null}
-            <ul className="easy-pick-list">
-              {(groupSearch.data?.groups ?? []).slice(0, moreGroups ? 200 : 5).map((entry) => (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    className={group?.id === entry.id ? 'easy-pick-selected' : ''}
-                    disabled={working}
-                    onClick={() => {
-                      setGroup(entry)
-                      resetSelection()
-                    }}
-                  >
-                    <strong>{entry.title}</strong>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {(groupSearch.data?.groups.length ?? 0) > 5 && !moreGroups ? (
-              <button type="button" className="j-link" onClick={() => setMoreGroups(true)}>Show all {groupSearch.data?.groups.length}</button>
-            ) : null}
-            <RequestState
-              loading={signedIn && groupSearch.isPending}
-              error={signedIn ? groupSearch.error : null}
-              hasData={Boolean(groupSearch.data)}
-              onRetry={() => void groupSearch.refetch()}
-            />
-            {group ? (
-              <div className="easy-selected-card">
-                <span className="easy-selected-label">Selected group:</span>
-                <strong>{group.title}</strong>
-              </div>
-            ) : null}
-          </section>
-
-          <section className="easy-step easy-step-preview" aria-label="Step 3: Preview and Confirm">
-            <span className="easy-step-badge easy-step-badge-blue">Step 3</span>
-            <h3>Check and confirm</h3>
-            {record && item && group ? (
-              <>
-                <p>
-                  This will {record.operation} {record.item_title} with {record.group_title}.
-                </p>
-                <p>{additivePreviewSentence(record, (ids) => groupTitles(ids, knownGroups))}</p>
-                {record.admin_note ? (
-                  <p>{record.admin_note}</p>
-                ) : record.is_admin && record.username !== item.owner ? (
-                  <p>Acting as Portal Administrator on behalf of {item.owner}.</p>
-                ) : null}
-                {record.operation === 'unshare' ? (
-                  <p>{UNSHARE_SCOPE_NOTE}</p>
-                ) : withDependencies && dependencyTargets.length > 0 ? (
-                  <p>
-                    Also sharing with {record.group_title}:{' '}
-                    {dependencyTargets.map((target) => target.title).join(', ')}.
-                  </p>
-                ) : null}
-                <div className="easy-before-after">
-                  <p className="easy-before">
-                    <strong>Before:</strong> {groupTitles(record.before_groups, knownGroups)}
-                  </p>
-                  <p className="easy-after">
-                    <strong>After:</strong> {groupTitles(record.requested_groups, knownGroups)}
-                  </p>
+                  <TypeBadge type={row.item.item_type} />
                 </div>
-                {pairRecord ? (
+                <div className="j-before-after">
+                  <span className="j-before">
+                    <strong>Before:</strong> {groupNames(row.record.before_groups, group)}
+                  </span>
+                  <span className="j-after">
+                    <strong>After:</strong> {groupNames(row.record.requested_groups, group)}
+                  </span>
+                </div>
+                {row.pair ? (
                   <>
-                    <p className="j-pair-head">Also changed together: {pairRecord.item_title} (map image layer)</p>
-                    <div className="easy-before-after">
-                      <p className="easy-before">
-                        <strong>Before:</strong> {groupTitles(pairRecord.before_groups, knownGroups)}
-                      </p>
-                      <p className="easy-after">
-                        <strong>After:</strong> {groupTitles(pairRecord.requested_groups, knownGroups)}
-                      </p>
+                    <p className="j-muted j-share2-pair">
+                      Also changed together: <bdi>{row.pair.item.title}</bdi> (map image layer)
+                    </p>
+                    <div className="j-before-after">
+                      <span className="j-before">
+                        <strong>Before:</strong> {groupNames(row.pair.record.before_groups, group)}
+                      </span>
+                      <span className="j-after">
+                        <strong>After:</strong> {groupNames(row.pair.record.requested_groups, group)}
+                      </span>
                     </div>
                   </>
-                ) : item.item_type === 'Feature Service' && !pairQuery.isPending ? (
-                  <p className="j-pair-none">No paired map image layer found. Only this feature layer is in this preview.</p>
                 ) : null}
-                <ul className="easy-limitations">
-                  {record.limitations.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-                <p className="easy-muted">
-                  Saved until {new Date(record.expires_at).toLocaleString()}. The change is recorded
-                  for {record.username} (the signed-in operator).
-                </p>
-                {record.apply_available ? (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      void apply()
-                    }}
-                  >
-                    <label className="easy-confirm">
-                      <input
-                        type="checkbox"
-                        checked={confirmed}
-                        onChange={(event) => setConfirmed(event.currentTarget.checked)}
-                        disabled={working}
-                      />{' '}
-                      I confirm this exact change{pairRecord ? ' to both layers' : ''} once. It cannot be repeated or undone from here.
-                    </label>
-                    <button
-                      type="submit"
-                      className="easy-button easy-button-navy easy-confirm-button"
-                      disabled={!confirmed || working}
-                    >
-                      {busy === 'apply' ? 'Applying…' : confirmVerb}
-                    </button>
-                  </form>
-                ) : (
-                  <p className="easy-muted">
-                    This saved record can no longer be applied
-                    {record.state === 'receipt_observed'
-                      ? `; Portal replied ${record.native_receipt ?? 'unknown'}.`
-                      : '.'}
+                {!row.record.apply_available ? (
+                  <p className="j-muted">
+                    This saved preview can no longer be applied. Save the preview again.
                   </p>
-                )}
-              </>
-            ) : (
-              <p className="easy-muted">
-                Pick an item and a group first, then save a preview. Saving a preview sends no
-                change. Sharing adds the selected group and keeps the groups the item is already
-                shared with; unsharing removes only the selected group.
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {skipped.length > 0 ? (
+            <div className="j-share2-skip">
+              <p>
+                <strong>Not included:</strong>
               </p>
-            )}
-            {item && group && !record ? (
-              <>
-                <label className="easy-confirm">
-                  <input
-                    type="checkbox"
-                    checked={approvePair}
-                    onChange={(event) => setApprovePair(event.currentTarget.checked)}
-                    disabled={working}
-                  />{' '}
-                  I approve {operation === 'share' ? 'sharing' : 'unsharing'} {item.title} with{' '}
-                  {group.title}, and {operation === 'share' ? 'unsharing' : 'sharing'} it again if
-                  needed.
-                </label>
-                <p className="easy-muted">
-                  Approving records this in the Console — no .env edit, no restart. It covers only
-                  this item, this group, and you. Without the tick, saving a preview needs a .env
-                  grant for the same change.
-                </p>
-              </>
-            ) : null}
-            <button
-              type="button"
-              className="easy-button easy-button-navy"
-              disabled={!item || !group || working || !signedIn}
-              onClick={() => void preview()}
-            >
-              {busy === 'preview'
-                ? 'Saving preview…'
-                : operation === 'share'
-                  ? 'Save share preview'
-                  : 'Save unshare preview'}
-            </button>
-            {error ? (
-              <p className="easy-error" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </section>
-        </div>
-      </section>
-
-      {signedIn ? (
-        <SharingApprovals
-          approvals={approvals}
-          working={working}
-          revokeBusy={revokeBusy}
-          revokeApproval={revokeApproval}
-        />
-      ) : null}
-      {operation === 'share' && item && group && signedIn ? (
-        <SharingDependencies
-          dependencyPlan={dependencyPlan}
-          item={item}
-          group={group}
-          working={working}
-          applying={busy === 'batch'}
-          withDependencies={withDependencies}
-          toggleDependencies={toggleDependencies}
-          batchConfirmed={batchConfirmed}
-          setBatchConfirmed={setBatchConfirmed}
-          batchResults={batchResults}
-          applyWithDependencies={applyWithDependencies}
-        />
+              <ul>
+                {skipped.map((entry) => (
+                  <li key={entry.title}>
+                    <bdi>{entry.title}</bdi> — {entry.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {operation === 'unshare' ? <p className="j-muted">{UNSHARE_SCOPE_NOTE}</p> : null}
+          <label className="j-confirm-line">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.currentTarget.checked)}
+              disabled={working || !confirmable}
+            />{' '}
+            I confirm this exact change to {rows.length} item{rows.length === 1 ? '' : 's'}
+            {pairCount > 0 ? ' and their map image layers' : ''} once. It cannot be repeated or
+            undone from here.
+          </label>
+        </Card>
       ) : null}
 
-      {outcome && item ? (
-        <SharingOutcome
-          outcome={outcome}
-          item={item}
-          working={working}
-          recovering={busy === 'recovery'}
-          recover={recovery}
-        />
+      {applied ? (
+        <Card tone="sand">
+          <h2 className="j-share2-h">Done</h2>
+          <ul className="j-share2-lines">
+            {applied.map((entry) => (
+              <li key={entry.title} className="j-share2-line">
+                <bdi>{entry.title}</bdi> — Portal replied {entry.receipt}, recheck{' '}
+                {entry.recheck === 'verified' ? 'confirmed' : 'unverified'}.
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
 
-      {pairOutcome && pairRecord ? (
-        <p className={pairOutcome.native_receipt === 'accepted' ? 'easy-muted' : 'j-pair-none'}>
-          {pairRecord.item_title} (map image layer): Portal replied{' '}
-          {pairOutcome.native_receipt ?? 'unknown'}
-          {pairOutcome.recheck === 'verified' ? ', recheck confirmed.' : ', recheck unverified.'}
+      {error ? (
+        <p className="j-error" role="alert">
+          {error}
         </p>
       ) : null}
+
+      <div className="j-share2-bar">
+        <span className="j-share2-sum">
+          {group
+            ? `${group.title} ${operation === 'share' ? 'gets' : 'loses'} ${chosen.length} thing${chosen.length === 1 ? '' : 's'}`
+            : 'Pick a group and what they should get'}
+        </span>
+        <span className="j-muted j-share2-note">
+          {chosen.length === 0
+            ? 'Nothing selected yet.'
+            : `${chosen.length} item${chosen.length === 1 ? '' : 's'}${featureCount > 0 ? ` · ${featureCount} feature layer${featureCount === 1 ? '' : 's'} with their map image layers` : ''}`}
+        </span>
+        <span style={{ flex: 1 }} />
+        {phase === 'review' ? (
+          <button
+            type="button"
+            className="j-btn2"
+            onClick={() => {
+              setPhase('pick')
+              setRows(null)
+              setConfirmed(false)
+              setError(null)
+            }}
+            disabled={working}
+          >
+            Back
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="j-btn2"
+            onClick={() => void review()}
+            disabled={!group || chosen.length === 0 || working || !signedIn}
+          >
+            {busy === 'review' ? 'Saving preview…' : 'Review and confirm'}
+          </button>
+        )}
+        {phase === 'review' ? (
+          <button
+            type="button"
+            className="j-btn"
+            onClick={() => void apply()}
+            disabled={!confirmed || working || !confirmable}
+          >
+            {busy === 'apply'
+              ? 'Applying…'
+              : `${operation === 'share' ? 'Share' : 'Unshare'} ${rows?.length ?? 0} item${(rows?.length ?? 0) === 1 ? '' : 's'}`}
+          </button>
+        ) : null}
+      </div>
+
+      {group ? (
+        <p className="j-muted">
+          Group: {group.title}
+          {groupDetail.data?.group.member_count != null
+            ? ` · ${groupDetail.data.group.member_count} members`
+            : ''}
+        </p>
+      ) : null}
+
+      <SharingApprovals
+        approvals={approvals}
+        working={working}
+        revokeBusy={revokeBusy}
+        revokeApproval={revokeApproval}
+      />
     </div>
   )
 }
