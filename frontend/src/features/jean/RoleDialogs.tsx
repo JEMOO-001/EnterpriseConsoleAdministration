@@ -8,7 +8,12 @@ type Common = { writesOn: boolean; onClose: () => void; onDone: () => void }
 /** "portal:admin:assignToGroups" -> "Assign to groups". Portal's own id stays visible, small, underneath. */
 function plainName(id: string): string {
   const last = id.split(':').pop() ?? id
-  const words = last.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
+  const words = last
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(' ')
+    .map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()))
+    .join(' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
@@ -110,7 +115,11 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
       const r = await peopleAdminApi.role(next, false)
       if (!r.privileges_reported) return setState('none')
       onPick(r)
-      setDone(`${r.privileges.length} privileges copied from ${r.name}. Tick or clear more below.`)
+      setDone(
+        r.source === 'esri_default'
+          ? `${r.privileges.length} privileges copied from ${r.name}: default set per Esri 11.4 docs (Portal does not report built-in roles). Check the list below.`
+          : `${r.privileges.length} privileges copied from ${r.name}. Tick or clear more below.`,
+      )
       setState('idle')
     } catch (e) {
       setWhy(e instanceof Error ? e.message.replace(/[.\s]+$/, '') : '')
@@ -126,7 +135,7 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
         </select>
       </Field>
       {state === 'busy' ? <p role="status" className="j-muted">Reading that role from Portal…</p> : null}
-      {state === 'none' ? <p className="j-muted">Portal did not report this role's privileges. Nothing was copied.</p> : null}
+      {state === 'none' ? <p className="j-muted">Portal does not report this role's privileges and no documented default exists for it. Nothing was copied.</p> : null}
       {state === 'error' ? <p role="alert" style={{ color: '#a21b1b' }}>Could not read that role{why ? `: ${why}` : ''}. Your ticked privileges were not changed.</p> : null}
       {done ? <p role="status" className="j-copy-done">{done}</p> : null}
     </div>

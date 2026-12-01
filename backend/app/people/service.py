@@ -5,6 +5,7 @@ is byte-for-byte the one that was previewed. Passwords are never stored, logged 
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from collections.abc import Callable
 from typing import Literal
@@ -12,7 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.clients.sharing import SharingError
-from app.people import rules
+from app.people import default_privileges, rules
 
 _SECRET = secrets.token_bytes(32)
 MAX_OWNED = 1000
@@ -660,27 +661,42 @@ class PeopleAdmin:
             return {
                 "id": listed.id, "name": listed.name, "description": listed.description or "",
                 "privileges": sorted(listed.privileges), "builtin": self.is_builtin(listed.id),
-                "privileges_reported": True,
+                "privileges_reported": True, "source": "portal",
             }
         # Portal's role list leaves out the built-in roles (Publisher, User, Administrator, ...) and
-        # sometimes the privileges. The per-role operation answers for both.
+        # its per-role privileges resource is for custom roles. Order of trust: the signed-in member's own
+        # role as Portal reports it, the per-role read, then Esri's documented default set.
         known = (listed.name if listed else None) or rules.DEFAULT_ROLES.get(role_id)
         if known is None and listed is None:
             return None
-        try:
-            raw = await self._directory._client.role_privileges(role_id)
-            names = raw.get("privileges") if isinstance(raw, dict) else None
-        except SharingError:
-            names = None
-        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
-            return {
-                "id": role_id, "name": known or role_id, "description": (listed.description if listed else "") or "",
-                "privileges": [], "builtin": self.is_builtin(role_id), "privileges_reported": False,
-            }
-        return {
+        base = {
             "id": role_id, "name": known or role_id, "description": (listed.description if listed else "") or "",
-            "privileges": sorted(names), "builtin": self.is_builtin(role_id), "privileges_reported": True,
+            "builtin": self.is_builtin(role_id),
         }
+        found = await self._privileges_from_portal(role_id)
+        if found is not None:
+            return {**base, "privileges": sorted(found), "privileges_reported": True, "source": "portal"}
+        if role_id in default_privileges.DEFAULT_SETS:
+            return {**base, "privileges": default_privileges.DEFAULT_SETS[role_id], "privileges_reported": True, "source": "esri_default"}
+        return {**base, "privileges": [], "privileges_reported": False, "source": "none"}
+
+    async def _privileges_from_portal(self, role_id: str) -> list[str] | None:
+        client = self._directory._client
+        try:  # the signed-in member's own role, with its privileges, comes with the organization record
+            me = (await client.organization()).get("user") or {}
+            mine = me.get("privileges")
+            if isinstance(mine, list) and me.get("roleId", me.get("role")) == role_id and all(isinstance(n, str) for n in mine):
+                return mine
+        except (SharingError, AttributeError):
+            pass
+        try:
+            raw = await client.role_privileges(role_id)
+            names = raw.get("privileges") if isinstance(raw, dict) else None
+            if isinstance(names, list) and names and all(isinstance(n, str) for n in names):
+                return names
+        except SharingError:
+            pass
+        return None
 
     async def role_members(self, role_id: str) -> list[str]:
         found: list[str] = []
@@ -706,14 +722,39 @@ class PeopleAdmin:
         record["members"] = await self.role_members(role_id) if members else []
         return record
 
+    async def portal_version(self) -> tuple[int, int] | None:
+        try:
+            raw = await self._directory._client.organization()
+            match = re.match(r"(\d+)\.(\d+)", str(raw.get("currentVersion", "")))
+            return (int(match.group(1)), int(match.group(2))) if match else None
+        except (SharingError, AttributeError):
+            return None
+
+    @staticmethod
+    def introduced_in(label: str) -> tuple[int, int] | None | Literal["online"]:
+        """Version of Enterprise that introduced a privilege, from Esri's wording; "online" = ArcGIS Online only."""
+        if not label.startswith("Introduced"):
+            return None
+        match = re.search(r"Enterprise (\d+)\.(\d+)", label) or re.match(r"Introduced at (\d+)\.(\d+)", label)
+        if match:
+            return (int(match.group(1)), int(match.group(2)))
+        return "online"
+
     async def privilege_catalog(self) -> list[dict]:
-        """Every privilege this Portal knows, taken from the built-in Administrator role, with Esri's wording."""
+        """Privileges this Portal has. Taken from the Administrator role when Portal reports it (authoritative);
+        otherwise from Esri's list, cut to the Portal's own version (11.4 if Portal does not say)."""
         import pathlib
         labels = json.loads((pathlib.Path(__file__).parent / "privilege_labels.json").read_text(encoding="utf-8"))
         admin = await self._role_record("org_admin")
-        names = set(admin["privileges"]) if admin else set()
+        reported = bool(admin and admin["privileges"] and admin.get("source") == "portal")
+        names = set(admin["privileges"]) if reported else set()
         if not names:
-            names = set(labels)  # Portal did not report the Administrator role privileges
+            version = await self.portal_version() or (11, 4)
+            for n, meta in labels.items():
+                since = self.introduced_in(meta.get("label", ""))
+                if since == "online" or (isinstance(since, tuple) and since > version):
+                    continue
+                names.add(n)
         return [
             {"id": n, "group": labels.get(n, {}).get("group") or n.split(":")[1] if n.count(":") > 1 else "Other",
              "label": labels.get(n, {}).get("label", "")}

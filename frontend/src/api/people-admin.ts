@@ -93,6 +93,7 @@ export interface RoleDetail {
   description: string
   privileges: string[]
   privileges_reported: boolean
+  source?: 'portal' | 'esri_default' | 'none'
   builtin: boolean
   members: string[]
 }
