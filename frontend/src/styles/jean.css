@@ -178,7 +178,7 @@
 /* Connected graph: cards on rings, the line carries the answer. */
 .j-cgraph{display:flex;flex-direction:column;gap:10px}
 .j-cgraph-heads{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8a8278}
-.j-cgraph-view{position:relative;max-height:720px;overflow:auto;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;padding:12px}
+.j-cgraph-view{position:relative;overflow-x:auto;overflow-y:hidden;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;padding:12px}
 .j-cgraph-stage{position:relative}
 .j-cgraph-lines{position:absolute;top:0;left:0;pointer-events:none}
 .j-cgraph-node{position:absolute;width:236px;box-sizing:border-box;background:#fff;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:14px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow:hidden;text-align:left;font:inherit}
@@ -199,7 +199,7 @@
 .j-cgraph-word-unknown{color:#8a6a4a}
 .j-cgraph-fold{flex:none;border:0;background:#ffffffcc;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;color:#3b362f}
 .j-cgraph-chip{position:absolute;width:236px;box-sizing:border-box;border:1px dashed #b9b1a5;border-radius:999px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:#6b635a;cursor:pointer}
-.j-cgraph-unknown-list{background:#faf5ee;border:1px dashed #b08968;border-radius:16px;padding:12px 14px;max-height:320px;overflow:auto}
+.j-cgraph-unknown-list{background:#faf5ee;border:1px dashed #b08968;border-radius:16px;padding:12px 14px;}
 .j-cgraph-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#6b635a}
 .j-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .j-dot-seen{background:#1f7a44}
