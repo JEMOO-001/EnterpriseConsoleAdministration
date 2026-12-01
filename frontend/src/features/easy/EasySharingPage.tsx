@@ -10,7 +10,7 @@ import { dependencySharingApi } from '../../api/group-sharing-dependencies'
 import { itemSharingApi } from '../../api/item-sharing'
 import { useConsoleSession } from '../auth/session-context'
 import { RequestState } from '../../components/RequestState'
-import { CopyId, TypeBadge } from './easy-kit'
+import { TypeBadge } from './easy-kit'
 import { SharingApprovals } from './SharingApprovals'
 import { SharingDependencies } from './SharingDependencies'
 import { SharingLookup } from './SharingLookup'
@@ -326,15 +326,6 @@ export function EasySharingPage() {
                     }}
                   >
                     <strong>{entry.title}</strong>
-                    <span className="easy-muted">
-                      {entry.owner} · {entry.access}
-                      {entry.member_type &&
-                      entry.member_type !== 'unknown' &&
-                      entry.member_type !== 'none'
-                        ? ` · ${entry.member_type}`
-                        : ''}
-                      {entry.member_count !== null ? ` · ${entry.member_count} members` : ''}
-                    </span>
                   </button>
                 </li>
               ))}
@@ -350,16 +341,8 @@ export function EasySharingPage() {
             />
             {group ? (
               <div className="easy-selected-card">
-                <span className="easy-selected-label">Selected Target Group:</span>
+                <span className="easy-selected-label">Selected group:</span>
                 <strong>{group.title}</strong>
-                <span className="easy-muted">Portal Group · Owner: {group.owner}</span>
-                <span className="easy-muted">
-                  Action:{' '}
-                  {operation === 'share'
-                    ? 'Share item with this group'
-                    : 'Unshare item from this group'}
-                </span>
-                <CopyId id={group.id} />
               </div>
             ) : null}
           </section>
