@@ -63,6 +63,10 @@ class DirectoryClient:
             "portals/self/roles", {"start": start, "num": num, "returnPrivileges": "true"}
         )
 
+    async def role_privileges(self, role_id: str) -> dict:
+        # Works for built-in roles (org_publisher, ...) that the roles list does not return.
+        return await self._sharing.read(f"portals/self/roles/{quote(role_id, safe='')}/privileges")
+
     async def user_content(self, username: str, folder: str | None, start: int, num: int) -> dict:
         path = f"content/users/{quote(username, safe='')}" + (f"/{quote(folder, safe='')}" if folder else "")
         return await self._sharing.read(path, {"start": start, "num": num})

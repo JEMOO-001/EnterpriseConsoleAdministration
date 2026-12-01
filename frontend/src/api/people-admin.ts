@@ -157,9 +157,9 @@ export const peopleAdminApi = {
         headers: { Accept: 'application/json' },
       }),
     ),
-  role: async (id: string): Promise<RoleDetail> =>
+  role: async (id: string, members = true): Promise<RoleDetail> =>
     read<RoleDetail>(
-      await fetch(`/api/people-admin/role?${new URLSearchParams({ id })}`, {
+      await fetch(`/api/people-admin/role?${new URLSearchParams({ id, ...(members ? {} : { members: 'false' }) })}`, {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       }),

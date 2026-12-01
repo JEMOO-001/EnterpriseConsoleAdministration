@@ -647,19 +647,40 @@ class PeopleAdmin:
 
     async def _role_record(self, role_id: str) -> dict | None:
         start = 1
+        listed = None
         for _ in range(10):
             page = await self._directory.roles(start, 50)
             for r in page.roles:
                 if r.id == role_id:
-                    return {
-                        "id": r.id, "name": r.name, "description": r.description or "",
-                        "privileges": sorted(r.privileges or []), "builtin": self.is_builtin(r.id),
-                        "privileges_reported": r.privileges is not None,
-                    }
-            if page.next_start < 1:
+                    listed = r
+            if listed or page.next_start < 1:
                 break
             start = page.next_start
-        return None
+        if listed is not None and listed.privileges is not None:
+            return {
+                "id": listed.id, "name": listed.name, "description": listed.description or "",
+                "privileges": sorted(listed.privileges), "builtin": self.is_builtin(listed.id),
+                "privileges_reported": True,
+            }
+        # Portal's role list leaves out the built-in roles (Publisher, User, Administrator, ...) and
+        # sometimes the privileges. The per-role operation answers for both.
+        known = (listed.name if listed else None) or rules.DEFAULT_ROLES.get(role_id)
+        if known is None and listed is None:
+            return None
+        try:
+            raw = await self._directory._client.role_privileges(role_id)
+            names = raw.get("privileges") if isinstance(raw, dict) else None
+        except SharingError:
+            names = None
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            return {
+                "id": role_id, "name": known or role_id, "description": (listed.description if listed else "") or "",
+                "privileges": [], "builtin": self.is_builtin(role_id), "privileges_reported": False,
+            }
+        return {
+            "id": role_id, "name": known or role_id, "description": (listed.description if listed else "") or "",
+            "privileges": sorted(names), "builtin": self.is_builtin(role_id), "privileges_reported": True,
+        }
 
     async def role_members(self, role_id: str) -> list[str]:
         found: list[str] = []
@@ -678,11 +699,11 @@ class PeopleAdmin:
             start = nxt
         return found
 
-    async def role_detail(self, role_id: str) -> dict:
+    async def role_detail(self, role_id: str, members: bool = True) -> dict:
         record = await self._role_record(role_id)
         if record is None:
-            raise SharingError("NOT_VISIBLE", "Portal did not report that role.", 404)
-        record["members"] = await self.role_members(role_id)
+            raise SharingError("NOT_VISIBLE", "Portal does not list a role with this id, so its privileges cannot be copied.", 404)
+        record["members"] = await self.role_members(role_id) if members else []
         return record
 
     async def privilege_catalog(self) -> list[dict]:

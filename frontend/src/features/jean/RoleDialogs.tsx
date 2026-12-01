@@ -99,6 +99,7 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
   const options = useQuery({ queryKey: ['jean-options'], queryFn: () => peopleAdminApi.options(), staleTime: 60_000 })
   const [id, setId] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle')
+  const [why, setWhy] = useState('')
   const [done, setDone] = useState('')
   const pick = async (next: string) => {
     setId(next)
@@ -106,12 +107,13 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
     if (!next) return setState('idle')
     setState('busy')
     try {
-      const r = await peopleAdminApi.role(next)
+      const r = await peopleAdminApi.role(next, false)
       if (!r.privileges_reported) return setState('none')
       onPick(r)
       setDone(`${r.privileges.length} privileges copied from ${r.name}. Tick or clear more below.`)
       setState('idle')
-    } catch {
+    } catch (e) {
+      setWhy(e instanceof Error ? e.message.replace(/[.\s]+$/, '') : '')
       setState('error')
     }
   }
@@ -125,7 +127,7 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
       </Field>
       {state === 'busy' ? <p role="status" className="j-muted">Reading that role from Portal…</p> : null}
       {state === 'none' ? <p className="j-muted">Portal did not report this role's privileges. Nothing was copied.</p> : null}
-      {state === 'error' ? <p role="alert" style={{ color: '#a21b1b' }}>Could not read that role.</p> : null}
+      {state === 'error' ? <p role="alert" style={{ color: '#a21b1b' }}>Could not read that role{why ? `: ${why}` : ''}. Your ticked privileges were not changed.</p> : null}
       {done ? <p role="status" className="j-copy-done">{done}</p> : null}
     </div>
   )

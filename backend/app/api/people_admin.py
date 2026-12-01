@@ -75,9 +75,9 @@ async def group(request: Request, lease: Reader, id: Annotated[str, Query(min_le
 
 
 @router.get("/role")
-async def role(request: Request, lease: Reader, id: Annotated[str, Query(min_length=1, max_length=64)]) -> dict:
+async def role(request: Request, lease: Reader, id: Annotated[str, Query(min_length=1, max_length=64)], members: bool = True) -> dict:
     try:
-        return await _people(request, lease).role_detail(id)
+        return await _people(request, lease).role_detail(id, members)
     except SharingError as error:
         raise _fail(error) from None
 
