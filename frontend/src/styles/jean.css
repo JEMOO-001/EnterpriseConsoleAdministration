@@ -178,22 +178,28 @@
 /* Connected graph: cards on rings, the line carries the answer. */
 .j-cgraph{display:flex;flex-direction:column;gap:10px}
 .j-cgraph-heads{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8a8278}
-.j-cgraph-view{position:relative;max-height:660px;overflow:auto;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;padding:8px}
-.j-cgraph-stage{position:relative;transform-origin:0 0}
+.j-cgraph-view{position:relative;max-height:720px;overflow:auto;background:#fffdf9;border:1px solid #eee9e0;border-radius:20px;padding:12px}
+.j-cgraph-stage{position:relative}
 .j-cgraph-lines{position:absolute;top:0;left:0;pointer-events:none}
-.j-cgraph-node{position:absolute;width:210px;height:56px;transform:translate(-50%,-50%);box-sizing:border-box;background:#fff;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:12px;padding:5px 10px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;overflow:hidden;text-align:left;font:inherit}
-.j-cgraph-name{min-width:0;flex:1;overflow:hidden}
-.j-cgraph-word{white-space:nowrap}
+.j-cgraph-node{position:absolute;width:236px;box-sizing:border-box;background:#fff;border:1px solid #eee9e0;border-left:4px solid #d9d3c9;border-radius:14px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow:hidden;text-align:left;font:inherit}
+.j-cgraph-name{font-weight:700;font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.j-cgraph-sub{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px}
+.j-cgraph-detail{color:#6b635a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.j-cgraph-sub .j-cgraph-word{margin-left:auto}
+.j-cgraph-detail+.j-cgraph-fold,.j-cgraph-sub .easy-type-badge+.j-cgraph-fold{margin-left:auto}
+.j-cgraph-fold+.j-cgraph-word{margin-left:0}
 .j-cgraph-root{background:#ffe3d6;border-left-color:#e8643c}
 .j-cgraph-seen{border-left-color:#1f7a44;background:#e1f3e8}
 .j-cgraph-not_seen{border-left-color:#c62828;background:#fde2e2}
 .j-cgraph-click{cursor:pointer;border-style:dashed;border-left-style:solid;border-color:#c62828}
-.j-cgraph-unknown{border-left-color:#b08968;border-style:dashed;border-left-style:solid;background:#faf5ee}
-.j-cgraph-word{font-size:11px;font-weight:800;line-height:1}
-.j-cgraph-why{font-size:10px;line-height:1.1;color:#6b635a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.j-cgraph-unknown{border-left-color:#b08968;border-style:dashed;border-left-style:solid;background:#faf5ee;cursor:pointer}
+.j-cgraph-word{font-size:11px;font-weight:800;white-space:nowrap}
 .j-cgraph-word-seen{color:#1f7a44}
 .j-cgraph-word-not_seen{color:#c62828}
 .j-cgraph-word-unknown{color:#8a6a4a}
+.j-cgraph-fold{flex:none;border:0;background:#ffffffcc;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;color:#3b362f}
+.j-cgraph-chip{position:absolute;width:236px;box-sizing:border-box;border:1px dashed #b9b1a5;border-radius:999px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:#6b635a;cursor:pointer}
+.j-cgraph-unknown-list{background:#faf5ee;border:1px dashed #b08968;border-radius:16px;padding:12px 14px;max-height:320px;overflow:auto}
 .j-cgraph-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#6b635a}
 .j-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .j-dot-seen{background:#1f7a44}

@@ -157,7 +157,7 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
           {ready ? (
             <Card>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                <h2 style={{ margin: 0, flex: 1 }}>{subject.kind === 'group' ? `${subject.label} and ${item.title}` : `${subject.label} can see ${access.data ? `${counts.seen} of ${access.data.steps.length}` : '…'}`}</h2>
+                <h2 style={{ margin: 0, flex: 1 }}>{subject.kind === 'group' ? `${subject.label} and ${item.title}` : `${subject.label} sees ${access.data ? `${counts.seen} of ${access.data.steps.length}${counts.notSeen > 0 ? `; fix ${counts.notSeen} red ${counts.notSeen === 1 ? 'one' : 'ones'}` : ''}` : '…'}`}</h2>
                 <div role="group" aria-label="View">
                   {(['list', 'graph'] as const).map((v) => (
                     <button key={v} type="button" className={v === view ? 'j-btn' : 'j-btn2'} aria-pressed={v === view} onClick={() => setView(v)}>
@@ -190,8 +190,8 @@ export function ConnectionsPage({ fixedItem }: { fixedItem?: Item } = {}) {
               {view === 'list' && subject.kind === 'person' && access.data ? (
                 <div className="j-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
                   {[
-                    { head: 'Seen', status: 'seen' as const, tone: '' as const },
                     { head: 'Not seen', status: 'not_seen' as const, tone: 'rose' as const },
+                    { head: 'Seen', status: 'seen' as const, tone: '' as const },
                     { head: 'Cannot tell', status: 'unknown' as const, tone: 'sand' as const },
                   ]
                     .map((col) => ({
