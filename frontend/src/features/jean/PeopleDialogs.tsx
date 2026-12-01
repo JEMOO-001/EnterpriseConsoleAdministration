@@ -21,6 +21,7 @@ export function ChangeDialog({
   onDone,
   children,
   confirmLabel = 'Apply',
+  wide = false,
 }: {
   title: string
   change: Change | null
@@ -29,6 +30,7 @@ export function ChangeDialog({
   onDone: () => void
   children?: ReactNode
   confirmLabel?: string
+  wide?: boolean
 }) {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [error, setError] = useState('')
@@ -72,7 +74,7 @@ export function ChangeDialog({
     onClose()
   }
   return (
-    <Popup title={title} onClose={close}>
+    <Popup title={title} onClose={close} wide={wide}>
       <WriteTag />
       {result ? (
         <>
@@ -82,14 +84,16 @@ export function ChangeDialog({
         </>
       ) : (
         <>
-          <div style={{ margin: '12px 0' }}>{children}</div>
+          <div className="j-form">{children}</div>
           {error ? <p role="alert" style={{ color: '#a21b1b' }}>{error}</p> : null}
           {!change ? <p className="j-muted">Fill in the fields to see Before / After.</p> : null}
           {change && !plan && !error ? <p role="status" className="j-muted">Checking…</p> : null}
           {plan ? (
             <>
-              <div style={{ ...box, background: '#f4f0ea' }}><b>Before</b><div>{plan.before}</div></div>
-              <div style={{ ...box, background: '#d8eee0' }}><b>After</b><div>{plan.after}</div></div>
+              <div className="j-ba">
+                <div className="j-ba-before"><span>Before</span><div>{plan.before}</div></div>
+                <div className="j-ba-after"><span>After</span><div>{plan.after}</div></div>
+              </div>
               {plan.rows.length ? (
                 <div style={{ maxHeight: 220, overflow: 'auto', margin: '8px 0' }}>
                   {plan.rows.map((row) => (
@@ -106,15 +110,17 @@ export function ChangeDialog({
               {plan.errors.length && !plan.rows.length ? <div style={{ ...box, background: '#fde4e4' }}>{plan.errors.map((e) => <div key={e}>{e}</div>)}</div> : null}
               {plan.errors.length && plan.rows.length ? <p style={{ color: '#a21b1b' }}>Fix the red rows in the file, then choose it again. Nothing runs until every row is valid.</p> : null}
               {plan.notes.length && !plan.rows.length ? plan.notes.map((n) => <p key={n} className="j-muted">{n}</p>) : null}
-              <p className="j-muted">Portal calls: {plan.steps.map((s) => `${s.method} ${s.path}`).join(' · ')}</p>
+              <details className="j-calls"><summary>Portal calls ({plan.steps.length})</summary>{plan.steps.map((s) => `${s.method} ${s.path}`).join(' · ')}</details>
             </>
           ) : null}
-          <label style={{ display: 'block', margin: '12px 0' }}>
-            <input type="checkbox" checked={ok} disabled={!plan?.ok} onChange={(e) => setOk(e.currentTarget.checked)} /> I confirm this exact change
-          </label>
-          <button type="button" className="j-btn" disabled={!plan?.ok || !ok || !writesOn || busy} onClick={apply}>
-            {busy ? 'Working…' : writesOn ? confirmLabel : `${confirmLabel} (changes are off)`}
-          </button>
+          <div className="j-foot">
+            <label className="j-confirm">
+              <input type="checkbox" checked={ok} disabled={!plan?.ok} onChange={(e) => setOk(e.currentTarget.checked)} /> I confirm this exact change
+            </label>
+            <button type="button" className="j-btn" disabled={!plan?.ok || !ok || !writesOn || busy} onClick={apply}>
+              {busy ? 'Working…' : writesOn ? confirmLabel : `${confirmLabel} (changes are off)`}
+            </button>
+          </div>
           {!writesOn ? <p className="j-muted">Changes to people are switched off. Turn them on from the People page first. Nothing is sent to Portal while off.</p> : null}
         </>
       )}
