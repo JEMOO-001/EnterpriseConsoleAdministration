@@ -1,1 +1,1 @@
-"""Portal Console backend."""
+"""Enterprise Console backend."""

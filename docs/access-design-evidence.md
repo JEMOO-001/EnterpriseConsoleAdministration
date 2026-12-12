@@ -11,17 +11,16 @@ semantic findings. No replacement identity, approved visual composition, or
 durable design-system change was authorized.
 
 The comparison found no material design-system change needed for this increment.
-`DESIGN.md` and `.impeccable/design.json` are preserved. This evidence document is
+`DESIGN.md` is preserved. This evidence document is
 the only file written by the documenter; it does not introduce normative tokens,
 component rules, raster assets, or motion.
 
 ## Evidence inspected
 
-The shipped Impeccable documenter role and `reference/document.md` guided this
+The project's design documentation conventions guided this
 comparison. Product and behavior context came from `PRODUCT.md`,
 `docs/access-membership-contract.md`, and the project development guidance.
-The incumbent system was checked against `DESIGN.md`,
-`.impeccable/design.json` metadata and relevant specimens, and
+The incumbent system was checked against `DESIGN.md` and
 `frontend/src/styles/tokens.css` and `global.css`.
 
 Finished source inspected:
@@ -112,7 +111,7 @@ assistive-technology interaction testing, or an independent rerun of the gates.
 Valid credentials and real private item/group examples are still required for
 live integration verification.
 
-The Impeccable launcher and detector were permanently blocked earlier in the
+The design-tool launcher and detector were unavailable earlier in the
 task. They were not retried or bypassed in this pass. No detector pass is claimed.
 
 ## Existing drift left unchanged

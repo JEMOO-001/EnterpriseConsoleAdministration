@@ -161,7 +161,7 @@ Overlapping earlier failure starts did not create eligible baseline samples.
 Private trace/diagnosis links were exercised. At 390 px width the document remained
 390 px wide; the focusable step-table region contained its wider table, and a
 focused ArrowRight produced positive horizontal scroll. Four local captures are
-saved under `.impeccable/review/performance-traces`: success desktop/mobile and
+saved in the local review folder: success desktop/mobile and
 failure desktop/mobile. Root browser checks recorded no browser warnings. Fresh
 independent UI review cleared the bounded source and all four refreshed captures,
 with no remaining material finding. It performed no browser interactions or tests

@@ -75,7 +75,7 @@ export function EasyLayout() {
         <div className="easy-brand">
           <GatewayEmblem />
           <div>
-            <strong>Portal Console</strong>
+            <strong>Enterprise Console</strong>
             <span>
               {data
                 ? `ArcGIS ${data.expected_arcgis_version} · Unified Gateway`

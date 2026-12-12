@@ -33,7 +33,7 @@ For a manual preview, use a dedicated ignored database and available loopback
 ports. From the project root in the backend terminal:
 
 ```powershell
-$env:CONSOLE_DATABASE_URL = 'sqlite+aiosqlite:///C:/projects/Portal Console Administration/.runtime/fixture-service-probes.sqlite3'
+$env:CONSOLE_DATABASE_URL = 'sqlite+aiosqlite:///C:/projects/enterprise-console/.runtime/fixture-service-probes.sqlite3'
 python scripts/backend.py migrate
 $env:CONSOLE_FIXTURE_DATABASE_URL = $env:CONSOLE_DATABASE_URL
 $env:CONSOLE_FIXTURE_ORIGIN = 'http://localhost:5175'

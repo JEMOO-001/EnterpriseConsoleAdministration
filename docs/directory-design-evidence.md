@@ -7,8 +7,8 @@ system change. Optional enhancements remain deferred.
 
 ## Evidence checked
 
-- Read `PRODUCT.md`, `DESIGN.md`, and the existing `.impeccable/design.json`.
-- Read the Impeccable document reference and project development instructions.
+- Read `PRODUCT.md` and `DESIGN.md`.
+- Read the design reference and project development instructions.
 - Direct source inspection covered directory navigation, search, user/group
   tables, account facts, privilege disclosure, session boundary, and query hook;
   `directory.css`, shared tokens, content styles, and the settings fact-row styles.
@@ -69,6 +69,6 @@ The launcher/detector was blocked by the shell allowlist and has no pass verdict
 No material incumbent visual drift was found in this bounded comparison.
 The design document and sidecar describe the inherited system through authentication;
 this report records the directory composition without extending their token catalog.
-`DESIGN.md` and `.impeccable/design.json` were preserved: their scoped Git diff and
+`DESIGN.md` was preserved: its scoped Git diff and
 status were empty before and after this documentation write. This pass changed only
 `docs/directory-design-evidence.md`; it changed no source, tokens, or specimens.

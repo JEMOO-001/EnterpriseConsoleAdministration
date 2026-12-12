@@ -31,7 +31,7 @@ export function Sidebar({ open, isMobile, panel, onClose }: SidebarProps) {
           <Layers size={21} />
         </span>
         <div>
-          <strong>Portal Console</strong>
+          <strong>Enterprise Console</strong>
           <span>Enterprise administration</span>
         </div>
         <button

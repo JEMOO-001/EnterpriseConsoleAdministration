@@ -138,4 +138,4 @@ restart persistence, foreign-record denial, sign-out, empty own records, and an
 actual unmigrated-storage outage. Ten valid saved captures cover desktop 1,440px,
 mobile 390px, and user width 643px. Two bounded root screenshot rounds were used;
 every capture was saved from document top and opened. No live credentials or
-Portal mutations were used. The unavailable Impeccable detector has no pass claim.
+Portal mutations were used. The unavailable design detector has no pass claim.

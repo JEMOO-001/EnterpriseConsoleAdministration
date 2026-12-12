@@ -1,4 +1,4 @@
-# Portal Console
+# Enterprise Console
 
 A self-hosted administration and monitoring console for **ArcGIS Enterprise Portal**.
 
@@ -8,7 +8,7 @@ how is it shared, who can reach an item and why, which servers, machines, data s
 gateways and certificates make up the site, what the logs and metrics say, and what the
 console itself did.
 
-Portal Console is **read-first**. Reads use the account you sign in with, and nothing
+Enterprise Console is **read-first**. Reads use the account you sign in with, and nothing
 it collects leaves the machine it runs on. The few operations that can change a Portal
 (item sharing, member administration, data store validation, temporary log levels) are
 **off by default**, and each one needs explicit configuration, an exact grant, and a
@@ -430,7 +430,8 @@ never change a real deployment. If the backend gate outlives your terminal budge
 
 Read [development instructions](docs/ai-guidance/Development-Instructions.md) and
 [security checks](docs/ai-guidance/Security-Checks.md) before changing behaviour, and
-follow [the design system](DESIGN.md) when adding screens.
+follow [the design system](DESIGN.md) when adding screens. [CONTRIBUTING.md](CONTRIBUTING.md)
+covers the code layout, the conventions and the checks a change must pass.
 
 ### Isolated UI fixture
 
@@ -463,6 +464,7 @@ backend/tests/      Backend test suite with synthetic upstreams
 frontend/src/       React app: api client, features, layout, design system
 frontend/tests/     Frontend tests
 scripts/            Development runners: backend, frontend, TLS fixture
+CONTRIBUTING.md     Code layout, conventions and the checks a change must pass
 docs/               Engineering notes, contracts, limits and per-increment evidence
 ```
 

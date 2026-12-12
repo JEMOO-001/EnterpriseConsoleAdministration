@@ -1,4 +1,4 @@
-# Portal Console: Admin Control Center لـ ArcGIS Enterprise 11.4
+# Enterprise Console: Admin Control Center لـ ArcGIS Enterprise 11.4
 
 > الهدف: صفحة واحدة للأدمن، تبقى **بديل كامل** لـ Portal UI و Server Manager و Admin Directories.
 > بتجاوب على 3 أسئلة طول الوقت:

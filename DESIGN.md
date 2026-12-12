@@ -1,5 +1,5 @@
 ---
-name: Portal Console Administration
+name: Enterprise Console
 description: Evidence-first administration workspace for ArcGIS Enterprise.
 colors:
   accent: "#165ec7"
@@ -258,7 +258,7 @@ components:
     padding: "25px"
 ---
 
-# Design System: Portal Console Administration
+# Design System: Enterprise Console
 
 ## Overview
 

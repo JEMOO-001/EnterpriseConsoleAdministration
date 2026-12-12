@@ -15,7 +15,7 @@ step 6 or establish live Enterprise readiness.
 ## Authority and scope
 
 [DESIGN.md](../DESIGN.md) remains the design-token authority, and
-[the existing sidecar](../.impeccable/design.json) remains its historical extraction
+the design sidecar remains its historical extraction
 and specimen snapshot. The [monitoring surface contract](monitoring-surface.md)
 defines the ordinary extension and its operator tasks. This comparison does not
 edit either incumbent design artifact, introduce tokens or a new identity, or
@@ -102,7 +102,7 @@ styles. In particular, table containment is implemented by
 [monitoring.css](../frontend/src/styles/monitoring.css).
 
 All eleven existing captures below were opened. They reside in the ignored local
-directory `.impeccable/review/monitoring/`; they are synthetic review evidence,
+local review folder; they are synthetic review evidence,
 not live Portal observations or shipped assets. No new capture or browser session
 was created for this comparison.
 
@@ -134,8 +134,8 @@ TestClient deprecation warning, passed Ruff lint and 162-file formatting, and
 16 passing frontend tests with lint, formatting, TypeScript, and production build
 checks. Both dependency audits reported zero known vulnerabilities. This comparison
 did not rerun those checks, sample computed styles, perform keyboard/browser
-workflows, or execute native/live transports. No Impeccable launcher or detector
-pass is claimed; the blocked detector was not retried or bypassed. The build-thread
+workflows, or execute native/live transports. No design-tool launcher or detector
+pass is claimed; the unavailable detector was not retried or bypassed. The build-thread
 capture ceiling was already reached, and this comparison adds no polish round.
 
 The sidecar is dated `2026-10-07T17:29:21Z` and describes its earlier foundation,

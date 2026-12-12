@@ -58,7 +58,7 @@ Frontend:
   not unused. Disable input/actions while busy, clear old URL report on edits.
   Keep main<500kB; no dependencies/framework/browser launch.
 
-Minimal manifest: relevant AGENTS/Development/Security/DESIGN/spec; dependencies/
+Minimal manifest: relevant Development/Security/DESIGN/spec; dependencies/
 reverse_url.py and reverse_url_models.py new; reverse_store.py/lookup.py/models.py/
 index.py/refresh.py; content/service.py/extractor.py, clients/sharing.py;
 api/reverse_references.py/dependencies.py/operations.py; auth/connections.py/store.py/

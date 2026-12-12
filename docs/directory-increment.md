@@ -95,7 +95,7 @@ directory reads remain unverified.
 
 The finish verdict and design comparison are recorded separately in
 [the review](directory-review.md) and [design evidence](directory-design-evidence.md).
-The shell allowlist prevented the Impeccable launcher/detector from running;
+The shell allowlist prevented the design-tool launcher/detector from running;
 source and screenshot review provide the available evidence, not a detector pass.
 
 ## Primary API references
