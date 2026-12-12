@@ -185,7 +185,7 @@ function statusOf(state: 'observed' | 'unavailable' | 'unverified'): GraphNodeSt
  * Colour and symbol always accompany the word, never replace it.
  * "Not checked" is not a verdict: it means the Console never contacted
  * the thing — it is neither OK nor an issue. "Unknown" said the same
- * thing but read like a third verdict, which is what the maintainer asked about:
+ * thing but read like a third verdict, so the labels say what happened:
  * if it responds we say Responding, if it does not we say Blocked, and
  * if we never checked we say so plainly.
  */

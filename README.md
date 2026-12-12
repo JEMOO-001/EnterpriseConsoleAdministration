@@ -1,317 +1,420 @@
-# Portal Console Administration
+# Portal Console
 
-Custom administration and monitoring workspace for ArcGIS Enterprise 11.4.
-Target environment: `https://portal.example.com/portal`, Windows.
+A self-hosted administration and monitoring console for **ArcGIS Enterprise Portal**.
 
-The full product scope is in [the specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
-Current implementation includes an API-backed overview and
-health probes, built-in Portal sign-in and local sessions, Content & Apps search
-and item details, Dependencies inspection, membership-aware Access Investigation,
-Users & Groups with a permitted custom-role catalog, private durable operation
-history, Enterprise inventory with private snapshots, public health collectors,
-authenticated inventory and monitoring collectors using separate backend credentials,
-protected Portal/Server logs, private Console/IIS diagnostics and service
-statistics, private UTC usage history,
-and separately granted database/Windows/IIS metrics with saved native snapshots,
-plus private Console operation performance diagnosis and an opt-in governed temporary
-logging workflow and explicit private alerts over saved public-health observations.
-Broader Portal administration and alert/incident management are unfinished.
-Retained [host/database capture history](docs/metric-capture-history.md) adds
-explicit private context for a selected UTC hour alongside response-time comparisons.
-Monitoring remains a partial increment; later sections are explicitly marked
-Planned. See the [ordered roadmap](docs/roadmap.md).
+It runs on your own machine, talks to your Portal's REST API, and puts the everyday
+questions about a deployment in one place: is the Portal up, what content exists and
+how is it shared, who can reach an item and why, which servers, machines, data stores,
+gateways and certificates make up the site, what the logs and metrics say, and what the
+console itself did.
 
-## Architecture
+Portal Console is **read-first**. Reads use the account you sign in with, and nothing
+it collects leaves the machine it runs on. The few operations that can change a Portal
+(item sharing, member administration, data store validation, temporary log levels) are
+**off by default**, and each one needs explicit configuration, an exact grant, and a
+preview before it runs. See [Write actions](#write-actions).
 
-- FastAPI: API routes → domain services → fixed-origin ArcGIS clients.
-- React + TypeScript + Vite: pages → feature components/hooks → typed API client.
-- Domain services and external clients use constructor-injected OOP.
-- Read [development instructions](docs/ai-guidance/Development-Instructions.md)
-  and [security checks](docs/ai-guidance/Security-Checks.md) before changes.
-- Follow [the extracted design system](DESIGN.md) when adding UI screens.
+Status: early-stage. Reads are implemented and covered by tests. Writes are implemented
+but disabled. The supported deployment is one machine on a trusted local network. The
+[implementation status](docs/implementation-status.md) and the [roadmap](docs/roadmap.md)
+separate what is finished from what is planned.
 
-## Windows setup
+## Contents
 
-Quick startup and troubleshooting: [Run the development environment](RUN-DEV.md).
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [The Esri Portal model it works against](#the-esri-portal-model-it-works-against)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Write actions](#write-actions)
+- [Requirements](#requirements)
+- [Security model and limits](#security-model-and-limits)
+- [Development](#development)
+- [Repository map](#repository-map)
+- [License](#license)
 
-Prerequisites: Python 3.12+ and Node.js 22.12+ or 24+. Verified locally with
-Python 3.14 and Node.js 24. Start in the project root.
+## What it does
 
-```powershell
+**Health and reachability.** Probes the Portal health endpoint and the Sharing API
+through the same network path an operator would use, with a fixed timeout, verified
+TLS and no redirects. Results are cached briefly, manual refreshes are rate limited, and
+a timeout, TLS failure, unexpected response or an ArcGIS error body is reported as
+Unknown rather than as an outage. Health describes the console host's view of the
+endpoint, not any individual user's access.
+
+**Content and apps.** Searches the Portal index with query, owner, type and sharing
+filters, and pages through results. Item detail shows the item's facts, its data
+document, and the references it depends on: which maps, layers, services and other
+items it pulls in. Dependency inspection is bounded by depth, node count, link count,
+time and response size, and it records external or foreign URLs as unverified evidence
+instead of fetching them.
+
+**Access investigation.** Answers "why can this user reach this item" using evidence
+the Portal actually returns: the subject's reported organization and group
+memberships against the item's visible sharing. A positive match satisfies a sharing
+prerequisite. Missing profiles, hidden groups, conflicting facts and absent matches stay
+Unknown, and a result never claims effective service access. Entering a username does
+not sign in as that user.
+
+**People and groups.** Browses visible users, groups and the permitted custom-role
+catalog, with exact username lookup for accounts missing from the search index. Profiles
+show the memberships and privilege codes the Portal reports, with truncation marked
+where the API caps a list. Member administration (creating users, roles, groups, and
+changing membership) is implemented behind a local switch that is off by default.
+
+**Servers and services.** Reads a bounded inventory of the enterprise: federated servers
+and their services, machines, data stores, gateways and certificates. A federated server
+must have both its configured public and admin bases match the Portal's reported
+registration before the console will contact it, and discovered URLs never expand trust.
+Inspections are saved as private snapshots, and the snapshot is what the screen reopens
+later.
+
+**Logs and diagnostics.** Reads bounded Portal and Server log events, the console's own
+operation history, granted IIS agent snapshots, and saved warning collections. Log
+settings (native level, retention, Server error-report limit) are read, not changed, with
+missing or invalid values kept as Unknown. An optional, default-disabled workflow can set
+a temporary FINE level and restore it, under separate grants and a separate recovery
+identity.
+
+**Monitoring and metrics.** Usage history from Portal or Server reports, kept in
+five-minute and hourly UTC buckets with raw slices retained for 14 days and materialized
+buckets up to 365 days. Separately granted database metrics (native aggregate readers)
+and Windows/IIS host metrics from HTTPS agent endpoints. Native gaps and missing weights
+stay marked as incomplete, and no rate, percentile or health verdict is invented.
+
+**Alerts.** Evaluates saved health observations against a fixed policy: three ordered
+Down observations within 30 minutes open an alert, two newer Healthy observations settle
+it, and missing or stale evidence leaves the state unchanged. Evaluation is local and
+sends no external notification.
+
+**Performance diagnosis.** Every console read is recorded as an operation with its spans
+and steps. You can compare a retained operation with earlier comparable ones, inspect
+fixed Portal read phases, and run configured service probes, keeping native zero and
+missing timing distinct.
+
+**Collectors and schedules.** Public health, inventory, log/report and native metric
+checks can run as jobs, be retried as a new run, and be scheduled. Unattended work uses a
+separate backend identity, never a browser session, and a collected environment result
+stays separate from whether the job itself completed.
+
+## How it works
+
+```
+browser (React SPA)  ──same origin──▶  FastAPI backend  ──fixed origin──▶  Portal / Server REST
+                                            │
+                                            └── private storage (.runtime SQLite or PostgreSQL)
+```
+
+- **Backend**: FastAPI, Pydantic settings, `httpx` clients, SQLAlchemy async storage,
+  Alembic migrations, an in-process worker for queued jobs and schedules.
+- **Frontend**: React, TypeScript and Vite, with a typed API client and no direct
+  knowledge of Portal credentials.
+- **Fixed origin.** Every outbound request goes to the one Portal base URL in
+  configuration. Inventory targets are an explicit allowlist that discovery cannot
+  extend. Outbound paths are drawn from a small allowlisted set of templates
+  (`sharing/rest/search`, `content/items/{id}`, `community/users`, `portals/self`,
+  `portaladmin/healthCheck` and similar), so recorded operations name a template, never a
+  raw URL with a username or search text in it.
+- **Sessions stay on the backend.** Sign-in exchanges credentials with the Portal,
+  verifies the returned identity, and keeps the Portal token server-side in an in-memory
+  session. The browser gets an HttpOnly, `SameSite=Strict` cookie scoped to `/api`, plus a
+  CSRF token for mutations. Sessions end after 15 minutes without a content or directory
+  read, after at most one hour, or when the Portal rejects the token. Passwords are not
+  retained, logged or renewed. A restart ends all sessions.
+- **Storage.** `.runtime/console.sqlite3` by default, PostgreSQL through
+  `CONSOLE_DATABASE_URL` for a durable deployment. Operation records, collector runs,
+  schedules, inventory snapshots and alert evidence live there and survive restarts.
+- **Failure is explicit.** Every capability distinguishes a known result, an explicit
+  empty answer, and Unknown. An ArcGIS error inside an HTTP 200 body is a failed check.
+
+## The Esri Portal model it works against
+
+If you have never administered a Portal, this section is the shortest path to
+understanding what the console is doing and why it is useful. Everything below is
+standard ArcGIS Enterprise; the console only reads it, and writes to it only through the
+gated actions described later.
+
+### The Portal and its organization
+
+An ArcGIS Enterprise deployment has a **Portal** that fronts an organization: users,
+content, groups and the site's configuration. Its REST surface is the **Sharing API**,
+rooted at `<portal-base>/sharing/rest`, and an administrative surface rooted at
+`<portal-base>/portaladmin`. `portals/self` returns the view of the organization that
+belongs to the calling identity, which is why the same endpoint answers differently for an
+anonymous visitor, an ordinary member and an administrator.
+
+The console keeps exactly one Portal base URL in configuration and never derives a second
+one from a response.
+
+### Items
+
+Everything published is an **item**: a record with a 32-character hexadecimal ID, a
+title, an owner, a type (web map, feature service, layer, application, file and so on),
+tags, a thumbnail, and its sharing state. An item that describes a service carries the
+service URL. An item that is a document (a web map, for example) also has a **data**
+resource holding that JSON definition.
+
+Items are the unit of both content search and sharing. Reading `content/items/{id}`
+gives the record; `content/items/{id}/data` gives the document; `content/items/{id}/groups`
+gives the groups it is shared with. Dependencies are the references inside item data and
+service metadata: a web map referencing layers, a layer referencing a service, an
+application referencing a map. That chain is what makes "what breaks if I change this"
+answerable at all, and it is why the console bounds the traversal instead of following it
+without limit.
+
+### Sharing and access
+
+Sharing is what makes an item reachable beyond its owner. There are two independent
+mechanisms:
+
+- **Access level**: private to the owner, shared with the whole organization, or public
+  to everyone including anonymous users.
+- **Group sharing**: an item can be shared with any number of groups. Group members can
+  reach it even when the item's access level is private or organization-only.
+
+So "can this person open this item" is not one flag. It is the item's access level, the
+groups it is shared with, and whether the subject is actually a member of those groups,
+with the subject's account state on top. That is the reasoning Access Investigation
+performs, and it is why an unknown group membership produces Unknown instead of a guess.
+
+### Groups
+
+A **group** is a named collection of members used for sharing and collaboration. Groups
+have their own ID, owner, members with member types (owner, administrator, member), and
+an access level. Group metadata and group member lists are separate reads with separate
+visibility rules, so a group you can see may still refuse its member list. Custom roles
+can be shown or hidden from non-administrators in the same way.
+
+### Services, federated servers and the rest of the site
+
+Map, feature, image, geocoding and other services are published by **ArcGIS Server**.
+When a Server site is **federated** with the Portal, its services appear as Portal items,
+and the Portal stores that server's public and admin URLs. Beyond services, the site
+includes **machines**, **data stores**, **gateways** and **certificates**, each with its
+own admin resources.
+
+This is where most day-to-day confusion lives: the Portal can be healthy while a
+federated server is unreachable, a service can be registered but its data store invalid,
+and a certificate can be valid but expiring. The console inspects these as separate
+sections with separate evidence, and requires a server's configured addresses to match the
+Portal's registration before contacting it, so a stale or malicious URL cannot pull the
+console somewhere else.
+
+### Users, roles, privileges and user types
+
+Organization members are **users**. What a member can do is decided by two things that are
+easy to conflate:
+
+- The **user type** assigned to the account, which sets the ceiling of capabilities the
+  license allows.
+- The **role** assigned to the account: one of the built-in roles (Viewer, User, Publisher,
+  Administrator) or a **custom role** that bundles a chosen set of **privileges**, the
+  fine-grained capabilities such as creating content, sharing to a group, or publishing
+  features.
+
+The effective permission set is what the role and the user type allow together. The
+console reads the privilege codes the Portal actually reports for a member and marks
+"not reported" separately from "reported as empty", because those two mean different
+things when you are diagnosing why someone cannot publish.
+
+### Tokens and identities
+
+Portal authentication returns a **token** for a verified identity, sent on later requests
+as a bearer credential. Tokens expire, and a rejected or expired token ends the console
+session instead of being silently renewed. Three identities exist in the design and they
+are deliberately kept apart:
+
+1. **The operator's browser session**, in memory on the backend, never written to storage.
+2. **A configured CLI token**, used only by the command-line read helper.
+3. **A separate collector identity**, used by unattended jobs and schedules, with its own
+   expiry that an operator must replace by hand.
+
+Keeping them apart is what stops a scheduled job from inheriting a person's session, and
+what makes it possible to grant the console the least privilege it needs.
+
+### How the console maps onto that
+
+| Portal concept | Resource the console reads | What it does with it |
+| --- | --- | --- |
+| Portal health | `portaladmin/healthCheck`, `sharing/rest/info` | Reachability probes with timeout and TLS verification |
+| Item | `content/items/{id}`, `/data`, `/groups` | Item facts, data document, visible sharing |
+| Content index | `sharing/rest/search` | Query, owner, type and sharing filters, paged |
+| Dependencies | item data and service metadata | Bounded reference graph, external URLs unverified |
+| Organization | `portals/self` | Organization identity and portal facts |
+| Users | `community/users`, `community/users/{username}` | Profiles, reported memberships, privileges |
+| Groups | `community/groups`, `/{id}`, `/{id}/userList` | Group metadata, paged members |
+| Roles | `portals/self/roles` | Permitted custom-role catalog |
+| Federated servers | Portal registration plus configured Server bases | Inventory, service and machine inspection |
+| Logs and settings | Portal and Server admin log resources | Read levels, retention, bounded events |
+
+## Quick start
+
+You need a machine with Python 3.12+ and Node.js 22.12+ or 24+, and network access to
+your Portal. Everything runs from the project root.
+
+```bash
 python -m venv .venv
 python -m pip --python .venv install -r backend/requirements-dev.lock
-Copy-Item .env.example .env
-cd frontend
-npm ci
+cp .env.example .env
+cd frontend && npm ci && cd ..
 ```
 
-The public Portal URL is already the default. Environment overrides are loaded
-from the root `.env`. Never add ArcGIS secrets to a frontend environment file.
+Edit `.env` and set at least your Portal address:
 
-### Content visibility
-
-Open **Content & apps** to load the first visible page automatically. Use Search
-to narrow it; optional owner/type/sharing choices are under Filters. Type and
-sharing selections apply immediately. **Show all** resets the filters and draft.
-Cards lead with name, type, owner and sharing. **Check access** starts a named
-investigation; **More** has item details, dependencies and Open in Portal.
-Access Investigation defaults to your verified signed-in username. Choosing
-another item preserves the selected user. Public-audience investigations require
-an explicit advanced choice; choosing a username does not sign in as that user.
-Restart the development backend after Python changes; the launcher has no reload.
-
-The browser starts anonymously. A successful search with zero results means no
-indexed items were visible to that identity; it does not mean the organization
-has no content. Select **Sign in** and enter a built-in Portal username and
-password in the local Console. The backend exchanges them with the fixed HTTPS
-Portal, verifies the actual identity, and scopes content reads to that session.
-Signing in to a separate Portal tab does not sign in to the Console.
-
-Portal tokens stay on the backend. Passwords are not retained or renewed. Sessions
-end after 15 minutes without a content or directory read, after at most one hour, or earlier
-when Portal rejects/expires the token. Settings & security shows the verified
-account and current expiry. Switching accounts, signing out, or expiry clears
-the previous content, directory, inventory, operation and monitoring caches.
-**Continue with public content** explicitly returns to anonymous reads. Console
-sign-out does not sign out a separate Portal tab.
-
-`CONSOLE_PORTAL_TOKEN` is optional **CLI-only** configuration for
-`python scripts/backend.py content`; it is never a shared browser identity or a
-fallback for an ended session. Never paste passwords/tokens into chat or commit
-`.env`. Public health probes do not use account credentials. An investigation
-username is still a subject, not an impersonated login.
-
-### Users, groups, and roles
-
-Open **Users & groups** after signing in to the Console. Visible accounts load
-automatically as cards. Sort and filter the list, expand reported privileges,
-or open the account and its memberships. Groups also open as browsable cards.
-**Exact username lookup** remains available for a known profile missing from
-the search index. Content & Apps uses the same cards-first browsing pattern.
-Profile privacy, account permissions, and indexing determine the returned results;
-this is not a guaranteed complete organization roster.
-
-Account inspection displays safe profile facts and the memberships and privilege
-codes Portal actually returns. **Not reported** is distinct from an explicit empty
-list. Groups have separate metadata and paged member reads, so a visible group can
-still have an unavailable member list. **Roles** shows the permitted custom-role
-catalog, including any pre-built custom roles Portal reports; it does not invent
-built-in role privileges. These views require a Console sign-in and have no edit
-actions. See [directory boundaries](docs/directory-increment.md) and
-[browsing and access guidance](docs/browse-and-investigate.md).
-
-### Investigate a user's sharing prerequisites
-
-The report starts with a short overview and items needing review. **Why this
-result?** opens full evidence and next steps. **Review item** and **User & groups**
-open the related inspection. Unknown private or group sharing requests review;
-it does not establish that the user is denied access. Portal sharing changes are
-still a planned administration workflow.
-
-Open **Access Investigation**, select a visible user and an application, map or
-layer from the cards. IDs are filled automatically; known-ID lookup remains an
-advanced option. When signed in, the Console compares the selected user's
-reported organization and memberships with the item's visible sharing. Matching
-groups link to group inspection; the subject summary links to the observed profile.
-All requests use your own Portal account. Entering another username does not
-sign in as that user or test their session.
-
-A positive match satisfies a sharing prerequisite. Missing profiles, hidden
-groups, conflicting facts, and absent matches remain unknown. A reported disabled
-account has a separate warning. Public sharing and ownership facts remain visible
-when profile evidence is unavailable. No result establishes effective service
-access. See [membership evidence boundaries](docs/access-membership-contract.md).
-
-## Run locally
-
-### Performance diagnosis
-
-After sign-in, **Performance** lets you choose a retained private Console operation
-or follow **Inspect performance evidence** from its trace. It shows recorded spans,
-ordered steps, ranked observations and up to50 strictly earlier comparable private
-operations. Native zero and missing timing remain distinct; unmeasured network,
-service and database phases remain unknown. This is a bounded first capability of
-step7. Two explicit fixed Portal reads also retain native exchange phases. Monitoring
-**Usage history** can compare complete hourly response averages across prior UTC
-weeks, with an optional [operator-declared change boundary](docs/usage-comparison-boundary.md)
-to exclude older or straddling hours. The primary
-[hour evidence view](docs/hour-investigation.md) combines independent observations.
-A manual configured Server information read verifies current registration
-before retaining final-exchange native timing. Backend-configured service layers
-also have a manual fixed empty-count query after current capability admission.
-Lifecycle-aware baselines, further service probes and
-resource correlation remain unfinished. See [performance evidence and limits](docs/performance-increment.md),
-[fixed Portal reads](docs/performance-probes.md) and
-[hourly comparison](docs/usage-comparison.md) and
-[configured Server read](docs/server-information-probe.md) and
-[fixed service query](docs/service-query-probe.md).
-
-### Monitoring and Logs Center
-
-After sign-in, **Monitoring** separates existing service statistics, database
-metrics, Windows/IIS telemetry and private **Usage history**. **Logs Center** reads
-bounded Portal/Server events, your private Console operation history, explicitly
-granted IIS agent snapshots and private saved warning collections. Explicitly
-started recent-window tails support Portal/Server only. Source completeness stays
-distinct from health. Native report gaps remain
-missing; saved collections and overlapping tail windows are historical observations.
-
-Console diagnostics use fixed recorded operation classifications and native total
-operation durations; their trace links open your own operation records. IIS uses
-safe native status/substatus/Win32 wording and milliseconds, preserving unknown
-versus zero. Its bounded file snapshots always have incomplete historical
-coverage. Unsupported filters disappear when the selected source changes.
-See [Console/IIS setup, filters and limits](docs/log-center-native.md).
-
-**Current logging settings** manually reads the selected Portal/configured Server's
-native log level, retention and Server error-report limit. Missing/invalid values
-stay unknown; OFF and zero are preserved. Failed rereads and account/source changes
-withhold old results. Settings are not modified. See
-[current settings setup and evidence](docs/log-settings-read.md). The separate temporary
-logging API provides a preview, explicit single-use FINE change, saved status and fresh
-recheck; it requires exact grants, current native authority and a separately configured
-recovery identity/worker. Both enablement flags default false. Its backend is verified
-with synthetic HTTP; its Logs Center UI has preview/confirmation/apply, saved status,
-explicit recheck and reloadable action links. Frontend tests/build passed; mounted UI
-and live11.4 verification remain pending.
-See [temporary logging contract and limits](docs/log-debug-api-contract.md).
-
-Server reads require the existing configured federation trust boundary. Database
-and agent reads also require independent backend source credentials and exact
-Portal/account grants; empty default lists grant no access. PostgreSQL has an
-actual native aggregate reader. Oracle 19c has an optional isolated transport;
-its driver is not installed and live TLS/native compatibility remains unverified.
-See [Oracle setup and limits](docs/oracle-transport.md). SQL Server15–17 has an
-optional isolated pyodbc/ODBC18 aggregate transport, with fixed verified TLS/name
-options and explicit startup ownership. Both optional overlays remain uninstalled;
-native driver/TLS/query compatibility is unverified. See
-[SQL Server setup and limits](docs/sqlserver-transport.md). Further Logs Center
-sources and workflows remain unfinished.
-
-The collector screen schedules fixed Portal/Server/Console/IIS log selections,
-existing Server reports and native
-database/host selections using a separate backend identity. Database/Windows
-pages can explicitly read the latest private saved metric snapshot. See
-[log/report collector setup](docs/monitoring-collectors.md) and
-[metric collector setup](docs/metric-collectors.md).
-Fixed Console/IIS plans reuse the same private readers. Local-only runs make no
-Portal request; current Portal account/token validity remains unverified. See
-[native log collector setup and evidence bounds](docs/native-log-collectors.md).
-
-Usage history verifies the selected report/series with the current account before
-showing private five-minute/hourly UTC buckets. Raw slices retain 14 days and
-materialized buckets up to 365 days, subject to finite caps. Native gaps, coarse
-intervals and missing weights stay incomplete; no rates, percentiles or health
-verdicts are invented. See [history setup, API and limits](docs/usage-history.md),
-[current monitoring bounds](docs/monitoring-increment.md),
-[database setup](docs/database-metrics.md) and [agent setup](docs/agent-readers.md).
-
-The loopback development launcher/proxy supports bounded WebSocket tailing.
-Production HTTPS, agent deployment and real least-privilege credentials still
-need environment verification. No live changes have been executed.
-
-### Enterprise inventory
-
-After sign-in, open **Servers & services**, **Machines**, **Data stores**, **Gateways**
-or **Certificates**. **Inspect environment** performs one bounded inspection for all
-five sections and saves a private snapshot. Opening another section reads that snapshot;
-it does not automatically inspect the environment again. Catalog visibility/completeness
-and individual resource health remain separate.
-
-Set `CONSOLE_INVENTORY_TARGETS` to a backend-only JSON list of explicit HTTPS bases.
-For a federated server, both configured public and admin bases must match the Portal's
-reported registration before exchange or contact. Discovered URLs never expand trust.
-The default `[]` still permits Portal/federation reads but leaves unconfigured Server
-and gateway checks Unknown. See [inventory setup and limits](docs/inventory-increment.md)
-for the exact configuration shape, supported 11.4 endpoints and credential requirements.
-
-### Operation history and collectors
-
-After sign-in, open **Operation history** to inspect your recorded Console reads
-and their actual request steps. The **Collectors** tab runs public Portal health
-and configured Enterprise inventory, monitoring log/report and native metric
-checks, cancels work, retries as a new run, and manages schedules. Collected
-environment health is separate from whether a job
-completed. Schedules keep running after sign-out while the Console worker is running.
-Private collectors require `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN` and
-timezone-aware `CONSOLE_COLLECTOR_TOKEN_EXPIRES_AT` together. Its exact owning account
-is verified by Portal on every run. Browser tokens are never saved for schedules;
-expired backend credentials require operator replacement, with no automatic renewal.
-
-Records use `.runtime/console.sqlite3` by default and survive restart; browser
-sessions still end on restart. Unavailable storage shows Unknown queue counts and
-refuses recorded private work. For PostgreSQL, separate migration/runtime accounts,
-retention, capacity bounds, and verification requirements, see
-[operation storage and execution](docs/operations-increment.md).
-
-Check the configured store from the project root:
-
-```powershell
-python scripts/backend.py storage-status
-python scripts/backend.py migrate
+```dotenv
+CONSOLE_PORTAL_URL=https://portal.example.com/portal
 ```
 
-The second command applies versioned schema changes; use the migration identity
-for PostgreSQL. Keep database credentials in backend secret configuration.
+Start the two development servers in two terminals:
 
-### Private alerts from saved health jobs
-
-After sign-in, open **Alerts & incidents** and load local status. Choose a fixed
-endpoint policy, preview its latest saved health jobs, review the observations
-and confirm the local evaluation. Three distinct, ordered Down observations
-within 30 minutes open an alert; two newer Healthy observations settle it.
-Missing, old or unknown evidence leaves alert state unchanged. The page evaluates
-retained jobs and makes no new Portal request or external notification.
-Use **Inspect receipt** after a lost response; history and open-alert evidence
-survive job pruning and a Console restart. Other rules, maintenance, incidents,
-external channels and safe management of the first 100-evaluation policy cap remain
-unfinished. See [the exact workflow and limits](docs/alerts-saved-health.md).
-
-### Start the development servers
-
-Use two terminals. In the project root:
-
-```powershell
-python scripts/backend.py serve
+```bash
+python scripts/backend.py serve     # API on http://127.0.0.1:8000
+npm --prefix frontend run dev       # UI on  http://127.0.0.1:5173
 ```
 
-In the frontend directory:
+Open `http://127.0.0.1:5173`. If no Portal address is configured yet, the console shows a
+setup screen; it can only be saved from the machine running the console, so nobody can
+redirect your sign-in remotely. Then sign in with a Portal account, or keep browsing
+anonymously to see only public content.
 
-```powershell
-npm run dev
-```
+`RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
 
-Open **http://127.0.0.1:5173** on this machine, or **http://&lt;LAN-IP&gt;:5173**
-from another device on the same local network. Find this machine's LAN IP
-with `ipconfig` in PowerShell (the `IPv4 Address`, usually 192.168.x.x).
-Both servers listen on all local interfaces; the page and the API stay
-same-origin on either address, so sign-in, Portal health, and the item page
-work the same on both. Stop each foreground server with Ctrl+C.
-`CONSOLE_ORIGIN` must match the loopback browser origin (`http://127.0.0.1:5173`
-by default); use no trailing slash. Local-network origins on the same scheme
-and port are accepted in addition to it — no setting is needed for the LAN IP.
-The fixture has its own origin and cookie name. Use one backend process without
-reload or multiple workers; restarting it ends all in-memory Console sessions.
-The Vite server proxies `/api` to the localhost backend on port 8000.
-`npm run preview` only serves the built frontend; it does not provide the API proxy.
+## Configuration
 
-Only use the LAN address on a trusted local network: anyone on that network
-can open the Console. Do not port-forward it and do not expose it beyond the
-LAN.
+Settings come from, in priority order: explicit arguments, environment variables, the
+root `.env` file, the console's own small settings store, and finally the defaults in
+`backend/app/core/config.py`. Every setting is prefixed `CONSOLE_`.
 
-## Verify
+Two values are kept in `.runtime/` rather than in environment variables because they are
+per-machine choices: `app-settings.json` (the Portal address saved from the setup screen)
+and `people-writes.json` (the member administration switch). Neither ever holds a secret.
+
+### Core settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CONSOLE_PORTAL_URL` | `https://portal.example.com/portal` | HTTPS base URL of your Portal, no trailing slash. The only destination the console will talk to. Set this first. |
+| `CONSOLE_EXPECTED_ARCGIS_VERSION` | `11.4` | Version label shown in health and readiness reports. A declared expectation, never a detected version. |
+| `CONSOLE_TARGET_OS` | `Windows` | OS label shown in health reports. Free text; it changes nothing about how probes run. |
+| `CONSOLE_PROBE_TIMEOUT_SECONDS` | `8` | Per-probe timeout, 1 to 30. |
+| `CONSOLE_HEALTH_CACHE_SECONDS` | `30` | How long an automatic health result is reused, 10 to 300. |
+| `CONSOLE_SLOW_THRESHOLD_MS` | `2000` | Response time above which a check is reported Slow, 100 to 30000. |
+| `CONSOLE_CA_BUNDLE` | empty | Path to a CA bundle on the console host when your Portal uses a private certificate authority. TLS verification is always on. |
+| `CONSOLE_ORIGIN` | `http://127.0.0.1:5173` | The exact browser origin allowed to call the API, without a trailing slash. Local-network origins on the same scheme and port are accepted in addition. |
+| `CONSOLE_PORTAL_TOKEN` | unset | Optional token used only by the CLI read helper. The browser API never falls back to it. |
+
+### Storage and background work
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CONSOLE_DATABASE_URL` | unset | Unset uses the local `.runtime/console.sqlite3`. Set `postgresql+asyncpg://USER:PASSWORD@HOST:5432/DB?ssl=verify-full` for durable PostgreSQL. Treat the URL as a secret. |
+| `CONSOLE_DATABASE_MIGRATE_ON_START` | `true` | Apply versioned migrations at startup. Set `false` when the runtime account is least-privilege and migrations run separately with `python scripts/backend.py migrate`. |
+| `CONSOLE_WORKER_ENABLED` | `true` | Run queued jobs and enabled schedules inside this process. No network work starts until an operator queues or schedules it. |
+| `CONSOLE_TRACE_RETENTION_DAYS` | `30` | Delete finished operations and jobs older than this, 1 to 365. |
+| `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN`, `CONSOLE_COLLECTOR_TOKEN_EXPIRES_AT` | unset | A separate Portal identity for unattended collectors. Set all three together or none. The expiry must carry a timezone. Browser sessions are never reused for scheduled work. |
+
+### Inventory and monitoring targets
+
+These take JSON, are read by the backend only, and default to empty lists that grant
+nothing and contact nothing. The exact shapes are documented in the linked pages.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CONSOLE_INVENTORY_TARGETS` | `[]` | Explicit HTTPS bases for servers and gateways to inspect. Each entry has `key`, `kind` (`server` or `gateway`), `label`, `public_url` and, for servers, `admin_url`. See [inventory setup](docs/inventory-increment.md). |
+| `CONSOLE_SERVICE_PROBES` | `[]` | Fixed empty-count queries against a configured server, with an explicit service path, kind and layer. See [service query probes](docs/service-query-probe.md). |
+| `CONSOLE_USAGE_RESOURCE_ASSOCIATIONS` | `[]` | Declared links between a service resource and the host or database metric sources that describe it. Declarations only, never inferred. |
+| `CONSOLE_MONITORING_COLLECTION_PLANS` | `[]` | Fixed log and report selections for scheduled collection, at most eight. See [collector setup](docs/monitoring-collectors.md). |
+| `CONSOLE_METRIC_COLLECTION_PLANS` | `[]` | Fixed database and host metric selections for scheduled collection, at most eight. See [metric collectors](docs/metric-collectors.md). |
+| `CONSOLE_DATABASE_METRIC_SOURCES`, `CONSOLE_DATABASE_METRIC_READ_GRANTS` | `[]` | Privileged database readers and the exact account grants that allow reading them. See [database metrics](docs/database-metrics.md). |
+| `CONSOLE_HOST_METRIC_SOURCES`, `CONSOLE_HOST_METRIC_READ_GRANTS` | `[]` | Windows/IIS agent endpoints (HTTPS plus a read key) and their exact grants. See [agent readers](docs/agent-readers.md). |
+
+### Write gates
+
+Nothing in this table is on by default. Each row is a separate, deliberate decision.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CONSOLE_GROUP_SHARING_ENABLED` | `false` | Enables the item sharing action (share and unshare). |
+| `CONSOLE_GROUP_SHARING_READ_ONLY` | `true` | Keeps the sharing action at preview only, even when enabled. |
+| `CONSOLE_GROUP_SHARING_GRANTS` | `[]` | Exact grants: Portal URL, case-sensitive verified username, and source. |
+| `CONSOLE_DATA_VALIDATION_ENABLED` | `false` | Enables Data Store validation against a configured server. |
+| `CONSOLE_DATA_VALIDATION_GRANTS` | `[]` | Exact grants for the validation operation. |
+| `CONSOLE_DATA_VALIDATION_MACHINES` | `[]` | Named store and machine selectors the validation may target. |
+| `CONSOLE_LOG_DEBUG_ENABLED` | `false` | Enables the temporary FINE logging workflow. |
+| `CONSOLE_LOG_DEBUG_GRANTS` | `[]` | Exact grants for who may request a temporary level change. |
+| `CONSOLE_LOG_DEBUG_RECOVERY` | unset | A restore-only identity, separate from CLI, browser and collector credentials. |
+| `CONSOLE_LOG_DEBUG_RECOVERY_WORKER_ENABLED` | `false` | Runs the recovery worker that restores logging. Independent of the enable flags above. |
+
+The member administration switch is not an environment variable. It is a local toggle in
+the console, stored in `.runtime/people-writes.json`, off until someone turns it on from
+the machine running the console.
+
+## Write actions
+
+Every capability that can change your Portal is listed here. All of them are off by
+default, all of them require a preview that shows the exact native calls, and none of them
+retry silently.
+
+| Action | Gate | What it changes |
+| --- | --- | --- |
+| Item share and unshare | `CONSOLE_GROUP_SHARING_ENABLED` plus exact grants, and `READ_ONLY` off | Group sharing on an owned item, one saved preview applied once, with a fresh recheck afterwards. Recovery is a new explicit unshare preview, not a rollback. |
+| Member administration | Local writes switch, off by default | Users, roles and groups: create, import from CSV, change role or user type, add to group, reset password, disable, enable, delete; group create, update, ownership, member type, delete; role create, update, delete. Each change is planned first, and the applied request must match the previewed one. |
+| Data Store validation | `CONSOLE_DATA_VALIDATION_ENABLED` plus exact grants and named selectors | A single fixed validation call against one configured server and store. |
+| Temporary FINE logging | `CONSOLE_LOG_DEBUG_ENABLED` plus exact grants, a separate recovery identity and the recovery worker | A short-lived log level change with a saved status and a fresh recheck. The recovery worker restores the previous level. |
+
+What is never written: Portal content, item data, service definitions, certificates,
+gateways, or anything the console was not explicitly configured to touch. There is no
+generic "run this request" endpoint.
+
+## Requirements
+
+- **Python 3.12 or newer** for the backend. The development lock file is
+  `backend/requirements-dev.lock`.
+- **Node.js 22.12+ or 24+** for the frontend.
+- **ArcGIS Enterprise Portal** reachable over HTTPS from the console host. The code is
+  built and tested against 11.4; other versions are unverified, and
+  `CONSOLE_EXPECTED_ARCGIS_VERSION` only labels what you expect.
+- **Optional**: PostgreSQL for durable storage, a private CA bundle, an ArcGIS Server
+  fleet for inventory, a SQL Server or Oracle data store for native database metrics, and
+  Windows/IIS agents for host metrics. Each has its own setup page and none is required to
+  start.
+
+## Security model and limits
+
+- **One destination.** The console talks only to the configured Portal base URL and to
+  explicitly configured inventory bases. Discovery never adds a trusted host, and foreign
+  or external URLs in item data are recorded as evidence and never contacted.
+- **Local only by design.** Both development servers listen on local interfaces. Use this
+  on a trusted machine and a trusted local network, do not port-forward it, and do not
+  expose it beyond the LAN. Remote administration needs authentication in front of it,
+  HTTPS termination, authorization, durable audit storage and the applicable deployment
+  checks.
+- **Sessions and mutations.** Cookies are HttpOnly, `SameSite=Strict` and scoped to `/api`.
+  Mutations require a local origin and a session CSRF token. Failed sign-ins are limited to
+  five per 15 minutes. Sign-in rate limits are per client address, and the development proxy
+  shares one address, so local browsers share that budget.
+- **Evidence, not verdicts.** A healthy probe is not proof a machine is up. A successful
+  search with zero results is not proof an organization has no content. A sharing match is
+  not proof of effective service access. Unknown is a first-class answer throughout.
+- **Log hygiene.** Request access logs are disabled so investigated usernames do not land
+  in server logs, and outbound informational request logging is suppressed. Usernames and
+  search terms do remain in local browser URLs.
+- **Read scope follows the account.** The console can only see what the signed-in Portal
+  account can see. It does not elevate, impersonate or test another user's session.
+
+## Development
 
 From the project root:
 
-```powershell
-python scripts/backend.py check
-python scripts/backend.py probe
-python scripts/backend.py content
+```bash
+python scripts/backend.py check      # backend lint, types and tests
+python scripts/backend.py probe      # two real read-only GET requests
+python scripts/backend.py content    # one real search, allowlisted summary only
 ```
 
-From the frontend directory:
+From `frontend/`:
 
-```powershell
+```bash
 npm run lint
 npm test
 npm run format:check
@@ -319,146 +422,55 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The ordinary backend tests use migrated temporary SQLite storage and mock HTTP
-transports; they never change the real deployment. PostgreSQL integration tests
-are explicitly opt-in against a disposable loopback fixture.
-When the foreground tool's time budget is shorter than the backend gate, use
-`python scripts/backend.py check --background`; it writes
-`.runtime/backend-check-all.log`. Completion requires the final test summary and
-`Backend all check completed successfully.` line, not just successful launch.
-Focused development gates include `--slice history` and `--slice metric-collector`.
-The probe command performs two real read-only GET requests with an eight-second
-timeout, verified TLS, and no redirects.
-The content command performs a real search and prints only the allowlisted item
-summary and visibility scope.
+The backend tests use migrated temporary SQLite storage and mocked HTTP transports. They
+never change a real deployment. If the backend gate outlives your terminal budget, use
+`python scripts/backend.py check --background`, which writes
+`.runtime/backend-check-all.log`; completion is the final test summary plus the
+`Backend all check completed successfully.` line.
+
+Read [development instructions](docs/ai-guidance/Development-Instructions.md) and
+[security checks](docs/ai-guidance/Security-Checks.md) before changing behaviour, and
+follow [the design system](DESIGN.md) when adding screens.
 
 ### Isolated UI fixture
 
-The opt-in [temporary logging fixture](docs/log-debug-fixture.md) adds complete
-synthetic settings and reported/timeout scenarios for the governed logging workflow.
-It uses the existing fixture accounts and leaves production logging disabled.
+For repeatable UI work without any live Portal, start the fixture backend:
 
-For repeatable UI verification without live private content, start the fixture
-backend from the project root:
-
-```powershell
+```bash
 python scripts/backend.py ui-fixture
 ```
 
-In a second terminal at the project root:
+and point a second dev server at it:
 
-```powershell
-$env:CONSOLE_API_TARGET = 'http://127.0.0.1:8001'
-npm --prefix frontend run dev -- --port 5174
+```bash
+CONSOLE_API_TARGET=http://127.0.0.1:8001 npm --prefix frontend run dev -- --port 5174
 ```
 
-Open **http://127.0.0.1:5174**. The fixture backend uses mocked ArcGIS responses
-on port 8001, with synthetic scope labels, fixture names and `.fixture.test` addresses.
-It includes a mixed app/map/service chain, a cycle, a private item, a missing item,
-and an unverified service URL. It does not contact the real Portal. Stop both
-foreground processes with Ctrl+C.
+The fixture serves mocked ArcGIS responses with synthetic names and `.fixture.test`
+addresses, including a mixed app/map/service chain, a cycle, a private item, a missing item
+and an unverified service URL. Sign-in there is synthetic only: `fixture-owner` and
+`fixture-reader` with `fixture-password`. These are fixture credentials, never real
+accounts, and the fixture never contacts a Portal. An optional
+[synthetic service probe preview](docs/service-probe-fixture.md) adds clearly labelled
+manual probes when `CONSOLE_FIXTURE_SERVICE_PROBES=true`.
 
-Synthetic sign-in only: `fixture-owner` / `fixture-password` sees eight items;
-`fixture-reader` / `fixture-password` sees six, and anonymous browsing sees four. These are
-fixture credentials, never real Portal accounts. Invalid credentials exercise
-the safe error state. Backend tests use a controlled clock to verify expiry,
-rate limits, session isolation, stale-cookie replay, and late responses after logout.
+## Repository map
 
-The directory fixture has 26 owner-visible users and 25 reader-visible users,
-three owner-visible groups, 24 planning-group members, and three custom roles.
-Inspect `fixture-analyst` for attributed and unconfirmed membership details, or
-`fixture-user-01` for omitted memberships and privileges. The reader can see the
-public group's metadata but cannot read its member list or the custom-role catalog.
-Search `fixture-unavailable` to exercise a safe request failure. All names are
-synthetic; fixture matching is only a UI test aid, not a replica of Portal indexing.
+```
+backend/app/        FastAPI app: api routes, auth, clients, domain services, operations
+backend/migrations/ Versioned storage migrations
+backend/tests/      Backend test suite with synthetic upstreams
+frontend/src/       React app: api client, features, layout, design system
+frontend/tests/     Frontend tests
+scripts/            Development runners: backend, frontend, TLS fixture
+docs/               Engineering notes, contracts, limits and per-increment evidence
+```
 
-Investigate **Fixture review application** (`ffffffffffffffffffffffffffffffff`)
-as `fixture-analyst` to compare group and organization sharing alongside unknown
-restricted references. `fixture-private` exercises the disabled-account warning,
-and `fixture-missing` exercises unavailable profile evidence. Anonymous reports
-do not read profile or group membership evidence.
+`docs/` is the deep end: each capability has a page that states what it does, what it
+refuses to claim, and how it was verified. Start with
+[implementation status](docs/implementation-status.md), the [roadmap](docs/roadmap.md) and
+the [full specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
 
-Inventory uses the real clients, registry, inspection, traces and snapshot storage
-against synthetic upstream responses. It includes one trusted and one unconfigured
-server, started/stopped service runtime, a denied folder, unknown OS/connectivity,
-and valid/expired certificate metadata. No gateway is configured. The fixture owner's
-separate synthetic backend credential supports a real durable inventory collector;
-the reader cannot see the owner's stored snapshot. These are not live measurements.
+## License
 
-The fixture uses a separate ignored `.runtime/fixture-operations.sqlite3` file
-with the real storage and worker. Collector probes take two seconds each: the
-first run returns valid responses, the second retries a transient HTTP 503, and
-the third reports an HTTP-200 ArcGIS error; the cycle repeats within that process.
-These timings can classify otherwise valid responses as Degraded. Queued runs,
-trace history, and paused/enabled schedule definitions survive fixture restarts;
-sign-in sessions do not. Pause test schedules when finished.
-
-An optional [synthetic Server/service probe preview](docs/service-probe-fixture.md)
-adds clearly labelled manual Performance selections when
-`CONSOLE_FIXTURE_SERVICE_PROBES=true`. It uses an owned localhost HTTPS peer and
-fixed synthetic admission; default fixture behavior and source identities are
-preserved. The guide includes an isolated database setup and focused test gate.
-
-## Scope and security
-
-- Health results describe endpoint responses from the Console host. A timeout,
-  connection/TLS failure, authentication requirement, or unexpected response is
-  Unknown; it is not proof that a Portal machine is down.
-- HTTP 200 ArcGIS error bodies are treated as failed checks. Successful public
-  probes do not establish another user's access to protected content.
-- Automatic health requests share a 30-second cache per backend process. Manual refresh
-  runs new probes after a five-second minimum interval and coalesces concurrent retries.
-- Expected version 11.4 is user-supplied configuration, not a detected version.
-- Content search supports query, owner, type, sharing filters, and 20-item UI
-  pages. It reads the Portal search index, not a complete organization inventory;
-  narrow the filters when the 10,000-start paging limit is reached.
-- Dependencies inspect common item-data references from mixed app types, maps,
-  and service metadata. Inspections are bounded to depth 3, 25 nodes, 80 links,
-  20 seconds including queue time, and 2 MB per response. Cycles, duplicate links,
-  unavailable items, unsupported data, and truncation stay explicit.
-- External service and foreign Portal URLs are recorded as unverified evidence
-  and never fetched. Custom code, resources, relatedItems, and reverse dependencies
-  are outside this increment.
-- Access reports identify public sharing restrictions and named-user sharing
-  prerequisites. Entering a username does not authenticate or impersonate that
-  user. Signed-in reports compare observed profile memberships and account state,
-  this Portal's organization ID, and visible item groups. Privileges, service
-  authorization, and an actual user session are not tested; no result claims
-  effective user access. Evidence adds at most 15 seconds to the graph's 20-second
-  budget, including queue time, and retains partial results with explicit limits.
-- Directory observations join Access Investigation only as reported evidence.
-  Users/groups search and members/roles use 20-row pages, with a 10,000-start limit.
-  Profiles retain at most 100 returned groups and 256 privileges with explicit
-  truncation; each item's visible shares retain at most 100 unique groups. Missing
-  facts remain unknown. Group bucket names describe the operator, not the subject.
-- The Console has no Portal writes or separate Console role controls. Private
-  durable history, private inventory snapshots and collector jobs/schedules use
-  versioned storage. Native service history and metric snapshots are private to
-  the exact Portal/account and current configured source identity. Authenticated
-  collectors require separate backend credentials;
-  shared deployment remains future work.
-  Browser sign-in uses the Portal account's
-  read permissions. Startup helpers disable request access logs to keep investigation
-  usernames out of server logs; outbound HTTP informational request logging is also
-  suppressed. Usernames and search terms remain in local browser URLs.
-- Both servers listen on all local interfaces (localhost and this machine's
-  local network). Use this development setup only on a trusted local network:
-  anyone on that network can open the Console. Do not port-forward it and do
-  not expose it beyond the LAN. Remote administration requires authentication,
-  HTTPS termination, authorization, durable audit storage, and the applicable
-  deployment checks.
-- Cookies are HttpOnly, SameSite=Strict, restricted to `/api`, and rotate on
-  identity changes. Mutations require a local (loopback or local-network)
-  Origin on the configured scheme and port, and a session CSRF token. The HTTP
-  local setup omits Secure; local services share host cookies across ports.
-  Local-network traffic is visible to other hosts on that network, so use this
-  setup only on a trusted computer and a trusted local network. HTTPS origins
-  set Secure.
-- Sessions are bounded to 16 authenticated and 256 other contexts. Failed
-  sign-ins are limited to five per 15 minutes. The development proxy shares one
-  local client address, so this failure budget is shared by local browsers.
-- Keep TLS verification enabled. For an internal certificate authority, configure
-  `CONSOLE_CA_BUNDLE` with the trusted CA bundle path on the Console host.
-
-See [implementation status](docs/implementation-status.md) for the implemented
-boundaries and the remaining roadmap.
+MIT. See [LICENSE](LICENSE).

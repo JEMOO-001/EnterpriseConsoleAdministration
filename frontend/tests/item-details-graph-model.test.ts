@@ -338,9 +338,9 @@ describe('graphStatusLabel', () => {
     assert.equal(graphStatusLabel('ok'), 'Responding')
     assert.equal(graphStatusLabel('broken'), 'Blocked')
     // "Not checked" is not a verdict: the Console never contacted the
-    // thing. "Unknown" read like a third verdict, which is what the maintainer
-    // asked about — if it responds we say Responding, if it does not
-    // we say Blocked, and if we never checked we say so plainly.
+    // thing. "Unknown" read like a third verdict, so the labels say what
+    // happened: if it responds we say Responding, if it does not we say
+    // Blocked, and if we never checked we say so plainly.
     assert.equal(graphStatusLabel('unknown'), 'Not checked')
   })
 })

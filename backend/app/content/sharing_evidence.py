@@ -30,7 +30,7 @@ MAX_INTEGER = 2**53 - 1
 # Feature / Map / Image / Vector Tile services. Every other safety rule
 # still applies unchanged to service items (owner, admin control, private,
 # not protected, exact grants, verified evidence). Hosted services are
-# admitted since 2026-11-16 by the maintainer's explicit approval that day: a hosted
+# admitted since 2026-11-16 by an explicit operator decision: a hosted
 # service goes through exactly the same governed path as a referenced one,
 # because Portal shares it through the same owner share endpoint and the
 # evidence fields are identical. Only the "distributed collaboration"
