@@ -47,7 +47,7 @@ whole-product audit. Existing 324 backend regressions remain passing.
 ## Capture evidence
 
 Files are under the local visualization directory
-`C:/Users/RTX/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`:
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`:
 
 - `operations-history-desktop.png` and `operations-history-mobile.png`
 - `operations-trace-desktop.png`, `operations-trace-user-643.png`, and `operations-trace-mobile.png`

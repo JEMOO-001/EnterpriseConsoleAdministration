@@ -91,7 +91,6 @@ browser/session data, outside skills/source and live/native execution remain exc
 - frontend/tests/archive-requests.test.ts
 - docs/alerts-archive-request-recovery-plan.md
 - docs/alerts-archive-request-recovery.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

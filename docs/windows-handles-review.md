@@ -9,7 +9,7 @@ This is a controller review record, not a claim of full product completion.
 ## Responsibility and authorization
 
 The human approved the remaining-work source boundary on2026-10-21. The minimal
-manifest is docs/claude-windows-handles-implementation-brief.md. Claude authored
+manifest is the implementation brief for this change. It was authored
 all product, tests, runner and feature docs; Codex only assigned, challenged,
 reviewed, requested rework and independently validated. One Claude session:
 00404b76-bd67-43dd-abba-360d2e5d95f4, actual claude-opus-5-5 with High requested,

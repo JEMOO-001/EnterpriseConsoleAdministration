@@ -8,7 +8,7 @@ These instructions apply to all Portal Console code. Read this file and
 - Build a custom administration console for the entire ArcGIS Enterprise 11.4
   environment, including mixed application types and their dependencies.
 - Backend: Python and FastAPI. Frontend: React, TypeScript, and Vite.
-- Target operating system: Windows. Target Portal: `https://map.foe.gov.eg/portal`.
+- Target operating system: Windows. Target Portal: `https://portal.example.com/portal`.
 - Deliver usable increments. Keep the full product scope in the specification;
   identify the functionality that is actually implemented in each increment.
 

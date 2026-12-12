@@ -62,7 +62,6 @@ separate gap.
 - frontend/src/features/alerts/AlertsPage.tsx
 - frontend/tests/alert-records.test.ts
 - docs/alerts-durable-outcome-recovery.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

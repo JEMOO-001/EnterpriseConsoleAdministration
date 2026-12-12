@@ -18,8 +18,7 @@ Changed manifest for this increment:
 - backend/tests/test_sharing_authority.py (synthetic peers/real SessionStore)
 - scripts/backend.py (fixed item-sharing-authority format/check slice)
 - docs/governed-sharing-evidence.md
-- docs/claude-governed-group-sharing-design.md (header override)
-- docs/continuation.md, docs/roadmap.md, docs/implementation-status.md
+- docs/roadmap.md, docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md
 
 Read-only source: existing clients/sharing.py, observer.py, inventory/client.py/

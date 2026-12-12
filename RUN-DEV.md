@@ -16,7 +16,7 @@ For a new checkout, complete the first-time setup below first.
 ### Terminal 1 — backend
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration'
+cd 'C:\projects\portal-console'
 python scripts/backend.py serve
 ```
 
@@ -26,7 +26,7 @@ The project helper automatically uses the root `.venv`; activating it is unneces
 ### Terminal 2 — frontend
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration\frontend'
+cd 'C:\projects\portal-console\frontend'
 npm run dev
 ```
 
@@ -57,7 +57,7 @@ npm --version
 From the project root, create the environment and install the locked dependencies:
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration'
+cd 'C:\projects\portal-console'
 python -m venv .venv
 python -m pip --python .venv install -r backend/requirements-dev.lock
 ```
@@ -69,7 +69,7 @@ Copy-Item .env.example .env
 ```
 
 Preserve an existing `.env`; do not replace its settings or credentials. The
-default Portal is `https://map.foe.gov.eg/portal`. Keep credentials in backend
+default Portal is `https://portal.example.com/portal`. Keep credentials in backend
 configuration, never in frontend environment files or Git.
 
 Inspect the configured database and apply its versioned migrations before startup:
@@ -87,7 +87,7 @@ use their configured migration identity; see
 Install frontend dependencies:
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration\frontend'
+cd 'C:\projects\portal-console\frontend'
 npm ci
 ```
 
@@ -108,7 +108,7 @@ The following example uses backend 8002 and frontend 5175.
 Terminal 1:
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration'
+cd 'C:\projects\portal-console'
 $env:CONSOLE_ORIGIN = 'http://127.0.0.1:5175'
 python scripts/backend.py serve --port 8002
 ```
@@ -116,7 +116,7 @@ python scripts/backend.py serve --port 8002
 Terminal 2:
 
 ```powershell
-cd 'D:\Projects\Portal Console Administration\frontend'
+cd 'C:\projects\portal-console\frontend'
 $env:CONSOLE_API_TARGET = 'http://127.0.0.1:8002'
 npm run dev -- --port 5175 --strictPort
 ```

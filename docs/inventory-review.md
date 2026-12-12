@@ -50,7 +50,7 @@ roadmap/acceptance documentation is reconciled without visual redesign.
   backend identity. Snapshot survives restart, reader latest empty, ended sessions private.
 
 Final valid captures under
-`C:/Users/RTX/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`:
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`:
 
 1. inventory-services-desktop.png
 2. inventory-certificates-desktop.png

@@ -1,7 +1,7 @@
 # Portal authentication increment
 
 The user confirmed Portal username/password sign-in for ArcGIS Enterprise 11.4
-at `https://map.foe.gov.eg/portal`. This increment implements that built-in flow
+at `https://portal.example.com/portal`. This increment implements that built-in flow
 for a trusted local Console. The remaining roadmap is in [roadmap.md](roadmap.md).
 
 ## Acceptance

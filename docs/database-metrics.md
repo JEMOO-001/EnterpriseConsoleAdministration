@@ -54,7 +54,7 @@ Backend environment configuration uses JSON arrays, with defaults `[]`:
 
 ```text
 CONSOLE_DATABASE_METRIC_SOURCES=[{"key":"gdb-a","engine":"sqlserver","connection":{"engine":"sqlserver","host":"db.example","port":1433,"database":"enterprise-gdb","username":"monitoring-reader","password":"replace-with-backend-secret"}}]
-CONSOLE_DATABASE_METRIC_READ_GRANTS=[{"source":"gdb-a","portal_url":"https://map.foe.gov.eg/portal","username":"ExactPortalUsername"}]
+CONSOLE_DATABASE_METRIC_READ_GRANTS=[{"source":"gdb-a","portal_url":"https://portal.example.com/portal","username":"ExactPortalUsername"}]
 ```
 
 A configured source may set `connection` to null to keep its explicit granted setup

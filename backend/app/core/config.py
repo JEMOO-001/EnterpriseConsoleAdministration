@@ -47,7 +47,7 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
-    portal_url: str = "https://map.foe.gov.eg/portal"
+    portal_url: str = "https://portal.example.com/portal"
     expected_arcgis_version: str = "11.4"
     target_os: str = "Windows"
     probe_timeout_seconds: float = Field(default=8, ge=1, le=30)

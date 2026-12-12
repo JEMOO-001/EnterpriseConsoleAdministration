@@ -57,7 +57,7 @@ tests, and diff were reviewed by root and the fresh reviewer. Root implemented t
 UI, validated the synthetic behavior, and reran the checks before the checkpoint.
 
 Capture directory on the verification host:
-`C:/Users/RTX/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
 Files: `access-membership-desktop.png`, `access-membership-mobile.png`,
 `access-membership-user-643.png`, `access-membership-disabled-mobile.png`,
 `access-membership-unavailable-desktop.png`, and `access-membership-anonymous-mobile.png`.
