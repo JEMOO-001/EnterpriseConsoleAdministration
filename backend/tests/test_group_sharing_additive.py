@@ -731,7 +731,7 @@ def test_unshare_of_the_last_group_returns_the_item_to_private(peer: AdditivePee
 def test_direct_unshare_of_a_portal_shared_item_applies_and_recheck_verifies(
     peer: AdditivePeer,
 ) -> None:
-    """the maintainer's 2026-11-25 live failure: the item was shared with two groups
+    """the operator's 2026-11-25 live failure: the item was shared with two groups
     from Portal, never through the Console, so no reserved recovery existed
     and the unshare 409'd before any Portal POST. The direct claim now
     creates its own action row, and the preview shows the group that stays.

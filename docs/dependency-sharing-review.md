@@ -4,7 +4,7 @@ Status2026-10-22: Codex ordinary-usage fallback implementation saved and locally
 verified. Independent source review is complete with no blocker. Its copy-only
 closeout (access-link label "Choose a user to investigate this item’s access")
 is accepted after Codex diff/lint/format/types/build review; main499.79kB/lazy
-panel2.03kB, no warning. See dependency-sharing-independent-review-2026-10-22.md.
+panel2.03kB, no warning.
 Native/mounted/full-product acceptance remains pending.
 
 The existing bounded dependency inspection now compares each observed directed

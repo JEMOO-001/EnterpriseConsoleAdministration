@@ -22,7 +22,7 @@ function Planned({ phase, what }: { phase: number; what: string }) {
       <Tag tone="info">planned · phase {phase}</Tag>
       <h2 style={{ fontSize: 24, margin: '12px 0 6px' }}>{what}</h2>
       <p className="j-muted">
-        This page is designed (see docs/design) and not built yet. Build order is in docs/BUILD-PLAN.md.
+        This page is designed and not built yet.
       </p>
     </Card>
   )

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { typeBadgeStyle } from '../src/features/easy/type-badge.ts'
 
 describe('typeBadgeStyle', () => {
-  it('colours every type the maintainer asked for, with the Portal name as the label', () => {
+  it('colours every type the operator asked for, with the Portal name as the label', () => {
     assert.deepEqual(typeBadgeStyle('Web Map'), {
       label: 'Web Map',
       className: 'easy-type-web-map',

@@ -47,7 +47,7 @@ existing failure-response size assertion; no previous assertion was weakened.
 Round1 author proof reproduced8 backend cases and one browser test failing before
 fixes. Codex accepted the minimal availability/completeness pair guards, outer
 database-history kind guard and bounded held-request finally release/cancel/wait.
-See `claude-host-clock-review-round-1.md`. No existing test files changed.
+ No existing test files changed.
 Legitimate partial/unavailable accepted native evidence, IIS-only captures,
 SOURCES_DISABLED setup and legacy clock=None must remain supported.
 

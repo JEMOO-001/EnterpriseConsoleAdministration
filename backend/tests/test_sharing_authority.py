@@ -245,7 +245,7 @@ def test_layer_and_service_item_types_are_verified_candidates_like_web_maps(item
     ],
 )
 def test_hosted_service_items_are_verified_candidates_like_referenced_ones(part, changes):
-    # Hosted services admitted 2026-11-16 by the maintainer's explicit approval: they
+    # Hosted services admitted 2026-11-16 by the operator's explicit approval: they
     # go through exactly the same governed path as a referenced service.
     def modify(path, body, _):
         if path == PATHS[2]:

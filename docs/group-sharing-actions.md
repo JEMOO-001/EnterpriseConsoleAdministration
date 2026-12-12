@@ -24,7 +24,7 @@ completed accepted share for the same item and group, so the one-shot apply,
 fence and receipt rules are unchanged; the recovery endpoint is unchanged and
 still builds its unshare preview from a completed accepted share. No live
 Portal dispatch was executed from this machine for the fix; live retest by
-the maintainer on localhost is still pending.
+the operator on localhost is still pending.
 
 Minimal changed manifest: new backend/app/content/sharing_dispatch.py and
 backend/tests/test_group_sharing_actions.py; existing
@@ -108,7 +108,7 @@ again. The fix:
   not gated: the fence must exist for a recovery or direct unshare to claim.
 - Already-stuck items: a fence whose owning action is already a completed
   accepted unshare is stale and is released by the next share preview check or
-  share claim, in the same transaction. the maintainer's local database already holds
+  share claim, in the same transaction. the operator's local database already holds
   such a stale fence for Sample Web Map from the 2026-11-15 cycle; after
   pulling this fix and restarting the backend, the next share preview releases
   it automatically — no hand-deleted database row and no further unshare is
@@ -276,12 +276,12 @@ fixed POST per apply), a Map Service previews, the plan marks a web map's
 layer `share` and the per-item path then applies it, and the safety refusals
 (foreign owner, protected, non-admin, wrong subject, missing grant,
 unsupported type, hosted service) still hold. Live Portal 11.4 retest by
-the maintainer on localhost is still pending, and hosted layers will need the Portal
+the operator on localhost is still pending, and hosted layers will need the Portal
 itself (or a separate decision on the hosted exclusion) until then.
 
 ## Addendum — hosted services admitted (2026-11-16, synthetic verification only)
 
-the maintainer approved this at 14:54 EET on 2026-11-16 ("Yes, allow hosted services
+the operator approved this at 14:54 EET on 2026-11-16 ("Yes, allow hosted services
 too"). This supersedes the hosted paragraphs of the layer-sharing addendum
 above: the separate policy decision it was waiting for has now been made.
 
@@ -312,12 +312,12 @@ are verified candidates and that "distributed collaboration" items still fail;
 shares, unshares and shares again end to end through the real Console fixture,
 that a hosted service with a foreign owner / protected / non-admin / wrong
 subject / missing grant is still refused, and that the dependency plan marks a
-hosted layer `share`. Live Portal 11.4 retest by the maintainer on localhost is still
+hosted layer `share`. Live Portal 11.4 retest by the operator on localhost is still
 pending.
 
 ## Addendum — in-Console approval replaces the per-item .env edit (2026-11-16, synthetic verification only)
 
-the maintainer approved this at 16:10 EET on 2026-11-16: sharing no longer needs a
+the operator approved this at 16:10 EET on 2026-11-16: sharing no longer needs a
 `.env` edit per item. The confirm tick in the Console IS the approval.
 
 How it works: on the Sharing screen, Step 3 shows an approval tick once an
@@ -370,5 +370,5 @@ operation / username / Portal are refused, a revoked approval blocks the next
 preview at once and re-approving restores it, confirming records the approval,
 an approval does not bypass evidence or the fence, and a root approval does
 not approve a layer (the plan keeps the layer `not_granted` until its own
-pair is recorded). Live Portal 11.4 retest by the maintainer on localhost is still
+pair is recorded). Live Portal 11.4 retest by the operator on localhost is still
 pending.

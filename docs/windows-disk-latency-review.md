@@ -57,7 +57,6 @@ readOnlyViolation=false. Complete plan was reviewed. Codex accepted one raw
 collection per existing read and required closed DTO states, real division,
 nonzero tiny-value presentation, explicit continuity/freshness limits and safe
 volume admission. Same-session Phase B62676, rework77627 and docs24330 all exited0.
-See exact design/review artifacts in continuation.md.
 
 1. Receive a read-only design from exact Opus 5.5 High, verifying actual model and
    read-only tripwire. Challenge identity, count/zero, timing, cleanup and compatibility.

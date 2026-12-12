@@ -57,7 +57,7 @@ behavior on deployment Windows remains unverified. No live registry was touched.
 - Source count is81 agent cases +43 Console cases =124, explaining811+124=935;
   the initial closing source estimate80 was off by one. Do not pad tests.
 
-See claude-windows-restart-indicators-review-round-1.md. Codex inspected all rework.
+ Codex inspected all rework.
 The two finalizers use cancellation and asyncio.wait with a three-second bound,
 retrieve a finished task's exception, preserve caller cancellation and assert an
 unsettled result only after the original body succeeds. An arbitrary task ignoring

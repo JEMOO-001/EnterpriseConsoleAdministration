@@ -469,7 +469,7 @@ docs/               Engineering notes, contracts, limits and per-increment evide
 `docs/` is the deep end: each capability has a page that states what it does, what it
 refuses to claim, and how it was verified. Start with
 [implementation status](docs/implementation-status.md), the [roadmap](docs/roadmap.md) and
-the [full specification](docs/Data%20About%20Idea/portal-console-full-spec.md).
+the [full specification](docs/spec/portal-console-full-spec.md).
 
 ## License
 

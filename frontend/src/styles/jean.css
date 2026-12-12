@@ -1,4 +1,4 @@
-/* Jean design kit ("Calm Home"). Spec: docs/UI-KIT.md.
+/* Jean design kit ("Calm Home"). Tokens and rules for the redesigned UI. 
    System font only. Colour always comes with a word. No decorative motion. */
 .j-shell{min-height:100vh;background:#f4f1ec;color:#1d1b19;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;letter-spacing:-.01em}
 .j-top{display:flex;align-items:center;gap:22px;padding:16px 40px;flex-wrap:wrap}

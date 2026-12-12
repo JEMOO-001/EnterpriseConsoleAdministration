@@ -15,7 +15,7 @@ const TABS = [
   ['/monitoring', 'Monitoring'],
 ] as const
 
-/** Top bar with the 8 agreed tabs. See docs/UI-KIT.md section 4. */
+/** Top bar with the eight agreed tabs. */
 export function JeanLayout() {
   const session = useConsoleSession()
   const { data } = useHealthOverview()

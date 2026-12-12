@@ -15,7 +15,7 @@ workspace. The snapshot contains 12 files, 62,160 bytes; SHA-256 hashes and byte
 counts were recorded. No .env, credentials, runtime database/logs, browser/session
 data, Git metadata or unrelated dependency source was copied.
 
-The documented [Claude Delegate skill](</C:/projects/.codex/skills/claude-delegate/SKILL.md>)
+The documented [Claude Delegate skill](</<local>/.codex/skills/claude-delegate/SKILL.md>)
 relay runs in read-only plan mode with Read/Glob/Grep only, a 24-turn cap and an
 eight-minute watchdog. Claude Code 2.1.291 reports a signed-in first-party account;
 the child environment removes API/cloud-provider credential variables and does
@@ -119,7 +119,7 @@ and wait for the next human go-ahead.
 ## Artifacts
 
 Artifacts are local under:
-`C:/projects/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
 
 - `claude-hour-timeline-snapshot-20261018/`: only the approved frozen files.
 - `hour-timeline-review-manifest-20261018.json`: approved paths/byte counts/hashes.

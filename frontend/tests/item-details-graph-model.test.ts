@@ -256,7 +256,7 @@ describe('buildStructureGraph', () => {
   })
 
   it('keeps every title segment a whole word, so a title never breaks mid-word', () => {
-    // the maintainer's screenshot showed "Permis sion", "Catego ry" and
+    // the operator's screenshot showed "Permis sion", "Catego ry" and
     // "gis.co m": the node renders one line per " / " segment and the
     // title wraps only at spaces, so each segment must be a whole
     // word (or words) — never a fragment of one.

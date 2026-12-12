@@ -40,7 +40,7 @@ export function AssistantCard() {
         <Tag tone="ok">free</Tag> Works offline by matching phrases. It only points you to the right page and never changes anything. A smarter
         AI option is off and not set up.
       </p>
-      <input className="j-input" aria-label="Ask" placeholder="For example: Ahmed cannot open the flood map" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+      <input className="j-input" aria-label="Ask" placeholder="For example: can Sam open the flood map" value={text} onChange={(e) => setText(e.currentTarget.value)} />
       {found ? (
         <p>
           {found.answer} <Link className="j-btn" to={found.to}>Go there</Link>

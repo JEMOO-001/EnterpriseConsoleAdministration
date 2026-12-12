@@ -237,7 +237,7 @@ def test_direct_unshare_without_a_console_share_claims_and_releases_the_fence(tm
     """A Portal-shared item has no reserved recovery row, so a direct
     unshare creates its own action row and fence instead of refusing.
 
-    This is the maintainer's 2026-11-25 live failure: a Web Map shared with two
+    This is the operator's 2026-11-25 live failure: a Web Map shared with two
     groups from Portal, unshared from one group through the Console, got a
     409 before any Portal POST because claim() required a reservation that
     only a Console share creates.
@@ -370,7 +370,7 @@ def test_stale_fence_from_completed_accepted_unshare_is_released_on_next_share(t
             await store.complete(recovery_intent, "accepted")
             assert await counts(database) == (0, 2, 0)
             # A database written before the release policy existed: the fence
-            # row survived the completed accepted unshare, as on the maintainer's local
+            # row survived the completed accepted unshare, as on the operator's local
             # database for Sample Web Map after the 2026-11-15 cycle.
             async with database.transaction() as session:
                 await session.execute(

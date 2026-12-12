@@ -4,7 +4,7 @@ CURRENT2026-10-23: Initial independent source review returned; Claude same-sessi
 corrections were fully reviewed and local-green259backend/43.72s and311frontend/
 2412.0734ms plus lint/format/types/build (main496.64kB/panel4.09kB). New independent
 correction closure remains pending because the original reviewer authored rework.
-See checkpoint-2026-10-23-review-corrections.md and CURRENT continuation. Historical
+ Historical
 220/307 proof below predates these changes; native/mounted/product limits persist.
 
 Implementer: Codex ordinary-usage fallback during the actually reported Claude

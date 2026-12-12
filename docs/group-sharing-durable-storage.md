@@ -61,7 +61,7 @@ A share preview for a fenced item is refused at preview time with
 `GROUP_SHARING_ITEM_FENCED` (409) and a clear message, before any Portal
 evidence read, instead of saving a preview that can never apply. A fence whose
 owning action is already a completed accepted unshare — written before this
-policy existed, as on the maintainer's local database after the 2026-11-15 share/unshare
+policy existed, as on the operator's local database after the 2026-11-15 share/unshare
 cycle — is stale and is released by the next share preview check or share
 claim; no hand-deleted database row and no further unshare is needed. No
 schema change or migration was needed; fences are runtime data. A fence-release

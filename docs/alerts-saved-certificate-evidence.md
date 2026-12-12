@@ -72,7 +72,6 @@ Minimal changed manifest:
 - frontend/tests/certificate-evidence.test.ts
 - docs/alerts-saved-certificate-evidence-plan.md
 - docs/alerts-saved-certificate-evidence.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

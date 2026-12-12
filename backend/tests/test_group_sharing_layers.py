@@ -7,7 +7,7 @@ governed path as a Web Map (saved preview, one confirmation, one fixed native
 POST, fresh recheck). The safety rules still refuse a foreign owner, a
 protected or non-admin item, a wrong subject, a missing grant, an unsupported
 type and a distributed-collaboration item. A hosted Feature Service goes
-through the same path too (admitted 2026-11-16 by the maintainer's explicit approval);
+through the same path too (admitted 2026-11-16 by the operator's explicit approval);
 only "distributed collaboration" keeps its exclusion.
 """
 
