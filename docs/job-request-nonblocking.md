@@ -139,7 +139,6 @@ Concrete changed manifest:
 - frontend/tests/job-notice-attempts.test.ts
 - docs/job-request-nonblocking.md
 - docs/notice-archive-reopening-plan.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

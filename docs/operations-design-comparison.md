@@ -112,7 +112,7 @@ Source inspection covered:
 All ten existing captures were opened for this comparison. They are local
 synthetic fixture evidence, not live Portal observations or shipped raster assets.
 Their directory is
-`C:/projects/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
 
 | Saved capture | Evidence |
 | --- | --- |

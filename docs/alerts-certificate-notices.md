@@ -164,7 +164,6 @@ Actual changed manifest:
 - docs/alerts-certificate-notice-plan.md
 - docs/notice-archive-reopening-plan.md
 - docs/alerts-certificate-notices.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

@@ -127,7 +127,6 @@ Task-necessary approved project source/synthetic tests only:
 - frontend/tests/incident-requests.test.ts
 - docs/incidents-request-recovery-plan.md
 - docs/incidents-request-recovery.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

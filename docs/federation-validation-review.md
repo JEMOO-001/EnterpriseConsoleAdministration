@@ -8,7 +8,7 @@ and accepted their independent proof and retained limits. No code/tests/runner d
 observed; the only command in closeout was whitespace. Source/test/doc review and
 bounded independent checks are accepted. Native11.4/mounted/full-product acceptance
 remains pending; no health/global-success/atomic-identity/remote-cancel promise.
-See checkpoint-2026-10-21-federation-validation.md. No Git commit was retried.
+ No Git commit was retried.
 
 ### Completed round1 sequence
 
@@ -46,7 +46,7 @@ saved but unaccepted. Initial author checks below are not independent verificati
 No feature gates or further review ran after the stop. Scheduled follow-up/native
 Goal are paused. Resume requires a human instruction, fresh source inspection of
 the round1 changes, review of the appended security guidance, then independent
-verification after freezing source. See checkpoint-2026-10-21-stop.md. Historical
+verification after freezing source. Historical
 "next" instructions below do not authorize work while paused.
 
 Status2026-10-21: revised read-only design9471 TERMINALexit0, complete stdout

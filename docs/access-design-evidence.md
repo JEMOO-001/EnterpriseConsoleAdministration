@@ -35,7 +35,7 @@ Finished source inspected:
 All six supplied images were opened and visually inspected. They are local
 synthetic review evidence outside the repository, not shipped assets or live
 Portal observations. Their directory is
-`C:/projects/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
+`<local>/.codex/visualizations/2026/10/07/01a1163d-1034-7610-b0fb-b929ec5e8239/`.
 
 | Exact image inspected | Observed evidence |
 | --- | --- |
