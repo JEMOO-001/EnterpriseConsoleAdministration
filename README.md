@@ -272,10 +272,10 @@ python scripts/backend.py serve     # API on http://127.0.0.1:8000
 npm --prefix frontend run dev       # UI on  http://127.0.0.1:5173
 ```
 
-Open `http://127.0.0.1:5173`. If no Portal address is configured yet, the console shows a
-setup screen; it can only be saved from the machine running the console, so nobody can
-redirect your sign-in remotely. Then sign in with a Portal account, or keep browsing
-anonymously to see only public content.
+Open `http://127.0.0.1:5173`. The Portal address comes from `.env`, and you can also set
+it from **Settings, Connections**; that form only accepts saves from the machine running
+the console, so nobody can redirect your sign-in remotely. Then sign in with a Portal
+account, or keep browsing anonymously to see only public content.
 
 `RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
 
