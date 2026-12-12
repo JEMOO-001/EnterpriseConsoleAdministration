@@ -1,5 +1,5 @@
 import { authApi } from './auth.ts'
-import { boundedSignal, consoleResult } from './session-read.ts'
+import { ConsoleReadError, boundedSignal, consoleResult } from './session-read.ts'
 import {
   MAX_ALERT_REVISION,
   parseArchivePreview,
@@ -118,6 +118,14 @@ export function canPreviewRule(rule: RuleState): boolean {
 const fallback =
   'The local alert request could not finish. Inspect status or its receipt before another evaluation.'
 
+// A private refusal keeps its HTTP kind but never the text that came with it: a
+// gateway or proxy body is upstream text, so the caller's safe message replaces it.
+function privateRefusal(error: unknown, message: string): unknown {
+  return error instanceof ConsoleReadError
+    ? new ConsoleReadError(error.status, message, error.traceId)
+    : error
+}
+
 async function read<T>(path: string, signal: AbortSignal, fallbackMessage = fallback): Promise<T> {
   const bounded = boundedSignal(signal)
   bounded.throwIfAborted()
@@ -128,9 +136,13 @@ async function read<T>(path: string, signal: AbortSignal, fallbackMessage = fall
     headers: { Accept: 'application/json', 'X-Console-Request': '1' },
   })
   bounded.throwIfAborted()
-  const result = await consoleResult<T>(response, { activity: false, fallbackMessage })
-  bounded.throwIfAborted()
-  return result
+  try {
+    const result = await consoleResult<T>(response, { activity: false, fallbackMessage })
+    bounded.throwIfAborted()
+    return result
+  } catch (error) {
+    throw privateRefusal(error, fallbackMessage)
+  }
 }
 
 async function verifiedContext(context: string, signal: AbortSignal) {
@@ -162,9 +174,13 @@ async function change<T>(
     body: JSON.stringify(body),
   })
   signal.throwIfAborted()
-  const result = await consoleResult<T>(response, { fallbackMessage })
-  signal.throwIfAborted()
-  return result
+  try {
+    const result = await consoleResult<T>(response, { fallbackMessage })
+    signal.throwIfAborted()
+    return result
+  } catch (error) {
+    throw privateRefusal(error, fallbackMessage)
+  }
 }
 
 export { read as readPrivateAlert, change as changePrivateAlert }
