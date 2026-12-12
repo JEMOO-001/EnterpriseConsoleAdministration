@@ -1,27 +1,20 @@
-# Confirmed environment
+# Reference deployment
 
-The user confirmed on 2026-10-20 that their database is **SQL Server**.
+The shape the console is built and tested against.
 
-| Area | Confirmed scope |
+| Area | Scope |
 |---|---|
-| ArcGIS | Enterprise 11.4 at `https://portal.example.com/portal` |
+| ArcGIS | Enterprise 11.4 |
 | Host platform | Windows |
-| User database / database monitoring target | SQL Server; version, authentication mode and connection details are not yet provided |
-| Console history and audit storage | Separate application storage; the code defaults to local SQLite. The current runtime configuration was not inspected. |
+| User database / database monitoring target | SQL Server |
+| Console history and audit storage | Separate application storage; the code defaults to local SQLite, PostgreSQL is supported for a durable deployment |
 
-SQL Server monitoring is already implemented behind the fixed, supervised native
-transport. Its driver, TLS, permissions and actual native connection still require
-environment acceptance. See [SQL Server transport and setup](sqlserver-transport.md).
-Do not infer those checks have passed from synthetic tests.
+SQL Server monitoring is implemented behind the fixed, supervised native transport. Its
+driver, TLS, permissions and the native connection still require environment acceptance;
+see [SQL Server transport and setup](sqlserver-transport.md). Synthetic tests do not
+establish that those checks have passed.
 
-The Console also supports an optional PostgreSQL history backend. Previous
-PostgreSQL query-compilation and pending-acceptance notes describe that optional
-implementation; they do not establish PostgreSQL in the user's environment or make
-it a prerequisite for this setup. SQL Server monitoring does not currently make
-SQL Server a supported Console-history storage backend. No storage migration,
-driver installation, credential acquisition or runtime configuration change is
-authorized by this clarification.
-
-Future handoffs should name **SQL Server native monitoring acceptance** when
-describing this environment. Keep optional-backend compatibility proof separate
-from the user's deployment requirements.
+The Console also supports an optional PostgreSQL history backend. That backend is a
+supported option, not a prerequisite: SQL Server monitoring does not make SQL Server a
+supported Console-history storage backend, and the default SQLite file is development
+storage rather than a durable deployment.

@@ -236,7 +236,6 @@ Minimal changed manifest:
 - docs/job-request-nonblocking.md
 - docs/job-notice-implementation.md
 - docs/alerts-certificate-notices.md
-- docs/continuation.md
 - docs/roadmap.md
 - docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md

@@ -57,7 +57,7 @@ explain the276 slice count. No native-projection blocker identified. Existing
 outcome assertions remain. Round1 requests: always release and boundedly settle
 the held request in finally, express stable distinct InventoryPage identities so
 cross-section search cannot hide new results, and correct related proof/POST/six-
-section wording. See claude-portal-platform-review-round-1.md. The React identity
+section wording. The React identity
 finding follows source and primary React documentation; no mounted reproduction
 is claimed. Rework57528 is TERMINALexit0 in the SAME session, requested exact
 Opus5.5 High. Codex inspected and accepted all rework: finally releases the peer,

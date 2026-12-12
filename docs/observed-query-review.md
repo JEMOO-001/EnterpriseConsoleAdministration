@@ -37,7 +37,7 @@ also clear. These are source reviews, not live-environment acceptance.
 
 ## Approved Claude mapping review and debate
 
-Used the [Claude Delegate skill](</C:/projects/.codex/skills/claude-delegate/SKILL.md>)
+Used the [Claude Delegate skill](</<local>/.codex/skills/claude-delegate/SKILL.md>)
 with the explicitly approved seven-file frozen mapping snapshot. No newer cohort
 source was transferred. Claude Code2.1.291 completed the read-only review and its
 same-session feedback exchange with actual Sonnet5.5, plan mode, Read/Glob/Grep only

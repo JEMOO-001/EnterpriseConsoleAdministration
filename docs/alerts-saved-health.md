@@ -88,7 +88,7 @@ capacity/archive/maintenance and full DTO/mounted proof still unfinished.
 CURRENT2026-10-24 05:10UTC: NEW independent782f420c/owned55814 TERMINAL0/
 59turns gave qualified local SOURCE acceptance/no blocker for this FIRST bounded
 foundation, with remaining receipt404/unknown-outcome lock, reply-binding and
-capacity limits. See alerts-saved-health-independent-review-2026-10-24.md.
+capacity limits.
 No reproduced tests or native/mounted/consolidated/product acceptance. Backend142/
 36.96s/Ruff11 unchanged; latest broader Node336/1852.0103ms/quality/build includes
 unchanged alerts, main497.04kB/lazyAlerts11.35kB/reverse28.12kB. Later N6 is separate
