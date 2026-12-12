@@ -15,9 +15,19 @@ import type {
   CertMaintenanceRequest,
   CertPage,
 } from '../../api/certificate-notice-contract.ts'
-import { id, instant, refused } from '../../api/alert-contract-values.ts'
+import { id, instant, refused, RefusedResponse } from '../../api/alert-contract-values.ts'
+import { ConsoleReadError } from '../../api/session-read.ts'
 import type { MaintenanceChoice } from '../../api/alert-maintenance-contract.ts'
 type Family = 'notice' | 'maintenance'
+const unavailable =
+  'The private certificate request is unavailable. Keep uncertain outcomes unknown and inspect exact records.'
+// Only a refusal this app wrote is shown to the operator; any other error text can
+// carry upstream detail, so it is replaced with the safe message.
+const operatorError = (error: unknown) =>
+  error instanceof ConsoleReadError || error instanceof RefusedResponse
+    ? error.message
+    : unavailable
+
 interface State {
   selection: { job_id: string; target: string } | null
   policy: CertPolicy | null
@@ -104,10 +114,7 @@ export class CertificateNoticesController {
       if (!this.disposed && !pending.signal.aborted)
         this.update({
           busy: false,
-          error:
-            error instanceof Error
-              ? error.message
-              : 'The private certificate request is unavailable. Keep uncertain outcomes unknown and inspect exact records.',
+          error: operatorError(error),
         })
     } finally {
       pending.abort()

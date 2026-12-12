@@ -1,7 +1,13 @@
 import type { Probe } from './alerts.ts'
 
-export const refused = () =>
-  new Error('The local alert response does not match its bounded private record.')
+/** A response that does not match its bounded private record; the message is this app's own. */
+export class RefusedResponse extends Error {
+  constructor() {
+    super('The local alert response does not match its bounded private record.')
+    this.name = 'RefusedResponse'
+  }
+}
+export const refused = () => new RefusedResponse()
 // Durations in microseconds, the unit instant() returns (milliseconds * 1000
 // plus the microsecond fraction). Named so a reader never has to reverse-engineer
 // the unit from a bare bigint literal.
