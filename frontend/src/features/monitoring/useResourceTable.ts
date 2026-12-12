@@ -42,7 +42,7 @@ export function useResourceTable(
     },
     enabled: admitted,
     staleTime: Infinity,
-    gcTime: 0,
+    gcTime: 300_000,
     retry: false,
     refetchInterval: false,
     refetchOnWindowFocus: false,

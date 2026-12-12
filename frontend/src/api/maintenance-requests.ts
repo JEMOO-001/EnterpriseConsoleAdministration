@@ -1,5 +1,15 @@
 import { readRecordedAlert } from './alert-records.ts'
-import { object, id, integer, time, refused } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  time,
+  refused,
+  PREVIEW_LIFETIME_US,
+  ONE_MINUTE_US,
+  ONE_DAY_US,
+  SEVEN_DAYS_US,
+} from './alert-contract-values.ts'
 import {
   parseMaintenancePreview,
   parseMaintenanceResult,
@@ -69,15 +79,15 @@ export function maintenanceRequest(
     identifier !== proposal.id ||
     proposal.state !== 'preview' ||
     proposal.result !== null ||
-    expires - created !== 120000000n ||
+    expires - created !== PREVIEW_LIFETIME_US ||
     instant(requested) < created ||
     instant(requested) >= expires ||
-    duration < 60000000n ||
-    duration > 86400000000n ||
+    duration < ONE_MINUTE_US ||
+    duration > ONE_DAY_US ||
     instant(proposal.window.ends_at) <= created ||
     (proposal.action === 'schedule' &&
       (instant(proposal.window.starts_at) < created ||
-        instant(proposal.window.starts_at) > created + 604800000000n)) ||
+        instant(proposal.window.starts_at) > created + SEVEN_DAYS_US)) ||
     (outcome !== null &&
       (row.limited ||
         !maintenanceResultMatches<string>(outcome, proposal) ||

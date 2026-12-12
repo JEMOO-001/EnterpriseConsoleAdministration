@@ -48,13 +48,15 @@ test('settings use one fixed relative source route, actual abort signal and Cons
       options = init
       return Response.json(snapshot(source), { headers: { 'X-Console-Trace-ID': 'a'.repeat(32) } })
     })
-    const signal = new AbortController().signal
+    const controller = new AbortController()
+    const signal = controller.signal
     const result = await logSettingsApi.read(source, signal)
     const url = new URL(path, 'http://console.invalid')
     assert.equal(url.pathname, '/api/monitoring/log-settings')
     assert.deepEqual([...url.searchParams.keys()], ['source'])
     assert.equal(url.searchParams.get('source'), source)
-    assert.equal(options.signal, signal)
+    controller.abort()
+    assert.equal(options.signal?.aborted, true)
     assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
     assert.equal(result.report.source, source)
     assert.equal(result.report.max_log_file_age_days.value, 0)

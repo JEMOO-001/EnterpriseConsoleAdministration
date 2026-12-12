@@ -1,0 +1,390 @@
+{
+"portal:user:useAI": {
+"group": "AI",
+"label": "Introduced with the November 2026 release of ArcGIS Online and at ArcGIS Enterprise 12.2. Grants members the ability to use all AI-powered capabilities available to the organization."
+},
+"portal:user:useAIAssistants": {
+"group": "AI",
+"label": "Introduced with the November 2026 release of ArcGIS Online and at ArcGIS Enterprise 12.2. Grants members the ability to use AI assistants."
+},
+"portal:user:useAIServices": {
+"group": "AI",
+"label": "Introduced with the November 2026 release of ArcGIS Online and at ArcGIS Enterprise 12.2. Grants members the ability to use ArcGIS Online AI premium services."
+},
+"portal:user:viewOrgUsers": {
+"group": "Members",
+"label": "Grants the ability to view members of the organization."
+},
+"portal:user:arcgispro:takeLicenseOffline": {
+"group": "Members",
+"label": "Introduced with the February 2026 release of ArcGIS Online and at ArcGIS Enterprise 12.1. Grants members the ability to take their ArcGIS Pro license offline."
+},
+"portal:user:shareLocation": {
+"group": "Members",
+"label": "Introduced with the November 2026 release of ArcGIS Online. Grants members the ability to share their location when location sharing is enabled."
+},
+"portal:user:shareLocationHistory": {
+"group": "Members",
+"label": "Introduced with the November 2026 release of ArcGIS Online. Grants members the ability to share their location history when location sharing is enabled."
+},
+"portal:user:createGroup": {
+"group": "Groups",
+"label": "Grants the ability for a member to create, edit, and delete their own groups."
+},
+"portal:user:joinGroup": {
+"group": "Groups",
+"label": "Grants the ability to join groups within the organization."
+},
+"portal:user:joinNonOrgGroup": {
+"group": "Groups",
+"label": "Grants the ability to join groups external to the organization."
+},
+"portal:user:viewOrgGroups": {
+"group": "Groups",
+"label": "Grants the ability to view groups shared with the organization."
+},
+"portal:user:invitePartneredCollaborationMembers": {
+"group": "Groups",
+"label": "Grants the ability to invite members from partnered collaboration organizations to groups."
+},
+"portal:user:addExternalMembersToGroup": {
+"group": "Groups",
+"label": "Grants the ability to create groups that allow members from other organizations, as well as invite external members to groups."
+},
+"portal:user:createItem": {
+"group": "Content",
+"label": "Grants the ability for a member to create, edit, and delete their own content."
+},
+"portal:publisher:publishFeatures": {
+"group": "Content",
+"label": "Grants the ability to publish hosted feature layers from shapefiles, CSV files, and so on. This privilege is required when using apps that create hosted feature layers, such as ArcGIS Survey 123 and ArcGIS Workforce."
+},
+"portal:publisher:publishTiles": {
+"group": "Content",
+"label": "Grants the ability to publish hosted tile layers from tile packages, features, and so on."
+},
+"portal:publisher:publishScenes": {
+"group": "Content",
+"label": "Grants the ability to publish hosted scene layers."
+},
+"portal:publisher:publishTiledImagery": {
+"group": "Content",
+"label": "Grants the ability to publish hosted tiled imagery layers from a single image or collection of images, and allows members to export a tile package from a hosted tiled imagery layer. This privilege requires an ArcGIS Image for ArcGIS Online user type extension "
+},
+"portal:publisher:publishDynamicImagery": {
+"group": "Content",
+"label": "Grants the ability to publish hosted dynamic imagery layers from a single image or collection of images. For ArcGIS Enterprise organizations, this privilege requires that your deployment be configured for raster analysis."
+},
+"portal:publisher:publishServerServices": {
+"group": "Content",
+"label": "Grants the ability to publish ArcGIS Server web layers to ArcGIS Server sites that are federated with the portal. These services often reference registered data from geodatabases or file-based data sources. This privilege is also required for members who will "
+},
+"portal:publisher:publishKnowledgeGraph": {
+"group": "Content",
+"label": "Grants the ability to publish hosted knowledge graphs in ArcGIS Pro. This privilege is only visible if an ArcGIS Knowledge Server is configured for your organization."
+},
+"portal:user:viewOrgItems": {
+"group": "Content",
+"label": "Grants the ability to view content shared with the organization."
+},
+"portal:publisher:registerDataStores": {
+"group": "Content",
+"label": "Grants the ability to add data store items to the portal."
+},
+"portal:publisher:bulkPublishFromDataStores": {
+"group": "Content",
+"label": "Grants the owner of a database data store item the ability to publish feature and map layers from all feature classes and tables that can be accessed in the database."
+},
+"portal:user:viewTracks": {
+"group": "Content",
+"label": "Grants the ability to view members' location tracks via shared track views when location tracking is enabled."
+},
+"portal:publisher:publishFeeds": {
+"group": "Content",
+"label": "Grants the ability to publish feeds to collect and display real-time data using ArcGIS Velocity. This privilege applies only to the organizations with ArcGIS Velocity license."
+},
+"portal:publisher:publishRealTimeAnalytics": {
+"group": "Content",
+"label": "Grants the ability to publish real-time analytics to analyze and process real-time data using ArcGIS Velocity. This privilege applies only to the organizations with ArcGIS Velocity license."
+},
+"portal:publisher:publishBigDataAnalytics": {
+"group": "Content",
+"label": "Grants the ability to publish big data analytics to analyze historical observation data using ArcGIS Velocity. This privilege applies only to the organizations with ArcGIS Velocity license."
+},
+"premium:publisher:createNotebooks": {
+"group": "Content",
+"label": "Grants the ability to create and edit interactive notebook documents. For ArcGIS Enterprise organizations, this privilege is only visible if ArcGIS Notebook Server is configured for your organization. This privilege is required for users who will be running we"
+},
+"premium:publisher:scheduleNotebooks": {
+"group": "Content",
+"label": "Grants the ability to schedule notebooks. For ArcGIS Enterprise organizations, this privilege is only visible if ArcGIS Notebook Server is configured for your organization."
+},
+"portal:user:reassignItems": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.0. Grants a user the ability to reassign only their content to another member with the privilege to receive content."
+},
+"portal:user:receiveItems": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.0. Grants a user the ability to receive content that is reassigned to them by another member with the privilege to reassign content."
+},
+"portal:publisher:createDataPipelines": {
+"group": "Content",
+"label": "Grants the ability to create, edit, and run data pipelines. ArcGIS Online organizations must have a subscription type that supports ArcGIS Data Pipelines. This privilege was introduced to ArcGIS Enterprise at 12.0. This privilege is only available to ArcGIS En"
+},
+"portal:publisher:PublishVideo": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.2. Grants a user the ability to publish hosted video layers from video file and supported video metadata files."
+},
+"portal:publisher:publishLivestreamVideo": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.2. Grants a user the ability to publish hosted livestream video layers sourced from network video broadcasts and streams."
+},
+"portal:user:generateApiTokens": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.4. Grants the ability for a member to generate API keys."
+},
+"portal:user:assignPrivilegesToApps": {
+"group": "Content",
+"label": "Introduced at ArcGIS Enterprise 11.4. Grants ability for a member to assign privileges to OAuth 2.0 applications."
+},
+"portal:user:createWorkflow": {
+"group": "Content",
+"label": "Introduced with the ArcGIS Online October 2025 release and at ArcGIS Enterprise 12.1. Grants ability for a member to create Workflow Manager items."
+},
+"portal:user:shareToGroup": {
+"group": "Sharing",
+"label": "Grants an organization member the ability to share their owned content with any groups to which they belong."
+},
+"portal:user:shareToOrg": {
+"group": "Sharing",
+"label": "Grants organization members the ability to share any items they own with their organization."
+},
+"portal:user:shareToPublic": {
+"group": "Sharing",
+"label": "Grants organization members the ability to share any items they own with everyone, including the public."
+},
+"portal:user:shareGroupToOrg": {
+"group": "Sharing",
+"label": "Grants the ability for any group a member makes to be discoverable. It is recommended that this privilege be assigned to members who also have the `portal:user:createGroup` privilege as well."
+},
+"portal:user:shareGroupToPublic": {
+"group": "Sharing",
+"label": "Grants the ability to make any group owned by an organization member visible to everyone in the organization, including the public and allowing for anonymous portal users to view the group. It is recommended that this privilege be assigned to members who also "
+},
+"opendata:user:designateGroup": {
+"group": "Sharing",
+"label": "Grants the ability to designate groups in the organization as being available for use in Open Data."
+},
+"premium:user:geocode": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform large-volume geocoding tasks with the Esri World Geocoder, such as publishing a CSV file of addresses as a hosted feature layer."
+},
+"premium:user:networkanalysis": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform network analysis tasks such as routing and drive-time areas."
+},
+"premium:user:spatialanalysis": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform spatial analysis tasks."
+},
+"premium:user:geoenrichment": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to geoenrich features."
+},
+"premium:user:demographics": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to make use of premium demographic data."
+},
+"premium:publisher:geoanalytics": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform GeoAnalytics tasks. Legacy The ArcGIS GeoAnalytics Server extension is deprecated with the release of ArcGIS Enterprise 11.4. The last ArcGIS Enterprise release with support for GeoAnalytics Server is 11.3."
+},
+"premium:publisher:rasteranalysis": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform imagery and raster analysis tasks such as calculating slope. This requires an ArcGIS Image for ArcGIS Online user type extension license."
+},
+"premium:user:featurereport": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to create feature reports in ArcGIS Survey123."
+},
+"premium:publisher:createAdvancedNotebooks": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to import and use ArcPy modules in notebooks."
+},
+"portal:user:runWebTool": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to run web tools published from notebooks."
+},
+"premium:user:places": {
+"group": "Premium Content | Content and Analysis",
+"label": "Grants the ability to perform local place, or point of interest search with the new places-service (beta). Available for developer subscriptions only."
+},
+"features:user:edit": {
+"group": "Features",
+"label": "Grants the ability to edit features in editable layers based on a layer's permissions. For ArcGIS Enterprise organizations, this privilege also grants the ability to update schema on a knowledge graph layer."
+},
+"features:user:fullEdit": {
+"group": "Features",
+"label": "Grants the ability to add, delete, and update features and attributes in a hosted feature layer regardless of the editing options enabled on the layer."
+},
+"features:user:manageVersions": {
+"group": "Version Management",
+"label": "Grants the ability to view, alter, and delete all branch versions accessed through an ArcGIS Server web feature layer, as well as the ability to manage version locks. Note If this privilege is assigned in the front-end of ArcGIS Enterprise portal, the followin"
+},
+"portal:publisher:createFeatureWebhook": {
+"group": "Webhooks",
+"label": "Grants the ability to create, edit, and delete their own feature layer webhooks."
+},
+"portal:admin:viewUsers": {
+"group": "Members",
+"label": "Grants the ability to view full member account information in the organization."
+},
+"portal:admin:updateUsers": {
+"group": "Members",
+"label": "Grants the ability to update member account information, reset passwords, and assign or unassign member categories. Only members assigned the default administrator role can edit the password of another member who has also been assigned the default administrato"
+},
+"portal:admin:deleteUsers": {
+"group": "Members",
+"label": "Grants the ability to delete member accounts in the organization."
+},
+"portal:admin:inviteUsers": {
+"group": "Members",
+"label": "Grants the ability to invite members to the organization."
+},
+"portal:admin:disableUsers": {
+"group": "Members",
+"label": "Grants the ability to enable and disable member accounts in the organization."
+},
+"portal:admin:changeUserRoles": {
+"group": "Members",
+"label": "Grants the ability to change the role a member is assigned in the organization; however, it does not grant the ability to promote a member to, or demote a member from, the default administrator role. That privilege is reserved for only members assigned the def"
+},
+"portal:admin:manageLicenses": {
+"group": "Members",
+"label": "Grants the ability to manage licenses for organization members."
+},
+"portal:admin:updateMemberCategorySchema": {
+"group": "Members",
+"label": "Grants the ability to configure the organization member category schema."
+},
+"portal:admin:viewGroups": {
+"group": "Groups",
+"label": "Grants the ability to view all groups in the organization."
+},
+"portal:admin:updateGroups": {
+"group": "Groups",
+"label": "Grants the ability to update groups in the organization."
+},
+"portal:admin:deleteGroups": {
+"group": "Groups",
+"label": "Grants the ability to delete groups in the organization."
+},
+"portal:admin:reassignGroups": {
+"group": "Groups",
+"label": "Grants the ability to reassign groups to other members in the organization."
+},
+"portal:admin:assignToGroups": {
+"group": "Groups",
+"label": "Grants the ability to assign members to, and remove members from, groups in the organization."
+},
+"portal:admin:manageEnterpriseGroups": {
+"group": "Groups",
+"label": "Grants the ability to link group membership to organization-specific groups."
+},
+"portal:admin:createUpdateCapableGroup": {
+"group": "Groups",
+"label": "Grants the ability to create and own groups that allow group members to update al items in the group (shared update groups)."
+},
+"portal:admin:createLeavingDisallowedGroup": {
+"group": "Groups",
+"label": "Introduced at 11.3. Grants the ability for members to create and own groups that do not allow members to leave (administrative groups)."
+},
+"portal:admin:viewItems": {
+"group": "Content",
+"label": "Grants the ability to view all content in the organization."
+},
+"portal:admin:updateItems": {
+"group": "Content",
+"label": "Grants the ability to update and categorize content in the organization and edit hosted feature layers in your organization."
+},
+"portal:admin:deleteItems": {
+"group": "Content",
+"label": "Grants the ability to delete content in the organization."
+},
+"portal:admin:reassignItems": {
+"group": "Content",
+"label": "Grants the ability to reassign content to other members in the organization."
+},
+"portal:admin:updateItemCategorySchema": {
+"group": "Content",
+"label": "Grants the ability to configure the organization content category schema."
+},
+"portal:publisher:publishServerGPServices": {
+"group": "Content",
+"label": "Grants the ability to publish web tools to the organization."
+},
+"portal:admin:shareToOrg": {
+"group": "Content",
+"label": "Grants the ability to share other members' content to the organization."
+},
+"portal:admin:shareToPublic": {
+"group": "Content",
+"label": "Grants the ability to share other members' content to all users of the portal."
+},
+"portal:admin:createReports": {
+"group": "Content",
+"label": "Introduced at 11.3. Grants the ability to create and manage administrative reports."
+},
+"marketplace:admin:manage": {
+"group": "Marketplace subscriptions",
+"label": "Grants the ability to create listings and list items and manage subscriptions in ArcGIS Marketplace."
+},
+"marketplace:admin:purchase": {
+"group": "Marketplace subscriptions",
+"label": "Grants the ability to request purchase information about apps and data in ArcGIS Marketplace."
+},
+"marketplace:admin:startTrial": {
+"group": "Marketplace subscriptions",
+"label": "Grants the ability to start trial subscriptions in ArcGIS Marketplace."
+},
+"portal:admin:createGPWebhook": {
+"group": "Webhooks",
+"label": "Grants the ability to create, edit, and delete geoprocessing webhooks."
+},
+"portal:admin:manageSecurity": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the portal's security settings."
+},
+"portal:admin:manageWebsite": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the organization's website settings."
+},
+"portal:admin:manageCollaborations": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the organization's collaborations."
+},
+"portal:admin:manageCredits": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the organization's credit budgeting settings."
+},
+"portal:admin:manageRoles": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the organization's member roles."
+},
+"portal:admin:manageServers": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the portal's server settings."
+},
+"portal:admin:manageUtilityServices": {
+"group": "Organization settings",
+"label": "Grants the ability to manage the organization's utility service settings."
+},
+"portal:admin:manageWebhooks": {
+"group": "Organization settings",
+"label": "Grants the ability to create, edit, and delete organizational webhooks and manage all webhooks within the portal."
+},
+"opendata:user:openDataAdmin": {
+"group": "Open data",
+"label": "Grants the ability to manage Open Data Sites for the organization."
+}
+}

@@ -5,9 +5,11 @@ read-only inspection route, not a governed sharing action.
 
 `GET /api/content/{item_id}/sharing-impact?group_id=…&username=…` requires the
 existing signed-in read boundary and accepts exactly one group ID and one
-investigation username. It observes the owner’s exact private Web Map or Web
-Mapping Application candidate and one ordinary same-organization contribution
-group with the strict repeated native evidence reader. In parallel, it reads the
+investigation username. It observes the owner’s exact private candidate of a
+governed-sharing type (Web Map, Web Mapping Application, Feature Service, Map
+Service, Image Service, Vector Tile Service since the 2026-11-16 layer-sharing
+extension) and one ordinary same-organization contribution group with the strict
+repeated native evidence reader. In parallel, it reads the
 bounded dependency graph and only the selected username’s reported membership
 list. The complete inspection has a 25-second outer deadline; the underlying
 candidate observation retains its stricter 15-second freshness window.

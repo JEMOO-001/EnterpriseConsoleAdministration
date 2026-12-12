@@ -161,8 +161,8 @@ export function UsageHistoryPage() {
           />
           {series.data?.limitations.length ? (
             <ul className="inspection-notes">
-              {series.data.limitations.map((note) => (
-                <li key={note}>{note}</li>
+              {series.data.limitations.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           ) : null}

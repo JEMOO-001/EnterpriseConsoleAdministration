@@ -1,5 +1,5 @@
 import type { MetricKind } from './metric-history'
-import { consoleResult } from './session-read.ts'
+import { boundedSignal, consoleResult } from './session-read.ts'
 
 export interface UsageAssociationDestination {
   kind: MetricKind
@@ -114,20 +114,21 @@ export const usageAssociationsApi = {
     resource_ref: string,
     signal: AbortSignal,
   ): Promise<UsageAssociations> {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     if (!validUsageAssociationSelection(source, report_ref, resource_ref))
       throw new Error(invalidSelection)
     const response = await fetch(
       `/api/monitoring/history/associations?${new URLSearchParams({ source, report_ref, resource_ref })}`,
       {
         method: 'GET',
-        signal,
+        signal: bounded,
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { Accept: 'application/json', 'X-Console-Request': '1' },
       },
     )
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     let value: unknown
     try {
       value = await consoleResult<unknown>(response, {
@@ -136,11 +137,11 @@ export const usageAssociationsApi = {
           'The configured source associations could not be read. Try again explicitly.',
       })
     } catch (error) {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       if (error instanceof SyntaxError) refuse()
       throw error
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     return associations(value, source, report_ref, resource_ref)
   },
 }

@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy import select
 
 from app.auth.browser import BrowserBoundary
-from app.monitoring.comparison_storage import UsageComparisonRepository
 from app.monitoring.models import UsageRequest
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import UsagePoint
+from app.monitoring.usage.comparison_storage import UsageComparisonRepository
+from app.monitoring.usage.usage_models import UsagePoint
 from app.operations.records import Actor
 from app.storage.schema import usage_history_buckets as buckets
 from app.storage.schema import usage_history_series as series

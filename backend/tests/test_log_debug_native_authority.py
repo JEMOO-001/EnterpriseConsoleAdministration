@@ -11,8 +11,8 @@ import pytest
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_debug_native_authority import NativeLogDebugAuthorityService
-from app.monitoring.log_settings import NativeLogSettingsService
+from app.monitoring.logs.log_debug_native_authority import NativeLogDebugAuthorityService
+from app.monitoring.logs.log_settings import NativeLogSettingsService
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from tests.test_inventory_client import NOW, PORTAL, PORTAL_TOKEN, REFERER, SERVER_TOKEN, Session

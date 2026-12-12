@@ -5,9 +5,9 @@ from datetime import datetime
 
 import pytest
 
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_projection import opaque_reference
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_projection import opaque_reference
 from app.monitoring.storage import CollectionStorage
 from tests.fixture_database_metrics import COMPLETE
 from tests.fixture_host_metrics import COMPLETE_SOURCE

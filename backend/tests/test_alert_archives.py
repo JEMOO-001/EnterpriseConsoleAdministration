@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select, update
 
-from app.alerts.archive_store import ArchiveRepository
+from app.alerts.rules.archive_store import ArchiveRepository
 from app.operations.records import Actor
 from app.storage.schema import alert_archives, alert_events, alert_heads, alert_previews
 from tests.operations_support import (
@@ -586,7 +586,7 @@ def test_upgrade_from0014_preserves_full_active_history_and_both_ticket_kinds_of
         await previous.close()
         upgraded = Database(location)
         assert await upgraded.open()
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        assert (await upgraded.status()).schema_version == "0033_group_sharing_approvals"
         async with upgraded.transaction() as session:
             assert [
                 (await session.execute(select(*columns))).all() for columns in old_columns.values()
@@ -608,7 +608,10 @@ def test_upgrade_from0014_preserves_full_active_history_and_both_ticket_kinds_of
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0014_saved_health_alerts")
                 )
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # then 0030 refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        assert (await upgraded.status()).schema_version == "0030_alert_quiet_hours_notifications"
         await upgraded.close()
 
     asyncio.run(run())

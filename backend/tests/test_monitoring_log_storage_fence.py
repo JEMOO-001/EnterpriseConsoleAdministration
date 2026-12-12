@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.models import Observation
-from app.monitoring.log_models import LogSourceResult
+from app.monitoring.logs.log_models import LogSourceResult
 from app.monitoring.models import LogInspection
 from app.monitoring.storage import CollectionStorage
 from app.operations.records import Actor

@@ -105,7 +105,8 @@ class NativeWorkerStarter:
                 break
             except asyncio.CancelledError:
                 continue
-            except Exception:
+            except Exception as error:
+                cleanup_log.debug("Worker reap failed: %s", type(error).__name__)
                 break
         if process.returncode is None:
             self._failed_cleanup = True

@@ -1,4 +1,14 @@
-import { object, id, integer, time, refused, instant } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  time,
+  refused,
+  instant,
+  PREVIEW_LIFETIME_US,
+  ONE_MINUTE_US,
+  ONE_DAY_US,
+} from './alert-contract-values.ts'
 export { instant } from './alert-contract-values.ts'
 import { parseJobFailure } from './job-failures.ts'
 import type { JobFailure } from './job-failures.ts'
@@ -107,7 +117,10 @@ export function jobNoticePreview(value: unknown): JobNoticePreview {
     throw refused()
   const suppressed = bool(row.suppressed),
     window = row.maintenance_window_id === null ? null : id(row.maintenance_window_id)
-  if (instant(expires) - instant(created) !== 120000000n || suppressed !== (window !== null))
+  if (
+    instant(expires) - instant(created) !== PREVIEW_LIFETIME_US ||
+    suppressed !== (window !== null)
+  )
     throw refused()
   const preview: JobNoticePreview = {
     id: id(row.id),
@@ -187,8 +200,8 @@ export function jobMaintenanceResult(value: unknown): JobMaintenanceResult {
   integer(result.revision, 0, 1100)
   const duration = instant(result.window.ends_at) - instant(result.window.starts_at)
   if (
-    duration < 60000000n ||
-    duration > 86400000000n ||
+    duration < ONE_MINUTE_US ||
+    duration > ONE_DAY_US ||
     instant(result.changed_at) >= instant(result.window.ends_at)
   )
     throw refused()
@@ -199,9 +212,9 @@ export function jobMaintenancePreview(value: unknown): JobMaintenancePreview {
   integer(preview.revision, 0, 1100)
   const duration = instant(preview.window.ends_at) - instant(preview.window.starts_at)
   if (
-    duration < 60000000n ||
-    duration > 86400000000n ||
-    instant(preview.expires_at) - instant(preview.created_at) !== 120000000n
+    duration < ONE_MINUTE_US ||
+    duration > ONE_DAY_US ||
+    instant(preview.expires_at) - instant(preview.created_at) !== PREVIEW_LIFETIME_US
   )
     throw refused()
   if (preview.result) {

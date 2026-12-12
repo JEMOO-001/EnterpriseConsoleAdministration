@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader, record_id
+from app.api.operations import PerformanceOps, Reader, record_id
 from app.auth.errors import invalid_input
 from app.operations.catalog import Operation
 from app.performance.models import PerformanceDiagnosis
@@ -92,7 +92,7 @@ async def service_lifecycle(
 
 
 @router.get("/{trace_id}", response_model=PerformanceDiagnosis)
-async def performance(trace_id: str, lease: Reader, operations: Ops) -> PerformanceDiagnosis:
+async def performance(trace_id: str, lease: Reader, operations: PerformanceOps) -> PerformanceDiagnosis:
     result = await operations.performance.read(
         operations.actor(lease), record_id(trace_id), confirm=lease.confirm
     )

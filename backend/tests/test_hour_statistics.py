@@ -7,15 +7,19 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.comparison_models import UsageComparisonRequest
-from app.monitoring.hour_statistics import (
+from app.monitoring.metrics.hour_statistics import (
     MAX_STATISTIC_BYTES,
     RetainedHourStatistic,
     build_hour_statistics,
     completed_statistics_request,
     mask_hour_statistics,
 )
-from app.monitoring.hour_statistics_models import HOUR_STATISTIC_METRICS, STATISTIC_UNITS, UsageHourStatistics
+from app.monitoring.metrics.hour_statistics_models import (
+    HOUR_STATISTIC_METRICS,
+    STATISTIC_UNITS,
+    UsageHourStatistics,
+)
+from app.monitoring.usage.comparison_models import UsageComparisonRequest
 
 HOUR = datetime(2026, 10, 18, 9, tzinfo=UTC)
 NOW = HOUR + timedelta(hours=2)

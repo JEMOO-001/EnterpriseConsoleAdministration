@@ -1,0 +1,2041 @@
+/* Easy Portal Console, FigCraft design (2026-11-16).
+   Tokens from easy-portal-console.commands.json: screen #F1F5F9, navy #0F172A /
+   #1E293B, Inter first in the font stack, status always Colour + Symbol + Word. */
+
+.easy-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #f1f5f9;
+  font-family:
+    Inter,
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  color: #0f172a;
+  /* Base text is 14px, not the browser 16px: the Console is dense
+     operational UI, and 16px body text with 26–28px headings made
+     every page feel oversized. Headings below are capped to match. */
+  font-size: 14px;
+}
+
+.easy-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.easy-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.easy-brand strong {
+  display: block;
+  font-size: 16px;
+  color: #0f172a;
+}
+.easy-brand span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2563eb;
+}
+.easy-emblem {
+  flex-shrink: 0;
+  line-height: 0;
+}
+.easy-sidebar nav {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.easy-nav {
+  display: block;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #f1f5f9;
+  color: #0f172a;
+  position: relative;
+}
+.easy-nav:hover {
+  text-decoration: none;
+  background: #f8fafc;
+}
+.easy-nav-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+.easy-nav-sub {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+}
+.easy-nav-active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+/* The generic .easy-nav:hover below lightens the background. Without
+   this override the active item — dark navy, white title — turns light
+   grey on hover while its title stays white, so the title becomes
+   invisible. The active item keeps its dark background on hover. */
+.easy-nav-active:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+.easy-nav-active:hover .easy-nav-sub {
+  color: #94a3b8;
+}
+.easy-nav-active:hover .easy-nav-count {
+  background: #dc2626;
+  color: #fff;
+}
+.easy-nav-active .easy-nav-sub {
+  color: #94a3b8;
+}
+.easy-nav-count {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+}
+.easy-nav-active .easy-nav-count {
+  background: #dc2626;
+  color: #fff;
+}
+.easy-investigate {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1d4ed8;
+  margin-top: 8px;
+}
+.easy-investigate:hover {
+  text-decoration: none;
+  background: #dbeafe;
+}
+.easy-investigate .easy-nav-label {
+  color: #1d4ed8;
+}
+.easy-investigate .easy-nav-sub {
+  color: #2563eb;
+}
+.easy-sidebar-foot {
+  margin-top: auto;
+  padding: 16px;
+}
+.easy-gateway {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.easy-gateway-eyebrow {
+  font-size: 9px;
+  font-weight: 700;
+  color: #64748b;
+}
+.easy-gateway strong {
+  font-size: 12px;
+}
+.easy-gateway-url {
+  font-size: 10px;
+  color: #2563eb;
+}
+.easy-gateway-button {
+  margin-top: 8px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  text-align: center;
+}
+.easy-gateway-button:hover {
+  text-decoration: none;
+  background: #f1f5f9;
+}
+
+.easy-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.easy-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.easy-search {
+  flex: 0 1 520px;
+}
+.easy-search input,
+.easy-step input,
+.easy-investigate-input input,
+.easy-items-search input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #0f172a;
+}
+.easy-portal-pill {
+  margin-left: auto;
+}
+.easy-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px 6px 6px;
+  color: #0f172a;
+}
+.easy-user-pill:hover {
+  text-decoration: none;
+}
+.easy-user-pill strong {
+  display: block;
+  font-size: 12px;
+}
+.easy-user-pill span span {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+}
+.easy-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #1e293b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.easy-menu-toggle,
+.easy-mobile-close {
+  display: none;
+}
+/* The main column is fluid: it fills the space between the 240px
+   sidebar and the viewport edge, with 24px side padding. It used to
+   be capped at 1600px and centred, which on a 2560px screen left
+   (2560 - 240 - 1600) / 2 = 360px of empty gutter on each side of
+   every page. A cap must never come back here without also capping
+   the graph's cqw scaling (below), or the graph balloons. */
+.easy-main {
+  padding: 20px 24px;
+  width: 100%;
+  margin: 0;
+}
+.easy-bottom-nav {
+  display: none;
+}
+
+/* Pages */
+/* Intro and footnote text uses the card width. It used to wrap in a
+   ~370px column inside ~1,050px cards (the refresh note was capped at
+   34ch and the page/card heads shrank their first column), leaving
+   orphan words alone on a line. 75ch is a readable line; the refresh
+   note gets the same treatment. */
+.easy-page-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.easy-page-head p,
+.easy-card-head p,
+.easy-page > .easy-muted,
+.easy-page > .easy-note,
+.easy-card > .easy-muted,
+.easy-card > .easy-note {
+  max-width: 75ch;
+}
+.easy-refresh-action {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.easy-refresh-action p {
+  max-width: 65ch;
+  margin: 0;
+}
+.easy-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.easy-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.easy-page-head h1 {
+  font-size: 22px;
+}
+.easy-muted {
+  color: #64748b;
+  font-size: 12px;
+}
+/* Load-bearing caveats and limits are notes, not muted footnotes:
+   13px, dark slate, so the sentence that changes what the page means
+   is actually read. */
+.easy-note {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.easy-error {
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+.easy-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+.easy-card h2 {
+  font-size: 16px;
+}
+.easy-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+/* Pills — always Colour + Symbol + Word */
+.easy-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.easy-pill-ok {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+.easy-pill-check {
+  background: #fef3c7;
+  border-color: #fde68a;
+  color: #b45309;
+}
+.easy-pill-broken {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+.easy-pill-unknown {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+/* Type badges — one colour per Portal item type, dark text on a light fill,
+   same pill geometry as the status pills. The colour map lives in
+   TypeBadge (easy-kit.tsx); these classes are only the paint. */
+.easy-type-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.easy-type-web-map {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.easy-type-web-mapping-application {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+.easy-type-feature-service {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+.easy-type-map-service {
+  background: #ffedd5;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+.easy-type-image-service {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+}
+.easy-type-vector-tile-service {
+  background: #ccfbf1;
+  border-color: #5eead4;
+  color: #115e59;
+}
+.easy-type-scene-service {
+  background: #fce7f3;
+  border-color: #f9a8d4;
+  color: #9d174d;
+}
+.easy-type-web-scene {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+  color: #3730a3;
+}
+.easy-type-web-experience {
+  background: #cffafe;
+  border-color: #67e8f9;
+  color: #155e75;
+}
+.easy-type-dashboard {
+  background: #fef3c7;
+  border-color: #fde68a;
+  color: #b45309;
+}
+.easy-type-storymap {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #9f1239;
+}
+.easy-type-unknown {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+/* An item name with its type badge beside it. Inline so it can sit inside a
+   sentence as well as on its own line. */
+.easy-item-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* Buttons */
+.easy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  color: #fff;
+}
+.easy-button:hover {
+  text-decoration: none;
+}
+.easy-button-navy {
+  background: #1e293b;
+}
+.easy-button-blue {
+  background: #2563eb;
+}
+.easy-button-secondary {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+.easy-button-check {
+  background: #fff;
+  border-color: #86efac;
+  color: #15803d;
+}
+.easy-button-danger {
+  background: #dc2626;
+  padding: 6px 12px;
+}
+.easy-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Home */
+.easy-status-card {
+  border-width: 2px;
+}
+.easy-status-broken {
+  border-color: #fca5a5;
+  overflow: hidden;
+  position: relative;
+  padding-top: 26px;
+}
+.easy-status-broken::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: #dc2626;
+}
+.easy-status-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.easy-status-head h2 {
+  font-size: 20px;
+}
+.easy-problem-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+.easy-problem-broken {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+.easy-problem-check {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+.easy-problem-next {
+  font-size: 13px;
+  color: #334155;
+  margin: 4px 0 0;
+}
+.easy-problem-sentence {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.easy-problem-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.easy-problem-card {
+  border-width: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.easy-problem-card.easy-problem-broken {
+  border-color: #fca5a5;
+}
+.easy-problem-card.easy-problem-check {
+  border-color: #fde68a;
+}
+.easy-problem-card .easy-problem-next {
+  font-size: 13px;
+  color: #334155;
+  margin: 4px 0 0;
+}
+.easy-problem-sentence {
+  font-size: 15px;
+}
+.easy-problem-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* A suggested next step is advice, not a failure: neutral blue on
+   every severity. Red is reserved for the problem itself. */
+.easy-next-step {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a5f;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  width: 100%;
+}
+.easy-problem-check .easy-next-step {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.easy-health-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.easy-monitor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.easy-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.easy-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-history-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.easy-history-row:nth-child(odd) {
+  background: #f8fafc;
+}
+.easy-history-broken {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+.easy-history-broken:nth-child(odd) {
+  background: #fef2f2;
+}
+.easy-health-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-health-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.easy-health-head span {
+  font-size: 15px;
+  font-weight: 700;
+  color: #475569;
+}
+.easy-health-value {
+  font-size: 20px;
+}
+.easy-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-change-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.easy-change-row:nth-child(odd) {
+  background: #f8fafc;
+}
+.easy-change-time {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  min-width: 90px;
+}
+.easy-change-sentence {
+  flex: 1;
+  font-size: 13px;
+}
+.easy-empty {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 16px;
+  padding: 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.easy-empty h2 {
+  font-size: 22px;
+  color: #14532d;
+}
+.easy-empty p {
+  color: #166534;
+  font-size: 14px;
+}
+
+/* Item page */
+.easy-item-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.easy-back {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+}
+.easy-item-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.easy-item-head-main h1 {
+  font-size: 24px;
+}
+.easy-item-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.easy-copy-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.easy-id-text {
+  font-size: 12px;
+  color: #64748b;
+  /* IDs break only at spaces/slashes, never mid-token: a 32-char ID
+     cut in half is unreadable, and Copy exists for the full value. */
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.easy-copy-button {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+
+/* Items list */
+.easy-items-search {
+  display: flex;
+  gap: 12px;
+}
+.easy-items-search input {
+  flex: 1;
+  background: #fff;
+  border: 2px solid #2563eb;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+.easy-items-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.easy-item-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.easy-item-row h2 {
+  font-size: 16px;
+}
+.easy-item-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.easy-sharing-words {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-top: 4px;
+}
+.easy-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Sharing */
+.easy-lookup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.easy-lookup-panel {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.easy-action-toggle {
+  display: flex;
+  gap: 8px;
+}
+.easy-toggle,
+.easy-toggle-active {
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+.easy-toggle-active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+.easy-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.1fr;
+  gap: 16px;
+  margin-top: 16px;
+  /* Steps size to their own content. Stretching made the short Step 3
+     a tall blue box that was mostly empty below its disabled button. */
+  align-items: start;
+}
+.easy-step {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.easy-step-preview {
+  background: #eff6ff;
+  border: 2px solid #2563eb;
+}
+.easy-step-badge {
+  align-self: flex-start;
+  background: #1e293b;
+  color: #fff;
+  border-radius: 13px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.easy-step-badge-blue {
+  background: #2563eb;
+}
+.easy-step h3 {
+  font-size: 16px;
+}
+.easy-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-pick-list button {
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #0f172a;
+}
+.easy-pick-list button:hover {
+  border-color: #2563eb;
+}
+.easy-pick-selected {
+  border: 2px solid #2563eb !important;
+  background: #eff6ff !important;
+}
+.easy-selected-card {
+  background: #fff;
+  border: 2px solid #2563eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.easy-selected-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2563eb;
+}
+.easy-before-after {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-before,
+.easy-after {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.easy-before {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+.easy-after {
+  background: #dcfce7;
+  border: 1px solid #16a34a;
+  color: #15803d;
+}
+.easy-dep-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.easy-dep-row {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.easy-dep-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.easy-batch-results {
+  margin-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-batch-results h3 {
+  font-size: 15px;
+}
+.easy-limitations {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+.easy-confirm {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+}
+.easy-confirm-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  font-size: 14px;
+}
+.easy-verified {
+  background: #f0fdf4;
+  border: 2px solid #16a34a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.easy-verified h2 {
+  font-size: 19px;
+  color: #14532d;
+}
+.easy-verified-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Investigate */
+.easy-investigate-input {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+}
+.easy-investigate-input label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+.easy-pick-inline {
+  grid-column: 1 / -1;
+}
+.easy-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.easy-timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.easy-timeline-step > div {
+  flex: 1;
+}
+.easy-timeline-step strong {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 2px;
+}
+.easy-timeline-step p {
+  font-size: 13px;
+  color: #334155;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.easy-timeline-broken {
+  background: #fef2f2;
+  border: 2px solid #dc2626;
+}
+.easy-timeline-broken strong {
+  color: #991b1b;
+}
+.easy-timeline-broken p {
+  color: #dc2626;
+}
+.easy-cause {
+  background: #0f172a;
+  border: 2px solid #dc2626;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.easy-cause-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+/* The cause card was dark navy with a red border even when nothing
+   was blocked. Its colour now follows the verdict: green when the
+   checks respond, amber when the evidence is incomplete, red only
+   when something is actually blocked. */
+.easy-cause-ok {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+.easy-cause-ok .easy-cause-text {
+  color: #14532d;
+}
+.easy-cause-ok .easy-cause-changed {
+  color: #475569;
+}
+.easy-cause-unknown {
+  background: #fffbeb;
+  border-color: #d97706;
+}
+.easy-cause-unknown .easy-cause-text {
+  color: #78350f;
+}
+.easy-cause-unknown .easy-cause-changed {
+  color: #57534e;
+}
+.easy-cause-changed {
+  font-size: 13px;
+  color: #94a3b8;
+}
+.easy-cause-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Responsive — mobile 390px: single column, vertical dependency list, bottom nav */
+@media (max-width: 1150px) {
+  .easy-steps {
+    grid-template-columns: 1fr;
+  }
+  .easy-investigate-input {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .easy-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .easy-sidebar-open {
+    transform: translateX(0);
+  }
+  .easy-menu-toggle,
+  .easy-mobile-close {
+    display: inline-flex;
+  }
+  .easy-topbar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .easy-search {
+    flex: 1 1 100%;
+    order: 3;
+  }
+  .easy-portal-pill {
+    margin-left: 0;
+  }
+  .easy-user-pill span span {
+    display: none;
+  }
+  .easy-main {
+    padding: 16px 16px 80px;
+  }
+  .easy-health-row,
+  .easy-monitor-grid,
+  .easy-lookup {
+    grid-template-columns: 1fr;
+  }
+  .easy-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+    padding: 12px 8px;
+    justify-content: space-around;
+    z-index: 30;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  .easy-change-row {
+    flex-wrap: wrap;
+  }
+  .easy-change-sentence {
+    flex-basis: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kept old-UI rules (moved 2026-11-16, old-UI removal workstream 1). */
+/* These classes are still used by the kept Sign-in, Settings and      */
+/* sharing-panel components; the old console.css / content.css files   */
+/* they came from were deleted. Do not add new rules here for deleted  */
+/* pages — put new styles in the easy-* classes above.                 */
+/* ------------------------------------------------------------------ */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+.page-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.settings-section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 25px;
+}
+.settings-list {
+  margin: 16px 0 0;
+}
+.settings-list > div {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.settings-list dt {
+  color: var(--muted);
+}
+.settings-list dd {
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.settings-list dd a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.settings-note {
+  margin-top: 30px;
+  max-width: 75ch;
+}
+.settings-note p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 9px;
+}
+.error-notice {
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+  margin-bottom: 24px;
+  color: #883334;
+  background: #fff0ef;
+  border: 1px solid #ebc5c2;
+  border-radius: 8px;
+}
+.error-notice strong {
+  font-size: 13px;
+}
+.error-notice p {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.table-secondary {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.detail-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+.inspection-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 24px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.inspection-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 130px;
+  flex: 1;
+}
+.inspection-form input,
+.inspection-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c6d2e0;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.inspection-form input::placeholder {
+  color: var(--muted);
+}
+.inspection-form p {
+  flex-basis: 100%;
+  max-width: none;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -4px;
+}
+.inspection-notes {
+  padding-left: 20px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 20px;
+}
+.reference-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.reference-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.reference-list code {
+  color: var(--muted);
+  font-size: 11px;
+}
+.sharing-label {
+  font-size: 11px;
+  color: #4f6279;
+  background: #eef2f7;
+  border-radius: 5px;
+  padding: 5px 8px;
+  display: inline-block;
+}
+.request-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #10233780;
+    border: 0;
+    z-index: 35;
+  }
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .inspection-form {
+    padding: 18px;
+  }
+  .inspection-form label {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .inspection-form button {
+    width: 100%;
+  }
+  .reference-list li {
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 390px) {
+  .settings-list > div {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+
+/* Item details page (v3, 2026-11-16). No explanatory captions under headings:
+   facts only. The graph scales with its container (cqw units) and is replaced
+   by a plain list under 800px. */
+.easy-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.easy-shell :focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.easy-detail-head-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 12px;
+}
+.easy-detail-head-main h1 {
+  font-size: 22px;
+}
+.easy-detail-summary {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #334155;
+  margin: 4px 0 0;
+  max-width: 90ch;
+}
+.easy-detail-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.easy-detail-head-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.easy-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 32px;
+  margin: 16px 0 0;
+}
+.easy-detail-grid dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+.easy-detail-grid dd {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.easy-detail-sharing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.easy-detail-sharing > h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.easy-detail-below {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  /* Cards size to their own content. Stretching made the short
+     "Shared with" card as tall as Investigate, with a large empty
+     area under "Change sharing". */
+  align-items: start;
+}
+.easy-detail-below > section {
+  display: flex;
+  flex-direction: column;
+}
+.easy-detail-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.easy-nowrap {
+  white-space: nowrap;
+}
+.easy-audience {
+  font-size: 13px;
+  color: #475569;
+}
+.easy-detail-verdict {
+  color: #dc2626;
+  font-weight: 700;
+  font-size: 14px;
+}
+/* A recommendation is advice, not an error: neutral blue box, dark text,
+   never red bold type. */
+.easy-detail-recommendation {
+  color: #1e3a5f;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.easy-detail-link {
+  font-weight: 700;
+  color: #1d4ed8;
+}
+.easy-shared-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-shared-row {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.easy-shared-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.easy-shared-row-head strong {
+  font-size: 15px;
+}
+.easy-trace-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.easy-trace-table th,
+.easy-trace-table td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  /* Break at spaces and slashes, never mid-word: "World_Imagery" must
+     not become "World_I / magery". The first column shows short names
+     now, so long unbroken strings are rare. */
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.easy-trace-table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+.easy-trace-table th:nth-child(2),
+.easy-trace-table td:nth-child(2) {
+  width: 110px;
+}
+.easy-trace-table th:last-child,
+.easy-trace-table td:last-child {
+  width: 130px;
+  white-space: nowrap;
+  text-align: right;
+}
+.easy-trace-meta {
+  font-size: 13px;
+  color: #475569;
+  margin: 8px 0 0;
+}
+.easy-trace-cut-badge {
+  display: inline-block;
+  margin-left: 8px;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #dc2626;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.easy-trace-mark {
+  font-weight: 700;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.easy-trace-ok {
+  color: #15803d;
+}
+.easy-trace-broken {
+  color: #dc2626;
+}
+.easy-trace-unknown {
+  color: #64748b;
+}
+.easy-trace-cut {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+/* Dependency graph: HTML nodes over an SVG that only draws edges. */
+.easy-detail-graph h3 {
+  font-size: 14px;
+  margin: 20px 0 8px;
+}
+.graph-wrap {
+  margin-top: 8px;
+}
+.graph-details {
+  margin-top: 8px;
+}
+.graph-details-summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-bottom: 8px;
+}
+.graph-legend {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #475569;
+  margin: 8px 0 0;
+}
+.graph-legend-item {
+  /* Legend entries explain the three states in plain words
+     ("Responding — checked, it answers"), so they wrap; a
+     no-wrap item would overflow the card on narrow screens. */
+  white-space: normal;
+}
+/* Legend swatches must match the colours they explain — a grey ● for
+   every status is decoration, not a legend. */
+.graph-legend-ok {
+  color: #15803d;
+}
+.graph-legend-broken {
+  color: #dc2626;
+}
+.graph-legend-unknown {
+  color: #64748b;
+}
+.graph-canvas {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+.graph-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.graph-edge {
+  stroke-width: 3;
+}
+.graph-edge-flowing {
+  stroke: #16a34a;
+}
+.graph-edge-cut {
+  stroke: #dc2626;
+  stroke-dasharray: 7 6;
+}
+.graph-edge-unknown {
+  stroke: #94a3b8;
+  stroke-dasharray: 4 6;
+}
+.graph-edge-remainder {
+  stroke: #e2e8f0;
+  stroke-dasharray: 2 6;
+}
+.graph-pulse {
+  fill: #16a34a;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.graph-cut-x {
+  animation: graph-blink 1s steps(2) infinite;
+}
+.graph-cut-x circle {
+  fill: #dc2626;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.graph-cut-x text {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+@keyframes graph-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.graph-edge-label {
+  position: absolute;
+  transform: translate(-50%, 4px);
+  background: #fff;
+  border: 2px solid #16a34a;
+  color: #15803d;
+  border-radius: 999px;
+  padding: 1px 10px;
+  /* Capped: the canvas is container-query sized, so an uncapped cqw
+     size grows with the page — at a 1592px canvas the label was ~25px.
+     The cap keeps it readable without ballooning on wide screens. */
+  font-size: clamp(10px, 1.3cqw, 12px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.graph-node {
+  position: absolute;
+  display: flex;
+  /* Column layout: title row on top, badge + status on a second row.
+     The old row layout (dot + title + "Responding" + ✓ on one line)
+     left the title ~100px in a 300px node, so words broke mid-word
+     ("Permis sion", "Catego ry", "gis.co m") and the badge was clipped
+     at the bottom edge. The title now gets the full node width. The
+     content is centred vertically, so the slack in a short-titled node
+     is split top and bottom. Fixed px padding/radius: cqw padding grew
+     with the canvas and stole title width on wide screens. */
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+  background: #fff;
+  border: 2px solid #94a3b8;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #0f172a;
+  box-shadow: 0 1px 3px #0f172a1f;
+  overflow: hidden;
+}
+.graph-node-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.graph-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.graph-node-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.graph-node:hover {
+  text-decoration: none;
+}
+.graph-node-ok {
+  border-color: #16a34a;
+}
+.graph-node-broken {
+  border-color: #dc2626;
+}
+.graph-node-unknown {
+  border-color: #94a3b8;
+}
+.graph-node-subject {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+.graph-node-dot {
+  width: clamp(8px, 1.1cqw, 12px);
+  height: clamp(8px, 1.1cqw, 12px);
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.graph-node-dot-ok {
+  background: #16a34a;
+}
+.graph-node-dot-broken {
+  background: #dc2626;
+}
+.graph-node-dot-unknown {
+  background: #64748b;
+}
+.graph-node-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.graph-node-title {
+  /* 13px cap, down from 16px: at a ~1100px canvas the old 1.4cqw was
+     ~15px in a ~100px title column. Never break mid-word:
+     overflow-wrap is normal and word-break is normal, so a title wraps
+     only at spaces and the " / " segment boundaries the component
+     splits on — "FeatureServer", "MapServer", "root.json" and "gis.com"
+     stay whole. The title column is now the full node width
+     (~200px rendered side-by-side), so the longest single word
+     (~13 chars, ~95px at 13px bold) fits with room to spare. At the
+     13px cap the worst case (three title lines + badge + status row)
+     is ~91px, inside the 136px structure node and the 72px reach row
+     (one title line, ~58px). */
+  font-size: clamp(11px, 1.1cqw, 13px);
+  font-weight: 700;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.25;
+  max-width: 100%;
+}
+.graph-node-title-line {
+  display: block;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.graph-node-status {
+  font-size: clamp(10px, 1cqw, 11px);
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.graph-node-status-ok {
+  color: #15803d;
+}
+.graph-node-status-broken {
+  color: #dc2626;
+}
+.graph-node-status-unknown {
+  color: #64748b;
+}
+.graph-node .easy-type-badge {
+  font-size: clamp(9px, 0.9cqw, 10px);
+  padding: 1px 7px;
+}
+.graph-node-mark {
+  font-size: clamp(12px, 1.6cqw, 16px);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.graph-node-mark-ok {
+  color: #15803d;
+}
+.graph-node-mark-broken {
+  color: #dc2626;
+}
+.graph-node-mark-unknown {
+  color: #64748b;
+}
+.graph-list {
+  display: none;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.graph-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 2px solid #94a3b8;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.graph-list-row > span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.graph-list-ok {
+  border-color: #16a34a;
+}
+.graph-list-broken {
+  border-color: #dc2626;
+}
+
+/* Skeletons: same footprint as the content they stand in for. */
+.easy-skeleton {
+  background: #e2e8f0;
+  border-radius: 12px;
+  animation: easy-skeleton-pulse 1.4s ease-in-out infinite;
+}
+.easy-skeleton-graph {
+  min-height: 320px;
+}
+.easy-skeleton-rows {
+  min-height: 160px;
+}
+.easy-skeleton-page {
+  min-height: 60vh;
+}
+@keyframes easy-skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* User combobox (APG list autocomplete). */
+.easy-combobox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.easy-combobox label {
+  font-size: 12px;
+  font-weight: 700;
+}
+.easy-combobox input {
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+  color: #0f172a;
+}
+.easy-combobox-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0f172a1f;
+  max-height: 240px;
+  overflow: auto;
+}
+.easy-combobox-list li {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.easy-combobox-active {
+  background: #dbeafe;
+}
+.easy-combobox-note {
+  color: #64748b;
+}
+
+/* Very wide screens: the two graphs sit side by side instead of
+   stacking. The canvas stretches to its container, so stacked at
+   2560px one graph is ~2272px wide and its nodes are ~500px wide and
+   ~210px tall. Side by side each canvas is ~1100px, so structure
+   nodes render ~240x102px and the text stays normal.
+   The breakpoint is 2200px on purpose: at 1920px each column would
+   be ~800px, the structure nodes would shrink to ~79px tall, and the
+   worst-case content (three title lines + badge + status row, ~93px
+   at the 11px floor) would clip. Below 2200px the graphs stay stacked. */
+@media (min-width: 2200px) {
+  .easy-detail-graph {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+  .easy-detail-graph > h2 {
+    grid-column: 1 / -1;
+  }
+  .graph-view {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1150px) {
+  .easy-detail-below {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .graph-canvas {
+    display: none;
+  }
+  .graph-list {
+    display: flex;
+  }
+  .easy-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-pulse {
+    display: none;
+  }
+  .graph-cut-x,
+  .easy-skeleton {
+    animation: none;
+  }
+}

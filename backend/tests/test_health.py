@@ -171,6 +171,20 @@ def test_portal_config_rejects_unsafe_base_urls(url):
         Settings(_env_file=None, portal_url=url)
 
 
+def test_portal_token_format_is_validated_at_startup():
+    # A malformed CLI token is rejected at startup, like the collector token,
+    # instead of failing closed at first CLI use.
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, portal_token="has a space")
+    # An empty value means unconfigured, not a malformed token.
+    # A non-ASCII token is malformed too: Portal tokens are printable ASCII.
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, portal_token="caf\u00e9-token")
+    assert Settings(_env_file=None, portal_token="").portal_token is None
+    assert Settings(_env_file=None, portal_token="ok-token-123").portal_token is not None
+    assert Settings(_env_file=None).portal_token is None
+
+
 def test_api_uses_injected_service_and_security_headers(monkeypatch):
     clock = [100.0]
     monkeypatch.setattr("app.health.service.monotonic", lambda: clock[0])
@@ -193,13 +207,28 @@ def test_api_uses_injected_service_and_security_headers(monkeypatch):
             ) as client:
                 response = await client.get("/api/health/overview")
                 assert response.status_code == 200
+                # GZipMiddleware compresses API JSON over the 1000-byte minimum:
+                # the client still parses the same JSON after decoding.
+                compressed = await client.get("/api/health/overview", headers={"Accept-Encoding": "gzip"})
+                assert compressed.status_code == 200
+                assert compressed.headers["content-encoding"] == "gzip"
+                assert compressed.json() == response.json()
                 assert response.json()["read_only"] is True
                 assert response.json()["status"] == "healthy"
                 assert response.headers["cache-control"] == "no-store"
                 assert response.headers["x-content-type-options"] == "nosniff"
+                assert response.headers["content-security-policy"] == (
+                    "default-src 'self'; script-src 'self'; style-src 'self'; "
+                    "img-src 'self'; font-src 'self'; connect-src 'self'; "
+                    "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+                )
                 clock[0] += 6
+                # A forced refresh is a signed-in action: the unauthenticated
+                # caller gets 403, while the cached read above stays public.
+                # Signed-in refresh still returns 200 (see test_operations_readiness).
                 refreshed = await client.get("/api/health/overview?refresh=true")
-                assert refreshed.json()["trace_id"] != response.json()["trace_id"]
+                assert refreshed.status_code == 403
+                assert refreshed.json()["code"] == "SIGN_IN_REQUIRED"
                 assert (await client.post("/api/health/overview")).status_code == 405
                 assert (await client.get("/api/system/self-health")).json()["status"] == "ok"
                 assert (

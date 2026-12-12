@@ -4,6 +4,7 @@ The callback information is deliberately opaque: it may contain credentials,
 requests, streams or exceptions. Storage happens only after the transport ends.
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from app.operations.catalog import ErrorClass
 from app.performance.types import DurationMs, PerformanceModel
+
+log = logging.getLogger("portal_console.performance")
 
 MAX_EVENTS = 64
 MAX_CYCLES = 16
@@ -181,7 +184,8 @@ class NetworkPhaseObserver:
             if type(native) is not int or native < 0:
                 native = None
                 issues.add("monotonic_clock_error")
-        except Exception:
+        except Exception as error:
+            log.debug("Monotonic clock capture failed: %s", type(error).__name__)
             native = None
             issues.add("monotonic_clock_error")
         try:
@@ -191,7 +195,8 @@ class NetworkPhaseObserver:
                 issues.add("wall_clock_error")
             else:
                 at = at.astimezone(UTC)
-        except Exception:
+        except Exception as error:
+            log.debug("Wall clock capture failed: %s", type(error).__name__)
             at = None
             issues.add("wall_clock_error")
         return _Capture(native, at), issues

@@ -33,7 +33,7 @@ from app.agent.native_network import (
     _MibIfRow2,
     row_layout_verified,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 CHECKED_AT = datetime(2026, 10, 20, tzinfo=timezone.utc)
 KEY = "synthetic-agent-read-key-00000000000000000000"
@@ -132,7 +132,7 @@ def counters(*values):
 class SyntheticWindowsDriver:
     supported = True
 
-    def __init__(self, memory=PhysicalMemory(1000, 250)):
+    def __init__(self, memory=PhysicalMemory(1000, 250)):  # noqa: B008  # frozen dataclass; the shared default is immutable
         self.memory = memory
 
     def system_times(self):

@@ -87,8 +87,8 @@ export function UsageResults({ result }: { result: UsageReport }) {
       <section className="inspection-limitations">
         <h3>Interpretation</h3>
         <ul>
-          {result.interpretation.map((note) => (
-            <li key={note}>{note}</li>
+          {result.interpretation.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </section>

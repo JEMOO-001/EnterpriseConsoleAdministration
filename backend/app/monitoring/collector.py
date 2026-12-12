@@ -21,9 +21,9 @@ from app.monitoring.collector_models import (
     MonitoringJobResult,
     UsageCollectionPlan,
 )
-from app.monitoring.host_runtime import HostReadDenied
-from app.monitoring.log_center import LogCenterRuntime
-from app.monitoring.log_source_identity import iis_source_selector
+from app.monitoring.hosts.host_runtime import HostReadDenied
+from app.monitoring.logs.log_center import LogCenterRuntime
+from app.monitoring.logs.log_source_identity import iis_source_selector
 from app.monitoring.models import LogInspection, LogRequest, UsageRequest
 from app.monitoring.service import MonitoringService
 from app.monitoring.storage import CollectionStorage
@@ -250,7 +250,7 @@ class MonitoringCollector:
 
                     selected = self._confirm_selection(job.actor, plan, confirm_credential)
 
-                    def confirm() -> None:
+                    def confirm(plan=plan, selected=selected) -> None:
                         if self._confirm_selection(job.actor, plan, confirm_credential) != selected:
                             raise OperationsError(
                                 403,

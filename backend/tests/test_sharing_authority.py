@@ -180,13 +180,13 @@ def test_unusable_special_or_unknown_group_evidence_never_becomes_ordinary(chang
     "part,changes",
     [
         ("item", {"owner": "Alice"}),
-        ("item", {"type": "Feature Service"}),
+        ("item", {"type": "Scene Service"}),
+        ("item", {"type": "Web Scene"}),
         ("item", {"access": "public"}),
         ("item", {"protected": True}),
         ("item", {"classification": {"classification": "Confidential"}}),
         ("item", {"modified": 2**53}),
         ("item", {"title": "bad\ud800"}),
-        ("sharing", {"groups": [GROUP]}),
         ("sharing", {"access": "org"}),
     ],
 )
@@ -201,7 +201,143 @@ def test_item_owner_link_cannot_substitute_broader_sharing_or_unusable_item_meta
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP)
             assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
-        assert len(peer.seen) == 3
+        # The four reads are issued together, so the group read runs even though
+        # the item body is what refuses the candidate.
+        assert len(peer.seen) == 4
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "item_type",
+    [
+        "Web Map",
+        "Web Mapping Application",
+        "Feature Service",
+        "Map Service",
+        "Image Service",
+        "Vector Tile Service",
+    ],
+)
+def test_layer_and_service_item_types_are_verified_candidates_like_web_maps(item_type):
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["type"] = item_type
+            body["item"]["typeKeywords"] = [item_type]
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP)
+            evidence.confirm_current()
+            assert evidence.snapshot.item.kind == item_type
+            assert evidence.snapshot.item.id == ITEM
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("item", {"type": "Feature Service", "typeKeywords": ["Hosted Service", "Feature Service"]}),
+        ("item", {"type": "Map Service", "typeKeywords": ["Hosted Service", "Map Service"]}),
+        ("item", {"type": "Image Service", "typeKeywords": ["Hosted Service", "Image Service"]}),
+    ],
+)
+def test_hosted_service_items_are_verified_candidates_like_referenced_ones(part, changes):
+    # Hosted services admitted 2026-11-16 by the operator's explicit approval: they
+    # go through exactly the same governed path as a referenced service.
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP)
+            evidence.confirm_current()
+            assert evidence.snapshot.item.kind == changes["type"]
+            assert evidence.snapshot.item.id == ITEM
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("item", {"type": "Web Map", "typeKeywords": ["Distributed Collaboration", "Web Map"]}),
+        (
+            "item",
+            {"type": "Feature Service", "typeKeywords": ["Distributed Collaboration", "Feature Service"]},
+        ),
+    ],
+)
+def test_distributed_collaboration_items_stay_unverified(part, changes):
+    # Kept excluded: those items are shared via collaboration, a different
+    # mechanism, not the governed owner share endpoint.
+    def modify(path, body, _):
+        if path == PATHS[2]:
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(modify)
+        async with scope(peer) as (reader, _):
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP)
+            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "access,sharing_access",
+    [("shared", "shared"), ("private", "private"), ("private", "shared")],
+)
+def test_unshare_evidence_accepts_an_item_shared_with_exactly_the_target_group(access, sharing_access):
+    def share_it(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["access"] = access
+            body["sharing"] = {"access": sharing_access, "groups": [GROUP]}
+
+    async def run():
+        async with scope(Peer(share_it)) as (reader, _):
+            evidence = await reader.observe(ACTOR, ITEM, GROUP, "unshare")
+            assert evidence.snapshot.item.groups == (GROUP,)
+            # The same observed state is not a share candidate: it is already shared.
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP)
+            assert error.value.code == "GROUP_SHARING_ALREADY_SHARED"
+            assert error.value.status == 409
+            assert error.value.message == "This item is already shared with the selected group."
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "part,changes",
+    [
+        ("sharing", {"groups": []}),
+        ("sharing", {"groups": ["c" * 32]}),
+        ("sharing", {"access": "org", "groups": [GROUP]}),
+        ("item", {"access": "org"}),
+    ],
+)
+def test_unshare_evidence_refuses_any_other_observed_group_list(part, changes):
+    def share_it(path, body, _):
+        if path == PATHS[2]:
+            body["item"]["access"] = "shared"
+            body["sharing"] = {"access": "shared", "groups": [GROUP]}
+            body[part].update(changes)
+
+    async def run():
+        peer = Peer(share_it)
+        async with scope(peer) as (reader, _):
+            with pytest.raises(OperationsError) as error:
+                await reader.observe(ACTOR, ITEM, GROUP, "unshare")
+            assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+        # The item read itself refused the candidate, but the group read was
+        # already issued with the other three before any body was parsed.
+        assert len(peer.seen) == 4
 
     asyncio.run(run())
 
@@ -410,7 +546,10 @@ def test_cancelled_observation_stops_and_no_mutation_or_followup_read_is_started
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
-        assert len(peer.seen) == 1
+        # At most the one in-flight snapshot's four reads started; cancellation
+        # stops the second snapshot, but up to the gate's two concurrent reads
+        # may already have entered before the cancel lands.
+        assert len(peer.seen) <= 4
 
     asyncio.run(run())
 
@@ -436,7 +575,9 @@ def test_native_authentication_ends_session_but_unreadable_native_evidence_stays
             else:
                 assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
                 assert session.live
-        assert len(seen) == 1
+        # The four reads race: the first failure cancels the rest, but the
+        # gate already admitted up to two, so the exact count is not fixed.
+        assert 1 <= len(seen) <= 4
 
     asyncio.run(run())
 
@@ -526,6 +667,40 @@ def test_flat_owner_link_example_without_explicit_wrapped_sharing_is_not_substit
             with pytest.raises(OperationsError) as error:
                 await reader.observe(ACTOR, ITEM, GROUP)
             assert error.value.code == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
-        assert len(peer.seen) == 3
+        # All four reads are issued before the flat item body is parsed.
+        assert len(peer.seen) == 4
+
+    asyncio.run(run())
+
+
+def test_snapshot_reads_each_wave_concurrently():
+    """Each snapshot reads the portal and operator together, then the item
+    and group together: the item read needs the owner's user-content path,
+    which for an administrator is only known after the operator read
+    establishes the role. A wave that ran its reads one at a time would
+    deadlock on the first read instead. The gate is widened to four so it
+    cannot serialize the reads under test.
+    """
+
+    async def run():
+        entered: dict[tuple[int, int], set[str]] = {}
+        release: dict[tuple[int, int], asyncio.Event] = {}
+
+        async def barrier(path, body, round_number):
+            wave = 1 if path in PATHS[:2] else 2
+            key = (round_number, wave)
+            entered.setdefault(key, set()).add(path)
+            event = release.setdefault(key, asyncio.Event())
+            if len(entered[key]) == 2:
+                event.set()
+            await asyncio.wait_for(event.wait(), 5)
+
+        peer = Peer(barrier)
+        async with scope(peer, gate=asyncio.Semaphore(4)) as (reader, _):
+            evidence = await asyncio.wait_for(reader.observe(ACTOR, ITEM, GROUP), 10)
+            assert evidence.snapshot.item.id == ITEM
+        assert entered[(1, 1)] == set(PATHS[:2]) and entered[(1, 2)] == set(PATHS[2:])
+        assert entered[(2, 1)] == set(PATHS[:2]) and entered[(2, 2)] == set(PATHS[2:])
+        assert len(peer.seen) == 8
 
     asyncio.run(run())

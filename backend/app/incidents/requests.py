@@ -1,12 +1,11 @@
 """Once-only nonblocking incident requests with storage-only positive correlation."""
 
-from hashlib import sha256
-
 from app.incidents.models import IncidentPreview, IncidentRecord
 from app.incidents.request_models import IncidentRequestPage, IncidentRequestRecord
 from app.incidents.request_store import IncidentRequestRepository
 from app.operations.job_store import lock_admission
 from app.operations.policy import OperationsError, not_found
+from app.operations.request_repository import proposal_witness as witness
 
 
 def changed():
@@ -15,10 +14,6 @@ def changed():
         "INCIDENT_REQUEST_UNVERIFIED",
         "The incident request cannot be verified or sent again. Keep uncertain outcomes unknown.",
     )
-
-
-def witness(proposal):
-    return sha256(proposal.model_dump_json().encode()).hexdigest()
 
 
 class IncidentRequestService:

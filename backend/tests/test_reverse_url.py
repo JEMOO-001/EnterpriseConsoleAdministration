@@ -100,7 +100,10 @@ def test_valid_selected_addresses_keep_their_exact_distinctions():
         "https://[::1]:6443/arcgis/rest/services/S/MapServer",
     ]
     keys = [target_url_key(address) for address in valid]
-    assert all(key is not None and key == url_reference_key(address) for key, address in zip(keys, valid))
+    assert all(
+        key is not None and key == url_reference_key(address)
+        for key, address in zip(keys, valid, strict=True)
+    )
     # Explicit default port equals the implicit one; non-default port, scheme, slash and encoding differ.
     assert keys[0] == keys[1] and len({keys[0], *keys[2:6]}) == 5
 

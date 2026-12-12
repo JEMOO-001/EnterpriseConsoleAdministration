@@ -9,7 +9,7 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import delete, event, insert, select, update
 from sqlalchemy.exc import OperationalError
 
-from app.monitoring.log_debug_records import LogDebugRecord
+from app.monitoring.logs.log_debug_records import LogDebugRecord
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
 from app.storage.migrations import SchemaMigrator
@@ -302,7 +302,7 @@ def test_two_compositions_can_abandon_one_reservation_only_once(isolated_operati
 def test_dispatch_and_abandonment_serialize_in_both_race_orders(
     isolated_operation_storage, monkeypatch, winner
 ):
-    import app.monitoring.log_debug_repository as module
+    import app.monitoring.logs.log_debug_repository as module
 
     async def run():
         async with (
@@ -370,7 +370,7 @@ def test_dispatch_and_abandonment_serialize_in_both_race_orders(
 def test_waited_sql_admission_uses_current_clock_for_expiry_and_ordering(
     isolated_operation_storage, monkeypatch, clock_case
 ):
-    import app.monitoring.log_debug_repository as module
+    import app.monitoring.logs.log_debug_repository as module
 
     async def run():
         async with (

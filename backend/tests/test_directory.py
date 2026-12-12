@@ -420,6 +420,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": 1_791_380_000_000,
                 "created_ms": 1_700_000_000_000,
                 "org_id": "org1",
+                "user_type": None,
             },
             {
                 "username": "bob",
@@ -432,6 +433,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": None,
                 "created_ms": None,
                 "org_id": None,
+                "user_type": None,
             },
             {
                 "username": "carol",
@@ -444,6 +446,7 @@ def test_user_search_maps_allowlisted_fields_and_keeps_unknown_values_null(porta
                 "last_login_ms": None,
                 "created_ms": None,
                 "org_id": None,
+                "user_type": None,
             },
         ]
 
@@ -561,6 +564,8 @@ def test_group_detail_normalizes_the_id_and_members_keep_the_owner_separate(port
             "modified_ms": None,
             "is_invitation_only": None,
             "is_view_only": True,
+            "member_count": None,
+            "member_type": None,
         }
         assert detail["notes"]
         assert [(row["username"], row["member_type"]) for row in first["members"]] == [
@@ -987,7 +992,7 @@ def test_non_scalar_optional_profile_facts_are_unknown_while_valid_pairs_survive
                 if expected is not None:
                     # Escaped surrogate pairs reach decoding, not already-decoded astral text.
                     assert b"\x5cud83c\x5cudf10" in raw
-                portal.overrides["community/users/bob"] = lambda request: httpx.Response(
+                portal.overrides["community/users/bob"] = lambda request, raw=raw: httpx.Response(
                     200, content=raw, headers={"Content-Type": "application/json"}
                 )
                 response = await client.get(DETAIL)
@@ -997,5 +1002,151 @@ def test_non_scalar_optional_profile_facts_are_unknown_while_valid_pairs_survive
                 assert all(facts[field] is None for field in ("role", "role_id", "provider", "org_id"))
                 assert "invalid-" not in response.text
             assert await session_state(client) == "authenticated"
+
+    scenario(test)
+
+
+def _owned_groups(portal) -> None:
+    """Alice's profile owns "Sample Group" and belongs to "Water Team"; the global search sees nothing."""
+    portal.overrides["community/users/alice"] = lambda request: ok(
+        user(
+            "alice",
+            groups=[
+                group(
+                    G2,
+                    title="Sample Group",
+                    owner="alice",
+                    access="private",
+                    userMembership={"username": "alice", "memberType": "owner"},
+                ),
+                group(
+                    G3,
+                    title="Water Team",
+                    owner="owner1",
+                    access="org",
+                    userMembership={"username": "alice", "memberType": "member"},
+                ),
+            ],
+        )
+    )
+    portal.overrides["community/groups"] = lambda request: ok(page("results", [], total=0))
+    portal.overrides[f"community/groups/{G2}/userList"] = lambda request: ok(
+        page("users", [member("alice", "owner")], total=1)
+    )
+    portal.overrides[f"community/groups/{G3}/userList"] = lambda request: ok(
+        page("users", [member("alice")], total=2)
+    )
+
+
+def test_group_picker_lists_owned_groups_when_global_search_is_empty(portal):
+    """The /groups bug: a picker fed only by global search showed "0 of 0" for an owner.
+
+    The mine listing reads the signed-in user's own profile, so the group they
+    own is present with its owner, access, membership and member count.
+    """
+
+    async def test(app):
+        _owned_groups(portal)
+        async with browser(app) as client:
+            await sign_in(client)
+            mine = await client.get("/api/groups", params={"mine": "true"})
+            assert mine.status_code == 200
+            body = mine.json()
+            assert (body["total"], body["next_start"]) == (2, -1)
+            rows = {row["id"]: row for row in body["groups"]}
+            assert rows[G2]["title"] == "Sample Group"
+            assert (rows[G2]["owner"], rows[G2]["access"]) == ("alice", "private")
+            assert (rows[G2]["member_type"], rows[G2]["member_count"]) == ("owner", 1)
+            assert (rows[G3]["member_type"], rows[G3]["member_count"]) == ("member", 2)
+            search = await client.get("/api/groups")
+            # A blank search that comes back empty now falls back to the user's own groups.
+            assert search.json()["total"] == 2
+
+    scenario(test)
+
+
+def test_group_picker_mine_supports_name_search_and_pagination(portal):
+    async def test(app):
+        _owned_groups(portal)
+        async with browser(app) as client:
+            await sign_in(client)
+            by_name = await client.get("/api/groups", params={"mine": "true", "q": "sample"})
+            assert [row["title"] for row in by_name.json()["groups"]] == ["Sample Group"]
+            assert by_name.json()["total"] == 1
+            assert (await client.get("/api/groups", params={"mine": "true", "q": "zzz"})).json()["total"] == 0
+            first = await client.get("/api/groups", params={"mine": "true", "num": 1})
+            assert (first.json()["total"], first.json()["next_start"]) == (2, 2)
+            second = await client.get("/api/groups", params={"mine": "true", "num": 1, "start": 2})
+            assert [row["title"] for row in second.json()["groups"]] == ["Water Team"]
+
+    scenario(test)
+
+
+def test_group_picker_mine_search_matches_snippet_and_owner_not_only_title(portal):
+    """The "مستقبل" repro: the mine search only matched group titles, so an
+    Arabic term found nothing when the group title was in English but its
+    description named it. The search now matches title, owner, and snippet."""
+
+    async def test(app):
+        portal.overrides["community/users/alice"] = lambda request: ok(
+            user(
+                "alice",
+                groups=[
+                    group(
+                        G2,
+                        title="Future of Egypt",
+                        owner="alice",
+                        access="org",
+                        snippet="مستقبل مصر",
+                        memberCount=3,
+                        userMembership={"username": "alice", "memberType": "owner"},
+                    ),
+                    group(
+                        G3,
+                        title="Water Team",
+                        owner="owner1",
+                        access="org",
+                        memberCount=2,
+                        userMembership={"username": "alice", "memberType": "member"},
+                    ),
+                ],
+            )
+        )
+        portal.overrides["community/groups"] = lambda request: ok(page("results", [], total=0))
+        async with browser(app) as client:
+            await sign_in(client)
+            by_arabic = await client.get("/api/groups", params={"mine": "true", "q": "مستقبل"})
+            assert [row["title"] for row in by_arabic.json()["groups"]] == ["Future of Egypt"]
+            by_owner = await client.get("/api/groups", params={"mine": "true", "q": "owner1"})
+            assert [row["title"] for row in by_owner.json()["groups"]] == ["Water Team"]
+
+    scenario(test)
+
+
+def test_group_search_row_member_count_is_reported_without_an_extra_read(portal):
+    async def test(app):
+        portal.overrides["community/groups"] = lambda request: ok(
+            page("results", [group(G1, memberCount=7)], total=1)
+        )
+        async with browser(app) as client:
+            await sign_in(client)
+            response = await client.get("/api/groups")
+            assert response.json()["groups"][0]["member_count"] == 7
+        assert not any(portal.path(request).endswith("/userList") for request in portal.reads())
+
+    scenario(test)
+
+
+def test_user_picker_searches_by_name(portal):
+    async def test(app):
+        portal.overrides["community/users"] = lambda request: ok(
+            page("results", [user("bob")] if request.url.params.get("q") == '"bob"' else [])
+        )
+        async with browser(app) as client:
+            await sign_in(client)
+            found = await client.get("/api/users", params={"q": "bob"})
+            assert [row["username"] for row in found.json()["users"]] == ["bob"]
+            assert found.json()["users"][0]["full_name"] == "Synthetic bob"
+            assert (await client.get("/api/users", params={"q": "zzz"})).json()["total"] == 0
 
     scenario(test)

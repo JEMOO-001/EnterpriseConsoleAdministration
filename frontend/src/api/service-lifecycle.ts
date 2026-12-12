@@ -1,4 +1,4 @@
-import { ConsoleReadError, consoleResult } from './session-read.ts'
+import { ConsoleReadError, boundedSignal, consoleResult } from './session-read.ts'
 
 export interface ServiceLifecycleEvent {
   type: 'created' | 'edited' | 'stopped' | 'started'
@@ -129,7 +129,8 @@ export const serviceLifecycleApi = {
     source: string,
     signal: AbortSignal,
   ): Promise<ServiceLifecycleResponse> {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     if (!validServiceLifecycleSelection(probe, source))
       throw new Error('Choose a configured service probe and Server alias.')
     let response: Response
@@ -138,17 +139,17 @@ export const serviceLifecycleApi = {
         `/api/performance/service-lifecycle?${new URLSearchParams({ probe })}`,
         {
           method: 'GET',
-          signal,
+          signal: bounded,
           credentials: 'same-origin',
           cache: 'no-store',
           headers: { Accept: 'application/json', 'X-Console-Request': '1' },
         },
       )
     } catch {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       throw new Error(unavailable)
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     let body: unknown
     try {
       body = await consoleResult<unknown>(response, {
@@ -156,11 +157,11 @@ export const serviceLifecycleApi = {
         fallbackMessage: unavailable,
       })
     } catch (error) {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       if (error instanceof ConsoleReadError) throw refusal(error.status)
       refuse()
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     const data = lifecycle(body, probe, source)
     const reference = response.headers.get('X-Console-Trace-ID')
     return {

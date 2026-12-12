@@ -3,6 +3,18 @@ import type { AuthStatus } from '../../api/auth-types'
 
 const signedInFeatures = new Set([
   'item-sharing',
+  'alerts-status',
+  'incident-openings',
+  'easy-changes',
+  'groups-mine',
+  'group-detail',
+  'user-trace',
+  'easy-share-groups',
+  'easy-share-dependencies',
+  'easy-share-approvals',
+  'easy-monitoring-health-jobs',
+  'easy-monitoring-alert-history',
+  'easy-monitoring-health-traces',
   'users',
   'user',
   'groups',
@@ -40,7 +52,18 @@ const signedInFeatures = new Set([
   'host-sources',
   'host-metrics',
 ])
-const sessionFeatures = new Set(['content', 'item', 'dependencies', 'access', ...signedInFeatures])
+const sessionFeatures = new Set([
+  'content',
+  'item',
+  'dependencies',
+  'access',
+  'content-detail',
+  'content-total',
+  'easy-investigate-items',
+  'easy-share-items',
+  'easy-share-preselected',
+  ...signedInFeatures,
+])
 
 export async function purgeSessionQueries(client: QueryClient, session?: AuthStatus) {
   const keepContext = session && session.state !== 'expired' ? session.context_id : undefined

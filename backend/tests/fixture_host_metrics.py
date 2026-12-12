@@ -35,8 +35,12 @@ from app.agent import (
     WindowsMetricsReader,
 )
 from app.agent.models import AgentTelemetry, IisTelemetry
-from app.monitoring.host_models import ConfiguredHostReadGrant, ConfiguredHostSource, HostConnectionSettings
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_models import (
+    ConfiguredHostReadGrant,
+    ConfiguredHostSource,
+    HostConnectionSettings,
+)
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 COMPLETE_SOURCE = "fixture-host-complete"
 PARTIAL_SOURCE = "fixture-host-partial"

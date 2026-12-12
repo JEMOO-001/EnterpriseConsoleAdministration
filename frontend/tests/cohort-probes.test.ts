@@ -86,7 +86,8 @@ test('one manual action captures once then reads its sealed private reference; o
         )
       : Response.json(report())
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const result = await run(signal)
   assert.deepEqual(
     calls.map((call) => call.path),
@@ -95,8 +96,9 @@ test('one manual action captures once then reads its sealed private reference; o
       `/api/performance/cohort-probes/${trace}`,
     ],
   )
+  controller.abort()
   for (const call of calls) {
-    assert.equal(call.init.signal, signal)
+    assert.equal(call.init.signal?.aborted, true)
     assert.equal(call.init.method, 'GET')
     assert.equal(call.init.body, undefined)
     assert.equal(call.init.credentials, 'same-origin')

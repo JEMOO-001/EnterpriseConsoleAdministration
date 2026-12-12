@@ -8,28 +8,32 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import SecretStr
 
-from app.monitoring.database_driver import DatabaseSetupRequired, NativeMetricAdapter
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_driver import DatabaseSetupRequired, NativeMetricAdapter
+from app.monitoring.hosts.database_models import (
     DatabaseActor,
     DatabaseConnectionSettings,
     DatabaseMetricResult,
     DatabaseReadGrant,
 )
-from app.monitoring.database_projection import InvalidDatabaseResponse
-from app.monitoring.database_queries import DatabaseQuery
-from app.monitoring.database_service import DatabaseMetricService, DatabaseReadDenied, ExactDatabaseReadPolicy
-from app.monitoring.native_worker_spawn import (
-    EXIT_UNCONFIRMED,
-    STARTUP_UNCONFIRMED,
-    NativeWorkerSpawnUnconfirmed,
-    NativeWorkerStarter,
+from app.monitoring.hosts.database_projection import InvalidDatabaseResponse
+from app.monitoring.hosts.database_queries import DatabaseQuery
+from app.monitoring.hosts.database_service import (
+    DatabaseMetricService,
+    DatabaseReadDenied,
+    ExactDatabaseReadPolicy,
 )
-from app.monitoring.sqlserver_transport import (
+from app.monitoring.hosts.sqlserver_transport import (
     UNCONFIRMED_EXIT,
     SqlServerCleanupUnconfirmed,
     SqlServerMetricTransport,
     SqlServerReadFailed,
     _SqlServerWorkerSession,
+)
+from app.monitoring.native_worker_spawn import (
+    EXIT_UNCONFIRMED,
+    STARTUP_UNCONFIRMED,
+    NativeWorkerSpawnUnconfirmed,
+    NativeWorkerStarter,
 )
 from tests.test_database_metric_sqlserver_worker import AT, MAX_COUNTER, SENTINEL
 
@@ -497,7 +501,7 @@ def test_service_budget_and_exact_grants_precede_worker_contact():
     [
         "os:system",
         "tests.other:main",
-        "app.monitoring.sqlserver_worker:main extra",
+        "app.monitoring.hosts.sqlserver_worker:main extra",
         "tests.test_database_metric_sqlserver_worker:main;import os",
     ],
 )

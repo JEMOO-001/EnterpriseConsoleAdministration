@@ -5,21 +5,21 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader
+from app.api.operations import DatabaseOps, Reader
 from app.auth.errors import invalid_input
 from app.core.clock import Clock
-from app.monitoring.comparison import completed_request
-from app.monitoring.comparison_models import UsageComparisonReport, UsageComparisonRequest
-from app.monitoring.comparison_storage import UsageComparisonStorage
 from app.monitoring.context import UsageLogContextService
 from app.monitoring.context_models import UsageLogContextReport, UsageLogContextRequest
-from app.monitoring.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
-from app.monitoring.history_storage import UsageHistoryStorage
+from app.monitoring.metrics.resource_table import UsageResourceHourService
+from app.monitoring.metrics.resource_table_models import UsageResourceHourReport, UsageResourceHourRequest
 from app.monitoring.models import UsageRequest
-from app.monitoring.resource_table import UsageResourceHourService
-from app.monitoring.resource_table_models import UsageResourceHourReport, UsageResourceHourRequest
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import UsageReportResult
+from app.monitoring.usage.comparison import completed_request
+from app.monitoring.usage.comparison_models import UsageComparisonReport, UsageComparisonRequest
+from app.monitoring.usage.comparison_storage import UsageComparisonStorage
+from app.monitoring.usage.history_models import UsageHistoryCatalog, UsageHistoryReport, UsageHistoryRequest
+from app.monitoring.usage.history_storage import UsageHistoryStorage
+from app.monitoring.usage.usage_models import UsageReportResult
 from app.operations.catalog import Operation
 from app.operations.policy import OperationsError
 
@@ -64,7 +64,7 @@ async def log_context(
     request: Request,
     services: SignedInServices,
     lease: Reader,
-    operations: Ops,
+    operations: DatabaseOps,
     query: Annotated[UsageLogContextRequest, Query()],
 ) -> UsageLogContextReport:
     _single_comparison_parameters(request)
@@ -85,7 +85,7 @@ async def resource_hour(
     request: Request,
     services: SignedInServices,
     lease: Reader,
-    operations: Ops,
+    operations: DatabaseOps,
     query: Annotated[UsageResourceHourRequest, Query()],
 ) -> UsageResourceHourReport:
     _single_comparison_parameters(request)
@@ -103,7 +103,10 @@ async def resource_hour(
 
 @router.get("/series", response_model=UsageHistoryCatalog, name=Operation.MONITORING_REPORT)
 async def history_series(
-    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageRequest, Query()]
+    services: SignedInServices,
+    lease: Reader,
+    operations: DatabaseOps,
+    query: Annotated[UsageRequest, Query()],
 ) -> UsageHistoryCatalog:
     report = await visible_report(services, lease, operations, query)
     return await UsageHistoryStorage(
@@ -116,7 +119,7 @@ async def comparison(
     request: Request,
     services: SignedInServices,
     lease: Reader,
-    operations: Ops,
+    operations: DatabaseOps,
     query: Annotated[UsageComparisonRequest, Query()],
 ) -> UsageComparisonReport:
     _single_comparison_parameters(request)
@@ -148,7 +151,10 @@ async def comparison(
 
 @router.get("", response_model=UsageHistoryReport, name=Operation.MONITORING_REPORT)
 async def history(
-    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageHistoryRequest, Query()]
+    services: SignedInServices,
+    lease: Reader,
+    operations: DatabaseOps,
+    query: Annotated[UsageHistoryRequest, Query()],
 ) -> UsageHistoryReport:
     report = await visible_report(
         services, lease, operations, UsageRequest(source=query.source, report_ref=query.report_ref)

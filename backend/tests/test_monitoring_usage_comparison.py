@@ -10,18 +10,18 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
 
-from app.monitoring.comparison import (
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.storage import CollectionRepository, CollectionStorage
+from app.monitoring.usage.comparison import (
     MAX_BUCKET_BYTES,
     RetainedComparisonHour,
     UsageComparisonBuilder,
     completed_request,
 )
-from app.monitoring.comparison_models import UsageComparisonRequest
-from app.monitoring.comparison_storage import UsageComparisonRepository, UsageComparisonStorage
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.rollup_models import UsageRollupBucket
-from app.monitoring.storage import CollectionRepository, CollectionStorage
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.comparison_models import UsageComparisonRequest
+from app.monitoring.usage.comparison_storage import UsageComparisonRepository, UsageComparisonStorage
+from app.monitoring.usage.rollup_models import UsageRollupBucket
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
 from app.operations.records import Actor
 from app.storage.schema import monitoring_collections, usage_history_buckets, usage_history_series
 from tests.operations_support import ManualClock, browser, console, ok, sign_in, sign_out

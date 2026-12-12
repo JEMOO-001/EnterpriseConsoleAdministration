@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader, record_id
+from app.api.operations import CohortOps, Reader, record_id
 from app.auth.errors import invalid_input
 from app.operations.catalog import Operation
 from app.performance.cohort_history_models import CohortHistory, CohortHistoryRequest
@@ -36,7 +36,7 @@ async def run(
 async def history(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: CohortOps,
     query: Annotated[CohortHistoryRequest, Query()],
 ) -> CohortHistory:
     message = "Choose one completed aligned UTC capture hour within retained history."
@@ -51,7 +51,7 @@ async def history(
 
 
 @router.get("/{trace_id}", response_model=CohortReport)
-async def read(trace_id: str, request: Request, lease: Reader, operations: Ops) -> CohortReport:
+async def read(trace_id: str, request: Request, lease: Reader, operations: CohortOps) -> CohortReport:
     if request.query_params:
         raise invalid_input(INPUT_ERROR)
     result = await operations.cohorts.read(

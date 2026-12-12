@@ -53,8 +53,8 @@ export function AccessSubjectEvidence({ subject }: { subject: AccessSubject }) {
         </p>
       )}
       <ul className="inspection-notes">
-        {subject.notes.map((note) => (
-          <li key={note}>{note}</li>
+        {subject.notes.map((note, index) => (
+          <li key={`${index}-${note}`}>{note}</li>
         ))}
       </ul>
       {subject.checked_at ? (

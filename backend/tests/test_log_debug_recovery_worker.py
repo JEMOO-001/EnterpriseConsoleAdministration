@@ -10,11 +10,11 @@ import pytest
 from sqlalchemy import select
 
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
-from app.monitoring.log_debug_recovery_checks import LogDebugRecoveryCursor
-from app.monitoring.log_debug_recovery_coordinator import LogDebugRecoveryPass
-from app.monitoring.log_debug_recovery_store import LogDebugRecoveryStore
-from app.monitoring.log_debug_recovery_worker import LogDebugRecoveryWorker
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_recovery_checks import LogDebugRecoveryCursor
+from app.monitoring.logs.log_debug_recovery_coordinator import LogDebugRecoveryPass
+from app.monitoring.logs.log_debug_recovery_store import LogDebugRecoveryStore
+from app.monitoring.logs.log_debug_recovery_worker import LogDebugRecoveryWorker
 from app.monitoring.sources import ServerAdmissionWitness
 from app.operations.policy import OperationsError
 from app.operations.runtime import operations_runtime

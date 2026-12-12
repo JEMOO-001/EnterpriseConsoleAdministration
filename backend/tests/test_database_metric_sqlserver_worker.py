@@ -10,10 +10,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.monitoring.database_projection import InvalidDatabaseResponse
-from app.monitoring.database_queries import QUERY_SQL, DatabaseQuery
-from app.monitoring.sqlserver_options import ODBC_DRIVER, connection_string, valid_configuration, valid_host
-from app.monitoring.sqlserver_protocol import (
+from app.monitoring.hosts.database_projection import InvalidDatabaseResponse
+from app.monitoring.hosts.database_queries import QUERY_SQL, DatabaseQuery
+from app.monitoring.hosts.sqlserver_options import (
+    ODBC_DRIVER,
+    connection_string,
+    valid_configuration,
+    valid_host,
+)
+from app.monitoring.hosts.sqlserver_protocol import (
     HEADER,
     MAX_REPLY_BYTES,
     MAX_REQUEST_BYTES,
@@ -26,7 +31,7 @@ from app.monitoring.sqlserver_protocol import (
     encoded_rows,
     read_frame,
 )
-from app.monitoring.sqlserver_worker import DriverUnavailable, SqlServerWorker, load_pyodbc, serve
+from app.monitoring.hosts.sqlserver_worker import DriverUnavailable, SqlServerWorker, load_pyodbc, serve
 
 SENTINEL = "PRIVATE_SQLSERVER_PASSWORD_HOST_SQL_SENTINEL"
 AT = datetime(2026, 10, 9, 12, 34, 56, 123456, tzinfo=UTC)

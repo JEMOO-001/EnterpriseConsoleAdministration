@@ -1,5 +1,5 @@
 import { projectHourStatistics, type UsageHourStatistics } from './hour-statistics.ts'
-import { ConsoleReadError, consoleResult } from './session-read.ts'
+import { ConsoleReadError, boundedSignal, consoleResult } from './session-read.ts'
 import { projectResourceAverage, type ResourceAverageHour } from './resource-average.ts'
 
 export interface ResourceHourSelection {
@@ -168,7 +168,8 @@ export const resourceTableApi = {
     selection: ResourceHourSelection,
     signal: AbortSignal,
   ): Promise<ResourceHourReport> => {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const parsed = resourceHourSelection(selection)
     if (parsed === null)
       throw new Error('Choose an existing report and a completed UTC hour within the last 90 days.')
@@ -177,19 +178,19 @@ export const resourceTableApi = {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
-      signal,
+      signal: bounded,
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     let body: unknown
     try {
       body = await consoleResult<unknown>(response, { activity: false })
     } catch (error) {
-      signal.throwIfAborted()
+      bounded.throwIfAborted()
       if (error instanceof ConsoleReadError) throw error
       refuse()
     }
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     return projectResourceHour(body, parsed)
   },
 }

@@ -4,7 +4,31 @@ import { QueryClient } from '@tanstack/react-query'
 import type { AuthStatus } from '../src/api/auth-types.ts'
 import { purgeSessionQueries } from '../src/features/auth/session-cache.ts'
 
+const easyPrivateFeatures = [
+  'alerts-status',
+  'incident-openings',
+  'easy-changes',
+  'groups-mine',
+  'group-detail',
+  'user-trace',
+  'easy-share-groups',
+  'easy-share-dependencies',
+  'easy-share-approvals',
+  'easy-monitoring-health-jobs',
+  'easy-monitoring-alert-history',
+  'easy-monitoring-health-traces',
+]
+const easyContentFeatures = [
+  'content-detail',
+  'content-total',
+  'easy-investigate-items',
+  'easy-share-items',
+  'easy-share-preselected',
+]
+
 const features = [
+  ...easyPrivateFeatures,
+  ...easyContentFeatures,
   'item-sharing',
   'content',
   'item',
@@ -156,6 +180,7 @@ test('anonymous verification clears directory and operation evidence even with u
   client.setQueryData(['health-overview'], 'public health')
   await purgeSessionQueries(client, status('anonymous'))
   for (const feature of [
+    ...easyPrivateFeatures,
     'item-sharing',
     'users',
     'user',
@@ -183,7 +208,7 @@ test('anonymous verification clears directory and operation evidence even with u
     'host-metrics',
   ])
     assert.equal(client.getQueryData([feature, 'current-context']), undefined)
-  for (const feature of ['content', 'item', 'dependencies', 'access'])
+  for (const feature of ['content', 'item', 'dependencies', 'access', ...easyContentFeatures])
     assert.equal(client.getQueryData([feature, 'current-context']), 'observed result')
   assert.equal(client.getQueryData(['health-overview']), 'public health')
   client.clear()

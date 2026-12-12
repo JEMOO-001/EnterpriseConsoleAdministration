@@ -1,6 +1,6 @@
 import type { LogInspection } from './monitoring'
 import type { UsageComparison } from './usage-comparison'
-import { consoleResult } from './session-read.ts'
+import { boundedSignal, consoleResult } from './session-read.ts'
 import { baselineBoundary, comparisonBoundaryMatches } from './baseline-boundary.ts'
 
 export interface UsageLogContext {
@@ -71,19 +71,20 @@ export const usageLogContextApi = {
     signal: AbortSignal,
     baseline_since: string | null = null,
   ): Promise<UsageLogContextResponse> => {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const boundary = baselineBoundary(baseline_since, hour_start)
     if (boundary === undefined)
       throw new Error('Choose a valid UTC change boundary at or before the selected hour begins.')
     const params = new URLSearchParams({ source, report_ref, resource_ref, hour_start })
     if (boundary !== null) params.set('baseline_since', boundary)
     const response = await fetch(`/api/monitoring/history/log-context?${params}`, {
-      signal,
+      signal: bounded,
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     const report = await consoleResult<UsageLogContext>(response)
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     confirmSelection(report, source, report_ref, resource_ref, hour_start, boundary)
     const trace = response.headers.get('X-Console-Trace-ID')
     return {

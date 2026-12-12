@@ -1,46 +1,25 @@
 import asyncio
 import logging
 import ssl
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import partial
+from pathlib import Path
+from traceback import extract_tb
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import (
-    alerts,
-    certificate_notices,
-    cohort_probes,
-    data_validation,
-    database_metrics,
-    directory,
-    group_sharing,
-    host_metrics,
-    incidents,
-    inventory,
-    job_notices,
-    log_debug,
-    log_settings,
-    logging_changes,
-    metric_history,
-    monitoring,
-    notice_archives,
-    operations,
-    performance,
-    reverse_references,
-    usage_associations,
-    usage_history,
-)
+from app.api import ROUTERS
 from app.api.auth import register_auth_errors
-from app.api.auth import router as auth_router
-from app.api.content import router as content_router
 from app.api.errors import register_input_errors
-from app.api.health import router as health_router
 from app.api.operations import register_operations_errors
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
-from app.auth.limiter import LoginRateLimiter
+from app.auth.limiter import LoginRateLimiter, PreviewRateLimiter
 from app.auth.service import AuthService
 from app.auth.store import SessionStore
 from app.clients.portal import PortalClient
@@ -48,12 +27,12 @@ from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
 from app.content.sharing_previews import GroupSharingPreviewFactory
-from app.core.config import Settings
+from app.core.config import Settings, is_local_network_host
 from app.health.service import HealthService
-from app.inventory.registry import InventoryTarget, TargetRegistry
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.tail import LogTail, TailAdmission, serve_tail
+from app.inventory.registry import MAX_INVENTORY_TARGETS, InventoryTarget, TargetRegistry
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.tail import LogTail, TailAdmission, serve_tail
 from app.operations.runtime import operations_runtime
 from app.performance.service_probe_config import ServiceProbeRegistry
 
@@ -63,8 +42,7 @@ async def omit_portal_cookies(request: httpx.Request) -> None:
     request.headers.pop("cookie", None)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    configuration = settings or Settings()
+def _quiet_noisy_loggers() -> None:
     # httpx logs each outbound URL at INFO; Portal paths and queries carry usernames and search text.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     # Database drivers log statements and bound values (operators) at INFO/DEBUG; the scheduler
@@ -72,13 +50,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for name in ("sqlalchemy", "aiosqlite", "apscheduler"):
         logging.getLogger(name).setLevel(logging.WARNING)
 
+
+def _current_service_configuration_factory(
+    configuration: Settings,
+) -> Callable[[], tuple[TargetRegistry, ServiceProbeRegistry]]:
     service_portal_url = configuration.portal_url
 
     def current_service_configuration() -> tuple[TargetRegistry, ServiceProbeRegistry]:
         if configuration.portal_url != service_portal_url:
             raise ValueError("Current service inspection requires the original configured Portal.")
         targets = configuration.inventory_targets
-        if type(targets) is not list or len(targets) > 50:
+        if type(targets) is not list or len(targets) > MAX_INVENTORY_TARGETS:
             raise ValueError("Current service inspection requires bounded configured targets.")
         registry = TargetRegistry(
             [
@@ -88,85 +70,138 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return registry, ServiceProbeRegistry(configuration.service_probes, registry)
 
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        tls_context = ssl.create_default_context(cafile=configuration.ca_bundle or None)
-        async with httpx.AsyncClient(
-            timeout=configuration.probe_timeout_seconds,
-            verify=tls_context,
-            follow_redirects=False,
-            # Token clients must not forward a cookie learned from another identity's response.
-            headers={"Cookie": ""},
-            event_hooks={"request": [omit_portal_cookies]},
-            limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
-        ) as client:
-            # One outbound request gate for public health, signed-in reads, and collector jobs.
-            # Public health never touches operation storage, so it stays observable when storage fails.
-            request_gate = asyncio.Semaphore(4)
-            portal = PortalClient(
-                client, configuration.portal_url, configuration.slow_threshold_ms, gate=request_gate
-            )
-            app.state.health_service = HealthService(portal, configuration)
-            # Browser reads default to anonymous; CONSOLE_PORTAL_TOKEN is reserved for CLI reads.
-            connections = ConnectionFactory(
-                client,
-                configuration.portal_url,
-                configuration.console_origin,
-                ReferenceExtractor(configuration.portal_url),
-                request_gate,
-                inventory_registry=TargetRegistry(configuration.inventory_targets),
-                tls_context=tls_context,
-                service_probe_registry=ServiceProbeRegistry(
-                    configuration.service_probes, TargetRegistry(configuration.inventory_targets)
-                ),
-                current_service_configuration=current_service_configuration,
-            )
-            anonymous = connections.anonymous()
-            app.state.connections = connections
-            app.state.content_service = anonymous.content
-            app.state.dependency_service = anonymous.dependencies
-            app.state.access_service = anonymous.access
-            app.state.auth_service = AuthService(
-                PortalAuthClient(client, configuration.portal_url, configuration.console_origin),
-                SessionStore(),
-                LoginRateLimiter(),
-                configuration.portal_url,
-            )
-            app.state.database_metrics = DatabaseMetricRuntime(configuration, gate=request_gate)
-            app.state.host_metrics = HostMetricRuntime(
-                configuration.host_metric_sources,
-                configuration.host_metric_read_grants,
-                client,
-                request_gate,
-                tls_context=tls_context,
-            )
-            app.state.tail_admission = TailAdmission()
-            app.state.log_tail = LogTail()
-            async with operations_runtime(
-                configuration,
-                client,
-                request_gate,
-                database_metrics=app.state.database_metrics,
-                host_metrics=app.state.host_metrics,
-            ) as runtime:
-                app.state.operations = runtime
-                app.state.group_sharing_previews = GroupSharingPreviewFactory(
-                    runtime.database, connections, lambda: configuration
-                )
-                yield
+    return current_service_configuration
 
-    app = FastAPI(
-        title="Portal Console",
-        version="0.5.0",
-        lifespan=lifespan,
-        docs_url=None,
-        redoc_url=None,
-        openapi_url=None,
+
+def _build_connections(
+    client: httpx.AsyncClient,
+    configuration: Settings,
+    request_gate: asyncio.Semaphore,
+    tls_context: ssl.SSLContext,
+    current_service_configuration: Callable[[], tuple[TargetRegistry, ServiceProbeRegistry]],
+) -> ConnectionFactory:
+    return ConnectionFactory(
+        client,
+        configuration.portal_url,
+        configuration.console_origin,
+        ReferenceExtractor(configuration.portal_url),
+        request_gate,
+        inventory_registry=TargetRegistry(configuration.inventory_targets),
+        tls_context=tls_context,
+        service_probe_registry=ServiceProbeRegistry(
+            configuration.service_probes, TargetRegistry(configuration.inventory_targets)
+        ),
+        current_service_configuration=current_service_configuration,
     )
-    app.state.browser = BrowserBoundary(configuration.console_origin)
-    # Backend-only current settings reference; never serialized into a response.
-    app.state.usage_association_settings = configuration
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+
+
+def _wire_state(
+    app: FastAPI,
+    configuration: Settings,
+    client: httpx.AsyncClient,
+    request_gate: asyncio.Semaphore,
+    tls_context: ssl.SSLContext,
+    portal: PortalClient,
+    connections: ConnectionFactory,
+) -> None:
+    app.state.health_service = HealthService(portal, configuration)
+    # Browser reads default to anonymous; CONSOLE_PORTAL_TOKEN is reserved for CLI reads.
+    app.state.connections = connections
+    anonymous = connections.anonymous()
+    app.state.content_service = anonymous.content
+    app.state.dependency_service = anonymous.dependencies
+    app.state.access_service = anonymous.access
+    app.state.auth_service = AuthService(
+        PortalAuthClient(client, configuration.portal_url, configuration.console_origin),
+        SessionStore(),
+        LoginRateLimiter(),
+        configuration.portal_url,
+    )
+    app.state.preview_limiter = PreviewRateLimiter()
+    app.state.database_metrics = DatabaseMetricRuntime(configuration, gate=request_gate)
+    app.state.host_metrics = HostMetricRuntime(
+        configuration.host_metric_sources,
+        configuration.host_metric_read_grants,
+        client,
+        request_gate,
+        tls_context=tls_context,
+    )
+    app.state.tail_admission = TailAdmission()
+    app.state.log_tail = LogTail()
+
+
+@asynccontextmanager
+async def _lifespan(
+    app: FastAPI,
+    configuration: Settings,
+    current_service_configuration: Callable[[], tuple[TargetRegistry, ServiceProbeRegistry]],
+) -> AsyncIterator[None]:
+    tls_context = ssl.create_default_context(cafile=configuration.ca_bundle or None)
+    async with httpx.AsyncClient(
+        timeout=configuration.probe_timeout_seconds,
+        verify=tls_context,
+        follow_redirects=False,
+        # Token clients must not forward a cookie learned from another identity's response.
+        headers={"Cookie": ""},
+        event_hooks={"request": [omit_portal_cookies]},
+        limits=httpx.Limits(max_connections=8, max_keepalive_connections=8),
+    ) as client:
+        # One outbound request gate for public health, signed-in reads, and collector jobs.
+        # Public health never touches operation storage, so it stays observable when storage fails.
+        request_gate = asyncio.Semaphore(8)
+        portal = PortalClient(
+            client, configuration.portal_url, configuration.slow_threshold_ms, gate=request_gate
+        )
+        connections = _build_connections(
+            client, configuration, request_gate, tls_context, current_service_configuration
+        )
+        _wire_state(app, configuration, client, request_gate, tls_context, portal, connections)
+        async with operations_runtime(
+            configuration,
+            client,
+            request_gate,
+            database_metrics=app.state.database_metrics,
+            host_metrics=app.state.host_metrics,
+            latest_health=app.state.health_service.latest,
+        ) as runtime:
+            app.state.operations = runtime
+            app.state.group_sharing_previews = GroupSharingPreviewFactory(
+                runtime.database, connections, lambda: configuration
+            )
+            yield
+
+
+class _LocalHostMiddleware:
+    """Reject Host headers that are neither loopback nor a local-network address.
+
+    The Console is served on localhost and on this machine's local network
+    (Vite and uvicorn both listen on all interfaces), so the Host header is
+    the loopback address or whatever LAN IP the machine currently has — it
+    cannot be listed in advance. A public or documentation host is rejected,
+    exactly as the previous loopback-only TrustedHost list rejected it.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = dict(scope.get("headers", [])).get(b"host")
+            if host is not None:
+                hostname = urlsplit("//" + host.decode("latin-1")).hostname
+                if hostname is None or not is_local_network_host(hostname):
+                    response = JSONResponse(status_code=400, content={"detail": "Invalid host."})
+                    await response(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+def _add_middleware(app: FastAPI) -> None:
+    app.add_middleware(_LocalHostMiddleware)
+    # API JSON only: the backend does not serve frontend/dist, so this compresses
+    # API responses (health, history, traces) and nothing else. Added last so it
+    # wraps the whole stack, including the security-headers middleware below.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -175,21 +210,48 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # The Console loads only its own scripts, styles, fonts and images and
+        # talks only to its own origin (including the same-origin log-tail
+        # WebSocket). No inline script or style, object, frame or form target
+        # outside this origin is allowed.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self'; font-src 'self'; connect-src 'self'; "
+            "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        )
         # Recorded operations name their trace, on success and on failure.
         trace_id = getattr(request.state, "console_trace_id", None)
         if trace_id:
             response.headers["X-Console-Trace-ID"] = trace_id
         return response
 
+
+def _register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception):
-        logging.getLogger("portal_console").error("Unhandled Console error: %s", type(exc).__name__)
+        trace_id = getattr(request.state, "console_trace_id", None)
+        route = getattr(request.scope.get("route"), "name", "unknown")
+        locations = [
+            f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
+            for frame in extract_tb(exc.__traceback__)[-6:]
+        ]
+        logging.getLogger("portal_console").error(
+            "Unhandled Console error in %s [reference=%s]: %s; %s",
+            route,
+            trace_id or "untraced",
+            type(exc).__name__,
+            " > ".join(locations),
+        )
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if trace_id:
+            headers["X-Console-Trace-ID"] = trace_id
         return JSONResponse(
             status_code=500,
             content={
-                "detail": "The Console could not complete this request. Try again or inspect the server logs."
+                "detail": "The Console could not complete this request. Try again or inspect the server logs.",
+                "code": "CONSOLE_INTERNAL",
             },
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+            headers=headers,
         )
 
     @app.exception_handler(SharingError)
@@ -198,55 +260,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_auth_errors(app)
     register_operations_errors(app)
-    register_input_errors(
-        app,
-        (alerts.router, alerts.INPUT_ERROR),
-        (job_notices.router, job_notices.INPUT_ERROR),
-        (certificate_notices.router, certificate_notices.INPUT_ERROR),
-        (notice_archives.router, notice_archives.INPUT_ERROR),
-        (directory.router, directory.INPUT_ERROR),
-        (operations.router, operations.INPUT_ERROR),
-        (monitoring.router, monitoring.INPUT_ERROR),
-        (log_settings.router, log_settings.INPUT_ERROR),
-        (log_debug.router, log_debug.INPUT_ERROR),
-        (metric_history.router, metric_history.INPUT_ERROR),
-        (logging_changes.router, logging_changes.INPUT_ERROR),
-        (usage_associations.router, usage_associations.INPUT_ERROR),
-        (database_metrics.router, database_metrics.INPUT_ERROR),
-        (host_metrics.router, host_metrics.INPUT_ERROR),
-        (usage_history.router, usage_history.INPUT_ERROR),
-        (performance.router, performance.INPUT_ERROR),
-        (cohort_probes.router, cohort_probes.INPUT_ERROR),
-        (data_validation.router, data_validation.INPUT_ERROR),
-        (group_sharing.router, group_sharing.INPUT_ERROR),
-        (reverse_references.router, reverse_references.INPUT_ERROR),
-    )
-    app.include_router(alerts.router)
-    app.include_router(job_notices.router)
-    app.include_router(certificate_notices.router)
-    app.include_router(notice_archives.router)
-    app.include_router(incidents.router)
-    app.include_router(health_router)
-    app.include_router(auth_router)
-    app.include_router(content_router)
-    app.include_router(reverse_references.router)
-    app.include_router(directory.router)
-    app.include_router(operations.router)
-    app.include_router(performance.router)
-    app.include_router(cohort_probes.router)
-    app.include_router(data_validation.router)
-    app.include_router(group_sharing.router)
-    app.include_router(inventory.router)
-    app.include_router(monitoring.router)
-    app.include_router(log_settings.router)
-    app.include_router(log_debug.router)
-    app.include_router(metric_history.router)
-    app.include_router(logging_changes.router)
-    app.include_router(usage_associations.router)
-    app.include_router(database_metrics.router)
-    app.include_router(host_metrics.router)
-    app.include_router(usage_history.router)
+
+
+def _register_routers(app: FastAPI) -> None:
+    # One table drives both registrations (see app/api/__init__.py): adding a
+    # router needs no further edit here.
+    register_input_errors(app, *(pair for pair in ROUTERS if pair[1] is not None))
+    for router, _message in ROUTERS:
+        app.include_router(router)
     app.add_api_websocket_route("/api/logs/tail", serve_tail)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    configuration = settings or Settings()
+    _quiet_noisy_loggers()
+    current_service_configuration = _current_service_configuration_factory(configuration)
+    app = FastAPI(
+        title="Portal Console",
+        version="0.5.0",
+        lifespan=partial(
+            _lifespan,
+            configuration=configuration,
+            current_service_configuration=current_service_configuration,
+        ),
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.browser = BrowserBoundary(configuration.console_origin)
+    # Backend-only current settings reference; never serialized into a response.
+    app.state.usage_association_settings = configuration
+    _add_middleware(app)
+    _register_error_handlers(app)
+    _register_routers(app)
     return app
 
 

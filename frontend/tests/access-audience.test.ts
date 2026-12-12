@@ -44,13 +44,17 @@ test('opening an item sends the verified signed-in username rather than an impli
     return Response.json({ audience: 'named_user', username: 'alice' })
   })
   const audience = resolveAccessAudience(new URLSearchParams({ item: ITEM }), signedIn('alice'))
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const report = await readAccessForAudience(ITEM, audience, signal)
   assert.equal(report.audience, 'named_user')
   assert.equal(report.username, 'alice')
   assert.equal(calls.length, 1)
   assert.equal(calls[0].path, `/api/access/${ITEM}?username=alice`)
-  assert.equal(calls[0].options.signal, signal)
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(calls[0].options.signal?.aborted, true)
   assert.equal(calls[0].options.body, undefined)
   assert.equal(new Headers(calls[0].options.headers).get('X-Console-Request'), '1')
   assert.equal(new Headers(calls[0].options.headers).get('Authorization'), null)

@@ -135,8 +135,8 @@ export function PerformanceReport({ diagnosis }: { diagnosis: PerformanceDiagnos
       <section className="inspection-limitations">
         <h2>Interpretation and coverage</h2>
         <ul>
-          {diagnosis.limitations.map((note) => (
-            <li key={note}>{note}</li>
+          {diagnosis.limitations.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </section>

@@ -69,9 +69,13 @@ def test_group_note_and_operator_resolution_preserve_underlying_alerts_and_exact
                 await evaluate(client, await evaluation_preview(client, anchor, probe="sharing"))
             ).json()
             before = await snapshot(app)
+            # The sharing opening is a dependent duplicate of the portal root
+            # alert, so it is not its own incident opening.
+            assert sharing["deduplicated"] is True and sharing["root_alert_id"] == portal["id"]
             choices = (await client.get("/api/incidents/openings")).json()
-            assert {item["id"] for item in choices["members"]} == {portal["id"], sharing["id"]}
-            ticket = await preview(client, [portal["id"], sharing["id"]])
+            assert {item["id"] for item in choices["members"]} == {portal["id"]}
+            assert choices["limited"] is False
+            ticket = await preview(client, [portal["id"]])
             assert ticket["proposed_status"] == "open" and all(
                 member["verified_opening"] for member in ticket["members"]
             )
@@ -99,7 +103,7 @@ def test_group_note_and_operator_resolution_preserve_underlying_alerts_and_exact
             record = next(response.json() for response in responses if response.status_code == 200)
             assert record["revision"] == 3 and record["status"] == "resolved"
             detail = (await client.get(f"/api/incidents/{identifier}")).json()
-            assert detail["incident"]["status"] == "resolved" and detail["incident"]["member_count"] == 2
+            assert detail["incident"]["status"] == "resolved" and detail["incident"]["member_count"] == 1
             assert [event["action"] for event in detail["events"]] == ["resolve", "note", "create"]
             assert all(member["current_state"] == "active" for member in detail["members"])
             assert (await client.get(f"/api/incidents/previews/{resolution['id']}")).json()[
@@ -381,8 +385,8 @@ def test_empty_opening_page_requires_explicit_next_and_malformed_evidence_stays_
 
 
 def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_receipt(tmp_path):
-    from app.alerts.maintenance_models import MaintenancePreview, MaintenanceResult
     from app.alerts.models import MaintenanceWindow
+    from app.alerts.rules.maintenance_models import MaintenancePreview, MaintenanceResult
     from app.storage.database import Database
     from app.storage.location import DatabaseLocation
     from app.storage.migrations import SchemaMigrator
@@ -472,7 +476,13 @@ def test_upgrade0016_preserves_private_maintenance_heads_audit_and_applied_recei
                 await connection.run_sync(
                     lambda sync: SchemaMigrator().downgrade(sync, "0016_alert_maintenance")
                 )
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # then the guard refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(incident_heads))).all() == []
         await upgraded.close()

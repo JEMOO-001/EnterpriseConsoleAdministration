@@ -4,9 +4,13 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field
 
-from app.monitoring.comparison_models import ComparisonModel, UsageComparisonReport, UsageComparisonRequest
-from app.monitoring.hour_statistics_models import UsageHourStatistics
+from app.monitoring.metrics.hour_statistics_models import UsageHourStatistics
 from app.monitoring.models import LogInspection
+from app.monitoring.usage.comparison_models import (
+    ComparisonModel,
+    UsageComparisonReport,
+    UsageComparisonRequest,
+)
 
 
 class UsageLogContextRequest(UsageComparisonRequest):

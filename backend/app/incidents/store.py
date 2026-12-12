@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, insert, select, update
 
 from app.alerts.models import Evaluation
-from app.alerts.store import owned
+from app.alerts.rules.store import owned
 from app.incidents.models import IncidentSummary, Member
 from app.operations.policy import OperationsError
 from app.storage.schema import alert_events, alert_heads, alert_previews, incident_events, incident_heads
@@ -33,6 +33,10 @@ def identifiers(row):
 def opening(row):
     event = Evaluation.model_validate_json(row.payload)
     if event.outcome != "opened":
+        return None
+    if event.deduplicated:
+        # A verified dependent duplicate is not its own opening; the root alert
+        # it points at is the opening. It is skipped, not treated as incoherent.
         return None
     if (
         event.id != row.id

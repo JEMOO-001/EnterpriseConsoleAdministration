@@ -116,8 +116,8 @@ export function InventoryPage({
           <section className="inspection-limitations">
             <h3>Inspection scope</h3>
             <ul>
-              {report.limitations.map((note) => (
-                <li key={note}>{note}</li>
+              {report.limitations.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           </section>

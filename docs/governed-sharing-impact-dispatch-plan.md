@@ -4,7 +4,7 @@ DESIGN ONLY —2026-10-25 09:11UTC, CODEX DIRECT/English. No action, preview API
 storage schema, dispatch or UI is implemented by this document. Existing270backend
 strict-reader/policy proof is historical and unchanged; no settled gates rerun.
 
-Changed manifest: this file, docs/governed-sharing-evidence.md.
+Changed manifest: this file and docs/governed-sharing-evidence.md.
 Task-necessary source reviewed: backend/app/access/service.py,
 backend/app/dependencies/service.py, backend/app/inventory/data_validation_store.py;
 existing sharing_evidence.py/sharing_authority.py/sharing_permissions.py, strict

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_settings import NativeLogSettingsService
+from app.monitoring.logs.log_settings import NativeLogSettingsService
 from app.monitoring.storage import CollectionRepository
 from app.operations.policy import OperationsError
 from app.operations.traces import RequestRecorder
@@ -390,7 +390,7 @@ def test_actual_request_session_end_and_cancellation_release_shared_gate_and_sto
                 else:
                     response = await task
                     assert response.status_code == 401 and "log_level" not in response.json()
-                assert app.state.connections._request_gate._value == 4
+                assert app.state.connections._request_gate._value == 8
                 pool_clear(app)
             finally:
                 release.set()
@@ -427,7 +427,7 @@ def test_overall_deadline_reaches_final_identity_and_returns_exact_timeout_trace
             async with app.state.operations.database.transaction() as session:
                 [record] = (await session.execute(select(traces))).all()
                 assert record.error_class == "TIMEOUT"
-            assert app.state.connections._request_gate._value == 4
+            assert app.state.connections._request_gate._value == 8
             pool_clear(app)
 
     asyncio.run(run())
@@ -472,7 +472,7 @@ def test_session_end_while_final_identity_is_held_until_overall_deadline_precede
                 async with app.state.operations.database.transaction() as session:
                     [record] = (await session.execute(select(traces))).all()
                     assert record.error_class == "SESSION_ENDED"
-                assert app.state.connections._request_gate._value == 4
+                assert app.state.connections._request_gate._value == 8
                 pool_clear(app)
             finally:
                 release.set()

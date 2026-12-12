@@ -6,6 +6,7 @@ nonmembership.
 """
 
 import asyncio
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
@@ -66,11 +67,15 @@ def item_sharing_groups(body: dict) -> tuple[dict[str, str], bool]:
     return groups, truncated
 
 
+log = logging.getLogger("portal_console.access")
+
+
 @dataclass(frozen=True)
 class ItemGroups:
     status: Literal["observed", "unavailable"]
     groups: dict[str, str] = field(default_factory=dict)
     truncated: bool = False
+    failure_code: str | None = None
 
 
 @dataclass
@@ -190,7 +195,9 @@ class MembershipEvidenceService:
     async def _profile(self, evidence: MembershipEvidence) -> None:
         try:
             detail = await self._directory.user_detail(evidence.username)
-        except SharingError:
+        except SharingError as error:
+            log.warning("Portal user profile read failed: %s", error.code)
+            evidence.notes.append(f"Portal profile response: {error.code}.")
             evidence.notes.append(
                 "The subject's profile was not visible to the signed-in identity or was not valid; "
                 "account state and memberships are unknown."
@@ -236,7 +243,9 @@ class MembershipEvidenceService:
             return
         try:
             portal_org = organization_id((await self._client.organization()).get("id"))
-        except SharingError:
+        except SharingError as error:
+            log.warning("Portal organization read failed: %s", error.code)
+            evidence.notes.append(f"Portal organization response: {error.code}.")
             portal_org = None
         if portal_org is None:
             evidence.notes.append(
@@ -266,6 +275,8 @@ class MembershipEvidenceService:
     async def _load_item_groups(self, evidence: MembershipEvidence, item_id: str) -> None:
         try:
             groups, truncated = item_sharing_groups(await self._client.item_groups(item_id))
-        except SharingError:
+        except SharingError as error:
+            log.warning("Portal item group evidence read failed: %s", error.code)
+            evidence.item_groups[item_id] = ItemGroups("unavailable", failure_code=error.code)
             return
         evidence.item_groups[item_id] = ItemGroups("observed", groups, truncated)

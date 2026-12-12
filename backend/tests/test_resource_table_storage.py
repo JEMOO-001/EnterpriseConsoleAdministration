@@ -10,13 +10,13 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.monitoring.hour_statistics import MAX_STATISTIC_BYTES
-from app.monitoring.hour_statistics_models import HOUR_STATISTIC_METRICS
-from app.monitoring.resource_table_models import RESOURCE_METRIC_UNITS, UsageResourceHourRequest
-from app.monitoring.resource_table_storage import UsageResourceHourStorage
-from app.monitoring.rollup_models import UsageRollupBucket
+from app.monitoring.metrics.hour_statistics import MAX_STATISTIC_BYTES
+from app.monitoring.metrics.hour_statistics_models import HOUR_STATISTIC_METRICS
+from app.monitoring.metrics.resource_table_models import RESOURCE_METRIC_UNITS, UsageResourceHourRequest
+from app.monitoring.metrics.resource_table_storage import UsageResourceHourStorage
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.rollup_models import UsageRollupBucket
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import Database

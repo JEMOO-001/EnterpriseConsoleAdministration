@@ -8,6 +8,7 @@ any other target receives exactly the credential its caller supplies, or none.
 
 import asyncio
 import inspect
+import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -22,6 +23,8 @@ from app.clients.observer import RequestObserver, RequestSpan, arcgis_error_code
 from app.clients.sharing import PortalAuthenticationError, SharingError, read_json
 from app.inventory.credentials import InventoryCredential
 from app.inventory.targets import TrustedTarget
+
+log = logging.getLogger("portal_console.inventory")
 
 _TEMPLATE = re.compile(r"[A-Za-z0-9_.{}-]+(?:/[A-Za-z0-9_.{}-]+){0,15}")
 _SERVER_TOKEN = re.compile(r"[\x21-\x7e]{1,4096}")
@@ -85,6 +88,11 @@ class ConfirmedInventoryCredential:
     def __init__(self, session: InventoryCredential, confirm: Callable[[], None]):
         self._session, self._confirm = session, confirm
 
+    @property
+    def session(self) -> InventoryCredential:
+        """The wrapped credential, for ownership comparison without unwrapping."""
+        return self._session
+
     def confirm(self) -> None:
         self._session.confirm()
         self._confirm()
@@ -99,7 +107,7 @@ class ConfirmedInventoryCredential:
 
 def _credential_owner(credential: InventoryCredential) -> InventoryCredential:
     while isinstance(credential, ConfirmedInventoryCredential):
-        credential = credential._session
+        credential = credential.session
     return credential
 
 
@@ -108,7 +116,7 @@ def _final_native_confirmation(confirm: Callable[[], None]) -> None:
     if (
         not callable(confirm)
         or inspect.iscoroutinefunction(confirm)
-        or inspect.iscoroutinefunction(getattr(confirm, "__call__", None))
+        or inspect.iscoroutinefunction(confirm.__call__)
     ):
         raise ValueError(message)
     result = confirm()
@@ -159,6 +167,76 @@ def _log_settings_acknowledgement(body: dict) -> None:
         raise ValueError("A native success acknowledgement is required.")
 
 
+_SELECTED_ID = re.compile(r"[0-9a-f]{32}")
+
+
+def _sharing_form(
+    operation: str,
+    username: str,
+    item_id: str,
+    group_id: str,
+    *,
+    existing_groups: tuple[str, ...] = (),
+) -> dict:
+    """One fixed owner share/unshare form; no audience flag is ever reconstructed.
+
+    The Console shares a verified item with one exact ordinary group, added
+    to the groups the item is already shared with: the form sends the union
+    (observed groups first, then the new group), so the share keeps the
+    existing groups whether Portal adds to the list or replaces it. Everyone
+    and org stay false and confirmItemControl stays false because the
+    evidence subset requires a group with no update capability. Unshare sends
+    only the exact group. The caller supplies no URL, body field or audience
+    value.
+    """
+    if operation not in ("share", "unshare"):
+        raise ValueError("A fixed owner sharing operation is required.")
+    if (
+        type(username) is not str
+        or not 1 <= len(username) <= 128
+        or username.strip() != username
+        or not username.isprintable()
+        or not _SELECTED_ID.fullmatch(item_id)
+        or not _SELECTED_ID.fullmatch(group_id)
+        or type(existing_groups) is not tuple
+        or len(existing_groups) > 100
+        or any(not _SELECTED_ID.fullmatch(entry) for entry in existing_groups)
+        or len(set(existing_groups)) != len(existing_groups)
+    ):
+        raise ValueError("A verified owner, item and group are required for sharing.")
+    if operation == "share":
+        if group_id in existing_groups:
+            raise ValueError("A share target already shared cannot be shared again.")
+        form = {"groups": ",".join((*existing_groups, group_id))}
+        form.update({"everyone": "false", "org": "false", "confirmItemControl": "false"})
+        return form
+    if existing_groups:
+        raise ValueError("An unshare sends only the exact group.")
+    return {"groups": group_id}
+
+
+def _sharing_acknowledgement(operation: str, item_id: str, group_id: str) -> Callable[[dict], None]:
+    """Shape-only check of a share/unshare receipt; refusal stays projectable.
+
+    The target group listed under notSharedWith/notUnsharedFrom is a native
+    refusal, not a malformed body, so it must not raise here: the dispatch
+    service projects accepted/refused from the admitted body. Anything else
+    that does not fit the documented response shape is invalid.
+    """
+    refused_key = "notSharedWith" if operation == "share" else "notUnsharedFrom"
+
+    def validate(body: dict) -> None:
+        refused = body.get(refused_key)
+        if (
+            body.get("itemId") != item_id
+            or type(refused) is not list
+            or any(type(entry) is not str for entry in refused)
+        ):
+            raise ValueError("A native sharing receipt for this item and group is required.")
+
+    return validate
+
+
 _DATA_ROOTS = frozenset(("enterpriseDatabases", "nosqlDatabases", "cloudStores"))
 
 
@@ -206,7 +284,8 @@ def _validated(validate: Callable[[dict], None], body: dict) -> None:
         validate(body)
     except SharingError:
         raise
-    except Exception:
+    except Exception as error:
+        log.debug("Response validator failed; reporting INVALID_RESPONSE: %s", type(error).__name__)
         # Any other validator exception can quote upstream values; only fixed text leaves.
         raise SharingError("INVALID_RESPONSE", _OBJECT) from None
 
@@ -261,10 +340,15 @@ class InventoryClient:
         """Immutable configured Portal identity for private admission fingerprints."""
         return self._portal
 
+    @property
+    def session(self) -> InventoryCredential:
+        """The session credential this client authenticates with."""
+        return self._session
+
     def shares_credential(self, other: "InventoryClient") -> bool:
         """Private ownership comparison, preserving request-local confirmation wrappers."""
-        return isinstance(other, InventoryClient) and _credential_owner(self._session) is _credential_owner(
-            other._session
+        return isinstance(other, InventoryClient) and _credential_owner(self.session) is _credential_owner(
+            other.session
         )
 
     def with_confirmation(
@@ -343,6 +427,83 @@ class InventoryClient:
             form=_log_settings_form(fields, server=False, before_dispatch=before_dispatch),
             portal_credential=True,
             validate=_log_settings_acknowledgement,
+            before_dispatch=before_dispatch,
+        )
+
+    async def portal_share_item(
+        self,
+        username: str,
+        item_id: str,
+        group_id: str,
+        *,
+        existing_groups: tuple[str, ...] = (),
+        before_dispatch: BeforeNativeDispatch,
+    ) -> Exchange:
+        """Internal fixed owner share POST; the caller must commit authorized intent before dispatch.
+
+        POST sharing/rest/content/users/{username}/items/{item_id}/share with
+        the union of the item's observed groups and the new group, and no
+        broader audience. ``username`` is the item owner (the signed-in user,
+        or the owner an administrator shares for). Documented response:
+        {"notSharedWith": [...], "itemId": ...}; a listed group is a native
+        refusal, projected by the caller.
+        """
+        return await self._send(
+            "POST",
+            self._portal.endpoint("sharing", "rest", "content", "users", username, "items", item_id, "share"),
+            "sharing/rest/content/users/{userName}/items/{itemId}/share",
+            form=_sharing_form("share", username, item_id, group_id, existing_groups=existing_groups),
+            portal_credential=True,
+            validate=_sharing_acknowledgement("share", item_id, group_id),
+            before_dispatch=before_dispatch,
+        )
+
+    async def portal_member_post(self, segments: tuple[str, ...], template: str, form: dict) -> Exchange:
+        """One fixed member-administration POST built by the people service (never by a caller).
+
+        The service passes only its own constant path segments and a flat string form; the
+        response must acknowledge success ({"success": true} or {"status": "success"}).
+        """
+        if not segments or segments[0] not in ("sharing", "portaladmin"):
+            raise ValueError("Member administration uses the Portal sharing or portaladmin API only.")
+
+        def acknowledged(body: dict) -> None:
+            results = body.get("results")
+            if isinstance(results, list) and results:
+                if any(not isinstance(r, dict) or not (r.get("status") is True or r.get("success") is True) for r in results):
+                    raise SharingError("ARCGIS_ERROR", "Portal reported that it did not apply the change.", 502)
+                return
+            if body.get("success") is not True and body.get("status") != "success" and "notAdded" not in body and "notRemoved" not in body and "notUpdated" not in body:
+                raise SharingError("ARCGIS_ERROR", "Portal did not acknowledge the change.", 502)
+
+        return await self._send(
+            "POST",
+            self._portal.endpoint(*segments),
+            template,
+            form={key: str(value) for key, value in form.items()},
+            portal_credential=True,
+            validate=acknowledged,
+        )
+
+    async def portal_unshare_item(
+        self, username: str, item_id: str, group_id: str, *, before_dispatch: BeforeNativeDispatch
+    ) -> Exchange:
+        """Internal fixed owner unshare POST; the caller must commit authorized intent before dispatch.
+
+        POST sharing/rest/content/users/{username}/items/{item_id}/unshare with one exact
+        group. ``username`` is the item owner (the signed-in user, or the owner an
+        administrator shares for). Documented response: {"notUnsharedFrom": [...], "itemId": ...}; a listed
+        group is a native refusal, projected by the caller.
+        """
+        return await self._send(
+            "POST",
+            self._portal.endpoint(
+                "sharing", "rest", "content", "users", username, "items", item_id, "unshare"
+            ),
+            "sharing/rest/content/users/{userName}/items/{itemId}/unshare",
+            form=_sharing_form("unshare", username, item_id, group_id),
+            portal_credential=True,
+            validate=_sharing_acknowledgement("unshare", item_id, group_id),
             before_dispatch=before_dispatch,
         )
 

@@ -13,7 +13,7 @@ export function useMetricCaptureHistory(kind: MetricKind, source: string, hourFi
     queryFn: ({ signal }) => metricHistoryApi.read(kind, source, hour!, signal),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })

@@ -2,8 +2,18 @@ import type { Probe } from './alerts.ts'
 
 export const refused = () =>
   new Error('The local alert response does not match its bounded private record.')
+// Durations in microseconds, the unit instant() returns (milliseconds * 1000
+// plus the microsecond fraction). Named so a reader never has to reverse-engineer
+// the unit from a bare bigint literal.
+export const PREVIEW_LIFETIME_US = 120_000_000n // 120 s: one saved preview lives 120 s
+export const ONE_MINUTE_US = 60_000_000n
+export const THIRTY_MINUTES_US = 1_800_000_000n
+export const ONE_DAY_US = 86_400_000_000n
+export const SEVEN_DAYS_US = 604_800_000_000n
 export function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw refused()
+  // Sound: the guard above proves value is a non-array object; the cast only
+  // narrows unknown to a record.
   return value as Record<string, unknown>
 }
 export function id(value: unknown): string {

@@ -7,6 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import Insert, func, select
 
+from app.auth.limiter import PreviewRateLimiter
 from app.content.sharing_action_models import SharingActionOriginal
 from app.content.sharing_action_store import GroupSharingActionStore
 from app.content.sharing_permissions import ConfiguredGroupSharingGrant
@@ -37,7 +38,7 @@ from tests.test_group_sharing_store import AfterWrite
 
 GROUP = "b" * 32
 PREFIX = "/api/group-sharing"
-BODY = {"item_id": ITEM, "group_id": GROUP, "username": "carol"}
+BODY = {"item_id": ITEM, "group_id": GROUP, "username": "alice"}
 SECRET = "synthetic-native-description-no-export"
 URL = "https://uncontacted.example.test/private/FeatureServer/0"
 
@@ -45,6 +46,8 @@ URL = "https://uncontacted.example.test/private/FeatureServer/0"
 class SharingPeer(FakePortal):
     def __init__(self):
         super().__init__()
+        # Portal state after a share apply: the item is group-shared.
+        self.shared = False
         self.items[ITEM] = dict(
             id=ITEM,
             owner="alice",
@@ -90,7 +93,16 @@ class SharingPeer(FakePortal):
         if path == "sharing/rest/portals/self":
             return ok({"id": "org_example"})
         if path == f"sharing/rest/content/users/alice/items/{ITEM}":
-            return ok({"item": self.items[ITEM], "sharing": {"access": "private", "groups": []}})
+            access = "shared" if self.shared else "private"
+            groups = [GROUP] if self.shared else []
+            return ok(
+                {
+                    "item": dict(self.items[ITEM], access=access),
+                    "sharing": {"access": access, "groups": groups},
+                }
+            )
+        if path == f"sharing/rest/content/items/{ITEM}":
+            return ok(dict(self.items[ITEM], access="shared" if self.shared else "private"))
         if path == f"sharing/rest/community/groups/{GROUP}":
             return ok(self.group)
         if path == f"sharing/rest/content/items/{ITEM}/data":
@@ -138,6 +150,27 @@ async def saved_count(app):
         return await session.scalar(select(func.count()).select_from(previews))
 
 
+class OnePreviewLimiter(PreviewRateLimiter):
+    MAX_PREVIEWS = 1
+
+
+def test_preview_endpoint_limits_previews_per_session(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            app.state.preview_limiter = OnePreviewLimiter()
+            first = await post(client, PREFIX + "/previews", BODY)
+            assert first.status_code == 201, first.text
+            limited = await post(client, PREFIX + "/previews", BODY)
+            assert limited.status_code == 429, limited.text
+            assert limited.json()["code"] == "PREVIEW_RATE_LIMITED"
+            assert limited.headers.get("retry-after")
+            # The refused preview was never saved.
+            assert await saved_count(app) == 1
+
+    asyncio.run(run())
+
+
 def test_real_preview_binds_current_exact_grants_and_same_native_inspection_without_a_post(peer):
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
@@ -149,7 +182,8 @@ def test_real_preview_binds_current_exact_grants_and_same_native_inspection_with
             assert body["state"] == "preview" and body["before_groups"] == []
             assert body["requested_groups"] == [GROUP] and body["group_title"] == "Planning"
             assert body["membership"] == "not_reported" and not body["memberships_truncated"]
-            assert body["apply_available"] is False and body["consent_restored"] is False
+            # A saved preview can now be applied once through its confirmation endpoint.
+            assert body["apply_available"] is True and body["consent_restored"] is False
             assert body["sharing_state_verified"] is False and body["effective_access_tested"] is False
             assert body["confirmation_consumed"] is False and body["native_receipt"] is None
             assert URL not in response.text and SECRET not in response.text
@@ -171,7 +205,7 @@ def test_real_preview_binds_current_exact_grants_and_same_native_inspection_with
             async with app.state.operations.database.transaction() as session:
                 row = (await session.execute(select(previews))).one()
                 original = SharingActionOriginal.decode(row.payload)
-                assert original.subject == "carol" and original.before_groups == ()
+                assert original.subject == "alice" and original.before_groups == ()
                 assert original.policy_ref and original.evidence_ref and row.session_ref
                 assert SECRET not in row.payload and URL not in row.payload
                 assert await session.scalar(select(func.count()).select_from(actions)) == 0
@@ -204,6 +238,88 @@ def test_missing_current_write_or_recovery_grant_refuses_before_native_reads(pee
     asyncio.run(run())
 
 
+def test_share_preview_refuses_fenced_item_before_native_reads(peer):
+    async def run():
+        async with app_scope() as (app, _, clock), browser(app) as client:
+            await sign_in(client)
+            response = await post(client, PREFIX + "/previews", BODY)
+            assert response.status_code == 201, response.text
+            identifier = response.json()["id"]
+            # Claim the preview through the store, as an apply would: the item
+            # is now fenced by the open share.
+            lease = app.state.auth_service.operator(client.cookies[COOKIE], activity=False)
+            store = GroupSharingActionStore(app.state.operations.database, clock)
+            async with app.state.operations.database.transaction() as session:
+                row = (await session.execute(select(previews))).one()
+            await store.claim(
+                Actor(PORTAL, "alice"),
+                lease.session_reference(),
+                identifier,
+                SharingActionOriginal.decode(row.payload),
+                confirmed=True,
+                confirm=lease.confirm,
+            )
+            peer.calls.clear()
+            refused = await post(client, PREFIX + "/previews", BODY)
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["code"] == "GROUP_SHARING_ITEM_FENCED"
+            assert peer.calls == [] and await saved_count(app) == 0
+            # The fence gate is share-only: an unshare preview still reaches
+            # the Portal evidence reads (and here fails on the observed group
+            # list, because the item is not shared yet).
+            peer.calls.clear()
+            unshare = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert unshare.status_code == 409, unshare.text
+            assert unshare.json()["code"] == "GROUP_SHARING_EVIDENCE_UNVERIFIED"
+            assert peer.calls != [] and await saved_count(app) == 0
+
+    asyncio.run(run())
+
+
+def test_unshare_preview_succeeds_when_item_is_shared_with_exactly_the_target_group(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.shared = True
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": "unshare"})
+            assert response.status_code == 201, response.text
+            body = response.json()
+            assert body["operation"] == "unshare"
+            assert body["state"] == "preview" and body["before_groups"] == [GROUP]
+            assert body["requested_groups"] == [] and body["group_title"] == "Planning"
+            assert body["apply_available"] is True and body["confirmation_consumed"] is False
+            async with app.state.operations.database.transaction() as session:
+                row = (await session.execute(select(previews))).one()
+                original = SharingActionOriginal.decode(row.payload)
+                assert original.operation == "unshare" and original.subject == "alice"
+                assert original.before_groups == (GROUP,) and original.recovery_of is None
+                assert original.policy_ref and original.evidence_ref
+                assert await session.scalar(select(func.count()).select_from(actions)) == 0
+                assert await session.scalar(select(func.count()).select_from(fences)) == 0
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "operation,shared,code",
+    [
+        ("unshare", False, "GROUP_SHARING_EVIDENCE_UNVERIFIED"),
+        ("share", True, "GROUP_SHARING_ALREADY_SHARED"),
+    ],
+)
+def test_preview_refuses_a_change_that_does_not_match_the_observed_group_list(peer, operation, shared, code):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.shared = shared
+            response = await post(client, PREFIX + "/previews", {**BODY, "operation": operation})
+            assert response.status_code == 409, response.text
+            assert response.json()["code"] == code
+            assert await saved_count(app) == 0
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -211,7 +327,7 @@ def test_missing_current_write_or_recovery_grant_refuses_before_native_reads(pee
         {**BODY, "item_id": ITEM.upper()},
         {**BODY, "username": 3},
         {**BODY, "group_id": "../groups"},
-        {**BODY, "operation": "unshare"},
+        {**BODY, "operation": "delete"},
     ],
 )
 def test_closed_body_and_query_refuse_before_source_reads(peer, body):
@@ -419,17 +535,35 @@ def test_positive_or_missing_membership_keeps_original_evidence_without_an_acces
     async def run():
         async with app_scope() as (app, _, _), browser(app) as client:
             await sign_in(client)
-            profile = {"username": "carol", "fullName": "Synthetic", "privileges": []}
+            profile = {"username": "alice", "fullName": "Synthetic", "privileges": []}
             if membership == "reported_member":
                 profile["groups"] = [
-                    {**peer.group, "userMembership": {"username": "carol", "memberType": "member"}}
+                    {**peer.group, "userMembership": {"username": "alice", "memberType": "member"}}
                 ]
-            peer.overrides["sharing/rest/community/users/carol"] = lambda request: ok(profile)
+            peer.overrides["sharing/rest/community/users/alice"] = lambda request: ok(profile)
             response = await post(client, PREFIX + "/previews", BODY)
             assert response.status_code == 201, response.text
             body = response.json()
             assert body["membership"] == membership
             assert not body["effective_access_tested"] and not body["sharing_state_verified"]
-            assert not body["apply_available"]
+            assert body["apply_available"] is True
+
+    asyncio.run(run())
+
+
+def test_preview_for_another_username_is_refused_before_native_reads(peer):
+    async def run():
+        async with app_scope() as (app, _, _), browser(app) as client:
+            await sign_in(client)
+            peer.calls.clear()
+            response = await post(client, PREFIX + "/previews", {**BODY, "username": "carol"})
+            assert response.status_code == 403, response.text
+            assert response.json()["code"] == "GROUP_SHARING_SUBJECT_MISMATCH"
+            assert peer.calls == [] and await saved_count(app) == 0
+            # The subject check is case-insensitive: the actor's own name in
+            # another case is still the actor, never someone else.
+            response = await post(client, PREFIX + "/previews", {**BODY, "username": "ALICE"})
+            assert response.status_code == 201, response.text
+            assert response.json()["username"] == "ALICE"
 
     asyncio.run(run())

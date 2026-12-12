@@ -1,4 +1,5 @@
 import { authApi } from './auth.ts'
+import { boundedSignal } from './session-read.ts'
 
 export type ValidationOperation = 'validate_all' | 'machine'
 export type DeclaredKind = 'relational' | 'tile_cache' | 'spatiotemporal' | 'graph' | 'object'
@@ -273,6 +274,8 @@ function object(value: unknown, keys: string[]): Record<string, unknown> {
   requireEvidence(
     Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key)),
   )
+  // Sound: the guards above prove value is a non-array object with exactly the
+  // required keys; the cast only narrows unknown to a record.
   return value as Record<string, unknown>
 }
 
@@ -337,6 +340,8 @@ export function parseOptions(value: unknown): DataValidationOptions {
     requireEvidence(member(item.kind, kinds) && label(item.kind_label))
     machines.add(item.key)
   }
+  // Sound: body was narrowed by object() and every requireEvidence check above
+  // (keys, labels, aliases, membership); the cast is the final step, not a bypass.
   return body as unknown as DataValidationOptions
 }
 
@@ -356,6 +361,8 @@ export function parsePreview(
     created = utc(body.created_at),
     expires = utc(body.expires_at)
   requireEvidence(captured <= created && expires - created === PREVIEW_MICROS)
+  // Sound: body was narrowed by object() and every requireEvidence check above
+  // (scope, labels, times, fixed timeouts); the cast is the final step, not a bypass.
   return body as unknown as DataValidationPreview
 }
 
@@ -447,6 +454,8 @@ export function parseStatus(value: unknown, id?: string): DataValidationStatus {
       requireEvidence(body.http_status === null && body.native_code === null)
   }
   facts(body.facts, body.operation, body.kind)
+  // Sound: body was narrowed by object() and every requireEvidence check above
+  // (outcome, codes, facts); the cast is the final step, not a bypass.
   return body as unknown as DataValidationStatus
 }
 
@@ -500,16 +509,17 @@ async function respond<T>(
 }
 
 async function read<T>(path: string, signal: AbortSignal, parse: (body: unknown) => T) {
-  signal.throwIfAborted()
+  const bounded = boundedSignal(signal)
+  bounded.throwIfAborted()
   return respond(
     await fetch(path, {
       method: 'GET',
-      signal,
+      signal: bounded,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     }),
-    signal,
+    bounded,
     parse,
     false,
   )
@@ -555,6 +565,8 @@ async function mutate<T>(
 
 export function validRequest(request: unknown): request is DataValidationRequest {
   if (request === null || typeof request !== 'object') return false
+  // Sound: the typeof guard above proves request is an object; the
+  // member/validAlias checks below validate the destructured fields.
   const { operation, source, selector } = request as Record<string, unknown>
   return (
     member(operation, operations) &&

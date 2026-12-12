@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.operations.errors import OperationsError as OperationsError
 from app.operations.job_store import JobRepository, lock_admission
 from app.operations.records import Actor
 
@@ -15,16 +16,6 @@ MAX_SCHEDULES = 100
 MAX_ATTEMPTS = 5
 # An interrupted replay-safe job is requeued automatically only while below this attempt.
 AUTOMATIC_ATTEMPTS = 3
-
-
-class OperationsError(Exception):
-    """A safe refusal with its HTTP status; never carries submitted values or storage details."""
-
-    def __init__(self, status: int, code: str, message: str):
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.message = message
 
 
 def not_found() -> OperationsError:

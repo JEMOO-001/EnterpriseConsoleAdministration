@@ -13,7 +13,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.main import create_app
-from app.monitoring.log_source_identity import iis_source_selector
+from app.monitoring.logs.log_source_identity import iis_source_selector
 from app.monitoring.storage import CollectionRepository
 from app.operations.records import Actor, TraceOutcome
 from app.operations.trace_store import TraceRepository

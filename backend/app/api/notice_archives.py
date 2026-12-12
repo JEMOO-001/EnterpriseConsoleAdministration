@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.alerts.models import ApplyRequest
-from app.alerts.notice_archive_models import (
+from app.alerts.notices.notice_archive_models import (
     Family,
     NoticeArchiveAttempt,
     NoticeArchiveAttempts,
@@ -17,9 +17,9 @@ from app.alerts.notice_archive_models import (
     NoticeArchiveState,
     View,
 )
-from app.alerts.notice_limits import ARCHIVE_LAST_START, ARCHIVE_REQUEST_LAST_START
+from app.alerts.notices.notice_limits import ARCHIVE_LAST_START, ARCHIVE_REQUEST_LAST_START
 from app.api.alerts import no_query
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import AlertsOps, Changer, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 
 router = APIRouter(prefix="/api/alerts/notice-archives", tags=["notice-archives"])
@@ -36,7 +36,7 @@ def page_query(request, start, allowed):
 
 
 @router.get("/{family}/state", response_model=NoticeArchiveState)
-async def state(family: Family, request: Request, lease: Reader, operations: Ops):
+async def state(family: Family, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     return await operations.alerts.notice_archives.state(operations.actor(lease), family, lease.confirm)
 
@@ -46,7 +46,7 @@ async def candidates(
     family: Family,
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     view: View = "recent",
     start: Annotated[int, Query(ge=0, le=ARCHIVE_LAST_START)] = 0,
 ):
@@ -57,7 +57,7 @@ async def candidates(
 
 
 @router.post("/{family}/preview", response_model=NoticeArchivePreview, status_code=201)
-async def preview(family: Family, request: Request, lease: Changer, operations: Ops):
+async def preview(family: Family, request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, NoticeArchiveRequest)
     return await operations.alerts.notice_archives.preview(
@@ -66,7 +66,7 @@ async def preview(family: Family, request: Request, lease: Changer, operations: 
 
 
 @router.post("/{family}/apply", response_model=NoticeArchiveResult)
-async def apply(family: Family, request: Request, lease: Changer, operations: Ops):
+async def apply(family: Family, request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     return await operations.alerts.notice_archives.apply(
@@ -75,7 +75,7 @@ async def apply(family: Family, request: Request, lease: Changer, operations: Op
 
 
 @router.get("/{family}/previews/{identifier}", response_model=NoticeArchivePreview)
-async def receipt(family: Family, identifier: str, request: Request, lease: Reader, operations: Ops):
+async def receipt(family: Family, identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     return await operations.alerts.notice_archives.receipt(
         operations.actor(lease), lease.session_reference(), family, record_id(identifier), lease.confirm
@@ -83,7 +83,7 @@ async def receipt(family: Family, identifier: str, request: Request, lease: Read
 
 
 @router.get("/{family}/records/{identifier}", response_model=NoticeArchivePreview)
-async def record(family: Family, identifier: str, request: Request, lease: Reader, operations: Ops):
+async def record(family: Family, identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     return await operations.alerts.notice_archives.record(
         operations.actor(lease), family, record_id(identifier), lease.confirm
@@ -95,7 +95,7 @@ async def history(
     family: Family,
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=ARCHIVE_LAST_START)] = 0,
 ):
     page_query(request, start, {"start"})
@@ -105,9 +105,11 @@ async def history(
 
 
 @router.get("/{family}/requests/{identifier}", response_model=NoticeArchiveAttempt)
-async def recorded_request(family: Family, identifier: str, request: Request, lease: Reader, operations: Ops):
+async def recorded_request(
+    family: Family, identifier: str, request: Request, lease: Reader, operations: AlertsOps
+):
     no_query(request)
-    return await operations.alerts.notice_archives.requests.record(
+    return await operations.alerts.notice_archive_request_record(
         operations.actor(lease), family, record_id(identifier), lease.confirm
     )
 
@@ -117,10 +119,10 @@ async def requests(
     family: Family,
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=ARCHIVE_REQUEST_LAST_START)] = 0,
 ):
     page_query(request, start, {"start"})
-    return await operations.alerts.notice_archives.requests.page(
+    return await operations.alerts.notice_archive_requests_page(
         operations.actor(lease), family, start, lease.confirm
     )

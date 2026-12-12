@@ -101,11 +101,14 @@ function browser(t: TestContext) {
 
 test('history uses one fixed private GET with cancellation and never expands captures or runs a native query', async (t) => {
   const events = browser(t)
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const calls: string[] = []
+  let sent: AbortSignal | null = null
   t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
     calls.push(path)
-    assert.equal(init.signal, signal)
+    sent = init.signal ?? null
+    assert.ok(init.signal instanceof AbortSignal)
     assert.equal(init.method, 'GET')
     assert.equal(init.credentials, 'same-origin')
     assert.equal(init.cache, 'no-store')
@@ -125,6 +128,10 @@ test('history uses one fixed private GET with cancellation and never expands cap
   assert.equal(result.query_evidence, 'not_evaluated')
   assert.doesNotMatch(JSON.stringify(result), /synthetic-private|payload|query_duration|admitted/)
   assert.deepEqual(events, [])
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(sent?.aborted, true)
 })
 
 test('invalid or incomplete UTC selections cannot send history requests', async (t) => {
@@ -222,10 +229,13 @@ test('capture starts remain half-open and microsecond ordered; operation states 
 test('opening one saved capture sends only its existing GET and preserves zero query duration', async (t) => {
   const events = browser(t)
   const calls: string[] = []
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
+  let sent: AbortSignal | null = null
   t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
     calls.push(path)
-    assert.equal(init.signal, signal)
+    sent = init.signal ?? null
+    assert.ok(init.signal instanceof AbortSignal)
     return Response.json(saved())
   })
   const result = await cohortHistoryApi.readSaved(item(), signal)
@@ -233,6 +243,8 @@ test('opening one saved capture sends only its existing GET and preserves zero q
   assert.equal(result.query?.duration_ms, '0')
   assert.equal(result.query?.returned_count, 0)
   assert.doesNotMatch(JSON.stringify(result), /synthetic-private|raw/)
+  controller.abort()
+  assert.equal(sent?.aborted, true)
   assert.deepEqual(events, [])
 })
 

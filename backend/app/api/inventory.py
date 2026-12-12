@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader
+from app.api.operations import InventoryOps, Reader
 from app.inventory.models import InventoryCollectorStatus, InventoryReport
 from app.inventory.snapshots import SnapshotService
 from app.operations.catalog import Operation
@@ -14,20 +14,20 @@ router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
 
 @router.get("", response_model=InventoryReport, name=Operation.INVENTORY_COLLECT)
-async def collect(services: SignedInServices, operations: Ops) -> InventoryReport:
+async def collect(services: SignedInServices, operations: InventoryOps) -> InventoryReport:
     report = await services.inventory.collect()
     return await SnapshotService(operations.database).save(Actor.of(report.portal_url, report.actor), report)
 
 
 @router.get("/latest", response_model=InventoryReport | None)
-async def latest(lease: Reader, operations: Ops) -> InventoryReport | None:
+async def latest(lease: Reader, operations: InventoryOps) -> InventoryReport | None:
     report = await SnapshotService(operations.database).latest(operations.actor(lease))
     lease.confirm()
     return report
 
 
 @router.get("/collector-status", response_model=InventoryCollectorStatus)
-async def collector_status(lease: Reader, operations: Ops) -> InventoryCollectorStatus:
+async def collector_status(lease: Reader, operations: InventoryOps) -> InventoryCollectorStatus:
     try:
         operations.worker.authorize(operations.actor(lease), "enterprise_inventory")
         result = InventoryCollectorStatus(

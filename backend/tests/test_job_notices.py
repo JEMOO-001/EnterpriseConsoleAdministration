@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, select, update
 
-from app.alerts.job_notice_store import JobNoticeRepository
+from app.alerts.notices.job_notice_store import JobNoticeRepository
 from app.storage.schema import (
     alert_events,
     alert_maintenance_events,
@@ -432,7 +432,7 @@ def test_maintenance_receipt_refuses_result_that_no_longer_matches_original_prev
     asyncio.run(run())
 
 
-def test_upgrade0018_preserves_correlated_payload_index_and_refuses_before_first_downgrade_ddl(tmp_path):
+def test_upgrade0018_preserves_correlated_payload_index_and_drops_diagnostics_then_refuses(tmp_path):
     from sqlalchemy import insert, inspect
 
     from app.storage.database import Database
@@ -484,7 +484,13 @@ def test_upgrade0018_preserves_correlated_payload_index_and_refuses_before_first
             assert "job_failure_notices" in await connection.run_sync(
                 lambda sync: inspect(sync).get_table_names()
             )
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # then the guard refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(alert_events))).all() == before
         await upgraded.close()

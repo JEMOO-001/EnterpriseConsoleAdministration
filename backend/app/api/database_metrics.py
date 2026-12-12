@@ -4,15 +4,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.api.operations import Ops, Reader
+from app.api.operations import ActorOps, Reader
 from app.auth.errors import ConsoleAuthError, invalid_input
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_models import (
     DatabaseCatalogRequest,
     DatabaseMetricRequest,
     DatabaseMetricResult,
     DatabaseSourceCatalog,
 )
-from app.monitoring.database_service import DatabaseReadDenied
+from app.monitoring.hosts.database_service import DatabaseReadDenied
 
 router = APIRouter(prefix="/api/monitoring", tags=["database metrics"])
 INPUT_ERROR = "Select a configured database metric source and try again."
@@ -22,7 +22,7 @@ INPUT_ERROR = "Select a configured database metric source and try again."
 async def sources(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: ActorOps,
     query: Annotated[DatabaseCatalogRequest, Query()],
 ) -> DatabaseSourceCatalog:
     runtime = request.app.state.database_metrics
@@ -35,7 +35,7 @@ async def sources(
 async def metrics(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: ActorOps,
     query: Annotated[DatabaseMetricRequest, Query()],
 ) -> DatabaseMetricResult:
     if len(request.query_params.getlist("source")) != 1:

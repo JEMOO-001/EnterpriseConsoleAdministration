@@ -35,7 +35,7 @@ export function HourTimelineChart({
         <div className="hour-timeline-axis" aria-hidden="true">
           {[rows.hour_start, ...[2, 5, 8, 11].map((index) => timeline.slots[index].end)].map(
             (time, index) => (
-              <span key={index}>{timelineClock(time)}</span>
+              <span key={`${index}-${time}`}>{timelineClock(time)}</span>
             ),
           )}
         </div>

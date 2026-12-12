@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.health.models import HealthOverview
 from app.inventory.models import InventoryJobResult
 from app.monitoring.collector_models import MonitoringJobResult
-from app.monitoring.metric_collector_models import MetricJobResult
+from app.monitoring.metrics.metric_collector_models import MetricJobResult
 
 TraceStatus = Literal["running", "succeeded", "failed", "cancelled", "interrupted"]
 StepStatus = Literal["pending", "running", "ok", "failed", "skipped", "cancelled", "interrupted"]
@@ -140,6 +140,65 @@ class SelfHealth(BaseModel):
 class _Request(BaseModel):
     # Unknown fields are rejected; no free text is accepted or stored.
     model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class CatalogEntry(BaseModel):
+    """One registered operation: its route, kind, and who may call it.
+
+    `methods` is empty and `path` is null when the operation has no HTTP route of its own
+    (background job kinds run through POST /api/jobs instead).
+    """
+
+    operation: str
+    title: str
+    kind: Literal["read", "mutation", "job"]
+    methods: list[str]
+    path: str | None
+    auth: str
+
+
+class OperationsCatalog(BaseModel):
+    operations: list[CatalogEntry]
+    checked_at: datetime
+    scope: str
+
+
+ReadinessStatus = Literal["pass", "warn", "fail", "unknown"]
+
+
+class ReadinessCheck(BaseModel):
+    id: str
+    title: str
+    status: ReadinessStatus
+    detail: str
+
+
+class ReadinessReport(BaseModel):
+    checked_at: datetime
+    overall: Literal["ready", "attention", "not_ready", "unknown"]
+    checks: list[ReadinessCheck]
+    scope: str
+
+
+class ConfigSnapshot(BaseModel):
+    id: str
+    actor: str
+    created_at: datetime
+    key_count: int
+
+
+class ConfigDriftReport(BaseModel):
+    """Changed configuration keys only; values and secrets are never reported."""
+
+    checked_at: datetime
+    status: Literal["unchanged", "changed", "no_snapshot"]
+    snapshot_id: str | None
+    snapshot_at: datetime | None
+    changed_keys: list[str]
+    added_keys: list[str]
+    removed_keys: list[str]
+    key_count: int
+    scope: str
 
 
 class JobRequest(_Request):

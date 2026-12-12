@@ -11,16 +11,20 @@ import asyncpg
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.database_driver import NativeMetricAdapter, PostgresMetricAdapter
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_driver import NativeMetricAdapter, PostgresMetricAdapter
+from app.monitoring.hosts.database_models import (
     MAX_COUNTER,
     DatabaseActor,
     DatabaseConnectionSettings,
     DatabaseReadGrant,
 )
-from app.monitoring.database_projection import METRICS
-from app.monitoring.database_queries import POSTGRES_SETUP_SQL, QUERY_SQL, DatabaseQuery
-from app.monitoring.database_service import DatabaseMetricService, DatabaseReadDenied, ExactDatabaseReadPolicy
+from app.monitoring.hosts.database_projection import METRICS
+from app.monitoring.hosts.database_queries import POSTGRES_SETUP_SQL, QUERY_SQL, DatabaseQuery
+from app.monitoring.hosts.database_service import (
+    DatabaseMetricService,
+    DatabaseReadDenied,
+    ExactDatabaseReadPolicy,
+)
 
 ACTOR = DatabaseActor("https://configured.example/portal", "Reader")
 SOURCE = "enterprise-db"

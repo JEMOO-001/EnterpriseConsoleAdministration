@@ -7,18 +7,18 @@ from datetime import datetime, timedelta
 from pydantic import ValidationError
 
 from app.core.clock import Clock
-from app.monitoring.comparison import completed_request
-from app.monitoring.comparison_storage import UsageComparisonStorage
 from app.monitoring.context_models import UsageLogContextReport, UsageLogContextRequest
-from app.monitoring.hour_statistics import mask_hour_statistics
-from app.monitoring.hour_statistics_models import STATISTIC_UNITS
-from app.monitoring.hour_statistics_storage import UsageHourStatisticsStorage
-from app.monitoring.log_projection import group_logs
+from app.monitoring.logs.log_projection import group_logs
+from app.monitoring.metrics.hour_statistics import mask_hour_statistics
+from app.monitoring.metrics.hour_statistics_models import STATISTIC_UNITS
+from app.monitoring.metrics.hour_statistics_storage import UsageHourStatisticsStorage
 from app.monitoring.models import LogInspection, LogRequest, UsageRequest
 from app.monitoring.service import MonitoringService
 from app.monitoring.sources import ServerAdmissionWitness, context_source_refusal
 from app.monitoring.storage import CollectionStorage
-from app.monitoring.usage_models import UsageReportResult
+from app.monitoring.usage.comparison import completed_request
+from app.monitoring.usage.comparison_storage import UsageComparisonStorage
+from app.monitoring.usage.usage_models import UsageReportResult
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import Database

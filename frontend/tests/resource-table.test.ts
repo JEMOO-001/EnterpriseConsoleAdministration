@@ -242,11 +242,14 @@ test('rank includes complete zero, uses deterministic ties and leaves partial hi
 
 test('one fixed cancellable GET projects the bounded table with no activity refresh, row expansion or native query', async (t) => {
   const events = browser(t)
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const calls: string[] = []
+  let sent: AbortSignal | null = null
   t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
     calls.push(path)
-    assert.equal(init.signal, signal)
+    sent = init.signal ?? null
+    assert.ok(init.signal instanceof AbortSignal)
     assert.equal(init.method, 'GET')
     assert.equal(init.credentials, 'same-origin')
     assert.equal(init.cache, 'no-store')
@@ -261,6 +264,8 @@ test('one fixed cancellable GET projects the bounded table with no activity refr
   ])
   assert.deepEqual(events, [])
   assert.doesNotMatch(JSON.stringify(result), /synthetic-private/)
+  controller.abort()
+  assert.equal(sent?.aborted, true)
 })
 
 test('invalid selections and already cancelled reads cannot send requests', async (t) => {

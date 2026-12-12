@@ -63,7 +63,8 @@ test('context reads keep the fixed scope, abort signal and actual Console trace 
     options = init
     return Response.json(contextReport(), { headers: { 'X-Console-Trace-ID': trace } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const result = await usageLogContextApi.read(source, report, resource, hour, signal)
   const url = new URL(path, 'http://console.invalid')
   assert.equal(url.pathname, '/api/monitoring/history/log-context')
@@ -73,7 +74,8 @@ test('context reads keep the fixed scope, abort signal and actual Console trace 
   )
   assert.equal(url.searchParams.get('source'), source)
   assert.equal(url.searchParams.get('hour_start'), hour)
-  assert.equal(options.signal, signal)
+  controller.abort()
+  assert.equal(options.signal?.aborted, true)
   assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
   assert.equal(result.traceId, trace)
   assert.equal(result.report.source_association, 'unknown')

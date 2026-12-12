@@ -5,6 +5,7 @@ from pydantic import BaseModel, StringConstraints
 
 GroupId = Annotated[str, StringConstraints(pattern=r"^[a-fA-F0-9]{32}$")]
 Visibility = Literal["private", "org", "public", "unknown"]
+MemberType = Literal["owner", "admin", "member", "none", "unknown"]
 UserSort = Literal["username", "fullname", "created"]
 GroupSort = Literal["title", "owner", "created", "modified"]
 SortOrder = Literal["asc", "desc"]
@@ -23,6 +24,7 @@ class PortalUser(BaseModel):
     last_login_ms: int | None
     created_ms: int | None
     org_id: str | None
+    user_type: str | None = None
 
 
 class PortalGroup(BaseModel):
@@ -36,11 +38,16 @@ class PortalGroup(BaseModel):
     modified_ms: int | None
     is_invitation_only: bool | None
     is_view_only: bool | None
+    # Reported member count when Portal supplied it; None means unknown, never zero.
+    member_count: int | None = None
+    # The signed-in user's membership in this group, when the listing knows it
+    # (the "mine" listing); None means the listing did not establish it.
+    member_type: MemberType | None = None
 
 
 class UserMembership(BaseModel):
     group: PortalGroup
-    member_type: Literal["owner", "admin", "member", "none", "unknown"]
+    member_type: MemberType
 
 
 class UserDetail(BaseModel):
@@ -108,3 +115,32 @@ class GroupMembersPage(DirectoryPage):
 
 class RolesPage(DirectoryPage):
     roles: list[PortalRole]
+
+
+class OrganizationIdentityProvider(BaseModel):
+    """One identity provider as Portal reports it in portals/self.idp; never a completeness claim."""
+
+    name: str | None
+    type: str | None
+
+
+class OrganizationSummary(BaseModel):
+    """Allowlisted organization facts; a missing field is unknown, never invented."""
+
+    org_id: str | None
+    name: str | None
+    description: str | None
+    access: Visibility
+    identity_provider: OrganizationIdentityProvider | None
+    scope: str
+    checked_at: datetime
+    notes: list[str]
+
+
+class IdentityProvidersPage(BaseModel):
+    """The identity providers Portal reported to the signed-in identity (zero or one in 11.4)."""
+
+    providers: list[OrganizationIdentityProvider]
+    scope: str
+    checked_at: datetime
+    notes: list[str]

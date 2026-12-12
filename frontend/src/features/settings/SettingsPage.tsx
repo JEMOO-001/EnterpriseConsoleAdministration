@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { PageHeading } from '../../components/PageHeading'
-import { useHealthOverview } from '../health/useHealthOverview'
+import { useHealthOverview } from '../easy/useHealthOverview'
 import { ConnectionDetails } from '../auth/ConnectionDetails'
 export function SettingsPage() {
   const { data, isPending, isError } = useHealthOverview()
@@ -66,8 +66,8 @@ export function SettingsPage() {
         <p>
           Content inspection defaults to anonymous access. Sign in with a built-in Portal account to
           inspect the content it can read. Organization settings and administration controls remain
-          planned. This local setup listens on localhost, and restarting the backend ends its
-          Console sessions.
+          planned. This setup listens on localhost and on this machine's local network, and
+          restarting the backend ends its Console sessions.
         </p>
       </section>
     </>

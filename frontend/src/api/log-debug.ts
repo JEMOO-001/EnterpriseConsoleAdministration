@@ -151,6 +151,8 @@ function object(value: unknown, keys: string[]): Record<string, unknown> {
   requireEvidence(
     Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key)),
   )
+  // Sound: the guards above prove value is a non-array object with exactly the
+  // required keys; the cast only narrows unknown to a record.
   return value as Record<string, unknown>
 }
 
@@ -193,6 +195,8 @@ function preview(value: unknown, source: string): LogDebugPreview {
     body.impact ===
       (source === 'Portal' ? 'Portal-wide logging change' : 'Server-site-wide logging change'),
   )
+  // Sound: body was narrowed by object() and every requireEvidence check above
+  // (directory, restoration, impact); the cast is the final step, not a bypass.
   return body as unknown as LogDebugPreview
 }
 
@@ -271,6 +275,8 @@ function status(value: unknown, source: string, id: string): LogDebugStatus {
     requireEvidence(body.original_attempt === 'unknown' || body.restoration_attempt === 'unknown')
   if (body.state === 'restore_recheck')
     requireEvidence(['reported', 'refused', 'unknown'].includes(body.restoration_attempt as string))
+  // Sound: body was narrowed by object() and every requireEvidence check above
+  // (evidence code, attempts, state); the cast is the final step, not a bypass.
   return body as unknown as LogDebugStatus
 }
 

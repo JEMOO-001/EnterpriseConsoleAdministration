@@ -21,7 +21,7 @@ export function usePerformanceProbe() {
     // must not silently start another Portal read.
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })

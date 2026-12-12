@@ -23,28 +23,28 @@ from app.agent.models import (
     MemoryMeasurement,
     WindowsTelemetry,
 )
-from app.monitoring.database_models import DatabaseMetric, DatabaseMetricResult
-from app.monitoring.host_clock import ResponseClockBinding, bounded_observation
-from app.monitoring.host_clock_models import (
+from app.monitoring.hosts.database_models import DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.host_clock import ResponseClockBinding, bounded_observation
+from app.monitoring.hosts.host_clock_models import (
     NO_VALIDATED_RESPONSE,
     HostClockObservation,
     micros,
     unknown_clock,
 )
-from app.monitoring.host_models import (
+from app.monitoring.hosts.host_models import (
     ConfiguredHostReadGrant,
     ConfiguredHostSource,
     HostConnectionSettings,
     HostMetricResult,
 )
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_history_models import (
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_history_models import (
     MetricCaptureHistory,
     MetricCaptureHistoryRequest,
     MetricCaptureSnapshot,
 )
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionRepository, MetricCollectionStorage
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository, MetricCollectionStorage
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 from app.storage.database import Database
@@ -176,7 +176,7 @@ async def clock_console(transport, *, wall=None, monotonic=None, nonce=lambda: N
             yield app, runtime
 
 
-def agent_transport(value=None, *, stamp=at(5_000), seen=None):
+def agent_transport(value=None, *, stamp=at(5_000), seen=None):  # noqa: B008  # datetime is immutable
     app = create_agent_app(StaticReader(value or telemetry()), SecretStr(SECRET), clock=lambda: stamp)
     return httpx.ASGITransport(app=recording(app, seen if seen is not None else []))
 

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from app.clients.sharing import PortalAuthenticationError
 from app.monitoring.models import LogInspection
 from app.monitoring.storage import CollectionRepository, CollectionStorage
-from app.monitoring.usage_models import UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.usage_models import UsagePoint, UsageReportResult, UsageSeries
 from app.operations.records import Actor
 from app.storage.schema import monitoring_collections
 from tests.operations_support import ManualClock, browser, console, sign_in

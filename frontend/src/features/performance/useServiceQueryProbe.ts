@@ -14,7 +14,7 @@ export function useServiceQueryProbe() {
     queryFn: ({ signal }) => performanceApi.serviceProbes(signal),
     enabled: verified,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -38,7 +38,7 @@ export function useServiceQueryProbe() {
     // Only an explicit action runs a query; catalog reads and selection changes do not.
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })

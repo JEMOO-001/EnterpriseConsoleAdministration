@@ -5,10 +5,9 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.comparison_models import UsageComparisonRequest
-from app.monitoring.hour_statistics import build_hour_statistics
-from app.monitoring.resource_average import unavailable_resource_average
-from app.monitoring.resource_table_models import (
+from app.monitoring.metrics.hour_statistics import build_hour_statistics
+from app.monitoring.metrics.resource_average import unavailable_resource_average
+from app.monitoring.metrics.resource_table_models import (
     MAX_RESOURCE_PAIRS,
     UsageResourceHourReport,
     UsageResourceHourRequest,
@@ -16,6 +15,7 @@ from app.monitoring.resource_table_models import (
     completed_resource_hour_request,
     validate_resource_pairs,
 )
+from app.monitoring.usage.comparison_models import UsageComparisonRequest
 
 HOUR = datetime(2026, 10, 19, 9, tzinfo=UTC)
 END = HOUR + timedelta(hours=1)

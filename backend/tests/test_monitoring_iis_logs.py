@@ -7,10 +7,10 @@ from pydantic import ValidationError
 
 from app.agent import IisW3cParser
 from app.agent.models import AgentTelemetry, IisFileTelemetry, IisRecord, IisTelemetry, IssueCode, issues
-from app.monitoring import iis_logs
-from app.monitoring.host_models import HostMetricResult
-from app.monitoring.iis_logs import IisLogProjector
-from app.monitoring.log_models import LogQuery
+from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.logs import iis_logs
+from app.monitoring.logs.iis_logs import IisLogProjector
+from app.monitoring.logs.log_models import LogQuery
 
 NOW = datetime(2026, 10, 9, 12, 0, tzinfo=UTC)
 SOURCE = "host-one"

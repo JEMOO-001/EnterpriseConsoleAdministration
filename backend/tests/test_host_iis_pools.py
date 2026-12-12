@@ -13,8 +13,8 @@ from sqlalchemy import update
 
 from app.agent import CounterFault, IisPoolReader, IisPoolSource, PoolBatch, PoolCounters
 from app.agent.models import AgentTelemetry, CpuMeasurement, IssueCode, MemoryMeasurement, issues
-from app.monitoring.host_clock_models import NO_VALIDATED_RESPONSE
-from app.monitoring.host_models import (
+from app.monitoring.hosts.host_clock_models import NO_VALIDATED_RESPONSE
+from app.monitoring.hosts.host_models import (
     IIS_POOL_INTERPRETATION,
     NETWORK_INTERPRETATION,
     POOL_SAMPLE_SKEW_SECONDS,
@@ -23,11 +23,15 @@ from app.monitoring.host_models import (
     with_iis_pool_note,
     with_restart_note,
 )
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_history_models import MetricCaptureHistory, MetricCaptureSnapshot
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import OMITTED_NOTE, MetricCollectionRepository, MetricCollectionStorage
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_history_models import MetricCaptureHistory, MetricCaptureSnapshot
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import (
+    OMITTED_NOTE,
+    MetricCollectionRepository,
+    MetricCollectionStorage,
+)
 from app.operations.records import Actor
 from app.storage.schema import metric_collections
 from tests.fixture_host_metrics import (
@@ -432,7 +436,13 @@ def test_pool_note_insertion_is_single_and_keeps_the_network_note_last():
 # Carrier timing and retention ------------------------------------------------------------------
 
 
-def host_result(*, at, pools_at=None, include=True, entries=(PoolCounters(3, 0),)):
+def host_result(
+    *,
+    at,
+    pools_at=None,
+    include=True,
+    entries=(PoolCounters(3, 0),),  # noqa: B008  # frozen dataclass in an immutable tuple default
+):
     body = payload()
     body["checked_at"] = body["windows"]["checked_at"] = body["iis"]["checked_at"] = at.isoformat()
     if include:

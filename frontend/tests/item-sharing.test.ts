@@ -35,7 +35,7 @@ test('sharing projection keeps minimal group links and honest incomplete evidenc
       { ...report, raw: 'private', groups: [{ ...report.groups[0], members: ['private'] }] },
       ID,
     ),
-    report,
+    { ...report, title: null },
   )
   assert.deepEqual(
     itemSharingReport({ ...report, groups: [], group_evidence: 'unavailable' }, ID).groups,
@@ -117,15 +117,19 @@ test('actual sharing read normalizes only a valid ID, sends one fixed GET and pr
   browserWindow(t)
   const controller = new AbortController()
   let calls = 0
+  let sent: AbortSignal | null = null
   t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     calls++
+    sent = options.signal ?? null
     assert.equal(path, `/api/content/${ID}/sharing`)
-    assert.equal(options.signal, controller.signal)
     assert.equal(options.body, undefined)
     assert.equal(new Headers(options.headers).get('X-Console-Request'), '1')
     return Response.json(report)
   })
-  assert.deepEqual(await itemSharingApi.read(ID.toUpperCase(), controller.signal), report)
+  assert.deepEqual(await itemSharingApi.read(ID.toUpperCase(), controller.signal), {
+    ...report,
+    title: null,
+  })
   await assert.rejects(
     itemSharingApi.read('../private', controller.signal),
     /could not be verified/,
@@ -138,6 +142,10 @@ test('actual sharing read normalizes only a valid ID, sends one fixed GET and pr
   )
   await assert.rejects(itemSharingApi.read(ID, controller.signal), /Sign in again/)
   assert.equal(expired, 1)
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(sent?.aborted, true)
 })
 
 test('anonymous verification with unchanged context cancels a real sharing read and withholds late response', async (t) => {
@@ -178,4 +186,10 @@ test('anonymous verification with unchanged context cancels a real sharing read 
   assert.equal(client.getQueryData(key), undefined)
   assert.equal(client.getQueryData(['item-sharing', 'same-context', GROUP]), undefined)
   assert.equal(client.getQueryData(['item', 'same-context', ID]), 'public-capable metadata')
+})
+
+test('item title passes through the report contract', () => {
+  assert.equal(itemSharingReport({ ...report, title: 'Water' }, ID).title, 'Water')
+  assert.equal(itemSharingReport(report, ID).title, null)
+  assert.throws(() => itemSharingReport({ ...report, title: '' }, ID), /could not be verified/)
 })

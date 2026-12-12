@@ -18,7 +18,6 @@ Changed manifest for this increment:
 - backend/tests/test_sharing_authority.py (synthetic peers/real SessionStore)
 - scripts/backend.py (fixed item-sharing-authority format/check slice)
 - docs/governed-sharing-evidence.md
-- docs/roadmap.md, docs/implementation-status.md
 - docs/ai-guidance/Security-Checks.md
 
 Read-only source: existing clients/sharing.py, observer.py, inventory/client.py/
@@ -72,8 +71,12 @@ The exact11.4 native field availability remains acceptance work.
 [11.4 sharing](https://enterprise.arcgis.com/en/portal/11.4/use/share-items.htm)
 and [group creation](https://enterprise.arcgis.com/en/portal/11.4/use/create-groups.htm)
 describe update authority and coupled service exposure. Restrict this evidence
-candidate to a caller-owned private Web Map/Web Mapping Application; do not
-mutate dependencies or infer named-user service access from a group.
+candidate to a caller-owned private item of a governed-sharing type (Web Map,
+Web Mapping Application, Feature Service, Map Service, Image Service, Vector
+Tile Service — see the 2026-11-16 layer-sharing extension; hosted service
+items are admitted since the 2026-11-16 hosted-services addendum below, and
+only "distributed collaboration" items still fail that exclusion); do not mutate
+dependencies or infer named-user service access from a group.
 
 Alternatives: broad highest-access reconstruction risks wider flags; search/group
 buckets cannot prove a complete owner ACL; selected owner-link plus explicit
@@ -166,8 +169,11 @@ the existing session-bound InventoryClient. Two ordered organization/principal/
 owner-link/group passes, <=8fixedGETs, existing shared gate/TLS/body/token/observer
 rules. Require exact current owner, explicit shareToGroup privilege, private/no-
 group wrapped owner snapshot and positively present conservative group facts.
-Support only Web Map/Web Mapping Application candidates; reject protected,
-classified/designated/hosted candidates. Names/role membership retain exact case.
+Support only governed-sharing-type candidates (Web Map, Web Mapping Application,
+Feature Service, Map Service, Image Service, Vector Tile Service); reject protected,
+classified/designated/distributed-collaboration candidates. Hosted service items
+are admitted since the 2026-11-16 hosted-services addendum in
+docs/group-sharing-actions.md. Names/role membership retain exact case.
 Missing/foreign/unreadable/special or conflicting facts are Unverified, not denied.
 15-second wall+monotonic freshness starts BEFORE first read;20-second cooperative
 observation budget; stale evidence cannot revive after clock reversal. Matching

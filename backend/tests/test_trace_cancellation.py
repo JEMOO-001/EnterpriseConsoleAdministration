@@ -49,7 +49,7 @@ def test_cancelled_route_drains_owned_trace_write_and_returns_no_result(
                     with pytest.raises(asyncio.CancelledError):
                         await task
                 assert app.state.operations.database._engine.pool.checkedout() == 0
-                assert app.state.connections._request_gate._value == 4
+                assert app.state.connections._request_gate._value == 8
                 if phase != "success_finish":
                     assert len(portal.calls) == before
                 else:

@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, insert, select, update
 
-from app.alerts.certificate_notice_store import CertificateNoticeRepository
+from app.alerts.notices.certificate_notice_store import CertificateNoticeRepository
 from app.operations.records import Actor
 from app.storage.schema import (
     alert_maintenance_events,

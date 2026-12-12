@@ -14,9 +14,9 @@ from sqlalchemy.dialects import postgresql
 
 from app.core.clock import Clock
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_baseline import LogDebugBaseline
-from app.monitoring.log_debug_identity import LogDebugInspection, LogDebugSourceSnapshot
-from app.monitoring.log_debug_store import PREVIEW_SECONDS, LogDebugStore
+from app.monitoring.logs.log_debug_baseline import LogDebugBaseline
+from app.monitoring.logs.log_debug_identity import LogDebugInspection, LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_store import PREVIEW_SECONDS, LogDebugStore
 from app.monitoring.sources import ServerAdmissionWitness
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
@@ -334,7 +334,7 @@ def test_cancellation_drains_owned_reservation_before_propagating_and_preserves_
 def test_preview_admission_limit_and_expiry_cleanup_never_purge_reserved_obligations(
     isolated_operation_storage, monkeypatch
 ):
-    import app.monitoring.log_debug_repository as repository
+    import app.monitoring.logs.log_debug_repository as repository
 
     monkeypatch.setattr(repository, "MAX_PREVIEWS_PER_ACTOR", 1)
     monkeypatch.setattr(repository, "MAX_PREVIEWS", 2)
@@ -468,7 +468,7 @@ def test_migration_refuses_unresolved_downgrade_and_preserves_prior_schema_rows_
 def test_preview_expiring_while_waiting_for_real_sql_admission_is_not_reserved(
     isolated_operation_storage, monkeypatch
 ):
-    import app.monitoring.log_debug_repository as repository
+    import app.monitoring.logs.log_debug_repository as repository
 
     async def run():
         async with (

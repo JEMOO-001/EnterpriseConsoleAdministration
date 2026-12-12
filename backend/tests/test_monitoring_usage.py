@@ -10,9 +10,9 @@ from pydantic import SecretStr, ValidationError
 
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.usage_models import UsageQuery
-from app.monitoring.usage_reader import ArcGISUsageReader
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.usage.usage_models import UsageQuery
+from app.monitoring.usage.usage_reader import ArcGISUsageReader
 from tests.test_inventory_client import NOW, PORTAL, REFERER, SERVER, SERVER_TOKEN, Recorder, Session
 
 PRIVATE = "private-fixture-password@machine.internal"

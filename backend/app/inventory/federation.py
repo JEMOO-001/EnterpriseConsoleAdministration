@@ -112,13 +112,16 @@ class FederationInventory:
                 health_observation.health = "healthy" if health["success"] else "down"
                 health_observation.message = "The responding ArcGIS Server machine's request readiness was inspected; this does not establish every service or site member's health."
             resource.observations.append(health_observation)
-            token = await self._run.exchange(configured.public)
+            token, exchange_failure = await self._run.exchange_with_failure(configured.public)
             if token is None:
                 missing = self._run.unconfigured(
                     "sharing/rest/generateToken",
                     "A server-scoped credential could not be obtained for the registered configured server.",
                 )
-                missing.availability, missing.failure = "unavailable", "SERVER_TOKEN_UNAVAILABLE"
+                missing.availability, missing.failure = (
+                    "unavailable",
+                    exchange_failure or "SERVER_TOKEN_UNAVAILABLE",
+                )
                 resource.observations.append(missing)
                 for category in ("services", "machines", "data_stores", "certificates"):
                     self._run.catalog(category, owner, missing, 0, False)

@@ -1,21 +1,22 @@
 :root {
   font-family:
+    Inter,
     'Segoe UI',
     -apple-system,
     BlinkMacSystemFont,
     sans-serif;
-  color: #172838;
-  background: #f5f7fa;
+  color: #0f172a;
+  background: #f1f5f9;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --surface: #fff;
-  --canvas: #f5f7fa;
-  --ink: #172838;
-  --muted: #536477;
-  --line: #dce3ec;
-  --accent: #165ec7;
-  --nav: #182c40;
+  --canvas: #f1f5f9;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --accent: #2563eb;
+  --nav: #0f172a;
   --nav-ink: #d9e5f1;
-  --radius: 12px;
+  --radius: 16px;
 }

@@ -55,8 +55,8 @@ export function ItemSharingPanel({ itemId }: { itemId: string }) {
                 <p>Showing the first 100 reported groups; more may exist.</p>
               ) : null}
               <ul className="inspection-notes">
-                {report.limitations.map((note) => (
-                  <li key={note}>{note}</li>
+                {report.limitations.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
                 ))}
               </ul>
               <p className="muted">

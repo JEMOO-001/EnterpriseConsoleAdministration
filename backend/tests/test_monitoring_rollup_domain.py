@@ -4,9 +4,9 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from app.monitoring.rollup_models import MAX_USAGE_VALUE, NativeUsageSlice
-from app.monitoring.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
-from app.monitoring.usage_rollups import UsageRollupBuilder, merge_native_slices, project_native_usage
+from app.monitoring.usage.rollup_models import MAX_USAGE_VALUE, NativeUsageSlice
+from app.monitoring.usage.usage_models import ReportDescriptor, UsagePoint, UsageReportResult, UsageSeries
+from app.monitoring.usage.usage_rollups import UsageRollupBuilder, merge_native_slices, project_native_usage
 
 START = datetime(2026, 10, 8, tzinfo=UTC)
 REPORT_REF = "report-" + "a" * 16

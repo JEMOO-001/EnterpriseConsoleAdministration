@@ -125,8 +125,8 @@ export function PerformanceProbeEvidence({
           </p>
         ) : null}
         <ul>
-          {result.limitations.map((note) => (
-            <li key={note}>{note}</li>
+          {result.limitations.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </details>

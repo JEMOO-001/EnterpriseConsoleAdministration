@@ -94,7 +94,7 @@ export function LoggingChangePanel({ hourField, busy }: { hourField: string; bus
           )}
           <ul className="inspection-notes">
             {result.interpretation.map((note, index) => (
-              <li key={index}>{note}</li>
+              <li key={`${index}-${note}`}>{note}</li>
             ))}
           </ul>
         </>

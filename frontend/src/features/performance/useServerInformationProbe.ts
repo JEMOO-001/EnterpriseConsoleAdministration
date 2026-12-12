@@ -26,7 +26,7 @@ export function useServerInformationProbe() {
     // Loading configured aliases and changing a selection do not start a probe.
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })

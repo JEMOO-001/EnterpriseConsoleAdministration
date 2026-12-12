@@ -88,7 +88,8 @@ test('logging mutations refresh exact session context and CSRF; fixed status rea
       headers: options.method === 'GET' ? {} : { 'X-Console-Trace-Id': trace },
     })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   assert.deepEqual(await logDebugApi.preview(context, 'hosting', signal), {
     data: preview('hosting'),
     traceId: trace,
@@ -120,7 +121,7 @@ test('logging mutations refresh exact session context and CSRF; fixed status rea
     ['fresh-1', 'fresh-2', 'fresh-3'],
   )
   for (const call of calls) {
-    assert.equal(call.options.signal, signal)
+    assert.ok(call.options.signal instanceof AbortSignal)
     assert.equal(call.options.credentials, 'same-origin')
     const headers = new Headers(call.options.headers)
     assert.equal(headers.get('X-Console-Request'), '1')
@@ -132,6 +133,10 @@ test('logging mutations refresh exact session context and CSRF; fixed status rea
   assert.equal(read.options.body, undefined)
   assert.equal(new Headers(read.options.headers).get('X-CSRF-Token'), null)
   assert.deepEqual(events, ['console-content-read', 'console-content-read', 'console-content-read'])
+  // GET reads combine the caller signal with a 15 s timeout while mutations
+  // keep it raw; every captured signal must still abort with the caller.
+  controller.abort()
+  for (const call of calls) assert.equal(call.options.signal?.aborted, true)
 })
 
 test('unsupported aliases and noncanonical action IDs cannot become requests or auth lookups', async (t) => {

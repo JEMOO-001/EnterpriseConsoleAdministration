@@ -5,12 +5,16 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.comparison import RetainedComparisonHour, UsageComparisonBuilder, retained_average_hour
-from app.monitoring.comparison_models import UsageComparisonRequest
-from app.monitoring.hour_statistics import RetainedHourStatistic
-from app.monitoring.resource_average import resource_average_hour, unavailable_resource_average
-from app.monitoring.resource_average_models import ResourceAverageHour
-from app.monitoring.rollup_models import UsageRollupBucket
+from app.monitoring.metrics.hour_statistics import RetainedHourStatistic
+from app.monitoring.metrics.resource_average import resource_average_hour, unavailable_resource_average
+from app.monitoring.metrics.resource_average_models import ResourceAverageHour
+from app.monitoring.usage.comparison import (
+    RetainedComparisonHour,
+    UsageComparisonBuilder,
+    retained_average_hour,
+)
+from app.monitoring.usage.comparison_models import UsageComparisonRequest
+from app.monitoring.usage.rollup_models import UsageRollupBucket
 
 HOUR = datetime(2026, 10, 19, 9, tzinfo=UTC)
 END = HOUR + timedelta(hours=1)

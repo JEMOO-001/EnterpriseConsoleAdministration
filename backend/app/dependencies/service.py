@@ -1,12 +1,22 @@
 import asyncio
+import logging
 from collections import deque
 from datetime import UTC, datetime
 from hashlib import sha256
 
 from app.clients.sharing import SharingError
-from app.content.models import DependencyEdge, DependencyNode, DependencyReport, ItemDetail
+from app.content.models import (
+    DependencyEdge,
+    DependencyNode,
+    DependencyReport,
+    ItemDetail,
+    ReferenceCoverage,
+)
 from app.content.service import ContentService
+from app.dependencies.probe_service import ServiceAddressProbe
 from app.dependencies.sharing import review_sharing
+
+log = logging.getLogger("portal_console.dependencies")
 
 
 class DependencyService:
@@ -14,9 +24,18 @@ class DependencyService:
     MAX_EDGES = 80
     INSPECTION_SECONDS = 20
 
-    def __init__(self, content: ContentService, gate: asyncio.Semaphore | None = None):
+    def __init__(
+        self,
+        content: ContentService,
+        gate: asyncio.Semaphore | None = None,
+        probe: ServiceAddressProbe | None = None,
+    ):
         self._content = content
-        self._gate = gate or asyncio.Semaphore(2)
+        self._gate = gate or asyncio.Semaphore(4)
+        # Without a probe, URL nodes stay unverified exactly as before:
+        # the probe is an optional, credential-free check, not a new
+        # requirement on every inspection.
+        self._probe = probe
 
     async def _load_all(self, nodes: list[DependencyNode]) -> list[ItemDetail | None]:
         """Load one level; an ended session cancels sibling reads instead of leaving them running."""
@@ -77,12 +96,18 @@ class DependencyService:
                                     key=key, kind=reference.kind, target=reference.target, depth=depth + 1
                                 )
                                 if reference.kind == "url":
-                                    node.message = "Referenced service or external Portal URL; not contacted by this inspection."
+                                    node.message = "Referenced service or external Portal URL; checked with the service probe when one is wired in, otherwise not contacted by this inspection."
                                 else:
                                     following.append(key)
                                 nodes[key] = node
                             edges.append(DependencyEdge(source=parent, target=key, path=reference.path))
                     frontier = following
+                # URL nodes with no matching Portal item are checked with
+                # the credential-free probe, inside the same time budget:
+                # a reachable external service answers Responding instead
+                # of staying Not checked. Nodes the probe cannot check
+                # stay unverified, with the reason in their message.
+                await self._probe_urls(nodes)
         except TimeoutError:
             if not deadline.expired():
                 raise
@@ -90,6 +115,7 @@ class DependencyService:
             warnings.append("The inspection time budget ended. Remaining references are unverified.")
         if truncated:
             warnings.append("Inspection was bounded; this report is not a complete dependency index.")
+        coverage = _coverage(list(nodes.values()), truncated)
         return DependencyReport(
             root_id=item_id,
             nodes=list(nodes.values()),
@@ -101,7 +127,41 @@ class DependencyService:
             max_depth=max_depth,
             max_nodes=self.MAX_NODES,
             sharing_checks=review_sharing(list(nodes.values()), edges),
+            coverage=coverage,
         )
+
+    async def _probe_urls(self, nodes: dict[str, DependencyNode]) -> None:
+        """Probe every URL node; a probe failure leaves the node unverified."""
+        if self._probe is None:
+            return
+        targets = [node for node in nodes.values() if node.kind == "url"]
+        if not targets:
+            return
+        gate = asyncio.Semaphore(4)
+        try:
+            async with asyncio.TaskGroup() as group:
+                for node in targets:
+                    group.create_task(self._probe_one(self._probe, node, gate))
+        except BaseExceptionGroup as failure:
+            raise failure.exceptions[0] from None
+
+    async def _probe_one(
+        self, probe: ServiceAddressProbe, node: DependencyNode, gate: asyncio.Semaphore
+    ) -> None:
+        async with gate:
+            try:
+                result = await probe.probe(node.target)
+            except Exception:
+                log.warning("Service address probe failed for %s", node.key)
+                return
+        if result.outcome == "responding":
+            node.state = "observed"
+            node.message = "Service address answered when checked."
+        elif result.outcome == "blocked":
+            node.state = "unavailable"
+            node.message = result.reason
+        else:
+            node.message = result.reason
 
     @staticmethod
     def paths(report: DependencyReport) -> dict[str, list[str]]:
@@ -117,3 +177,23 @@ class DependencyService:
                     paths[target] = [*paths[source], target]
                     queue.append(target)
         return paths
+
+
+def _coverage(nodes: list[DependencyNode], truncated: bool) -> ReferenceCoverage:
+    """Non-root references by inspection outcome.
+
+    URL nodes with no matching Portal item are checked with the
+    credential-free service probe when one is wired in; only ones the
+    probe could not check stay unverified.
+    """
+    others = [node for node in nodes if node.depth > 0]
+    inspected = sum(1 for node in others if node.state == "observed")
+    unavailable = sum(1 for node in others if node.state == "unavailable")
+    unverified = sum(1 for node in others if node.state == "unverified")
+    return ReferenceCoverage(
+        references=len(others),
+        inspected=inspected,
+        unavailable=unavailable,
+        unverified=unverified,
+        complete=not truncated and unavailable == 0 and unverified == 0,
+    )

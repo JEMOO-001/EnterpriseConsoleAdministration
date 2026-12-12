@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_debug_authority import LogDebugAuthority
+from app.monitoring.logs.log_debug_authority import LogDebugAuthority
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
 

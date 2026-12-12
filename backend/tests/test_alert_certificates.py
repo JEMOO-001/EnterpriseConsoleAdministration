@@ -8,7 +8,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import delete, insert, select, update
 
-from app.alerts.certificate_store import CertificateEvidenceRepository
+from app.alerts.rules.certificate_store import CertificateEvidenceRepository
 from app.inventory.gateway_certificate import certificate_evidence
 from app.inventory.models import InventoryJobResult, InventoryReport, InventoryResource, Observation
 from app.inventory.snapshots import SnapshotService

@@ -30,6 +30,13 @@ class HealthCollector:
     # Read-only GET probes: running them again after an interruption cannot change Portal.
     replay_safe = True
     timeout_seconds = 90
+    # Three attempts: the probes stay sequential on purpose. Running them
+    # concurrently would start both trace steps at once, so a failure of the
+    # first would no longer leave the second honestly "skipped" -- and a
+    # shutdown or time budget would interrupt a step that never started.
+    # Cutting retries would only save ~1 s on failure paths while weakening
+    # transient-failure handling the trace evidence pins. The sequential cost
+    # is one extra round trip per refresh at most (two probes).
     ATTEMPTS = 3
     BACKOFF_SECONDS = 0.5
     MAX_RESULT_BYTES = 16 * 1024

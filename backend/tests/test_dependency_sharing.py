@@ -156,7 +156,8 @@ def test_unrelated_timeout_error_is_not_published_as_graph_budget_partial(failur
                 response = await client.get(f"/api/dependencies/{A}")
                 assert response.status_code == 500, response.text
                 assert response.json() == {
-                    "detail": "The Console could not complete this request. Try again or inspect the server logs."
+                    "detail": "The Console could not complete this request. Try again or inspect the server logs.",
+                    "code": "CONSOLE_INTERNAL",
                 }
                 for private in ("synthetic-raw-secret", "private-host.test", "time budget"):
                     assert private not in response.text

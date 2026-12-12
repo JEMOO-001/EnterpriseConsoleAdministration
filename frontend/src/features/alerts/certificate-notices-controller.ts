@@ -100,12 +100,14 @@ export class CertificateNoticesController {
     try {
       const patch = await action(pending.signal)
       if (!this.disposed && !pending.signal.aborted) this.update({ ...patch, busy: false })
-    } catch {
+    } catch (error) {
       if (!this.disposed && !pending.signal.aborted)
         this.update({
           busy: false,
           error:
-            'The private certificate request is unavailable. Keep uncertain outcomes unknown and inspect exact records.',
+            error instanceof Error
+              ? error.message
+              : 'The private certificate request is unavailable. Keep uncertain outcomes unknown and inspect exact records.',
         })
     } finally {
       pending.abort()

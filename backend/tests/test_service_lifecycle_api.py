@@ -469,7 +469,7 @@ def test_cancellation_propagates_and_releases_native_gate_and_trace_storage(peer
                     with pytest.raises(asyncio.CancelledError):
                         await task
                 assert not query_calls(peer)
-                assert env.app.state.connections._request_gate._value == 4
+                assert env.app.state.connections._request_gate._value == 8
                 assert env.app.state.operations.database._engine.pool.checkedout() == 0
             finally:
                 if not task.done():

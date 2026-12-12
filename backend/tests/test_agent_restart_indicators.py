@@ -25,7 +25,7 @@ from app.agent import (
 )
 from app.agent.models import IssueCode, RestartIndicatorMeasurement, WindowsTelemetry
 from app.agent.native_restart_indicators import ACCESS_MASK, HKEY_LOCAL_MACHINE
-from app.monitoring.host_runtime import HostMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
 
 KEY = "synthetic-restart-agent-read-key-0000000000000000"
 CHECKED_AT = datetime(2026, 10, 21, 8, 0, tzinfo=UTC)

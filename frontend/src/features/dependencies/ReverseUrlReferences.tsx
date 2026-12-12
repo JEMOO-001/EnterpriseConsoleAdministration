@@ -168,8 +168,8 @@ export function ReverseUrlReferences({
           <details>
             <summary>What this address check covers</summary>
             <ul className="inspection-notes">
-              {report.limitations.map((note) => (
-                <li key={note}>{note}</li>
+              {report.limitations.map((note, index) => (
+                <li key={`${index}-${note}`}>{note}</li>
               ))}
             </ul>
           </details>

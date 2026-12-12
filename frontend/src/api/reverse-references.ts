@@ -1,5 +1,5 @@
 import { authApi } from './auth.ts'
-import { consoleResult, readPortal } from './session-read.ts'
+import { boundedSignal, consoleResult, readPortal } from './session-read.ts'
 import type { PortalItem, Sharing } from './content-types'
 import type {
   ReverseBatchResult,
@@ -214,6 +214,9 @@ function item(value: unknown): PortalItem {
     owner: text(row.owner, 256),
     sharing: member(row.sharing, sharing),
     modified_ms: row.modified_ms === null ? null : count(row.modified_ms),
+    // The reverse index carries no created time or folder; unknown, never guessed.
+    created_ms: null,
+    folder: null,
     tags: [],
     url: null,
     portal_item_url: text(row.portal_item_url, 4096),
@@ -424,16 +427,17 @@ function bound(run: ReverseIndexRun) {
 export const reverseReferencesApi = {
   /** Storage-only status; not session activity and no Portal request. */
   status: async (signal: AbortSignal) => {
-    signal.throwIfAborted()
+    const bounded = boundedSignal(signal)
+    bounded.throwIfAborted()
     const response = await fetch(`${base}/index`, {
-      signal,
+      signal: bounded,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Console-Request': '1' },
     })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     const body = await consoleResult<unknown>(response, { activity: false })
-    signal.throwIfAborted()
+    bounded.throwIfAborted()
     return parseIndexStatus(body)
   },
   start: (context: string, signal: AbortSignal) =>

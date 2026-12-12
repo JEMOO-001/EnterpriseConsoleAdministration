@@ -106,7 +106,7 @@ def test_claim_reserves_recovery_and_restart_never_expires_the_item_fence(tmp_pa
             assert saved.original == preview.original
             assert await counts(database) == (0, 2, 1)
             fresh = await reopened.create_preview(BOB, SESSION, original(group_id="c" * 32), confirm=allow)
-            with pytest.raises(OperationsError, match="sharing request") as error:
+            with pytest.raises(OperationsError, match="fenced") as error:
                 await reopened.claim(BOB, SESSION, fresh.id, fresh.original, confirmed=True, confirm=allow)
             assert error.value.code == "GROUP_SHARING_ITEM_FENCED"
 
@@ -224,8 +224,172 @@ def test_reserved_recovery_still_claims_when_owner_and_global_primary_capacity_a
             assert await counts(database) == (1, 2000, 1)
             recovery_intent = await store.record_intent(recovered, confirm=allow)
             await store.complete(recovery_intent, "accepted")
-            # A receipt never releases exclusion or claims that effective access changed.
-            assert await counts(database) == (1, 2000, 1)
+            # An accepted recovery unshare releases the fence: the item is back
+            # to Private, so the exclusion it enforced is over. A refused or
+            # unknown receipt never releases one (see
+            # test_unknown_or_refused_receipt_cannot_open_recovery_or_release_a_fence).
+            assert await counts(database) == (1, 2000, 0)
+
+    asyncio.run(run())
+
+
+def test_direct_unshare_without_a_console_share_claims_and_releases_the_fence(tmp_path):
+    """A Portal-shared item has no reserved recovery row, so a direct
+    unshare creates its own action row and fence instead of refusing.
+
+    This is the operator's 2026-11-25 live failure: a Web Map shared with two
+    groups from Portal, unshared from one group through the Console, got a
+    409 before any Portal POST because claim() required a reservation that
+    only a Console share creates.
+    """
+
+    async def run():
+        path = tmp_path / "portal-unshare.sqlite3"
+        async with storage(path) as (store, _, database):
+            proposal = original(operation="unshare", before_groups=(GROUP,))
+            preview = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            claim = await store.claim(ALICE, SESSION, preview.id, proposal, confirmed=True, confirm=allow)
+            assert claim.id == preview.id
+            assert await counts(database) == (0, 1, 1)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            assert await counts(database) == (0, 1, 0)
+            saved = await store.owned(ALICE, claim.id, confirm=allow)
+            assert saved.state == "completed" and saved.receipt == "accepted"
+            assert saved.original == proposal
+
+    asyncio.run(run())
+
+
+def test_direct_unshare_by_another_operator_after_the_fence_is_released(tmp_path):
+    """A direct unshare is owned by its claiming operator, so an
+    administrator unsharing on behalf is not blocked by a reservation
+    owned by the user who shared through the Console."""
+
+    async def run():
+        path = tmp_path / "admin-unshare.sqlite3"
+        async with storage(path) as (store, _, database):
+            _, claim = await claimed(store)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            await store.release_fence(ALICE, ITEM, claim.id)
+            assert await store.fenced(ALICE, ITEM) is False
+            proposal = original(operation="unshare", before_groups=(GROUP,))
+            preview = await store.create_preview(BOB, SESSION, proposal, confirm=allow)
+            direct = await store.claim(BOB, SESSION, preview.id, proposal, confirmed=True, confirm=allow)
+            assert direct.id == preview.id and direct.actor == BOB
+            assert await counts(database) == (0, 3, 1)
+            direct_intent = await store.record_intent(direct, confirm=allow)
+            await store.complete(direct_intent, "accepted")
+            assert await counts(database) == (0, 3, 0)
+
+    asyncio.run(run())
+
+
+def test_direct_unshare_refuses_when_a_live_fence_blocks_the_item(tmp_path):
+    """A share still in flight fences the item: a direct unshare of any
+    group waits until that action settles, instead of racing its POST."""
+
+    async def run():
+        path = tmp_path / "fenced-unshare.sqlite3"
+        async with storage(path) as (store, _, database):
+            _, claim = await claimed(store)
+            assert await store.fenced(ALICE, ITEM) is True
+            proposal = original(operation="unshare", before_groups=("c" * 32,), group_id="c" * 32)
+            preview = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            with pytest.raises(OperationsError) as error:
+                await store.claim(ALICE, SESSION, preview.id, proposal, confirmed=True, confirm=allow)
+            assert error.value.code == "GROUP_SHARING_ITEM_FENCED"
+            assert "fenced" in error.value.message
+            assert await counts(database) == (1, 2, 1)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            assert await store.fenced(ALICE, ITEM) is True
+
+    asyncio.run(run())
+
+
+def test_expired_preview_reports_a_distinct_expiry_reason(tmp_path):
+    """The store's conflict details differ per code, so the UI can tell an
+    expired preview from a changed request without the server log."""
+
+    async def run():
+        async with storage(tmp_path / "expired.sqlite3") as (store, clock, database):
+            preview = await store.create_preview(ALICE, SESSION, original(), confirm=allow)
+            clock.advance(121)
+            with pytest.raises(OperationsError) as error:
+                await store.claim(ALICE, SESSION, preview.id, preview.original, confirmed=True, confirm=allow)
+            assert error.value.code == "GROUP_SHARING_TIME_CHANGED"
+            assert "expired" in error.value.message
+            assert await counts(database) == (1, 0, 0)
+
+    asyncio.run(run())
+
+
+def test_accepted_unshare_releases_fence_and_full_cycle_can_share_again(tmp_path):
+    async def run():
+        async with storage(tmp_path / "cycle.sqlite3") as (store, _, database):
+            _, claim = await claimed(store)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            assert await counts(database) == (0, 2, 1)
+            # While the accepted share is outstanding the item is fenced: a
+            # share preview is refused at the store gate before any claim.
+            with pytest.raises(OperationsError) as error:
+                await store.check_shareable(ALICE, ITEM)
+            assert error.value.code == "GROUP_SHARING_ITEM_FENCED"
+            proposal = original(operation="unshare", before_groups=(GROUP,), recovery_of=claim.id)
+            recovery = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            recovered = await store.claim(
+                ALICE, SESSION, recovery.id, proposal, confirmed=True, confirm=allow
+            )
+            recovery_intent = await store.record_intent(recovered, confirm=allow)
+            await store.complete(recovery_intent, "accepted")
+            # The accepted unshare returns the item to Private and releases the fence.
+            assert await counts(database) == (0, 2, 0)
+            await store.check_shareable(ALICE, ITEM)
+            _, second = await claimed(store)
+            assert second.id != claim.id
+            assert await counts(database) == (0, 4, 1)
+
+    asyncio.run(run())
+
+
+def test_stale_fence_from_completed_accepted_unshare_is_released_on_next_share(tmp_path):
+    async def run():
+        async with storage(tmp_path / "stale.sqlite3") as (store, _, database):
+            _, claim = await claimed(store)
+            intent = await store.record_intent(claim, confirm=allow)
+            await store.complete(intent, "accepted")
+            proposal = original(operation="unshare", before_groups=(GROUP,), recovery_of=claim.id)
+            recovery = await store.create_preview(ALICE, SESSION, proposal, confirm=allow)
+            recovered = await store.claim(
+                ALICE, SESSION, recovery.id, proposal, confirmed=True, confirm=allow
+            )
+            recovery_intent = await store.record_intent(recovered, confirm=allow)
+            await store.complete(recovery_intent, "accepted")
+            assert await counts(database) == (0, 2, 0)
+            # A database written before the release policy existed: the fence
+            # row survived the completed accepted unshare, as on the operator's local
+            # database for Sample Web Map after the 2026-11-15 cycle.
+            async with database.transaction() as session:
+                await session.execute(
+                    insert(fences).values(portal=PORTAL, item_id=ITEM, action_id=recovered.id)
+                )
+            assert await counts(database) == (0, 2, 1)
+            # The preview gate releases the stale fence; no hand-deleted row
+            # and no further unshare is needed to make the item shareable.
+            await store.check_shareable(ALICE, ITEM)
+            assert await counts(database) == (0, 2, 0)
+            # The same stale state is also released by the claim itself, so a
+            # share that reaches claim without the preview gate still succeeds.
+            async with database.transaction() as session:
+                await session.execute(
+                    insert(fences).values(portal=PORTAL, item_id=ITEM, action_id=recovered.id)
+                )
+            _, second = await claimed(store)
+            assert second.id != claim.id
+            assert await counts(database) == (0, 4, 1)
 
     asyncio.run(run())
 
@@ -429,7 +593,10 @@ def test_exact_receipt_witness_and_final_read_authority(tmp_path):
     asyncio.run(run())
 
 
-def test_downgrade_refuses_new_and_older_duties_before_any_ddl(tmp_path):
+def test_downgrade_drops_diagnostics_then_refuses_older_duties(tmp_path):
+    """A downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots, then 0030 refuses: the governed
+    sharing duties (a claimed preview) must survive, so the revision stops at 0030."""
+
     async def run():
         async with storage(tmp_path / "downgrade.sqlite3") as (store, _, database):
             await claimed(store)
@@ -440,7 +607,12 @@ def test_downgrade_refuses_new_and_older_duties_before_any_ddl(tmp_path):
                     )
                 tables = await connection.run_sync(lambda sync: inspect(sync).get_table_names())
                 assert all(table.name in tables for table in (actions, previews, fences))
-                assert await connection.run_sync(SchemaMigrator.current) == "0028_group_sharing_actions"
+                assert "config_snapshots" not in tables
+                assert "group_sharing_approvals" not in tables
+                assert (
+                    await connection.run_sync(SchemaMigrator.current)
+                    == "0030_alert_quiet_hours_notifications"
+                )
 
     asyncio.run(run())
 

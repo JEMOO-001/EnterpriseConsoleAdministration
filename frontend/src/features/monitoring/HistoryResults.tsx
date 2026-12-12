@@ -46,8 +46,8 @@ export function HistoryResults({ result }: { result: UsageHistory }) {
       )}
       {result.limitations.length ? (
         <ul className="inspection-notes">
-          {result.limitations.map((note) => (
-            <li key={note}>{note}</li>
+          {result.limitations.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       ) : null}
@@ -120,8 +120,8 @@ export function HistoryResults({ result }: { result: UsageHistory }) {
           limited to {result.policy.max_query_buckets} buckets.
         </p>
         <ul className="inspection-notes">
-          {result.interpretation.map((note) => (
-            <li key={note}>{note}</li>
+          {result.interpretation.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </details>

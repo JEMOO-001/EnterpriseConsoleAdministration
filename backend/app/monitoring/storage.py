@@ -15,10 +15,10 @@ from sqlalchemy import and_, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
-from app.monitoring.history_storage import UsageHistoryRepository
-from app.monitoring.log_projection import group_logs
+from app.monitoring.logs.log_projection import group_logs
 from app.monitoring.models import LogInspection
-from app.monitoring.usage_models import UsageReportResult
+from app.monitoring.usage.history_storage import UsageHistoryRepository
+from app.monitoring.usage.usage_models import UsageReportResult
 from app.operations.policy import OperationsError
 from app.operations.records import Actor, new_id
 from app.storage.database import Database, shielded

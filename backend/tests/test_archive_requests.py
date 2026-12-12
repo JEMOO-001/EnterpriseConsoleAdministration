@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import delete, func, insert, inspect, select, update
 
-from app.alerts.archive_request_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
-from app.alerts.archive_request_store import ArchiveRequestRepository
-from app.alerts.archive_requests import ArchiveRequestService
-from app.alerts.archive_store import ArchiveRepository
+from app.alerts.notices.archive_request_models import REQUEST_GLOBAL_LIMIT, REQUEST_OWNER_LIMIT
+from app.alerts.notices.archive_request_store import ArchiveRequestRepository
+from app.alerts.notices.archive_requests import ArchiveRequestService
+from app.alerts.rules.archive_store import ArchiveRepository
 from app.operations.records import Actor
 from app.storage.schema import (
     alert_archives,

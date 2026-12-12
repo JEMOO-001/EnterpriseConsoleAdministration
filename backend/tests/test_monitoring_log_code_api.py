@@ -6,10 +6,10 @@ import json
 import pytest
 from sqlalchemy import select, update
 
-from app.monitoring.console_logs import ConsoleLogReader
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_center import LogCenterRuntime
-from app.monitoring.log_source_identity import iis_source_selector
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.console_logs import ConsoleLogReader
+from app.monitoring.logs.log_center import LogCenterRuntime
+from app.monitoring.logs.log_source_identity import iis_source_selector
 from app.monitoring.models import LogRequest
 from app.monitoring.storage import CollectionRepository
 from app.operations.records import Actor

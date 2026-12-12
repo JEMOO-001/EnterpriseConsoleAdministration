@@ -1,6 +1,18 @@
 import type { Probe } from './alerts.ts'
 import { MAX_ALERT_REVISION } from './alert-archive-contract.ts'
-import { object, id, integer, probe, time, refused, instant } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  probe,
+  time,
+  refused,
+  instant,
+  PREVIEW_LIFETIME_US,
+  ONE_MINUTE_US,
+  ONE_DAY_US,
+  SEVEN_DAYS_US,
+} from './alert-contract-values.ts'
 
 export type MaintenanceReason = 'planned_work' | 'upgrade' | 'investigation'
 export interface MaintenanceWindow {
@@ -60,8 +72,8 @@ function windowRecord(value: unknown): MaintenanceWindow {
   }
   const duration = instant(result.ends_at) - instant(result.starts_at)
   if (
-    duration < 60000000n ||
-    duration > 86400000000n ||
+    duration < ONE_MINUTE_US ||
+    duration > ONE_DAY_US ||
     (result.cancelled_at !== null && instant(result.cancelled_at) >= instant(result.ends_at))
   )
     throw refused()
@@ -169,11 +181,11 @@ export function parseMaintenancePreview(
   }
   const lead = instant(result.window.starts_at) - instant(result.created_at)
   if (
-    instant(result.expires_at) - instant(result.created_at) !== 120000000n ||
+    instant(result.expires_at) - instant(result.created_at) !== PREVIEW_LIFETIME_US ||
     result.window.cancelled_at !== null ||
     instant(result.window.ends_at) <= instant(result.created_at) ||
     (result.action === 'schedule' &&
-      (result.id !== result.window.id || lead < 0n || lead > 604800000000n)) ||
+      (result.id !== result.window.id || lead < 0n || lead > SEVEN_DAYS_US)) ||
     (result.state === 'applied'
       ? result.result === null || !maintenanceResultMatches(result.result, result)
       : result.result !== null)

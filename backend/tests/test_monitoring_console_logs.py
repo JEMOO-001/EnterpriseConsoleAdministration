@@ -11,7 +11,7 @@ from sqlalchemy import insert, select
 from app.auth.store import SessionStore
 from app.clients.portal_auth import PortalIdentity
 from app.clients.sharing import PortalAuthenticationError
-from app.monitoring.console_logs import ConsoleLogReader
+from app.monitoring.logs.console_logs import ConsoleLogReader
 from app.monitoring.models import LogRequest
 from app.operations.records import Actor
 from app.operations.trace_store import TraceRepository
@@ -435,13 +435,13 @@ def test_revocation_after_response_assembly_withholds_late_result(isolated_opera
     async def run():
         clock = ManualClock(NOW)
         store, current, lease = signed_in(clock)
-        from app.monitoring.console_logs import group_logs
+        from app.monitoring.logs.console_logs import group_logs
 
         def expire_when_grouping(logs):
             store.replace(current)
             return group_logs(logs)
 
-        monkeypatch.setattr("app.monitoring.console_logs.group_logs", expire_when_grouping)
+        monkeypatch.setattr("app.monitoring.logs.console_logs.group_logs", expire_when_grouping)
         async with storage(isolated_operation_storage) as database:
             await save(database, row(1))
             with pytest.raises(PortalAuthenticationError):

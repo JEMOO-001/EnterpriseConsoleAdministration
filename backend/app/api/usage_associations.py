@@ -5,10 +5,10 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader
+from app.api.operations import Reader, UsageOps
 from app.auth.errors import invalid_input
-from app.monitoring.usage_association_models import UsageAssociationReport, UsageAssociationRequest
-from app.monitoring.usage_associations import UsageAssociationService
+from app.monitoring.usage.usage_association_models import UsageAssociationReport, UsageAssociationRequest
+from app.monitoring.usage.usage_associations import UsageAssociationService
 from app.operations.catalog import Operation
 
 router = APIRouter(prefix="/api/monitoring/history", tags=["monitoring"])
@@ -20,7 +20,7 @@ async def associations(
     request: Request,
     services: SignedInServices,
     lease: Reader,
-    operations: Ops,
+    operations: UsageOps,
     query: Annotated[UsageAssociationRequest, Query()],
 ) -> UsageAssociationReport:
     if set(request.query_params) != set(UsageAssociationRequest.model_fields) or any(

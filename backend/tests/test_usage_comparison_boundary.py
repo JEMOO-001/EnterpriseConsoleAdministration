@@ -8,9 +8,9 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import select, update
 
-from app.monitoring import comparison as domain
-from app.monitoring.comparison import RetainedComparisonHour, completed_request
-from app.monitoring.comparison_storage import UsageComparisonRepository, UsageComparisonStorage
+from app.monitoring.usage import comparison as domain
+from app.monitoring.usage.comparison import RetainedComparisonHour, completed_request
+from app.monitoring.usage.comparison_storage import UsageComparisonRepository, UsageComparisonStorage
 from app.operations.records import Actor
 from app.storage.schema import usage_history_buckets, usage_history_series
 from tests.operations_support import ManualClock, console

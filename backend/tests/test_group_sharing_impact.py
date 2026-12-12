@@ -38,14 +38,22 @@ class Evidence:
     def __init__(self):
         self.confirmed = 0
 
-    async def observe(self, actor, item_id, group_id):
+    async def observe(self, actor, item_id, group_id, operation="share"):
         assert actor == Actor("https://portal.example/portal", "alice")
         assert (item_id, group_id) == (ITEM, GROUP)
         return NativeSharingEvidence(
             SharingSnapshot(
                 "org_example",
                 SharingPrincipal("alice", "publisher", None, ("portal:user:shareToGroup",)),
-                SharingItem(ITEM, "alice", "Private map", "Web Map", 100, ("Web Map",)),
+                SharingItem(
+                    ITEM,
+                    "alice",
+                    "Private map",
+                    "Web Map",
+                    100,
+                    ("Web Map",),
+                    (GROUP,) if operation == "unshare" else (),
+                ),
                 SharingGroup(GROUP, "bob", "Planning", 100, "org", "member", False),
             ),
             "f" * 64,
@@ -124,7 +132,7 @@ def test_impact_report_keeps_candidate_before_state_and_never_promises_access():
         service = GroupSharingImpactService(
             evidence, Dependencies(), Access(), Actor("https://portal.example/portal", "alice"), lambda: None
         )
-        report = await service.inspect(ITEM, GROUP, "carol")
+        report = await service.inspect(ITEM, GROUP, "alice")
         assert isinstance(report, GroupSharingImpactReport)
         assert report.observed_item_sharing == "private"
         assert report.sharing_applied is False and report.effective_access_tested is False
@@ -133,6 +141,25 @@ def test_impact_report_keeps_candidate_before_state_and_never_promises_access():
         assert report.dependencies[0].note.startswith("Portal reports broad item sharing")
         assert report.dependencies[1].key == "url:0123456789abcdef0123"
         assert "service.example" not in report.model_dump_json()
+        assert evidence.confirmed == 1
+
+    asyncio.run(run())
+
+
+def test_impact_report_for_unshare_keeps_shared_before_state():
+    async def run():
+        evidence = Evidence()
+        service = GroupSharingImpactService(
+            evidence,
+            Dependencies(root_sharing="shared"),
+            Access(),
+            Actor("https://portal.example/portal", "alice"),
+            lambda: None,
+        )
+        report = await service.inspect(ITEM, GROUP, "alice", "unshare")
+        assert isinstance(report, GroupSharingImpactReport)
+        assert report.observed_item_sharing == "shared"
+        assert report.sharing_applied is False and report.effective_access_tested is False
         assert evidence.confirmed == 1
 
     asyncio.run(run())
@@ -151,7 +178,7 @@ def test_signed_in_group_impact_route_returns_bounded_report_without_a_write():
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client:
-            response = await client.get(f"/api/content/{ITEM}/sharing-impact?group_id={GROUP}&username=carol")
+            response = await client.get(f"/api/content/{ITEM}/sharing-impact?group_id={GROUP}&username=alice")
 
         assert response.status_code == 200
         payload = response.json()
@@ -217,7 +244,7 @@ def test_selected_membership_is_positive_or_unknown_and_never_a_negative_access_
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("sharing", ["public", "org", "shared", "unknown"])
+@pytest.mark.parametrize("sharing", ["public", "org", "unknown"])
 def test_conflicting_root_observation_withholds_impact_report(sharing):
     async def run():
         service = GroupSharingImpactService(
@@ -228,8 +255,29 @@ def test_conflicting_root_observation_withholds_impact_report(sharing):
             lambda: None,
         )
         with pytest.raises(OperationsError) as error:
-            await service.inspect(ITEM, GROUP, "carol")
+            await service.inspect(ITEM, GROUP, "alice")
         assert error.value.code == "GROUP_SHARING_EVIDENCE_STALE"
+
+    asyncio.run(run())
+
+
+def test_impact_for_share_keeps_a_group_shared_root():
+    """A share root already shared with other groups is consistent now: the
+    additive share keeps those groups and adds the target."""
+
+    async def run():
+        evidence = Evidence()
+        service = GroupSharingImpactService(
+            evidence,
+            Dependencies(root_sharing="shared"),
+            Access(),
+            Actor("https://portal.example/portal", "alice"),
+            lambda: None,
+        )
+        report = await service.inspect(ITEM, GROUP, "alice")
+        assert report.observed_item_sharing == "shared"
+        assert report.sharing_applied is False and report.effective_access_tested is False
+        assert evidence.confirmed == 1
 
     asyncio.run(run())
 
@@ -241,8 +289,25 @@ def test_invalid_exact_group_input_is_refused_before_parallel_portal_reads():
             evidence, dependencies, access, Actor("https://portal.example/portal", "alice"), lambda: None
         )
         with pytest.raises(SharingError) as error:
-            await service.inspect(ITEM, "Z" * 32, "carol")
+            await service.inspect(ITEM, "Z" * 32, "alice")
         assert error.value.code == "INVALID_INPUT"
+        assert evidence.confirmed == 0
+        assert dependencies.calls == 0
+        assert access.calls == 0
+
+    asyncio.run(run())
+
+
+def test_impact_for_another_username_is_refused_before_any_portal_read():
+    async def run():
+        evidence, dependencies, access = Evidence(), Dependencies(), Access()
+        service = GroupSharingImpactService(
+            evidence, dependencies, access, Actor("https://portal.example/portal", "alice"), lambda: None
+        )
+        with pytest.raises(OperationsError) as error:
+            await service.inspect(ITEM, GROUP, "carol")
+        assert error.value.status == 403
+        assert error.value.code == "GROUP_SHARING_SUBJECT_MISMATCH"
         assert evidence.confirmed == 0
         assert dependencies.calls == 0
         assert access.calls == 0

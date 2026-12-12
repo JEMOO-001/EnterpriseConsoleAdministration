@@ -1,5 +1,5 @@
 import type { InventoryObservation } from './inventory'
-import { consoleResult } from './session-read.ts'
+import { boundedSignal, consoleResult } from './session-read.ts'
 
 export type NativeSettingState = 'reported' | 'missing' | 'invalid' | 'not_applicable'
 export interface NativeSetting<T> {
@@ -34,7 +34,10 @@ export const logSettingsApi = {
   read: async (source: string, signal: AbortSignal): Promise<LogSettingsResponse> => {
     const response = await fetch(
       `/api/monitoring/log-settings?${new URLSearchParams({ source })}`,
-      { signal, headers: { Accept: 'application/json', 'X-Console-Request': '1' } },
+      {
+        signal: boundedSignal(signal),
+        headers: { Accept: 'application/json', 'X-Console-Request': '1' },
+      },
     )
     const report = await consoleResult<LogSettingsSnapshot>(response)
     const integer = (value: number) => Number.isInteger(value) && value >= 0 && value <= 2147483647

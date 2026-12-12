@@ -54,6 +54,8 @@ def assert_private(payload):
 
 
 def assert_released(app):
+    # UI fixture gate is its own 4-slot semaphore (ui_fixture.py),
+    # not the main.py 8-slot shared gate.
     assert app.state.connections._request_gate._value == 4
     assert app.state.operations.database._engine.pool.checkedout() == 0
 

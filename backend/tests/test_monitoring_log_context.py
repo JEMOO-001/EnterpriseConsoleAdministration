@@ -8,8 +8,8 @@ from pydantic import ValidationError
 from app.inventory.models import Observation
 from app.monitoring.context import completed_context_request, hour_logs
 from app.monitoring.context_models import UsageLogContextRequest
-from app.monitoring.log_models import DiagnosticLog, LogSourceResult
-from app.monitoring.log_projection import group_logs
+from app.monitoring.logs.log_models import DiagnosticLog, LogSourceResult
+from app.monitoring.logs.log_projection import group_logs
 from app.monitoring.models import LogInspection
 
 NOW = datetime(2026, 10, 10, 12, 30, tzinfo=UTC)

@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.monitoring.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
-from app.monitoring.host_models import HostMetricResult
-from app.monitoring.metric_history_storage import MetricCaptureHistoryStorage
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.metrics.metric_history_storage import MetricCaptureHistoryStorage
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.operations.records import Actor
 from tests.fixture_database_metrics import COMPLETE
 from tests.fixture_host_metrics import (

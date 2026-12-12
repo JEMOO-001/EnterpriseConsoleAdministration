@@ -17,17 +17,21 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.monitoring.database_driver import DatabaseSetupRequired, NativeMetricAdapter
-from app.monitoring.database_models import (
+from app.monitoring.hosts.database_driver import DatabaseSetupRequired, NativeMetricAdapter
+from app.monitoring.hosts.database_models import (
     MAX_COUNTER,
     DatabaseActor,
     DatabaseConnectionSettings,
     DatabaseReadGrant,
 )
-from app.monitoring.database_projection import METRICS, InvalidDatabaseResponse
-from app.monitoring.database_queries import QUERY_SQL, DatabaseQuery
-from app.monitoring.database_service import DatabaseMetricService, DatabaseReadDenied, ExactDatabaseReadPolicy
-from app.monitoring.oracle_transport import (
+from app.monitoring.hosts.database_projection import METRICS, InvalidDatabaseResponse
+from app.monitoring.hosts.database_queries import QUERY_SQL, DatabaseQuery
+from app.monitoring.hosts.database_service import (
+    DatabaseMetricService,
+    DatabaseReadDenied,
+    ExactDatabaseReadPolicy,
+)
+from app.monitoring.hosts.oracle_transport import (
     BACKEND_ROOT,
     UNCONFIRMED_EXIT,
     WORKER_BOOTSTRAP,
@@ -35,7 +39,7 @@ from app.monitoring.oracle_transport import (
     OracleMetricTransport,
     decoded_rows,
 )
-from app.monitoring.oracle_worker import encoded_rows
+from app.monitoring.hosts.oracle_worker import encoded_rows
 from tests import test_database_metric_oracle_worker as synthetic
 
 ACTOR = DatabaseActor("https://configured.example/portal", "Reader")
@@ -551,7 +555,7 @@ def test_malformed_or_vanished_worker_is_killed_reaped_and_generic(user, spawned
         "os:system",
         "subprocess:run",
         "app.core.config:Settings",
-        "app.monitoring.oracle_worker:main extra",
+        "app.monitoring.hosts.oracle_worker:main extra",
         "tests.Bad:main",
         "tests.x:main;import os",
     ],

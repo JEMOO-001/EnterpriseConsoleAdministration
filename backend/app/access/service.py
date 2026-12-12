@@ -1,3 +1,5 @@
+from typing import Literal
+
 from app.access.evidence import MembershipEvidence, MembershipEvidenceService
 from app.clients.sharing import SharingError
 from app.content.models import (
@@ -16,6 +18,15 @@ PREREQUISITE_ONLY = (
     "and service security are not tested."
 )
 VERIFY_SESSION = "Verify the user's account/session and continue through the dependencies."
+
+
+def _probe_outcome(state: str) -> Literal["responding", "blocked", "not_checked"]:
+    """Dependency-node state as a service-probe outcome for a URL node."""
+    if state == "observed":
+        return "responding"
+    if state == "unavailable":
+        return "blocked"
+    return "not_checked"
 
 
 class AccessService:
@@ -57,7 +68,18 @@ class AccessService:
             next_step = "Inspect this reference with a permitted Portal identity; missing and protected items may look alike."
             matched: list[AccessGroup] = []
             if node.kind == "url":
-                next_step = "Check the referenced endpoint using the intended user's session. External URLs are not fetched by the Console."
+                # The dependency inspection probed this address when a
+                # probe was wired in: the outcome is the step's evidence,
+                # not a sharing finding. A responding address needs no
+                # sharing change; a blocked one is a service problem, not
+                # a sharing problem; an unchecked one still needs a
+                # session check.
+                if node.state == "observed":
+                    next_step = "No change is needed for this address: the service answered when checked."
+                elif node.state == "unavailable":
+                    next_step = "Check the service itself: it did not answer when checked. Sharing is not the cause."
+                else:
+                    next_step = "Check the referenced endpoint using the intended user's session."
             elif node.item:
                 sharing = node.item.sharing
                 if sharing == "public":
@@ -95,6 +117,7 @@ class AccessService:
                     matched_groups=matched,
                     group_evidence=shared.status if shared else "not_checked",
                     groups_truncated=shared.truncated if shared else False,
+                    service_probe=_probe_outcome(node.state) if node.kind == "url" else None,
                 )
             )
         incomplete = (
@@ -107,7 +130,12 @@ class AccessService:
         verdict = "sharing_consistent"
         if any(step.finding == "sharing_blocks" for step in steps):
             verdict = "blocked_by_sharing"
-        elif incomplete or any(step.finding == "unknown" for step in steps):
+        elif incomplete or any(
+            # A URL step the probe settled — answered or did not answer —
+            # is not an unknown sharing finding: the check finished.
+            step.finding == "unknown" and step.service_probe not in ("responding", "blocked")
+            for step in steps
+        ):
             verdict = "incomplete"
         limitations = [
             "This is a sharing-prerequisite inspection, not a live test of effective user access.",
@@ -204,7 +232,9 @@ class AccessService:
                 reasons.append("The item's group sharing was not checked.")
             elif shared.status == "unavailable":
                 reasons.append(
-                    "The item's group sharing was not visible, not valid, or not read within the time budget."
+                    f"The item's group sharing could not be observed ({shared.failure_code})."
+                    if shared.failure_code
+                    else "The item's group sharing did not complete within the time budget."
                 )
             else:
                 reasons.append(

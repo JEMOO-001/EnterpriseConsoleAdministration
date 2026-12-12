@@ -10,14 +10,14 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from app.main import create_app
-from app.monitoring.database_driver import PostgresMetricAdapter
-from app.monitoring.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_models import HostMetricResult
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector import MetricCollector
-from app.monitoring.metric_collector_models import MetricCollectionPlan
-from app.monitoring.metric_storage import MetricCollectionRepository, MetricCollectionStorage
+from app.monitoring.hosts.database_driver import PostgresMetricAdapter
+from app.monitoring.hosts.database_models import MAX_COUNTER, DatabaseMetric, DatabaseMetricResult
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector import MetricCollector
+from app.monitoring.metrics.metric_collector_models import MetricCollectionPlan
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository, MetricCollectionStorage
 from app.operations.models import ScheduleChange, ScheduleRequest
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
@@ -104,7 +104,15 @@ def portal(monkeypatch):
 
 
 @asynccontextmanager
-async def native_runtime(config, portal, *, agent=None, clock=None, connector=None, timing=WorkerTiming()):
+async def native_runtime(
+    config,
+    portal,
+    *,
+    agent=None,
+    clock=None,
+    connector=None,
+    timing=WorkerTiming(),  # noqa: B008  # frozen dataclass; the shared default is immutable
+):
     connector = connector or SyntheticPostgresConnector()
     agent = agent or FixtureAgentHandler()
     gate = asyncio.Semaphore(4)

@@ -20,7 +20,7 @@ export function useCohortProbe(probe: string, source: string, blocked: boolean) 
     queryFn: ({ signal }) => cohortProbesApi.run(probe, source, signal),
     enabled: false,
     retry: false,
-    gcTime: 0,
+    gcTime: 300_000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

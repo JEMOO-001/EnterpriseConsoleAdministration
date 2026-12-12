@@ -55,13 +55,15 @@ test('manual lifecycle read uses only the fixed probe GET, original signal and s
     calls.push({ path, init })
     return Response.json(lifecycle(), { headers: { 'X-Console-Trace-ID': TRACE } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const result = await read(signal)
   assert.equal(calls.length, 1)
   const url = new URL(calls[0].path, 'http://console.invalid')
   assert.equal(url.pathname, '/api/performance/service-lifecycle')
   assert.deepEqual([...url.searchParams], [['probe', PROBE]])
-  assert.equal(calls[0].init.signal, signal)
+  controller.abort()
+  assert.equal(calls[0].init.signal?.aborted, true)
   assert.equal(calls[0].init.method, 'GET')
   assert.equal(calls[0].init.body, undefined)
   assert.equal(calls[0].init.cache, 'no-store')

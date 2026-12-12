@@ -173,7 +173,9 @@ def test_empty_limited_outcome_page_can_have_next_without_inventing_legacy_corre
     asyncio.run(run())
 
 
-def test_upgrade0017_preserves_legacy_payload_and_refuses_correlation_loss_before_ddl(tmp_path, monkeypatch):
+def test_upgrade0017_preserves_legacy_payload_and_drops_diagnostics_then_refuses_correlation_loss(
+    tmp_path, monkeypatch
+):
     from sqlalchemy import insert, inspect
 
     from app.storage.database import Database
@@ -233,7 +235,13 @@ def test_upgrade0017_preserves_legacy_payload_and_refuses_correlation_loss_befor
                 lambda sync: {column["name"] for column in inspect(sync).get_columns("alert_events")}
             )
             assert {"preview_id", "preview_payload"} <= names
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # then the guard refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert (await session.execute(select(*columns))).all() == before
         await upgraded.close()

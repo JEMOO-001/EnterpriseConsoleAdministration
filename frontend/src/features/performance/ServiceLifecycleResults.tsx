@@ -56,7 +56,7 @@ export function ServiceLifecycleResults({ result }: { result: ServiceLifecycleRe
             </thead>
             <tbody>
               {report.events.map((event, index) => (
-                <tr key={index}>
+                <tr key={`${event.type}-${event.reported_at}-${index}`}>
                   <th scope="row">{events[event.type]}</th>
                   <td>{utcTime(event.reported_at)}</td>
                 </tr>
@@ -79,7 +79,7 @@ export function ServiceLifecycleResults({ result }: { result: ServiceLifecycleRe
         <summary>Lifecycle evidence limits</summary>
         <ul className="inspection-notes">
           {report.interpretation.map((note, index) => (
-            <li key={index}>{note}</li>
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </details>

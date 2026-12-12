@@ -1,7 +1,7 @@
 """Fixed synthetic declarations for the local fixture, never discovered or historical relations."""
 
-from app.monitoring.metric_collector_models import MetricCollectionPlan
-from app.monitoring.usage_association_config import ConfiguredUsageResourceAssociation
+from app.monitoring.metrics.metric_collector_models import MetricCollectionPlan
+from app.monitoring.usage.usage_association_config import ConfiguredUsageResourceAssociation
 from tests.fixture_database_metrics import COMPLETE
 from tests.fixture_host_metrics import COMPLETE_SOURCE
 from tests.fixture_usage_comparison import COMPARISON_RESOURCE

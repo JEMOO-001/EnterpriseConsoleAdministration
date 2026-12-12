@@ -11,8 +11,8 @@ import pytest
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
 from app.inventory.registry import InventoryTarget, TargetRegistry
-from app.monitoring.log_models import LogQuery
-from app.monitoring.log_reader import ArcGISLogReader
+from app.monitoring.logs.log_models import LogQuery
+from app.monitoring.logs.log_reader import ArcGISLogReader
 from app.monitoring.sources import MonitoringSourceResolver
 from tests.test_inventory_client import (
     NOW,

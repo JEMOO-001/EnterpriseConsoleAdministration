@@ -14,7 +14,7 @@ from app.auth.limiter import LoginRateLimiter
 from app.auth.store import SessionStore
 from app.clients.portal_auth import PortalAuthClient
 from app.main import create_app
-from app.monitoring.log_debug_api_models import LogDebugActionStatus, LogDebugPreviewResponse
+from app.monitoring.logs.log_debug_api_models import LogDebugActionStatus, LogDebugPreviewResponse
 from app.operations.runtime import operations_runtime
 from app.storage.location import DatabaseLocation
 from app.storage.schema import traces

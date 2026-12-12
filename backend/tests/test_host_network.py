@@ -13,10 +13,10 @@ from app.agent.models import (
     NetworkInterfaceMeasurement,
     issues,
 )
-from app.monitoring.host_models import NETWORK_INTERPRETATION, HostMetricResult
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.metric_collector_models import StoredMetricCollection
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.host_models import NETWORK_INTERPRETATION, HostMetricResult
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.metrics.metric_collector_models import StoredMetricCollection
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from tests.operations_support import browser, sign_in, sign_out
 from tests.test_host_metric_api import (
     KEY,
@@ -51,7 +51,7 @@ def interface(resource_id="resource-0c000001", *, unavailable=False):
         item = NetworkInterfaceMeasurement(
             resource_id=resource_id,
             completeness="complete",
-            **dict(zip(COUNTERS, (MAX, "0", "0", "3", "0", "0"))),
+            **dict(zip(COUNTERS, (MAX, "0", "0", "3", "0", "0"), strict=True)),
         )
     return item.model_dump(mode="json")
 

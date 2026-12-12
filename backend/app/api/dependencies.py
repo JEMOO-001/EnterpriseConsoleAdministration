@@ -8,8 +8,20 @@ from app.auth.connections import ReadServices
 from app.auth.errors import sign_in_required
 from app.health.service import HealthService
 from app.operations.catalog import READ_OPERATIONS, REFERENCE_OPERATIONS, Operation
+from app.operations.protocols import ReadOperations
 from app.operations.runtime import Operations
 from app.performance.probe_models import PROBE_OPERATIONS, PerformanceProbeResult
+
+# Only display reads may share overlapping responses. Sharing previews,
+# validations and writes keep their own current, independently traced reads.
+SHARED_ITEM_READ_OPERATIONS = frozenset(
+    (
+        Operation.CONTENT_DETAIL,
+        Operation.DEPENDENCIES_INSPECT,
+        Operation.ACCESS_INVESTIGATE,
+        Operation.ACCESS_USER_TRACE,
+    )
+)
 
 
 def get_health_service(request: Request) -> HealthService:
@@ -39,7 +51,7 @@ async def session_services(request: Request) -> AsyncIterator[ReadServices | Non
     if lease is None:
         yield None
         return
-    operations = get_operations(request)
+    operations: ReadOperations = get_operations(request)
     if operation not in READ_OPERATIONS:
         raise RuntimeError("Signed-in Portal reads must be registered trace operations.")
     actor = operations.actor(lease)
@@ -63,6 +75,8 @@ async def session_services(request: Request) -> AsyncIterator[ReadServices | Non
             yield request.app.state.connections.for_session(
                 lease, recorder, reference_owner=operations.references.owner(actor, lease.confirm)
             )
+        elif operation in SHARED_ITEM_READ_OPERATIONS:
+            yield request.app.state.connections.for_session(lease, recorder, share_item_reads=True)
         else:
             yield request.app.state.connections.for_session(lease, recorder)
     # Final durable writes can wait after the Portal response was checked. Withhold

@@ -6,10 +6,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_baseline import LogDebugBaseline
-from app.monitoring.log_debug_identity import LogDebugInspection, LogDebugSourceSnapshot
-from app.monitoring.log_debug_store import LogDebugStore
-from app.monitoring.logging_change_storage import LoggingChangeStorage
+from app.monitoring.logs.log_debug_baseline import LogDebugBaseline
+from app.monitoring.logs.log_debug_identity import LogDebugInspection, LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_store import LogDebugStore
+from app.monitoring.logs.logging_change_storage import LoggingChangeStorage
 from app.monitoring.sources import ServerAdmissionWitness
 from app.operations.records import Actor
 from tests.operations_support import (
@@ -325,7 +325,7 @@ def test_initial_storage_retention_boundary_uses_safe_input_error_before_sql(por
             cutoff = hour + timedelta(days=90)
             monkeypatch.setattr("app.api.logging_changes.Clock", lambda: ManualClock(cutoff))
             monkeypatch.setattr(
-                "app.monitoring.logging_change_storage.Clock",
+                "app.monitoring.logs.logging_change_storage.Clock",
                 lambda: ManualClock(cutoff + timedelta(microseconds=1)),
             )
 

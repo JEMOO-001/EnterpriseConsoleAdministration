@@ -11,8 +11,8 @@ import pytest
 from app.clients.sharing import PortalAuthenticationError
 from app.inventory.client import InventoryClient
 from app.inventory.registry import InventoryTarget, TargetRegistry
-from app.monitoring.log_settings import NativeLogSettingsService, project_settings
-from app.monitoring.log_settings_models import LogSettingsSnapshot
+from app.monitoring.logs.log_settings import NativeLogSettingsService, project_settings
+from app.monitoring.logs.log_settings_models import LogSettingsSnapshot
 from app.monitoring.service import MonitoringService
 from app.operations.catalog import ErrorClass, classify_operation
 from app.operations.policy import OperationsError

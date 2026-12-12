@@ -8,16 +8,16 @@ from datetime import UTC, datetime
 from app.inventory.client import InventoryClient
 from app.inventory.models import Observation
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_codes import parse_log_codes
-from app.monitoring.log_models import LogSourceResult
-from app.monitoring.log_projection import group_logs
-from app.monitoring.log_reader import ArcGISLogReader
-from app.monitoring.log_settings import NativeLogSettingsService
-from app.monitoring.log_settings_models import LogSettingsSnapshot
+from app.monitoring.logs.log_codes import parse_log_codes
+from app.monitoring.logs.log_models import LogSourceResult
+from app.monitoring.logs.log_projection import group_logs
+from app.monitoring.logs.log_reader import ArcGISLogReader
+from app.monitoring.logs.log_settings import NativeLogSettingsService
+from app.monitoring.logs.log_settings_models import LogSettingsSnapshot
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, UsageRequest
 from app.monitoring.sources import MonitoringSourceResolver, ServerAdmissionWitness, context_source_refusal
-from app.monitoring.usage_models import ReportCatalog, UsageReportResult
-from app.monitoring.usage_reader import ArcGISUsageReader
+from app.monitoring.usage.usage_models import ReportCatalog, UsageReportResult
+from app.monitoring.usage.usage_reader import ArcGISUsageReader
 
 
 def configured_sources(registry: TargetRegistry) -> list[MonitoringSource]:

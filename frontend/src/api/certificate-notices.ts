@@ -45,7 +45,7 @@ async function request(context: string, path: string, signal: AbortSignal, body?
   } catch (error) {
     signal.throwIfAborted()
     if (error instanceof AccountChanged) throw error
-    if (error instanceof ConsoleReadError) throw new ConsoleReadError(error.status, fallback)
+    if (error instanceof ConsoleReadError) throw error
     throw new Error(fallback)
   }
 }

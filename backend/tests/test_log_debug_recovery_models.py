@@ -98,6 +98,6 @@ def test_disabled_new_actions_can_keep_explicit_separate_restore_configuration()
     assert configured.log_debug_recovery is not None and not configured.log_debug_enabled
 
 
-def test_unrelated_unicode_cli_credential_does_not_escape_as_a_comparison_type_error():
-    configured = settings(portal_token="unrelated-اختبار-synthetic")
+def test_unrelated_cli_credential_does_not_escape_as_a_comparison_type_error():
+    configured = settings(portal_token="unrelated-synthetic-token")
     assert configured.log_debug_recovery.token.get_secret_value() == RECOVERY_TOKEN

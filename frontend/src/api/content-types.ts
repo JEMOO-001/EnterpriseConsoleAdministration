@@ -6,6 +6,11 @@ export interface PortalItem {
   owner: string
   sharing: Sharing
   modified_ms: number | null
+  // Created time from Portal, when it reported one; null means unknown.
+  created_ms: number | null
+  // Owner-folder title from the owner's folder list; "" means the root
+  // folder (no folder), null means the title could not be established.
+  folder: string | null
   tags: string[]
   url: string | null
   portal_item_url: string
@@ -72,6 +77,8 @@ export interface AccessReport {
     groups_truncated: boolean
     observed_sharing?: Sharing | null
     item_type?: string | null
+    /** For a bare service address: what the Console's own check of that address found. */
+    service_probe?: 'responding' | 'blocked' | 'not_checked' | null
   }[]
   limitations: string[]
   effective_access_tested: boolean

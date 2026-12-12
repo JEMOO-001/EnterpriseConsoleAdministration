@@ -9,6 +9,7 @@ settled unknown from the private intent receipt.
 """
 
 import asyncio
+import logging
 from collections.abc import Callable
 
 from app.clients.sharing import PortalAuthenticationError, SharingError
@@ -26,6 +27,8 @@ from app.inventory.data_validation_projection import project_machine, project_va
 from app.inventory.data_validation_store import DataValidationStore
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
+
+log = logging.getLogger("portal_console.inventory")
 
 _UNKNOWN = {
     "TIMEOUT": "timeout",
@@ -185,7 +188,8 @@ class DataValidationDispatch:
             )
             if not facts_consistent(operation, selector.kind if selector else None, facts):
                 raise ValueError("Projected facts do not fit the declared kind.")
-        except Exception:
+        except Exception as error:
+            log.debug("Validation dispatch failed; settling as unknown: %s", type(error).__name__)
             await self._settle(
                 intent, Settlement(outcome="unknown", send_fence="passed", unknown_reason="console_failure")
             )

@@ -23,11 +23,15 @@ test('fixed probe requests carry an abort signal and a validated causal trace re
     calls.push({ path, options })
     return Response.json(result, { headers: { 'x-console-trace-id': traceId } })
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   assert.deepEqual(await performanceApi.probe('portal-search', signal), { traceId, result })
   assert.equal(calls.length, 1)
   assert.equal(calls[0].path, '/api/performance/probes/portal-search')
-  assert.equal(calls[0].options.signal, signal)
+  // The fetch signal is the caller signal combined with a 15 s timeout, so
+  // it is a distinct object that must still abort when the caller aborts.
+  controller.abort()
+  assert.equal(calls[0].options.signal?.aborted, true)
   assert.equal(new Headers(calls[0].options.headers).get('X-Console-Request'), '1')
   await assert.rejects(
     performanceApi.probe('https://foreign.invalid/' as 'portal-search', signal),

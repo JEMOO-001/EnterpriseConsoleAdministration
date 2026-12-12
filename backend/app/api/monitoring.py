@@ -5,15 +5,15 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.api.dependencies import SignedInServices
-from app.api.operations import Ops, Reader
+from app.api.operations import MonitoringOps, Reader
 from app.auth.errors import ConsoleAuthError, invalid_input
 from app.monitoring.collector_models import MonitoringCollectorStatus
-from app.monitoring.host_runtime import HostReadDenied
-from app.monitoring.metric_collector_models import LatestMetricRequest, StoredMetricCollection
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.host_runtime import HostReadDenied
+from app.monitoring.metrics.metric_collector_models import LatestMetricRequest, StoredMetricCollection
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.monitoring.models import LogInspection, LogRequest, MonitoringSource, SourceRequest, UsageRequest
 from app.monitoring.storage import CollectionKind, CollectionStorage, StoredCollection
-from app.monitoring.usage_models import ReportCatalog, UsageReportResult
+from app.monitoring.usage.usage_models import ReportCatalog, UsageReportResult
 from app.operations.catalog import Operation
 from app.operations.policy import OperationsError
 
@@ -26,7 +26,7 @@ class LatestRequest(SourceRequest):
 
 
 @router.get("/monitoring/metric-collector-status", response_model=MonitoringCollectorStatus)
-async def metric_collector_status(lease: Reader, operations: Ops) -> MonitoringCollectorStatus:
+async def metric_collector_status(lease: Reader, operations: MonitoringOps) -> MonitoringCollectorStatus:
     try:
         operations.worker.authorize(operations.actor(lease), "metric_collection")
         available, message = (
@@ -44,7 +44,7 @@ async def metric_collector_status(lease: Reader, operations: Ops) -> MonitoringC
 
 @router.get("/monitoring/metric-latest", response_model=StoredMetricCollection | None)
 async def metric_latest(
-    request: Request, lease: Reader, operations: Ops, query: Annotated[LatestMetricRequest, Query()]
+    request: Request, lease: Reader, operations: MonitoringOps, query: Annotated[LatestMetricRequest, Query()]
 ) -> StoredMetricCollection | None:
     if len(request.query_params.getlist("source")) != 1 or len(request.query_params.getlist("kind")) != 1:
         raise invalid_input(INPUT_ERROR)
@@ -63,7 +63,7 @@ async def metric_latest(
 
 
 @router.get("/monitoring/collector-status", response_model=MonitoringCollectorStatus)
-async def collector_status(lease: Reader, operations: Ops) -> MonitoringCollectorStatus:
+async def collector_status(lease: Reader, operations: MonitoringOps) -> MonitoringCollectorStatus:
     try:
         operations.worker.authorize(operations.actor(lease), "monitoring_collection")
         available, message = (
@@ -92,7 +92,7 @@ async def logs(
     request: Request,
     services: SignedInServices,
     lease: Reader,
-    operations: Ops,
+    operations: MonitoringOps,
     query: Annotated[LogRequest, Query()],
 ) -> LogInspection:
     if any(len(request.query_params.getlist(field)) > 1 for field in LogRequest.model_fields):
@@ -126,7 +126,10 @@ async def reports(services: SignedInServices, query: Annotated[SourceRequest, Qu
 
 @router.get("/monitoring/report", response_model=UsageReportResult, name=Operation.MONITORING_REPORT)
 async def report(
-    services: SignedInServices, lease: Reader, operations: Ops, query: Annotated[UsageRequest, Query()]
+    services: SignedInServices,
+    lease: Reader,
+    operations: MonitoringOps,
+    query: Annotated[UsageRequest, Query()],
 ) -> UsageReportResult:
     try:
         result = await services.monitoring.report(query)
@@ -144,7 +147,7 @@ async def report(
 
 @router.get("/monitoring/latest", response_model=StoredCollection | None)
 async def latest(
-    lease: Reader, operations: Ops, query: Annotated[LatestRequest, Query()]
+    lease: Reader, operations: MonitoringOps, query: Annotated[LatestRequest, Query()]
 ) -> StoredCollection | None:
     actor = operations.actor(lease)
 

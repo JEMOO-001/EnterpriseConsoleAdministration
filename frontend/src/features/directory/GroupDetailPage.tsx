@@ -93,8 +93,8 @@ export function GroupDetailPage() {
                 ) : null}
               </section>
               <ul className="inspection-notes">
-                {detail.data.notes.map((note) => (
-                  <li key={note}>{note}</li>
+                {detail.data.notes.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
                 ))}
               </ul>
             </>

@@ -60,12 +60,14 @@ test('logging history reads use one fixed GET selection with the original cancel
     options = init
     return Response.json(history())
   })
-  const signal = new AbortController().signal
+  const controller = new AbortController()
+  const signal = controller.signal
   const result = await read(signal)
   const url = new URL(path, 'http://console.invalid')
   assert.equal(url.pathname, '/api/monitoring/history/logging-changes')
   assert.deepEqual([...url.searchParams], [['hour_start', HOUR]])
-  assert.equal(options.signal, signal)
+  controller.abort()
+  assert.equal(options.signal?.aborted, true)
   assert.equal(options.method, undefined)
   assert.equal(options.body, undefined)
   assert.equal(new Headers(options.headers).get('Accept'), 'application/json')

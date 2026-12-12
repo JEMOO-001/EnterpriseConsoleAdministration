@@ -7,6 +7,7 @@ session ends while storage is answering. Reading history never records a trace.
 """
 
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
@@ -18,10 +19,15 @@ from app.api.dependencies import get_operations
 from app.auth.errors import invalid_input
 from app.auth.store import SessionLease
 from app.operations.catalog import Operation
+from app.operations.explorer import explore_operations
 from app.operations.models import (
+    ConfigDriftReport,
+    ConfigSnapshot,
     Job,
     JobRequest,
     JobsPage,
+    OperationsCatalog,
+    ReadinessReport,
     Schedule,
     ScheduleChange,
     ScheduleRequest,
@@ -30,7 +36,23 @@ from app.operations.models import (
     TracesPage,
 )
 from app.operations.policy import OperationsError, not_found
-from app.operations.runtime import Operations
+from app.operations.protocols import (
+    ActorOperations,
+    AdminOperations,
+    AlertsOperations,
+    CohortOperations,
+    DatabaseOperations,
+    DataValidationOperations,
+    HealthOperations,
+    InventoryOperations,
+    LogDebugOperations,
+    MetricOperations,
+    MonitoringOperations,
+    PerformanceOperations,
+    ReferencesOperations,
+    SharingOperations,
+    UsageOperations,
+)
 from app.storage.database import StorageUnavailable
 
 router = APIRouter(prefix="/api", tags=["operations"])
@@ -61,7 +83,25 @@ def changer(request: Request) -> SessionLease:
 # The session is resolved before any input is examined.
 Reader = Annotated[SessionLease, Depends(reader)]
 Changer = Annotated[SessionLease, Depends(changer)]
-Ops = Annotated[Operations, Depends(get_operations)]
+# One alias per feature area (see app/operations/protocols.py). A router imports
+# only the alias it serves, so a handler can only reach that feature's services
+# plus the verified actor — never the whole Operations assembly. `Ops` itself
+# is the operations router's own (admin) view.
+Ops = Annotated[AdminOperations, Depends(get_operations)]
+ActorOps = Annotated[ActorOperations, Depends(get_operations)]
+AlertsOps = Annotated[AlertsOperations, Depends(get_operations)]
+CohortOps = Annotated[CohortOperations, Depends(get_operations)]
+DataValidationOps = Annotated[DataValidationOperations, Depends(get_operations)]
+DatabaseOps = Annotated[DatabaseOperations, Depends(get_operations)]
+HealthOps = Annotated[HealthOperations, Depends(get_operations)]
+InventoryOps = Annotated[InventoryOperations, Depends(get_operations)]
+LogDebugOps = Annotated[LogDebugOperations, Depends(get_operations)]
+MetricOps = Annotated[MetricOperations, Depends(get_operations)]
+MonitoringOps = Annotated[MonitoringOperations, Depends(get_operations)]
+PerformanceOps = Annotated[PerformanceOperations, Depends(get_operations)]
+ReferencesOps = Annotated[ReferencesOperations, Depends(get_operations)]
+SharingOps = Annotated[SharingOperations, Depends(get_operations)]
+UsageOps = Annotated[UsageOperations, Depends(get_operations)]
 
 
 def record_id(value: str) -> str:
@@ -78,6 +118,42 @@ async def request_body(request: Request, model: type[Model]) -> Model:
         raise invalid_input("The request body does not match the expected fields and value ranges.") from None
 
 
+@router.get("/operations/catalog", response_model=OperationsCatalog)
+async def operations_catalog(request: Request, lease: Reader, operations: Ops) -> OperationsCatalog:
+    """Read-only export of the registered operation catalog, built from this app's own routes."""
+    catalog = OperationsCatalog(
+        operations=explore_operations(request.app),
+        checked_at=datetime.now(UTC),
+        scope=(f"Operation catalog for signed-in Portal user {lease.username} on {operations.portal_url}."),
+    )
+    lease.confirm()
+    return catalog
+
+
+@router.get("/operations/readiness", response_model=ReadinessReport)
+async def operations_readiness(lease: Reader, operations: Ops) -> ReadinessReport:
+    """Deployment readiness from existing evidence; Unknown is preserved where it is missing."""
+    report = await operations.readiness.report(operations.actor(lease))
+    lease.confirm()
+    return report
+
+
+@router.post("/operations/config-snapshots", response_model=ConfigSnapshot, status_code=201)
+async def create_config_snapshot(lease: Changer, operations: Ops) -> ConfigSnapshot:
+    """Record a hash-only fingerprint of the current configuration for later drift checks."""
+    snapshot = await operations.config_drift.record(operations.actor(lease))
+    lease.confirm()
+    return snapshot
+
+
+@router.get("/operations/config-drift", response_model=ConfigDriftReport)
+async def config_drift(lease: Reader, operations: Ops) -> ConfigDriftReport:
+    """Changed configuration keys since the latest snapshot; values and secrets are never shown."""
+    report = await operations.config_drift.report(operations.actor(lease))
+    lease.confirm()
+    return report
+
+
 @router.get("/traces", response_model=TracesPage)
 async def traces(
     lease: Reader,
@@ -86,9 +162,12 @@ async def traces(
     operation: OperationFilter = "",
     start: Start = 1,
     num: Num = 20,
+    target: str = "",
 ) -> TracesPage:
+    if target and not RECORD_ID.fullmatch(target):
+        raise invalid_input(INPUT_ERROR)
     page = await operations.traces.page(
-        operations.actor(lease), status or None, operation or None, start, num
+        operations.actor(lease), status or None, operation or None, start, num, target or None
     )
     lease.confirm()
     return page

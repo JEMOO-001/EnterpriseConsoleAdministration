@@ -1,6 +1,6 @@
 import asyncio
 import ssl
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -12,23 +12,27 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.dependencies.reverse_store import ReverseReferenceStore
 from app.health.collector import HealthCollector
+from app.health.models import HealthOverview
 from app.inventory.collector import InventoryCollector
 from app.inventory.data_validation_service import DataValidationServiceFactory
 from app.inventory.data_validation_store import DataValidationStore
 from app.inventory.registry import TargetRegistry
 from app.inventory.snapshots import SnapshotRepository
 from app.monitoring.collector import MonitoringCollector
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_center import LogCenterRuntime
-from app.monitoring.log_debug_recovery_worker import LogDebugRecoveryWorker
-from app.monitoring.log_debug_service_factory import LogDebugServiceFactory
-from app.monitoring.metric_collector import MetricCollector, MetricSourceAccess
-from app.monitoring.metric_storage import MetricCollectionRepository
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_center import LogCenterRuntime
+from app.monitoring.logs.log_debug_recovery_worker import LogDebugRecoveryWorker
+from app.monitoring.logs.log_debug_service_factory import LogDebugServiceFactory
+from app.monitoring.metrics.metric_collector import MetricCollector, MetricSourceAccess
+from app.monitoring.metrics.metric_storage import MetricCollectionRepository
 from app.monitoring.service import configured_sources
 from app.monitoring.storage import CollectionRepository
+from app.operations.config_drift import ConfigDriftService
+from app.operations.config_drift_store import ConfigSnapshotRepository
 from app.operations.job_store import JobRepository, RetentionLog, ScheduleRepository
 from app.operations.jobs import JobService, ScheduleService
+from app.operations.readiness import ReadinessService
 from app.operations.records import Actor, RecordScope
 from app.operations.self_health import SelfHealthService
 from app.operations.trace_store import TraceRepository
@@ -43,7 +47,13 @@ from app.storage.location import DatabaseLocation
 
 @dataclass(frozen=True)
 class Operations:
-    """Operation storage, the trace engine, jobs, schedules, and the worker of one process."""
+    """Operation storage, the trace engine, jobs, schedules, and the worker of one process.
+
+    This is the assembly root, not a per-router dependency: routers depend on a
+    narrow protocol in app/operations/protocols.py (e.g. AlertsOperations) via
+    an ``*Ops`` alias in app/api/operations.py. Do not add a field here for a
+    new router; add a protocol instead.
+    """
 
     portal_url: str
     database: Database
@@ -52,6 +62,8 @@ class Operations:
     schedules: ScheduleService
     worker: Worker
     self_health: SelfHealthService
+    config_drift: ConfigDriftService
+    readiness: ReadinessService
     metric_sources: MetricSourceAccess
     logs: LogCenterRuntime
     performance: PerformanceService
@@ -76,11 +88,12 @@ async def operations_runtime(
     location: DatabaseLocation | None = None,
     clock: Clock | None = None,
     label: str | None = None,
-    timing: WorkerTiming = WorkerTiming(),
+    timing: WorkerTiming = WorkerTiming(),  # noqa: B008  # frozen dataclass; the shared default is immutable
     collector_http: httpx.AsyncClient | None = None,
     inventory_http: httpx.AsyncClient | None = None,
     database_metrics: DatabaseMetricRuntime | None = None,
     host_metrics: HostMetricRuntime | None = None,
+    latest_health: Callable[[], HealthOverview | None] | None = None,
 ) -> AsyncIterator[Operations]:
     """Open storage, start the worker, and stop both on exit. A storage failure leaves the
     Console running with operation features visibly unavailable; it is retried on demand.
@@ -161,6 +174,9 @@ async def operations_runtime(
     log_debug_recovery = LogDebugRecoveryWorker(
         database, inventory_http or http, gate, lambda: settings, clock=clock
     )
+    self_health = SelfHealthService(database, jobs, worker, clock, retention, label)
+    config_drift = ConfigDriftService(database, ConfigSnapshotRepository(), settings, clock)
+    readiness = ReadinessService(database, self_health, settings, clock, latest_health=latest_health)
     operations = Operations(
         portal_url=settings.portal_url,
         database=database,
@@ -168,7 +184,9 @@ async def operations_runtime(
         jobs=JobService(database, jobs, worker, clock, scope),
         schedules=ScheduleService(database, schedules, worker, clock, scope),
         worker=worker,
-        self_health=SelfHealthService(database, jobs, worker, clock, retention, label),
+        self_health=self_health,
+        config_drift=config_drift,
+        readiness=readiness,
         metric_sources=metric_sources,
         performance=PerformanceService(
             database, traces, PerformanceDiagnoser(clock), clock, retention_days=retention.days

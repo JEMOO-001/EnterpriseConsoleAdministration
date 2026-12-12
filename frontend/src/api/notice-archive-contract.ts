@@ -1,4 +1,12 @@
-import { object, id, integer, time, instant, refused } from './alert-contract-values.ts'
+import {
+  object,
+  id,
+  integer,
+  time,
+  instant,
+  refused,
+  PREVIEW_LIFETIME_US,
+} from './alert-contract-values.ts'
 import { jobNoticePreview } from './job-notice-contract.ts'
 import type { JobNoticePreview } from './job-notice-contract.ts'
 import { certPreview } from './certificate-notice-contract.ts'
@@ -140,7 +148,7 @@ export function archivePreview(value: unknown, expected: NoticeFamily): NoticeAr
     actual !== expected ||
     !['preview', 'applied', 'expired'].includes(String(state)) ||
     typeof state !== 'string' ||
-    instant(expires) - instant(created) !== 120000000n ||
+    instant(expires) - instant(created) !== PREVIEW_LIFETIME_US ||
     before.last_changed_at === null ||
     instant(before.last_changed_at) > instant(created) ||
     records.length > before.recent_count ||

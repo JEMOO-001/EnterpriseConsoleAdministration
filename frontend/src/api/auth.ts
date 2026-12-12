@@ -1,4 +1,5 @@
 import type { AuthStatus } from './auth-types'
+import { boundedSignal } from './session-read.ts'
 
 async function result(response: Response): Promise<AuthStatus> {
   if (!response.ok) {
@@ -18,7 +19,7 @@ export const authApi = {
   session: async (signal?: AbortSignal) =>
     result(
       await fetch('/api/auth/session', {
-        signal,
+        signal: signal === undefined ? undefined : boundedSignal(signal),
         credentials: 'same-origin',
         headers: { Accept: 'application/json', 'X-Console-Request': '1' },
       }),

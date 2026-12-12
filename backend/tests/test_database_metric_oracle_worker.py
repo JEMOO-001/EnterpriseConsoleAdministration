@@ -17,9 +17,9 @@ from decimal import Decimal
 
 import pytest
 
-from app.monitoring.database_queries import QUERY_SQL, DatabaseQuery
-from app.monitoring.oracle_tls import valid_server_dn
-from app.monitoring.oracle_worker import (
+from app.monitoring.hosts.database_queries import QUERY_SQL, DatabaseQuery
+from app.monitoring.hosts.oracle_tls import valid_server_dn
+from app.monitoring.hosts.oracle_worker import (
     HEADER,
     MAX_REPLY_BYTES,
     MAX_REQUEST_BYTES,

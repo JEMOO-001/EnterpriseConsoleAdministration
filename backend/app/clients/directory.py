@@ -33,6 +33,9 @@ class DirectoryClient:
             {"q": query, "start": start, "num": num, **_sort_params(sort, order, get_args(UserSort))},
         )
 
+    async def org_users(self, start: int, num: int) -> dict:
+        return await self._sharing.read("portals/self/users", {"start": start, "num": num})
+
     async def user(self, username: str) -> dict:
         # The whole username is one path segment: "/", "\\", "@", and Unicode are percent-encoded.
         return await self._sharing.read(f"community/users/{quote(username, safe='')}")
@@ -59,3 +62,18 @@ class DirectoryClient:
         return await self._sharing.read(
             "portals/self/roles", {"start": start, "num": num, "returnPrivileges": "true"}
         )
+
+    async def role_privileges(self, role_id: str) -> dict:
+        # Works for built-in roles (org_publisher, ...) that the roles list does not return.
+        return await self._sharing.read(f"portals/self/roles/{quote(role_id, safe='')}/privileges")
+
+    async def user_content(self, username: str, folder: str | None, start: int, num: int) -> dict:
+        path = f"content/users/{quote(username, safe='')}" + (f"/{quote(folder, safe='')}" if folder else "")
+        return await self._sharing.read(path, {"start": start, "num": num})
+
+    async def groups_owned_by(self, username: str, start: int, num: int) -> dict:
+        query = 'owner:"' + username.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        return await self._sharing.read("community/groups", {"q": query, "start": start, "num": num})
+
+    async def organization(self) -> dict:
+        return await self._sharing.read("portals/self")

@@ -6,28 +6,23 @@ aliases, closed vocabularies and Console timestamps only: never native paths, ma
 addresses, connection strings or messages.
 """
 
-import re
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.inventory.targets import TrustedTarget
+from app.core.config_models import ROOTS as ROOTS
+from app.core.config_models import Alias as Alias
+from app.core.config_models import ConfiguredDataStoreMachine as ConfiguredDataStoreMachine
+from app.core.config_models import ConfiguredDataValidationGrant as ConfiguredDataValidationGrant
+from app.core.config_models import DeclaredKind as DeclaredKind
+from app.core.config_models import ValidationOperation as ValidationOperation
+from app.core.config_models import alias as alias
+from app.core.config_models import item_segment as item_segment
+from app.core.config_models import machine_segment as machine_segment
+from app.core.config_models import selector_segment as selector_segment
 
-ValidationOperation = Literal["validate_all", "machine"]
-DeclaredKind = Literal["relational", "tile_cache", "spatiotemporal", "graph", "object"]
-Alias = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")]
 HexId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-
-# The documented Windows 11.4 roots. The configured kind selects one; configuration never
-# supplies the root text itself.
-ROOTS: dict[str, str] = {
-    "relational": "enterpriseDatabases",
-    "tile_cache": "nosqlDatabases",
-    "spatiotemporal": "nosqlDatabases",
-    "graph": "nosqlDatabases",
-    "object": "cloudStores",
-}
 KIND_LABELS: dict[str, str] = {
     "relational": "Relational (declared)",
     "tile_cache": "Tile cache (declared)",
@@ -35,97 +30,6 @@ KIND_LABELS: dict[str, str] = {
     "graph": "Graph (declared)",
     "object": "Object (declared)",
 }
-# Path selectors, not destinations: ASCII letters, digits, underscore, dot and hyphen, including
-# legitimate Windows underscore host names. Full-match only; traversal is refused separately.
-_ITEM = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
-_MACHINE = re.compile(r"[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,251}[A-Za-z0-9_])?")
-_ALIAS = re.compile(r"[a-z][a-z0-9_-]{0,47}")
-
-
-def selector_segment(value: object, pattern: re.Pattern[str]) -> str:
-    if type(value) is not str or pattern.fullmatch(value) is None or ".." in value:
-        raise ValueError("A configured Data Store selector segment is invalid.")
-    return value
-
-
-def item_segment(value: object) -> str:
-    return selector_segment(value, _ITEM)
-
-
-def machine_segment(value: object) -> str:
-    return selector_segment(value, _MACHINE)
-
-
-def alias(value: object) -> str:
-    if type(value) is not str or _ALIAS.fullmatch(value) is None:
-        raise ValueError("A configured alias is invalid.")
-    return value
-
-
-class ConfiguredDataValidationGrant(BaseModel):
-    """A Console permission for one operation on one configured Server; no native authority."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    source: Alias
-    operation: ValidationOperation
-    portal_url: str = Field(min_length=1, max_length=2048, repr=False, exclude=True)
-    username: str = Field(min_length=1, max_length=128, repr=False, exclude=True)
-
-    @field_validator("portal_url")
-    @classmethod
-    def canonical_portal(cls, value: str) -> str:
-        return TrustedTarget(value).base_url
-
-    @field_validator("username")
-    @classmethod
-    def exact_username(cls, value: str) -> str:
-        if not value.isprintable() or value != value.strip():
-            raise ValueError("An exact printable Data Store validation operator account is required.")
-        return value
-
-
-class ConfiguredDataStoreMachine(BaseModel):
-    """One backend-configured machine selector. Item and machine names stay backend-only."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    key: str
-    label: str = Field(min_length=1, max_length=80)
-    source: Alias
-    kind: DeclaredKind
-    item_name: str = Field(repr=False, exclude=True)
-    machine: str = Field(repr=False, exclude=True)
-
-    @field_validator("key")
-    @classmethod
-    def valid_key(cls, value: object) -> str:
-        return alias(value)
-
-    @field_validator("label")
-    @classmethod
-    def printable_label(cls, value: str) -> str:
-        if not value.isprintable() or value != value.strip():
-            raise ValueError("A printable selector label is required.")
-        return value
-
-    @field_validator("item_name")
-    @classmethod
-    def valid_item(cls, value: object) -> str:
-        return item_segment(value)
-
-    @field_validator("machine")
-    @classmethod
-    def valid_machine(cls, value: object) -> str:
-        return machine_segment(value)
-
-    @property
-    def root(self) -> str:
-        return ROOTS[self.kind]
-
-    @property
-    def path(self) -> str:
-        return f"/{self.root}/{self.item_name}"
-
-
 # ---- Private durable record and receipts; never API responses or browser input. ----
 
 ActionState = Literal["preview", "claimed", "abandoned", "intent_recorded", "settled"]

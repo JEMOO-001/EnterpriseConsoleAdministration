@@ -88,7 +88,7 @@ export async function readRecordedAlert(
     return await ownedRead(context, path, signal)
   } catch (error) {
     signal.throwIfAborted()
-    if (error instanceof ConsoleReadError) throw new ConsoleReadError(error.status, fallback)
+    if (error instanceof ConsoleReadError) throw error
     if (error instanceof RecordedAccountChanged) throw new RecordedAccountChanged()
     throw new Error(fallback)
   }

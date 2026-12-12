@@ -6,8 +6,8 @@ import time
 
 import pytest
 
+from app.monitoring.hosts.oracle_transport import OracleReadFailed
 from app.monitoring.native_worker_spawn import STARTUP_UNCONFIRMED, NativeWorkerSpawnUnconfirmed
-from app.monitoring.oracle_transport import OracleReadFailed
 from tests.test_database_metric_oracle_transport import settings, supervisor
 from tests.test_database_metric_oracle_transport import spawned as spawned
 

@@ -10,6 +10,8 @@ from app.directory.models import (
     GroupMembersPage,
     GroupSort,
     GroupsPage,
+    IdentityProvidersPage,
+    OrganizationSummary,
     RolesPage,
     SortOrder,
     UserDetail,
@@ -76,9 +78,10 @@ async def groups(
     num: Num = 20,
     sort: Annotated[GroupSort, Query()] = "title",
     order: Annotated[SortOrder, Query()] = "asc",
+    mine: Annotated[bool, Query()] = False,
 ) -> GroupsPage:
     _single_sort_parameters(request)
-    return await directory.groups(q, start, num, sort, order)
+    return await directory.groups(q, start, num, sort, order, mine=mine)
 
 
 @router.get("/groups/{group_id}", response_model=GroupDetail, name=Operation.DIRECTORY_GROUP)
@@ -98,6 +101,20 @@ async def group_members(
 @router.get("/roles", response_model=RolesPage, name=Operation.DIRECTORY_ROLES)
 async def roles(directory: Directory, start: Start = 1, num: Num = 20) -> RolesPage:
     return await directory.roles(start, num)
+
+
+@router.get("/organization", response_model=OrganizationSummary, name=Operation.DIRECTORY_ORGANIZATION)
+async def organization(directory: Directory) -> OrganizationSummary:
+    return await directory.organization()
+
+
+@router.get(
+    "/organization/identity-providers",
+    response_model=IdentityProvidersPage,
+    name=Operation.DIRECTORY_IDENTITY_PROVIDERS,
+)
+async def identity_providers(directory: Directory) -> IdentityProvidersPage:
+    return await directory.identity_providers()
 
 
 # Search text, usernames, and group IDs are never echoed, nor are validator messages.

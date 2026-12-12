@@ -14,14 +14,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.inventory.targets import TrustedTarget
-from app.monitoring.log_debug_identity import LogDebugSourceSnapshot
-from app.monitoring.log_debug_records import LogDebugRecord
-from app.monitoring.log_debug_recovery_checks import (
+from app.monitoring.logs.log_debug_identity import LogDebugSourceSnapshot
+from app.monitoring.logs.log_debug_records import LogDebugRecord
+from app.monitoring.logs.log_debug_recovery_checks import (
     LogDebugRecoveryCheckProgress,
     LogDebugRecoveryChecks,
     LogDebugRecoveryCursor,
 )
-from app.monitoring.log_debug_recovery_store import LogDebugRecoveryStore
+from app.monitoring.logs.log_debug_recovery_store import LogDebugRecoveryStore
 from app.monitoring.sources import ServerAdmissionWitness
 from app.operations.policy import OperationsError
 from app.operations.records import Actor
@@ -433,7 +433,7 @@ def test_failure_and_claim_competing_in_independent_compositions_have_one_winner
 
 
 def test_gate_wait_samples_failure_time_after_admission(isolated_operation_storage, monkeypatch):
-    import app.monitoring.log_debug_recovery_checks as module
+    import app.monitoring.logs.log_debug_recovery_checks as module
 
     async def run():
         async with (

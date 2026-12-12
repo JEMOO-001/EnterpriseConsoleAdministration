@@ -7,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import insert, select, update
 
-from app.alerts.job_failure_store import JobFailureRepository
+from app.alerts.notices.job_failure_store import JobFailureRepository
 from app.health.collector import HealthCollector
 from app.storage.schema import jobs, traces
 from tests.operations_support import (

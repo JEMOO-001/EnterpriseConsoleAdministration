@@ -191,11 +191,18 @@ def findings(report: AccessReport) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("native_sharing", ["public", "org", "shared", "private", "not-reported"])
-def test_step_metadata_comes_only_from_observed_item(native_sharing):
+def test_step_metadata_comes_only_from_observed_item(native_sharing, monkeypatch):
     portal = FakePortal()
     portal.application(item(SHARED, native_sharing, item_type="Feature Service"))
     portal.data[APP]["missing"] = {"itemId": OWNED}
     portal.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
+    # The service probe runs for the external address: resolve its host to a
+    # public address so the probe contacts the fake Portal, which answers
+    # with an ArcGIS error for the unknown service.
+    async def _public(_host: str) -> list[str] | None:
+        return ["93.184.216.34"]
+
+    monkeypatch.setattr("app.dependencies.probe_service._resolve_public", _public)
 
     report = asyncio.run(investigate(portal, None))
     observed = step(report, SHARED)
@@ -210,7 +217,11 @@ def test_step_metadata_comes_only_from_observed_item(native_sharing):
     for row in (unavailable, external):
         assert (row.observed_sharing, row.item_type) == (None, None)
         assert row.finding == "unknown"
-    assert not any(request.url.host == "external.test" for request in portal.calls)
+    # The probe contacted the address and the fake Portal answered with an
+    # ArcGIS error, so the step is blocked by the probe — while its sharing
+    # finding stays unknown, because sharing was never the question here.
+    assert any(request.url.host == "external.test" for request in portal.calls)
+    assert external.service_probe == "blocked"
     assert report.effective_access_tested is False
 
 

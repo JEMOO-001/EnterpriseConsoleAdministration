@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from app.alerts.models import ApplyRequest
-from app.api.operations import Changer, Ops, Reader, record_id, request_body
+from app.api.operations import AlertsOps, Changer, Reader, record_id, request_body
 from app.auth.errors import invalid_input
 from app.incidents.models import (
     IncidentDetail,
@@ -37,7 +37,7 @@ def no_query(request):
 
 @router.get("", response_model=IncidentsPage)
 async def page(
-    request: Request, lease: Reader, operations: Ops, start: Annotated[int, Query(ge=0, le=100)] = 0
+    request: Request, lease: Reader, operations: AlertsOps, start: Annotated[int, Query(ge=0, le=100)] = 0
 ):
     page_query(request, start, 100)
     result = await operations.alerts.incidents.page(operations.actor(lease), start, lease.confirm)
@@ -47,7 +47,7 @@ async def page(
 
 @router.get("/openings", response_model=OpeningsPage)
 async def openings(
-    request: Request, lease: Reader, operations: Ops, start: Annotated[int, Query(ge=0, le=2200)] = 0
+    request: Request, lease: Reader, operations: AlertsOps, start: Annotated[int, Query(ge=0, le=2200)] = 0
 ):
     page_query(request, start, 2200)
     result = await operations.alerts.incidents.openings(operations.actor(lease), start, lease.confirm)
@@ -59,7 +59,7 @@ async def openings(
 async def requests(
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=REQUEST_OWNER_LIMIT)] = 0,
 ):
     page_query(request, start, REQUEST_OWNER_LIMIT)
@@ -69,7 +69,7 @@ async def requests(
 
 
 @router.get("/requests/{identifier}", response_model=IncidentRequestRecord)
-async def recorded_request(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def recorded_request(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.incidents.requests.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -79,7 +79,7 @@ async def recorded_request(identifier: str, request: Request, lease: Reader, ope
 
 
 @router.post("/preview", response_model=IncidentPreview, status_code=201)
-async def preview(request: Request, lease: Changer, operations: Ops):
+async def preview(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, IncidentRequest)
     result = await operations.alerts.incidents.preview(
@@ -90,7 +90,7 @@ async def preview(request: Request, lease: Changer, operations: Ops):
 
 
 @router.post("/apply", response_model=IncidentRecord)
-async def apply(request: Request, lease: Changer, operations: Ops):
+async def apply(request: Request, lease: Changer, operations: AlertsOps):
     no_query(request)
     body = await request_body(request, ApplyRequest)
     result = await operations.alerts.incidents.apply(
@@ -101,7 +101,7 @@ async def apply(request: Request, lease: Changer, operations: Ops):
 
 
 @router.get("/previews/{identifier}", response_model=IncidentPreview)
-async def receipt(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def receipt(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.incidents.receipt(
         operations.actor(lease), lease.session_reference(), record_id(identifier), lease.confirm
@@ -111,7 +111,7 @@ async def receipt(identifier: str, request: Request, lease: Reader, operations: 
 
 
 @router.get("/records/{identifier}", response_model=IncidentRecord)
-async def record(identifier: str, request: Request, lease: Reader, operations: Ops):
+async def record(identifier: str, request: Request, lease: Reader, operations: AlertsOps):
     no_query(request)
     result = await operations.alerts.incidents.record(
         operations.actor(lease), record_id(identifier), lease.confirm
@@ -125,7 +125,7 @@ async def detail(
     identifier: str,
     request: Request,
     lease: Reader,
-    operations: Ops,
+    operations: AlertsOps,
     start: Annotated[int, Query(ge=0, le=100)] = 0,
 ):
     page_query(request, start, 100)

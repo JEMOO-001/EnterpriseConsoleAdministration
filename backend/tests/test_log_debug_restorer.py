@@ -13,12 +13,12 @@ from sqlalchemy import select
 
 from app.inventory.client import InventoryClient
 from app.inventory.registry import TargetRegistry
-from app.monitoring.log_debug_native_authority import NativeLogDebugAuthorityService
-from app.monitoring.log_debug_recovery_identity import BackendLogDebugRecoveryIdentity
-from app.monitoring.log_debug_recovery_store import LogDebugRecoveryStore
-from app.monitoring.log_debug_restorer import NativeLogDebugRestorer
-from app.monitoring.log_debug_writer import NativeLogDebugWriter
-from app.monitoring.log_settings import NativeLogSettingsService
+from app.monitoring.logs.log_debug_native_authority import NativeLogDebugAuthorityService
+from app.monitoring.logs.log_debug_recovery_identity import BackendLogDebugRecoveryIdentity
+from app.monitoring.logs.log_debug_recovery_store import LogDebugRecoveryStore
+from app.monitoring.logs.log_debug_restorer import NativeLogDebugRestorer
+from app.monitoring.logs.log_debug_writer import NativeLogDebugWriter
+from app.monitoring.logs.log_settings import NativeLogSettingsService
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
 from app.storage.schema import log_debug_events as events

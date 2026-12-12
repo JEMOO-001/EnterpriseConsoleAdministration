@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.alerts.maintenance_store import MaintenanceRepository
+from app.alerts.rules.maintenance_store import MaintenanceRepository
 from app.operations.records import Actor
 from app.storage.schema import alert_events, alert_maintenance_events, alert_maintenance_heads, alert_previews
 from tests.operations_support import (
@@ -254,8 +254,8 @@ def test_cancelled_caller_has_exact_maintenance_receipt_without_replay(peer, mon
 def test_upgrade0015_preserves_archived_payloads_and_same_session_applied_ticket(tmp_path):
     from sqlalchemy import insert
 
-    from app.alerts.archive_models import ArchivePreview, ArchiveResult
     from app.alerts.models import Evaluation, Evidence
+    from app.alerts.rules.archive_models import ArchivePreview, ArchiveResult
     from app.storage.database import Database
     from app.storage.location import DatabaseLocation
     from app.storage.migrations import SchemaMigrator
@@ -372,7 +372,13 @@ def test_upgrade0015_preserves_archived_payloads_and_same_session_applied_ticket
         async with upgraded._engine.begin() as connection:
             with pytest.raises(RuntimeError, match="archive duties"):
                 await connection.run_sync(lambda sync: SchemaMigrator().downgrade(sync, "0015_alert_archive"))
-        assert (await upgraded.status()).schema_version == "0028_group_sharing_actions"
+        # The refused downgrade drops the 0033 approvals table, the 0032 webhook-secret column and the diagnostics-only 0031 snapshots first,
+        # then 0030 refuses: the revision stops at 0030, data intact (same
+        # convention as test_downgrade_drops_diagnostics_then_refuses_older_duties).
+        # Read the revision on the raw connection: status() would mark the
+        # below-head database not-ready and block the data checks below.
+        async with upgraded._engine.begin() as connection:
+            assert await connection.run_sync(SchemaMigrator.current) == "0030_alert_quiet_hours_notifications"
         async with upgraded.transaction() as session:
             assert [(await session.execute(select(*old_columns[table]))).all() for table in tables] == before
         await upgraded.close()

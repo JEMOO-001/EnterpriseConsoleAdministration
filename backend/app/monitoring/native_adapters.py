@@ -3,11 +3,11 @@
 from importlib.metadata import PackageNotFoundError, version
 from importlib.util import find_spec
 
-from app.monitoring.database_driver import DatabaseAdapter, NativeMetricAdapter, PostgresMetricAdapter
-from app.monitoring.database_models import DatabaseEngine
-from app.monitoring.oracle_transport import OracleMetricTransport
-from app.monitoring.sqlserver_options import PYODBC_VERSION
-from app.monitoring.sqlserver_transport import SqlServerMetricTransport
+from app.monitoring.hosts.database_driver import DatabaseAdapter, NativeMetricAdapter, PostgresMetricAdapter
+from app.monitoring.hosts.database_models import DatabaseEngine
+from app.monitoring.hosts.oracle_transport import OracleMetricTransport
+from app.monitoring.hosts.sqlserver_options import PYODBC_VERSION
+from app.monitoring.hosts.sqlserver_transport import SqlServerMetricTransport
 
 ORACLE_DRIVER_VERSION = "26.0.0"
 SQLSERVER_DRIVER_VERSION = PYODBC_VERSION

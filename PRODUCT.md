@@ -16,8 +16,8 @@ inventory jobs/schedules. Production deployment remains a future increment.
 
 ## Users
 
-ArcGIS Enterprise administrators investigating and managing an existing 11.4
-deployment. Mixed app types are part of the scope.
+ArcGIS Enterprise administrators investigating and managing an existing deployment.
+Mixed app types are part of the scope.
 
 ## Product Purpose
 
@@ -26,7 +26,9 @@ content dependencies across the entire Enterprise environment.
 
 ## Operating Context
 
-Portal: https://portal.example.com/portal. Target OS: Windows.
+Portal address and target OS are deployment configuration (`CONSOLE_PORTAL_URL`,
+`CONSOLE_TARGET_OS`). Nothing in the code assumes a particular Portal host, and the
+Console itself runs on any platform that supports Python 3.12+ and Node 22+.
 The current increments run on localhost and provide read-only health probes,
 content search, dependency evidence, sharing prerequisites, built-in Portal
 sign-in, authenticated users/groups/custom-role inspection, and membership-aware

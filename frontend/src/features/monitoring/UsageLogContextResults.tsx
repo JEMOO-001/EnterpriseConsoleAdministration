@@ -30,8 +30,8 @@ export function UsageLogContextResults({ result }: { result: UsageLogContextResp
       <details className="monitoring-filter-details">
         <summary>Server and time context limits</summary>
         <ul className="inspection-notes">
-          {report.interpretation.map((note) => (
-            <li key={note}>{note}</li>
+          {report.interpretation.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </details>

@@ -28,6 +28,10 @@ SERVICE_TYPES = {
     "WFS",
 }
 MAX_REFERENCES = 200
+# Traversal caps for one extracted document: at most 10,000 visited nodes and
+# 50 levels of nesting; a longer document is reported limited, not walked.
+MAX_TRAVERSAL_NODES = 10_000
+MAX_TRAVERSAL_DEPTH = 50
 # Closed address fields only; arbitrary custom keys and code are not scanned.
 URL_KEYS = frozenset(("url", "serviceurl", "layerurl"))
 # Documented web-map picture marker/fill symbols carry a relative image-resource name in `url`
@@ -124,21 +128,21 @@ class ReferenceExtractor:
         while stack and not capped:
             node, path, depth, context, inherited_portal = stack.pop()
             visited += 1
-            if visited > 10000 or len(references) >= MAX_REFERENCES:
+            if visited > MAX_TRAVERSAL_NODES or len(references) >= MAX_REFERENCES:
                 notes.append("Configuration extraction reached its size limit.")
                 limited = True
                 break
-            if depth > 50:
+            if depth > MAX_TRAVERSAL_DEPTH:
                 notes.append("Configuration extraction reached its nesting limit.")
                 limited = True
                 continue
             if isinstance(node, list):
-                if len(node) > 10000:
+                if len(node) > MAX_TRAVERSAL_NODES:
                     notes.append("Configuration extraction reached its size limit.")
                     limited = True
                 stack.extend(
                     (child, f"{path}[{index}]", depth + 1, context, inherited_portal)
-                    for index, child in enumerate(node[:10000])
+                    for index, child in enumerate(node[:MAX_TRAVERSAL_NODES])
                 )
                 continue
             if not isinstance(node, dict):

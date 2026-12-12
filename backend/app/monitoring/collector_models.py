@@ -1,33 +1,14 @@
 """Fixed backend collection selections; jobs never retain browser credentials or filters."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.monitoring.models import SourceKey, UsageRequest
-
-
-class LogCollectionPlan(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    kind: Literal["logs"] = "logs"
-    source: SourceKey
-    window_seconds: int = Field(default=120, strict=True, ge=60, le=3600)
-    level: Literal["SEVERE", "WARNING"] = "WARNING"
-
-
-class UsageCollectionPlan(UsageRequest):
-    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
-    kind: Literal["usage"] = "usage"
-
-    @model_validator(mode="after")
-    def server_source(self) -> "UsageCollectionPlan":
-        if self.source == "Portal":
-            raise ValueError("Existing usage reports require a configured Server source.")
-        return self
-
-
-CollectionPlan = Annotated[LogCollectionPlan | UsageCollectionPlan, Field(discriminator="kind")]
+from app.core.config_models import CollectionPlan as CollectionPlan
+from app.core.config_models import LogCollectionPlan as LogCollectionPlan
+from app.core.config_models import SourceKey
+from app.core.config_models import UsageCollectionPlan as UsageCollectionPlan
 
 
 class CollectedSource(BaseModel):

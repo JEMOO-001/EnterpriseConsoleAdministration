@@ -16,6 +16,8 @@ from app.auth.errors import ConsoleAuthError
 from app.clients import endpoints
 from app.clients.observer import RequestSpan
 from app.clients.sharing import PortalAuthenticationError, SharingError
+from app.operations.errors import ErrorClass as ErrorClass
+from app.operations.errors import OperationsError
 from app.storage.database import StorageUnavailable
 
 
@@ -23,20 +25,31 @@ class Operation(StrEnum):
     CONTENT_SEARCH = "content.search"
     CONTENT_DETAIL = "content.detail"
     CONTENT_SHARING = "content.sharing"
+    CONTENT_VALIDATION = "content.validation"
+    CONTENT_SHARING_MATRIX = "content.sharing_matrix"
     GROUP_SHARING_IMPACT = "content.group_sharing_impact"
+    GROUP_SHARING_DEPENDENCIES = "content.group_sharing_dependencies"
     GROUP_SHARING_PREVIEW = "content.group_sharing_preview"
+    GROUP_SHARING_APPLY = "content.group_sharing_apply"
+    GROUP_SHARING_RECOVERY = "content.group_sharing_recovery"
+    GROUP_SHARING_APPROVAL = "content.group_sharing_approval"
+    GROUP_SHARING_APPROVAL_REVOKE = "content.group_sharing_approval_revoke"
     DEPENDENCIES_INSPECT = "dependencies.inspect"
     REFERENCE_INDEX_BATCH = "references.index_batch"
     REFERENCE_LOOKUP = "references.lookup"
     REFERENCE_URL_LOOKUP = "references.url_lookup"
     REFERENCE_REFRESH = "references.refresh"
     ACCESS_INVESTIGATE = "access.investigate"
+    ACCESS_USER_TRACE = "access.user_trace"
     DIRECTORY_USERS = "directory.users"
     DIRECTORY_USER = "directory.user_detail"
     DIRECTORY_GROUPS = "directory.groups"
     DIRECTORY_GROUP = "directory.group"
     DIRECTORY_GROUP_MEMBERS = "directory.group_members"
     DIRECTORY_ROLES = "directory.roles"
+    DIRECTORY_ORGANIZATION = "directory.organization"
+    DIRECTORY_IDENTITY_PROVIDERS = "directory.identity_providers"
+    INVESTIGATION_TIMELINE = "monitoring.investigation_timeline"
     INVENTORY_COLLECT = "inventory.collect"
     LOGS_QUERY = "logs.query"
     MONITORING_REPORTS = "monitoring.reports"
@@ -79,6 +92,16 @@ LOG_DEBUG_RECOVERY = (
     "an interrupted request may already have reached the source."
 )
 DATA_VALIDATION_OPERATIONS = frozenset((Operation.DATA_VALIDATION_PREVIEW, Operation.DATA_VALIDATION_APPLY))
+# Governed sharing mutations are recorded traces, not reads.
+GROUP_SHARING_MUTATION_OPERATIONS = frozenset(
+    (
+        Operation.GROUP_SHARING_PREVIEW,
+        Operation.GROUP_SHARING_APPLY,
+        Operation.GROUP_SHARING_RECOVERY,
+        Operation.GROUP_SHARING_APPROVAL,
+        Operation.GROUP_SHARING_APPROVAL_REVOKE,
+    )
+)
 DATA_VALIDATION_ENDPOINTS = frozenset(
     (
         "serveradmin/data/validateAllDataItems",
@@ -104,7 +127,7 @@ READ_OPERATIONS = frozenset(
     if not operation.startswith("jobs.")
     and operation not in LOG_DEBUG_OPERATIONS
     and operation not in DATA_VALIDATION_OPERATIONS
-    and operation != Operation.GROUP_SHARING_PREVIEW
+    and operation not in GROUP_SHARING_MUTATION_OPERATIONS
 )
 
 OPERATION_TITLES = {
@@ -117,20 +140,30 @@ OPERATION_TITLES = {
     Operation.CONTENT_SEARCH: "Content search",
     Operation.CONTENT_DETAIL: "Item details",
     Operation.CONTENT_SHARING: "Visible item group sharing",
+    Operation.CONTENT_VALIDATION: "Content validation",
+    Operation.CONTENT_SHARING_MATRIX: "Content sharing matrix",
     Operation.GROUP_SHARING_IMPACT: "Read-only group sharing impact inspection",
+    Operation.GROUP_SHARING_DEPENDENCIES: "Read-only share-with-dependencies plan",
     Operation.GROUP_SHARING_PREVIEW: "Save governed group sharing preview",
+    Operation.GROUP_SHARING_APPLY: "Apply governed group sharing change",
+    Operation.GROUP_SHARING_RECOVERY: "Save governed group sharing recovery preview",
+    Operation.GROUP_SHARING_APPROVAL: "Record in-Console group sharing approval",
+    Operation.GROUP_SHARING_APPROVAL_REVOKE: "Revoke in-Console group sharing approval",
     Operation.DEPENDENCIES_INSPECT: "Dependency inspection",
     Operation.REFERENCE_INDEX_BATCH: "Reverse-reference index batch",
     Operation.REFERENCE_LOOKUP: "Reverse-reference lookup",
     Operation.REFERENCE_URL_LOOKUP: "URL reference check over indexed sources",
     Operation.REFERENCE_REFRESH: "Refresh indexed item references",
     Operation.ACCESS_INVESTIGATE: "Access investigation",
+    Operation.ACCESS_USER_TRACE: "Access trace for a named user",
     Operation.DIRECTORY_USERS: "User search",
     Operation.DIRECTORY_USER: "User profile",
     Operation.DIRECTORY_GROUPS: "Group search",
     Operation.DIRECTORY_GROUP: "Group details",
     Operation.DIRECTORY_GROUP_MEMBERS: "Group members",
     Operation.DIRECTORY_ROLES: "Custom roles",
+    Operation.DIRECTORY_ORGANIZATION: "Portal organization summary",
+    Operation.DIRECTORY_IDENTITY_PROVIDERS: "Portal identity providers",
     Operation.PORTAL_HEALTH: "Portal health collection",
     Operation.INVENTORY_COLLECT: "Enterprise inventory collection",
     Operation.ENTERPRISE_INVENTORY: "Enterprise inventory collector",
@@ -140,6 +173,7 @@ OPERATION_TITLES = {
     Operation.MONITORING_REPORTS: "Existing usage report catalog",
     Operation.MONITORING_REPORT: "Existing usage report inspection",
     Operation.MONITORING_LOG_SETTINGS: "Current native logging settings",
+    Operation.INVESTIGATION_TIMELINE: "Unified item investigation timeline",
     Operation.LOG_DEBUG_PREVIEW: "Preview temporary detailed logging",
     Operation.LOG_DEBUG_APPLY: "Apply temporary detailed logging",
     Operation.LOG_DEBUG_RECHECK: "Recheck temporary logging evidence",
@@ -198,28 +232,6 @@ STEP_NAMES = {
     "serveradmin/usagereports/{report}": "Read existing usage report definition",
     "serveradmin/usagereports/{report}/data": "Read existing usage report data",
 }
-
-
-class ErrorClass(StrEnum):
-    NETWORK = "NETWORK"
-    TLS = "TLS"
-    AUTH_TOKEN = "AUTH_TOKEN"
-    SESSION_ENDED = "SESSION_ENDED"
-    PERMISSION = "PERMISSION"
-    NOT_FOUND = "NOT_FOUND"
-    NOT_VISIBLE = "NOT_VISIBLE"
-    PORTAL_API_ERROR = "PORTAL_API_ERROR"
-    SERVER_ERROR = "SERVER_ERROR"
-    HTTP_RESPONSE = "HTTP_RESPONSE"
-    INVALID_RESPONSE = "INVALID_RESPONSE"
-    RESPONSE_LIMIT = "RESPONSE_LIMIT"
-    VALIDATION = "VALIDATION"
-    TIMEOUT = "TIMEOUT"
-    CANCELLED = "CANCELLED"
-    INTERRUPTED = "INTERRUPTED"
-    STORAGE = "STORAGE"
-    CONSOLE_INTERNAL = "CONSOLE_INTERNAL"
-    SOURCE_UNVERIFIED = "SOURCE_UNVERIFIED"
 
 
 # (what happened, how to recover) for each class; fixed text only.
@@ -348,7 +360,6 @@ def _tls_failure(error: BaseException) -> bool:
 
 def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass | None:
     """None when the exchange succeeded; otherwise the class of its failure."""
-    from app.operations.policy import OperationsError
 
     if isinstance(error, OperationsError) and error.code in (
         "LOG_CONTEXT_SOURCE_NOT_VERIFIED",
@@ -391,7 +402,6 @@ def classify_span(span: RequestSpan, error: BaseException | None) -> ErrorClass 
 def classify_operation(error: BaseException) -> ErrorClass:
     """The class of an exception that ended a recorded Console operation."""
     # Policy repositories depend on this catalog through record models.
-    from app.operations.policy import OperationsError
 
     if isinstance(error, OperationsError) and error.code in (
         "SERVER_SOURCE_NOT_VERIFIED",

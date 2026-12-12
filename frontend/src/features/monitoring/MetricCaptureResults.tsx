@@ -127,8 +127,8 @@ export function MetricCaptureResults({ result }: { result: MetricCaptureHistory 
         </p>
       )}
       <ul className="inspection-notes">
-        {result.interpretation.map((note) => (
-          <li key={note}>{note}</li>
+        {result.interpretation.map((note, index) => (
+          <li key={`${index}-${note}`}>{note}</li>
         ))}
       </ul>
       {/* Captures lack the full host notes, so the fixed restart note is shown once here. */}

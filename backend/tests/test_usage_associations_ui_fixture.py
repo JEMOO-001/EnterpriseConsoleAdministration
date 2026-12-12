@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from app.monitoring.database_runtime import DatabaseMetricRuntime
-from app.monitoring.host_runtime import HostMetricRuntime
-from app.monitoring.log_projection import opaque_reference
-from app.monitoring.metric_storage import MetricCollectionStorage
+from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
+from app.monitoring.hosts.host_runtime import HostMetricRuntime
+from app.monitoring.logs.log_projection import opaque_reference
+from app.monitoring.metrics.metric_storage import MetricCollectionStorage
 from app.monitoring.storage import CollectionStorage
 from tests import fixture_metric_history, fixture_usage_comparison, ui_fixture
 from tests.fixture_database_metrics import COMPLETE

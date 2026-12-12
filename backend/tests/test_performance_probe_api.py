@@ -280,14 +280,16 @@ def test_shared_request_admission_timeout_has_no_outbound_attempt_or_native_fail
         async with console() as app, browser(app) as client:
             await sign_in(client)
             gate = app.state.connections._request_gate
-            for _ in range(4):
+            # Shared request gate: 8 slots (main.py, #13). Acquiring all
+            # of them is what forces the next probe to queue.
+            for _ in range(8):
                 await gate.acquire()
             before = len(portal.calls)
             try:
                 async with asyncio.timeout(5):
                     response = await client.get("/api/performance/probes/portal-information")
             finally:
-                for _ in range(4):
+                for _ in range(8):
                     gate.release()
             assert response.status_code == 200 and len(portal.calls) == before
             result = response.json()

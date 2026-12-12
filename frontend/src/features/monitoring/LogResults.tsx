@@ -100,8 +100,8 @@ export function LogResults({ inspection }: { inspection: LogInspection }) {
       <section className="inspection-limitations">
         <h3>Interpretation</h3>
         <ul>
-          {inspection.interpretation.map((note) => (
-            <li key={note}>{note}</li>
+          {inspection.interpretation.map((note, index) => (
+            <li key={`${index}-${note}`}>{note}</li>
           ))}
         </ul>
       </section>
