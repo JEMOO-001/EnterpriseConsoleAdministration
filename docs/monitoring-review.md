@@ -44,7 +44,7 @@ checks. No automated design detector pass is claimed.
 
 ## Final visual evidence
 
-Ignored captures live under `.impeccable/review/monitoring/`:
+Ignored captures live under a local review folder:
 `logs-desktop.jpg`, `saved-tail-desktop.jpg`, `logs-mobile.jpg`,
 `database-desktop.jpg`, `database-mobile.jpg`, `hosts-desktop.jpg`,
 `hosts-mobile.jpg`, `statistics-desktop.jpg`, `statistics-mobile.jpg`,

@@ -86,7 +86,7 @@ New synthetic test_content_relationships.py plus operations_support.py and scope
 content helpers/conftest; NEVER protected test_config.py. scripts/backend.py slice.
 Frontend ItemDetailPage.tsx and new lazy panel, dedicated API/projection/controller
 plus meaningful Node API/controller tests, existing session/auth/cache seams only
-if needed. Applicable AGENTS/Development/Security/DESIGN/spec. Exclude real env/
+if needed. Applicable Development/Security/DESIGN/spec. Exclude real env/
 secrets/runtime/customer/DB/log/browser/session/profile/auth/ignored/outside source.
 
 Acceptance must exercise actual ASGI/session/traces/isolatedSQLite with synthetic

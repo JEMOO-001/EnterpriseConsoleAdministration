@@ -6,7 +6,7 @@ live Portal authentication, effective user access, or keyboard interaction cover
 
 The initial fresh review was interrupted by account quota. One fresh replacement
 completed the full review with all six required captures; no inherited build history.
-The Impeccable launcher/detector was unavailable under the shell allowlist, so no
+The design-tool launcher/detector was unavailable under the shell allowlist, so no
 detector pass is claimed. No approved comp or identity change applies.
 
 ## Persistence

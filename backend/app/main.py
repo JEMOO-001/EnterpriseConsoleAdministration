@@ -276,7 +276,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _quiet_noisy_loggers()
     current_service_configuration = _current_service_configuration_factory(configuration)
     app = FastAPI(
-        title="Portal Console",
+        title="Enterprise Console",
         version="0.5.0",
         lifespan=partial(
             _lifespan,

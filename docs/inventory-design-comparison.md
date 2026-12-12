@@ -12,7 +12,7 @@ grammar without changing the visual identity or imposing a universal page layout
 ## Authority and scope
 
 [DESIGN.md](../DESIGN.md) remains the normative token source; its
-[existing sidecar](../.impeccable/design.json) remains the historical specimen
+design sidecar remains the historical specimen
 and metadata snapshot. Both were preserved. Their scoped Git diff was empty
 during this comparison.
 
@@ -79,7 +79,7 @@ state, without the owner's resource evidence.
 
 ## Evidence and verification limits
 
-Source inspection covered `DESIGN.md`, `.impeccable/design.json`, `PRODUCT.md`,
+Source inspection covered `DESIGN.md`, `PRODUCT.md`,
 `docs/implementation-status.md`, the prior operations comparison, inventory
 acceptance, `frontend/src/features/inventory`, its API contract and stylesheet,
 route composition, operations queries/request states, collector runs/schedules,
@@ -106,8 +106,7 @@ with no material UI fixes. Two cropped evidence files were corrected through
 capture bounds without UI changes. This comparison does not extend that verdict
 to live Enterprise behavior or production deployment. It inspected source and
 static images only; it did not independently rerun tests, builds, keyboard or
-browser workflows, or live computed-style checks. No detector pass is claimed
-for the permanently blocked Impeccable detector. No generated raster assets
+browser workflows, or live computed-style checks. No automated design-detector pass is claimed. No generated raster assets
 require provenance.
 
 ## Historical coverage and nonblocking notes

@@ -2,7 +2,7 @@
 
 Mode: Operate. Ordinary extension of the existing Evidence Workspace, with its
 Segoe UI, blue actions, slate shell, white ruled evidence surfaces and contained
-tables. Preserve DESIGN.md and .impeccable/design.json. No replacement world,
+tables. Preserve DESIGN.md. No replacement world,
 illustration or decorative metric cards are needed.
 
 Operator tasks: explicitly query one configured Portal/Server source, private

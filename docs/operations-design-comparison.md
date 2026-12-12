@@ -13,7 +13,7 @@ template.
 ## Authority and scope
 
 [DESIGN.md](../DESIGN.md) remains the normative design-token source.
-[The existing sidecar](../.impeccable/design.json) remains its historical
+The design sidecar remains its historical
 specimen and metadata snapshot. Both files were preserved; the scoped Git diff
 for them was empty during this comparison.
 
@@ -92,14 +92,14 @@ counts, and request alerts instead of an empty collection result.
 This comparison checked the resulting source and static saved images. It did
 not rerun keyboard interaction, browser workflows, tests, or the build, and did
 not sample live computed styles. Those functional checks and the consolidated
-verification belong to the increment's review record. No detector pass is
-claimed for the unavailable Impeccable detector.
+verification belong to the increment's review record. No automated design-detector pass is
+claimed.
 
 ## Evidence inspected
 
 Source inspection covered:
 
-- `DESIGN.md`, `.impeccable/design.json`, `PRODUCT.md`, and the operations
+- `DESIGN.md`, `PRODUCT.md`, and the operations
   acceptance/increment documents.
 - `frontend/src/features/operations`, including history, details, steps, run and
   schedule controls, storage/worker facts, state handling, and session/query

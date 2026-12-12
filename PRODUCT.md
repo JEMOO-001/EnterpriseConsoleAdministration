@@ -1,6 +1,4 @@
-# Portal Console
-
-<!-- impeccable:product-schema 1 -->
+# Enterprise Console
 
 ## Platform
 

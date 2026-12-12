@@ -60,7 +60,7 @@ synthetic race additions; DESIGN and these feature/controller/review records.
 READ: backend/app/alerts/{service,store,models}.py, storage/database.py and
 operations/job_store.py admission; actual api/alerts.py and existing auth/session/
 session-read context seams; approved synthetic operations_support and fixed
-saved-health-alerts runner; AGENTS/Development/applicableSecurity/spec9.
+saved-health-alerts runner; Development/applicableSecurity/spec9.
 Never protected test_config.py SOURCE or real env/secrets/runtime/customer/DB/
 logs/browser/session/profile/auth data, ignored/outside/unrelated source.
 No browser/server/fixture/native launch, artifact recovery or nested transfer.

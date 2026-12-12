@@ -1,4 +1,4 @@
-# Portal Console frontend
+# Enterprise Console frontend
 
 React + TypeScript + Vite. See the [project README](../README.md) for setup and scope.
 

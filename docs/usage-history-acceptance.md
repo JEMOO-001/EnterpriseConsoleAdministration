@@ -37,7 +37,7 @@ and Windows/IIS evidence. The new history table region is focusable; the immedia
 ArrowRight measurement did not establish horizontal keyboard movement. This
 remains a verification limit, not a claimed pass. A fresh independent review
 cleared the source and desktop/mobile captures in
-`.impeccable/review/monitoring-history-metrics`.
+the local review captures.
 
 The final history correction passed 71 focused tests and an independent 71-case
 rerun. The combined backend gate passed 1,294 tests with 13 environment skips and

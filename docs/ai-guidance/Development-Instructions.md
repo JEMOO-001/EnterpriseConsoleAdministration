@@ -1,6 +1,6 @@
 # Development Instructions
 
-These instructions apply to all Portal Console code. Read this file and
+These instructions apply to all Enterprise Console code. Read this file and
 `Security-Checks.md` before implementation and review.
 
 ## Product and stack

@@ -154,7 +154,7 @@ actual two-source metric job and paused schedule, and saved exact-int64/native
 host evidence. The new history region is focusable and mobile overflow is
 contained; the immediate ArrowRight check did not establish horizontal keyboard
 movement. A fresh independent UI review cleared the source and captures in
-`.impeccable/review/monitoring-history-metrics`. The combined local gate covers this
+the local review captures. The combined local gate covers this
 increment, not the eventual consolidated whole-roadmap verification.
 
 Console/IIS focused gates passed **37/39** cases respectively, and the integrated

@@ -150,7 +150,7 @@ At the 390px mobile viewport, document/client width stayed 375/375 and the table
 scroll to 4px after the frame flush.
 
 A fresh read-only UI review inspected current source and all four captures in
-`.impeccable/review/log-center-native` and returned **Ship for this scoped extension**.
+the local review captures and returned **Ship for this scoped extension**.
 The reviewer did not rerun browser interactions or automated gates. No live Portal,
 native IIS deployment or real host connection was exercised. Whole-roadmap
 completion and consolidated final handoff remain separate work.

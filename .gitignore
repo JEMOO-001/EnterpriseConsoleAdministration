@@ -19,4 +19,3 @@ dist/
 *.pfx
 serviceAccount*.json
 config/database.yml
-.impeccable/review/

@@ -139,7 +139,7 @@ schedule, and saved database/host reads with exact int64 and native zero values.
 The history table's horizontal region is focusable and mobile overflow stays
 contained; horizontal keyboard movement was not established by the immediate
 ArrowRight measurement. A fresh independent bounded UI review cleared the source
-and captures in `.impeccable/review/monitoring-history-metrics`.
+and captures in the local review folder.
 
 This proves the local bounded increment. Native database/agent setup, live Portal
 permissions and shared deployment still require environment verification. Console
