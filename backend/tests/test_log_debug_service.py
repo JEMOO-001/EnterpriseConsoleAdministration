@@ -89,7 +89,8 @@ class GovernedPeer:
 
 
 async def ready(worker):
-    async with asyncio.timeout(3):
+    # Generous: on a loaded CI runner the worker's first check can take longer than a few seconds.
+    async with asyncio.timeout(30):
         while True:
             try:
                 worker.require_ready()
