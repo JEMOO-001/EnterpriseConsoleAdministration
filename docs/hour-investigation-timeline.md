@@ -78,7 +78,7 @@ empty-state improvements. Codex implemented those, verified both 44px target
 dimensions against the existing design statement and reran the complete frontend
 gate. A local reviewer read the actual final edits and found no material issue.
 Claude reviewed the frozen pre-fix copy, not the later root changes. No new backend
-code required review. [Review scope, decisions and limits](hour-timeline-review.md).
+code required review. Review scope, decisions and limits.
 This approval does not authorize the next capability.
 
 The pure transformation tests and source review are not mounted React interaction,

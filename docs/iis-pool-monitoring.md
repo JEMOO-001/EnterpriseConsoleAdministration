@@ -5,7 +5,7 @@ Optional, disabled-by-default agent evidence for specification 3.3 layer 2 (Gate
 configured local pool names. It is **not** natively accepted on a target host yet; every
 native call in the repository's tests goes to a synthetic PDH peer.
 
-Primary sources and caveats: [IIS pool design notes](iis-pool-design-notes.md).
+Primary sources and caveats: IIS pool design notes.
 
 ## Composition and configuration
 

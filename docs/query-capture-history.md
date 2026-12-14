@@ -124,7 +124,7 @@ new `cohort-history` slice and preservation of existing recovery slice choices.
 
 The human explicitly chose **Use local review only** for this checkpoint. No source
 was transferred to Anthropic; the unused proposed scope is retained in
-[the review brief](claude-query-history-review-brief.md). Previous approvals are not
+the review brief. Previous approvals are not
 new transfer authority.
 
 ## Remaining acceptance

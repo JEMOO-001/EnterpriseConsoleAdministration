@@ -79,6 +79,6 @@ budgets. Native zero-Portal-contact, current credential/grant and lease fences,
 real cancellation cleanup and durable schedules are covered. Its mounted visual
 and live/native acceptance remain pending; see the native collector guide.
 
-Related: [acceptance contract](monitoring-collector-acceptance.md),
-[monitoring implementation](monitoring-increment.md) and
+Related: acceptance contract,
+monitoring implementation and
 [database sources](database-metrics.md).

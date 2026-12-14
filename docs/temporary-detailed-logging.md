@@ -9,7 +9,7 @@ has88-test/lint/format/TypeScript/build proof and source review; mounted/live pr
 remains pending. Feature and recovery worker
 default disabled. This is a partial monitoring slice under specification8.3.
 
-Current public backend contract: [governed API](log-debug-api-contract.md).
+Current public backend contract: governed API.
 Manual synthetic setup and reported/timeout scenarios: [logging fixture](log-debug-fixture.md).
 
 ## Console workflow

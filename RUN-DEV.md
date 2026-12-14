@@ -96,7 +96,7 @@ python scripts/backend.py migrate
 
 The default database is `.runtime/console.sqlite3`. Migration updates its schema; do not
 delete the database to fix a migration error. PostgreSQL deployments use their configured
-migration identity; see [operation storage guidance](docs/operations-increment.md).
+migration identity; see operation storage guidance.
 
 Install frontend dependencies:
 

@@ -483,11 +483,11 @@ frontend/src/       React app: api client, features, layout, design system
 frontend/tests/     Frontend tests
 scripts/            Development runners: backend, frontend, TLS fixture
 CONTRIBUTING.md     Code layout, conventions and the checks a change must pass
-docs/               Engineering notes, contracts, limits and per-increment evidence
+docs/               Setup guides, capability pages, contracts and limits
 ```
 
-`docs/` is the deep end: each capability has a page that states what it does, what it
-refuses to claim, and how it was verified. Start with
+`docs/` is the deep end: each capability has a page that states what it does and
+what it refuses to claim. Start with
 [implementation status](docs/implementation-status.md), the [roadmap](docs/roadmap.md) and
 the [full specification](docs/spec/enterprise-console-full-spec.md).
 

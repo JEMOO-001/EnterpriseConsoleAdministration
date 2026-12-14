@@ -141,4 +141,4 @@ skips and the existing Starlette/httpx warning in 280.40 seconds. Ruff and all
 254 Python file formatting checks passed; the background runner recorded its
 success sentinel. This verifies the local increment alongside existing behavior;
 the full roadmap and mounted/live verification remain unfinished. See the
-[independent review record](performance-log-context-review.md).
+independent review record.

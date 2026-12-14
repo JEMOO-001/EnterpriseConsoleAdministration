@@ -8,7 +8,7 @@ validation. Anonymous requests retain the established403/SIGN_IN_REQUIRED bounda
 expired sessions retain401. Full backend11229 passed3,554 tests with13 environment
 skips and one existing TestClient warning in484.73s; Ruff/356-file formatting passed.
 This checkpoint is locally verified. No real Portal, runtime database or service
-was changed. [Review and acceptance limits](observed-query-review.md).
+was changed. Review and acceptance limits.
 
 In **Performance**, choose an existing configured service probe and expand
 **Compare with observed service queries**. **Run query with comparison checks**

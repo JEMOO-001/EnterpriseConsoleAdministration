@@ -19,3 +19,6 @@ dist/
 *.pfx
 serviceAccount*.json
 config/database.yml
+
+# Internal working notes kept locally only
+docs/archive/

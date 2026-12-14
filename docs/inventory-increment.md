@@ -2,7 +2,7 @@
 
 This implements the bounded local workflows of roadmap step5. It does not establish
 live authenticated Enterprise access, OS monitoring or production deployment. The full
-specification and [acceptance contract](inventory-acceptance.md) remain authoritative.
+specification and acceptance contract remain authoritative.
 
 ## Operator workflow
 
@@ -105,7 +105,7 @@ OS metrics, Data Store primary/standby and database connectivity require later s
 
 Revision0002_inventory_snapshots adds a snapshot table/index and inventory admission gate.
 Apply with a migration account; grant runtime CRUD on the new table/read schema version,
-without schema CREATE. See [storage setup](operations-increment.md). Development stays
+without schema CREATE. See storage setup. Development stays
 single process because browser sessions are in memory.
 
 Only projected DTOs are saved, at most512KiB/report, private to exact actor plus Portal.
@@ -122,7 +122,7 @@ correction. Frontend10 tests/lint/format/type/build passed. Two additional optio
 brought the actual PostgreSQL17.11 suite to10 passes, with runtime schema CREATE revoked:
 metadata compatibility, inventory restart/private projection, concurrent caps and idle
 expiry. Disposable database/role/container credentials were removed. Dependencies did not
-change from the clean step4 audits. [Independent review](inventory-review.md) is scoped;
+change from the clean step4 audits. Independent review is scoped;
 whole-roadmap consolidated verification remains pending.
 
 Federation validation (2026-10-21, author run through the lean-ctx CLI): the `inventory`

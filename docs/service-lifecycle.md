@@ -70,4 +70,4 @@ Forward capture attempts, observed segments and same-segment query-only baseline
 are implemented in a separate [manual comparison workflow](observed-query-cohorts.md).
 This lifecycle read itself still does not create a baseline. Historical rows are
 not backfilled from today's markers or configured aliases. The original
-[lifecycle plan](service-lifecycle-plan.md) retains the design rationale.
+lifecycle plan retains the design rationale.
