@@ -7,7 +7,7 @@ from app.api.operations import Reader
 from app.api.setup import _local_change
 from app.auth import roles
 
-router = APIRouter(prefix="/api/roles", tags=["roles"])
+router = APIRouter(prefix="/api/console-roles", tags=["roles"])
 
 
 class Listed(BaseModel):

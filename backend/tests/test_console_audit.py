@@ -185,14 +185,14 @@ def test_view_only_people_cannot_start_a_change_and_operators_can(monkeypatch: p
                 refused = await post(viewer, "/api/people-admin/preview", {"op": "disable", "username": "x"})
                 assert refused.status_code == 403 and refused.json()["code"] == "VIEW_ONLY"
                 assert (await viewer.get("/api/activity")).status_code == 200  # reading stays open
-                assert (await viewer.get("/api/roles")).json()["mine"] == "viewer"
+                assert (await viewer.get("/api/console-roles")).json()["mine"] == "viewer"
             async with browser(app) as operator:
                 await sign_in(operator, "alice")
                 allowed = await post(
                     operator, "/api/people-admin/preview", {"op": "disable", "username": "x"}
                 )
                 assert allowed.status_code != 403 or allowed.json().get("code") != "VIEW_ONLY"
-                assert (await operator.get("/api/roles")).json()["mine"] == "operator"
+                assert (await operator.get("/api/console-roles")).json()["mine"] == "operator"
 
     run(scenario())
 
@@ -223,10 +223,10 @@ def test_roles_change_only_from_a_browser_on_the_console_machine(monkeypatch: py
             headers = mutation(await csrf(client), ORIGIN)
             body = {"default": "viewer", "users": [{"username": "alice", "role": "operator"}]}
             lan = mutation(await csrf(client), "http://192.168.1.20:5173")
-            refused = await client.put("/api/roles", json=body, headers=lan)
+            refused = await client.put("/api/console-roles", json=body, headers=lan)
             assert refused.status_code == 403
             assert roles.read() == ("operator", {})
-            saved = await client.put("/api/roles", json=body, headers=headers)
+            saved = await client.put("/api/console-roles", json=body, headers=headers)
             assert saved.status_code == 200 and saved.json()["default"] == "viewer"
             assert roles.read() == ("viewer", {"alice": "operator"})
             events = (await client.get("/api/activity?area=settings")).json()["events"]

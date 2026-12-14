@@ -17,7 +17,7 @@ export interface RolesView {
 const HEADERS = { Accept: 'application/json', 'X-Console-Request': '1' }
 
 export async function readRoles(signal: AbortSignal): Promise<RolesView> {
-  const response = await fetch('/api/roles', { signal, headers: HEADERS })
+  const response = await fetch('/api/console-roles', { signal, headers: HEADERS })
   return consoleResult<RolesView>(response, {
     activity: false,
     fallbackMessage: 'Could not read roles from the Console backend.',
@@ -25,7 +25,7 @@ export async function readRoles(signal: AbortSignal): Promise<RolesView> {
 }
 
 export async function saveRoles(next: Omit<RolesView, 'mine'>): Promise<RolesView> {
-  const response = await fetch('/api/roles', {
+  const response = await fetch('/api/console-roles', {
     method: 'PUT',
     headers: { ...HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(next),
