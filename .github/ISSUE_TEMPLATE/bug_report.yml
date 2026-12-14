@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in the console does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please leave out real Portal addresses, account names, tokens
+        and customer data. Use `https://portal.example.com/portal` and made-up names instead.
+        For a security problem, use the Security tab's private report instead of an issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Servers > Services
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Console commit or version
+      placeholder: e.g. dev @ abc1234
+  - type: input
+    id: arcgis
+    attributes:
+      label: ArcGIS Enterprise version
+      placeholder: e.g. 11.4
+  - type: input
+    id: platform
+    attributes:
+      label: Console machine OS, Python and Node versions
+      placeholder: e.g. Windows 11, Python 3.12, Node 22
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log lines
+      description: Remove anything private first.
+      render: text
