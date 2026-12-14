@@ -1,0 +1,2 @@
+# Certificate fixtures are hashed by tests: keep them byte-exact (no CRLF conversion).
+*.pem -text
