@@ -59,11 +59,11 @@ export function UsageHistoryPage() {
   const busy = catalog.isFetching || series.isFetching || history.isFetching
   return (
     <>
-      <h2>Retained service history</h2>
+      <h2>Service usage over time</h2>
       <p className="monitoring-intro">
-        Compare private five-minute and hourly buckets retained from existing native reports. Each
-        read checks current source visibility. Repeated captures replace observations; unknown and
-        overlapping intervals remain explicit.
+        See how busy your services were over time, using the usage reports your ArcGIS Server
+        already keeps. Pick a server, a report and a time range. Gaps in the data are shown as gaps,
+        not filled in.
       </p>
       <RequestState loading={sources.isPending} error={sources.error} />
       {servers.length ? (
@@ -76,7 +76,7 @@ export function UsageHistoryPage() {
             }}
           >
             <label>
-              Server source
+              Server
               <select
                 value={selectedSource}
                 disabled={busy}
@@ -94,7 +94,7 @@ export function UsageHistoryPage() {
               </select>
             </label>
             <button className="button button-primary" disabled={busy}>
-              {catalog.isFetching ? 'Reading reports…' : 'Read existing reports'}
+              {catalog.isFetching ? 'Loading reports…' : 'Load reports'}
             </button>
           </form>
           <RequestState
@@ -118,7 +118,7 @@ export function UsageHistoryPage() {
               }}
             >
               <label>
-                Existing report
+                Usage report
                 <select
                   value={selectedReport}
                   disabled={busy}

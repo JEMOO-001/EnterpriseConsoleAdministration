@@ -19,15 +19,7 @@ import { SessionSettings, SetupCard, TargetsEditor } from './setup'
 import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
 import { Card, PageTitle, SubTabs } from './kit'
 
-const SERVER_TABS = [
-  'overview',
-  'services',
-  'data-stores',
-  'machines',
-  'gateways',
-  'certificates',
-  'platform',
-]
+const SERVER_TABS = ['overview', 'services', 'data-stores', 'machines', 'gateways', 'certificates']
 const SERVER_LABEL: Record<string, string> = {
   overview: 'Overview',
   services: 'Services',
@@ -35,11 +27,12 @@ const SERVER_LABEL: Record<string, string> = {
   machines: 'Machines',
   gateways: 'Gateways',
   certificates: 'Certificates',
-  platform: 'Platform',
 }
 
 export function ServersPage() {
   const { section = 'overview' } = useParams()
+  // The slowest-steps view lives under Monitoring; keep old links working.
+  if (section === 'platform') return <Navigate to="/monitoring/slowest" replace />
   if (!SERVER_TABS.includes(section)) return <Navigate to="/servers/overview" replace />
   return (
     <>
@@ -50,7 +43,6 @@ export function ServersPage() {
       {section === 'overview' ? <HealthPage mode="overview" /> : null}
       {section === 'machines' ? <HostPage /> : null}
       {section === 'data-stores' ? <DatabasePage /> : null}
-      {section === 'platform' ? <PerformancePage /> : null}
       {section === 'services' ? <ServicesSection /> : null}
       {section === 'gateways' ? <GatewaysSection /> : null}
       {section === 'certificates' ? <CertificatesSection /> : null}

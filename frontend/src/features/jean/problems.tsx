@@ -82,7 +82,7 @@ export function ProblemsHistoryPage() {
   const incidents = useIncidents()
   return (
     <>
-      <PageTitle>What needs me?</PageTitle>
+      <PageTitle>Problem history</PageTitle>
       <SubTabs tabs={TABS} />
       <Card>
         {incidents.isPending ? <p role="status">Reading…</p> : null}
