@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from fastapi import Request, Response
 
 from app.auth.errors import ConsoleAuthError, invalid_input
-from app.core.config import is_local_network_host
+from app.core.config import is_local_network_host, is_loopback_host
 
 
 def origin_rejected() -> ConsoleAuthError:
@@ -18,7 +18,11 @@ class BrowserBoundary:
     MAX_JSON_BYTES = 8 * 1024
     COOKIE_PATH = "/api"
 
-    def __init__(self, console_origin: str):
+    def __init__(self, console_origin: str, public_origin: str = ""):
+        # With a public origin the Console is served for other people over HTTPS: that exact
+        # origin is accepted besides the machine's own loopback address, and the cookie is Secure.
+        self._public_origin = public_origin
+        console_origin = public_origin or console_origin
         self.origin = console_origin
         self._secure = console_origin.startswith("https://")
         # The configured origin stays loopback (see Settings.validate_console_origin).
@@ -36,6 +40,8 @@ class BrowserBoundary:
         """The configured origin, or the same scheme and port on a local-network host."""
         if origin is None:
             return False
+        if self._public_origin and origin == self._public_origin:
+            return True
         try:
             parsed = urlsplit(origin)
             port = parsed.port
@@ -45,6 +51,10 @@ class BrowserBoundary:
             return False
         if (port or {"http": 80, "https": 443}[parsed.scheme]) != self._origin_port:
             return False
+        if self._public_origin:
+            # Public mode: besides the exact public origin, only this machine's own loopback
+            # address (so setup can still be done here); no other local-network host.
+            return bool(parsed.hostname) and is_loopback_host(parsed.hostname)
         return bool(parsed.hostname) and is_local_network_host(parsed.hostname)
 
     def session_id(self, request: Request) -> str | None:

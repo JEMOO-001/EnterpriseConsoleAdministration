@@ -22,6 +22,7 @@ from app.storage.schema.alerts import (
     alert_previews,
     alert_quiet_hours,
 )
+from app.storage.schema.audit import console_audit_events
 from app.storage.schema.common import (
     ACTOR_LENGTH,
     CODE_LENGTH,
@@ -171,4 +172,5 @@ __all__ = [
     "config_snapshots",
     "webhooks",
     "webhook_deliveries",
+    "console_audit_events",
 ]

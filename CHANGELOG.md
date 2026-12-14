@@ -17,6 +17,14 @@ All notable changes to this project are written down here. The format follows
 - `SECURITY.md`, this changelog, issue and pull request templates, and a GitHub Actions
   CI workflow.
 
+- Production run mode (`python scripts/backend.py serve --production`): HTTPS from one process
+  with the built frontend, a public origin setting, and a Secure sign-in cookie. See
+  `docs/PRODUCTION.md`.
+- Settings > Team: choose who may make changes (view only or can make changes). Set from the
+  Console machine only.
+- Settings > Activity: a shared record of every change to people, groups, roles and settings,
+  kept in the Console database (new table, migration 0034).
+
 ### Changed
 
 - Both development servers now listen on this machine only (`127.0.0.1`) by default.

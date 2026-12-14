@@ -235,7 +235,7 @@ def test_migration_head_is_0033_and_tables_exist(monkeypatch):
     async def run():
         async with console() as app:
             database = app.state.operations.database
-            assert (await database.status()).schema_version == "0033_group_sharing_approvals"
+            assert (await database.status()).schema_version == "0034_console_audit_events"
             from sqlalchemy import inspect
 
             async with database._engine.begin() as connection:

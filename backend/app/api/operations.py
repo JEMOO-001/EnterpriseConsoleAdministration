@@ -16,7 +16,8 @@ from pydantic import BaseModel, ValidationError
 
 from app.api.auth import get_auth
 from app.api.dependencies import get_operations
-from app.auth.errors import invalid_input
+from app.auth import roles
+from app.auth.errors import ConsoleAuthError, invalid_input
 from app.auth.store import SessionLease
 from app.operations.catalog import Operation
 from app.operations.explorer import explore_operations
@@ -77,7 +78,15 @@ def changer(request: Request) -> SessionLease:
     browser.check_mutation(request)
     auth = get_auth(request)
     record = auth.verify(browser.session_id(request), request.headers.get("x-csrf-token"))
-    return auth.operator_of(record, activity=True)
+    lease = auth.operator_of(record, activity=True)
+    # A view-only person can look at everything but cannot start any change, preview included.
+    if roles.role_of(lease.username) == "viewer":
+        raise ConsoleAuthError(
+            403,
+            "VIEW_ONLY",
+            "Your role in this Console is view-only. Ask the person who runs it to change that.",
+        )
+    return lease
 
 
 # The session is resolved before any input is examined.

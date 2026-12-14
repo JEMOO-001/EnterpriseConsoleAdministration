@@ -8,6 +8,7 @@ import httpx
 
 from app.access.evidence import MembershipEvidenceService
 from app.access.service import AccessService
+from app.audit.log import AuditLog
 from app.auth.store import SessionLease
 from app.clients.access import AccessEvidenceClient
 from app.clients.directory import DirectoryClient
@@ -100,6 +101,8 @@ class ConnectionFactory:
             lambda: (self._inventory_registry, self._service_probe_registry)
         )
         self._tls_context = tls_context or ssl.create_default_context()
+        # Set once operation storage is up; None means changes are made but not recorded.
+        self.audit_log: AuditLog | None = None
 
     def anonymous(self) -> ReadServices:
         return self._build(SharingClient(self._http, self._portal_url, gate=self._request_gate))
@@ -256,7 +259,15 @@ class ConnectionFactory:
         client = InventoryClient(
             self._http, TrustedTarget(self._portal_url), lease, self._referer, self._request_gate, None
         )
-        return PeopleAdmin(client, services.directory, lease.confirm, switch.enabled)
+        audit = self.audit_log.record if self.audit_log is not None else None
+        return PeopleAdmin(
+            client,
+            services.directory,
+            lease.confirm,
+            switch.enabled,
+            audit,
+            (self._portal_url, lease.username),
+        )
 
     def monitoring_sources(self) -> list[MonitoringSource]:
         return configured_sources(self._inventory_registry)

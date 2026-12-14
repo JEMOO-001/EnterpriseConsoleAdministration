@@ -13,6 +13,8 @@ import { EasyMonitoringPage } from '../easy/EasyMonitoringPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
 import { AssistantCard } from './assistant'
+import { ActivityPanel } from './ActivityPage'
+import { RolesPanel } from './RolesPanel'
 import { SessionSettings, SetupCard, TargetsEditor } from './setup'
 import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
 import { Card, PageTitle, SubTabs } from './kit'
@@ -73,7 +75,7 @@ export function LogsPage() {
   )
 }
 
-const SETTINGS_TABS = ['you', 'connections', 'session', 'assistant']
+const SETTINGS_TABS = ['you', 'connections', 'session', 'team', 'activity', 'assistant']
 
 export function SettingsLayoutPage() {
   const { section = 'you' } = useParams()
@@ -121,6 +123,8 @@ export function SettingsLayoutPage() {
         </>
       ) : null}
       {section === 'session' ? <SessionSettings /> : null}
+      {section === 'team' ? <RolesPanel /> : null}
+      {section === 'activity' ? <ActivityPanel /> : null}
       {section === 'assistant' ? <AssistantCard /> : null}
     </>
   )

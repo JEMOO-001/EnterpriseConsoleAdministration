@@ -17,6 +17,7 @@ from app.api import ROUTERS
 from app.api.auth import register_auth_errors
 from app.api.errors import register_input_errors
 from app.api.operations import register_operations_errors
+from app.audit.log import AuditLog
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
 from app.auth.limiter import LoginRateLimiter, PreviewRateLimiter
@@ -27,7 +28,7 @@ from app.clients.portal_auth import PortalAuthClient
 from app.clients.sharing import SharingError
 from app.content.extractor import ReferenceExtractor
 from app.content.sharing_previews import GroupSharingPreviewFactory
-from app.core.config import Settings, is_local_network_host
+from app.core.config import Settings, is_local_network_host, is_loopback_host
 from app.health.service import HealthService
 from app.inventory.registry import MAX_INVENTORY_TARGETS, InventoryTarget, TargetRegistry
 from app.monitoring.hosts.database_runtime import DatabaseMetricRuntime
@@ -35,6 +36,7 @@ from app.monitoring.hosts.host_runtime import HostMetricRuntime
 from app.monitoring.logs.tail import LogTail, TailAdmission, serve_tail
 from app.operations.runtime import operations_runtime
 from app.performance.service_probe_config import ServiceProbeRegistry
+from app.static_site import mount_frontend
 
 
 async def omit_portal_cookies(request: httpx.Request) -> None:
@@ -168,6 +170,7 @@ async def _lifespan(
             latest_health=app.state.health_service.latest,
         ) as runtime:
             app.state.operations = runtime
+            app.state.audit_log = connections.audit_log = AuditLog(runtime.database)
             app.state.group_sharing_previews = GroupSharingPreviewFactory(
                 runtime.database, connections, lambda: configuration
             )
@@ -177,30 +180,34 @@ async def _lifespan(
 class _LocalHostMiddleware:
     """Reject Host headers that are neither loopback nor a local-network address.
 
-    The Console is served on localhost and on this machine's local network
-    (Vite and uvicorn both listen on all interfaces), so the Host header is
-    the loopback address or whatever LAN IP the machine currently has — it
-    cannot be listed in advance. A public or documentation host is rejected,
-    exactly as the previous loopback-only TrustedHost list rejected it.
+    The Console may be reached on localhost and, when listening on the local network is
+    switched on, by whatever LAN IP the machine currently has, so the Host header cannot
+    be listed in advance. A public or documentation host is rejected. In production run
+    mode (CONSOLE_PUBLIC_ORIGIN) the one configured public host is accepted instead of
+    the local-network range, plus loopback.
     """
 
-    def __init__(self, app):
+    def __init__(self, app, public_host: str = ""):
         self.app = app
+        self._public_host = public_host
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
             host = dict(scope.get("headers", [])).get(b"host")
             if host is not None:
                 hostname = urlsplit("//" + host.decode("latin-1")).hostname
-                if hostname is None or not is_local_network_host(hostname):
+                if hostname is None or not (
+                    hostname == self._public_host
+                    or (is_loopback_host(hostname) if self._public_host else is_local_network_host(hostname))
+                ):
                     response = JSONResponse(status_code=400, content={"detail": "Invalid host."})
                     await response(scope, receive, send)
                     return
         await self.app(scope, receive, send)
 
 
-def _add_middleware(app: FastAPI) -> None:
-    app.add_middleware(_LocalHostMiddleware)
+def _add_middleware(app: FastAPI, public_origin: str = "") -> None:
+    app.add_middleware(_LocalHostMiddleware, public_host=urlsplit(public_origin).hostname or "")
     # API JSON only: the backend does not serve frontend/dist, so this compresses
     # API responses (health, history, traces) and nothing else. Added last so it
     # wraps the whole stack, including the security-headers middleware below.
@@ -209,7 +216,8 @@ def _add_middleware(app: FastAPI) -> None:
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
+        # API answers are never cached; the static pages set their own policy.
+        response.headers.setdefault("Cache-Control", "no-store")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -290,12 +298,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
-    app.state.browser = BrowserBoundary(configuration.console_origin)
+    app.state.browser = BrowserBoundary(configuration.console_origin, configuration.public_origin)
     # Backend-only current settings reference; never serialized into a response.
     app.state.usage_association_settings = configuration
-    _add_middleware(app)
+    _add_middleware(app, configuration.public_origin)
     _register_error_handlers(app)
     _register_routers(app)
+    if configuration.serve_frontend:
+        mount_frontend(app)
     return app
 
 

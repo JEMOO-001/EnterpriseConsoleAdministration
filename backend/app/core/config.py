@@ -111,6 +111,14 @@ class Settings(BaseSettings):
     console_origin: str = Field(
         default="http://127.0.0.1:5173", validation_alias=AliasChoices("CONSOLE_ORIGIN", "console_origin")
     )
+    # Production run mode (see docs/PRODUCTION.md). The https origin people open when the Console
+    # is served for a team; empty keeps the loopback/local-network behaviour.
+    public_origin: str = ""
+    # Serve the built frontend (frontend/dist) from the backend, so one HTTPS port is all there is.
+    serve_frontend: bool = False
+    # Files on this machine, read by scripts/backend.py only to start the HTTPS listener.
+    tls_cert_file: str = ""
+    tls_key_file: str = ""
     # Operation records. Unset means the local SQLite development file in .runtime; production
     # uses postgresql+asyncpg. The URL is a secret and is never logged or returned.
     database_url: SecretStr | None = None
@@ -424,6 +432,35 @@ class Settings(BaseSettings):
         host = f"[{parsed.hostname}]" if ":" in parsed.hostname else parsed.hostname
         default_port = {"http": 80, "https": 443}[parsed.scheme]
         return f"{parsed.scheme}://{host}{f':{port}' if port and port != default_port else ''}"
+
+    @field_validator("public_origin")
+    @classmethod
+    def validate_public_origin(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            return ""
+        try:
+            parsed = urlsplit(value)
+            port = parsed.port
+        except ValueError:
+            raise ValueError(
+                "Public origin must be an https origin such as https://console.example.com."
+            ) from None
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "Public origin must be an https origin without a path or credentials, "
+                "such as https://console.example.com."
+            )
+        host = f"[{parsed.hostname}]" if ":" in parsed.hostname else parsed.hostname
+        return f"https://{host}{f':{port}' if port and port != 443 else ''}"
 
     @field_validator("portal_url")
     @classmethod

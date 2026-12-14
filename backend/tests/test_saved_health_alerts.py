@@ -93,7 +93,7 @@ def test_upgrade_from_previous_schema_preserves_saved_reverse_index(tmp_path):
         await previous.close()
         upgraded = Database(location)
         assert await upgraded.open()
-        assert (await upgraded.status()).schema_version == "0033_group_sharing_approvals"
+        assert (await upgraded.status()).schema_version == "0034_console_audit_events"
         async with upgraded.transaction() as session:
             after = [
                 (await session.execute(select(table))).all()

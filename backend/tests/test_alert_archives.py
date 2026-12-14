@@ -586,7 +586,7 @@ def test_upgrade_from0014_preserves_full_active_history_and_both_ticket_kinds_of
         await previous.close()
         upgraded = Database(location)
         assert await upgraded.open()
-        assert (await upgraded.status()).schema_version == "0033_group_sharing_approvals"
+        assert (await upgraded.status()).schema_version == "0034_console_audit_events"
         async with upgraded.transaction() as session:
             assert [
                 (await session.execute(select(*columns))).all() for columns in old_columns.values()

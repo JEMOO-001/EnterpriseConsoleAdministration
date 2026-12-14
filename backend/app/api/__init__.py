@@ -13,6 +13,7 @@ validation response.
 from fastapi import APIRouter
 
 from app.api import (
+    activity,
     administration,
     alerts,
     auth,
@@ -39,6 +40,7 @@ from app.api import (
     people_admin,
     performance,
     reverse_references,
+    roles,
     setup,
     usage_associations,
     usage_history,
@@ -46,6 +48,8 @@ from app.api import (
 
 # (router, fixed validation message or None), in route-matching order.
 ROUTERS: tuple[tuple[APIRouter, str | None], ...] = (
+    (activity.router, None),
+    (roles.router, None),
     (administration.router, administration.INPUT_ERROR),
     (alerts.router, alerts.INPUT_ERROR),
     (job_notices.router, job_notices.INPUT_ERROR),

@@ -287,6 +287,10 @@ with colleagues on a trusted local network, set `CONSOLE_LISTEN_LAN=true` in `.e
 start the servers with `--lan` and `dev:lan`). Each person signs in with their own Portal
 account; setup changes still only work on the machine running the console.
 
+For a team, production run mode serves everything over HTTPS from one process; see
+[docs/PRODUCTION.md](docs/PRODUCTION.md). Under **Settings, Team** you choose who can make changes
+and under **Settings, Activity** everyone can see what was changed.
+
 `RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
 
 ## Configuration
@@ -313,6 +317,7 @@ and `people-writes.json` (the member administration switch). Neither ever holds 
 | `CONSOLE_CA_BUNDLE` | empty | Path to a CA bundle on the console host when your Portal uses a private certificate authority. TLS verification is always on. |
 | `CONSOLE_ORIGIN` | `http://127.0.0.1:5173` | The exact browser origin allowed to call the API, without a trailing slash. Local-network origins on the same scheme and port are accepted in addition. |
 | `CONSOLE_LISTEN_LAN` | `false` | `true` makes both development servers listen on the local network as well as this machine, so colleagues can use the console. |
+| `CONSOLE_PUBLIC_ORIGIN`, `CONSOLE_TLS_CERT_FILE`, `CONSOLE_TLS_KEY_FILE` | unset | Production run mode: the https address people open, and the certificate and key this process uses to serve it. See [docs/PRODUCTION.md](docs/PRODUCTION.md). |
 | `CONSOLE_PORTAL_TOKEN` | unset | Optional token used only by the CLI read helper. The browser API never falls back to it. |
 
 ### Storage and background work

@@ -17,21 +17,61 @@ ROLLUP_FILES = (
 TRUE_WORDS = {"1", "true", "yes", "on"}
 
 
-def listen_on_lan(flag: bool) -> bool:
-    """--lan, or CONSOLE_LISTEN_LAN=true in the environment or the root .env file.
-
-    The environment wins over .env, as it does for the backend's own settings.
-    """
-    if flag:
-        return True
-    value = os.environ.get("CONSOLE_LISTEN_LAN")
+def env_setting(name: str) -> str:
+    """A CONSOLE_* value from the environment, else the root .env file (the environment wins)."""
+    value = os.environ.get(name)
     env_file = ROOT / ".env"
     if value is None and env_file.is_file():
         for line in env_file.read_text(encoding="utf-8").splitlines():
-            name, sep, raw = line.partition("=")
-            if sep and name.strip() == "CONSOLE_LISTEN_LAN":
+            key, sep, raw = line.partition("=")
+            if sep and key.strip() == name:
                 value = raw.split("#", 1)[0].strip().strip("'\"")
-    return (value or "").strip().lower() in TRUE_WORDS
+    return (value or "").strip()
+
+
+def listen_on_lan(flag: bool) -> bool:
+    """--lan, or CONSOLE_LISTEN_LAN=true in the environment or the root .env file."""
+    return flag or env_setting("CONSOLE_LISTEN_LAN").lower() in TRUE_WORDS
+
+
+def production_plan(lan_flag: bool, port: int | None) -> tuple[str, int, list[str]]:
+    """(host, port, extra uvicorn arguments) for `serve --production`, or SystemExit with the reason.
+
+    Production run mode needs the built frontend and an https address: either certificate files
+    for this process to serve HTTPS itself, or CONSOLE_PUBLIC_ORIGIN when a reverse proxy on this
+    machine terminates HTTPS in front of it.
+    """
+    cert, key = (
+        env_setting("CONSOLE_TLS_CERT_FILE"),
+        env_setting("CONSOLE_TLS_KEY_FILE"),
+    )
+    public = env_setting("CONSOLE_PUBLIC_ORIGIN")
+    if not (ROOT / "frontend" / "dist" / "index.html").is_file():
+        raise SystemExit(
+            "The frontend is not built. Run `npm run build` in frontend/ first."
+        )
+    if bool(cert) != bool(key):
+        raise SystemExit(
+            "Set both CONSOLE_TLS_CERT_FILE and CONSOLE_TLS_KEY_FILE, or neither."
+        )
+    if not public:
+        raise SystemExit(
+            "Set CONSOLE_PUBLIC_ORIGIN to the https address people will open, "
+            "for example https://console.example.com:8443. See docs/PRODUCTION.md."
+        )
+    if not public.lower().startswith("https://"):
+        raise SystemExit("CONSOLE_PUBLIC_ORIGIN must start with https://.")
+    if cert:
+        for name, path in (
+            ("CONSOLE_TLS_CERT_FILE", cert),
+            ("CONSOLE_TLS_KEY_FILE", key),
+        ):
+            if not Path(path).is_file():
+                raise SystemExit(f"{name} points to a file that does not exist.")
+        # Serving HTTPS itself means serving other computers: listen on the network.
+        return "0.0.0.0", port or 8443, ["--ssl-certfile", cert, "--ssl-keyfile", key]
+    # HTTPS is ended by a reverse proxy on this machine; stay on loopback unless told otherwise.
+    return ("0.0.0.0" if listen_on_lan(lan_flag) else "127.0.0.1"), port or 8000, []
 
 
 ORACLE_FILES = (
@@ -935,6 +975,11 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument(
+        "--production",
+        action="store_true",
+        help="Serve the built frontend over HTTPS from one process; see docs/PRODUCTION.md.",
+    )
+    parser.add_argument(
         "--lan",
         action="store_true",
         help="Also listen on the local network (default: this machine only). "
@@ -1687,6 +1732,11 @@ def main() -> None:
             log_name = f"{'fixture-backend' if fixture else 'backend'}-{port}.log"
         lan = listen_on_lan(arguments.lan)
         host = "0.0.0.0" if lan else "127.0.0.1"
+        tls_arguments: list[str] = []
+        if arguments.production:
+            host, port, tls_arguments = production_plan(arguments.lan, arguments.port)
+            lan = host != "127.0.0.1"
+            os.environ["CONSOLE_SERVE_FRONTEND"] = "true"
         command = [
             str(PYTHON),
             "-m",
@@ -1703,6 +1753,7 @@ def main() -> None:
             "8192",
             "--ws-max-queue",
             "2",
+            *tls_arguments,
         ]
         if arguments.background:
             runtime = ROOT / ".runtime"
@@ -1716,9 +1767,13 @@ def main() -> None:
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                 )
             where = (
-                f"http://127.0.0.1:{port} and http://<this-machine-LAN-IP>:{port}"
-                if lan
-                else f"http://127.0.0.1:{port} (this machine only)"
+                f"{env_setting('CONSOLE_PUBLIC_ORIGIN')} (production mode)"
+                if arguments.production
+                else (
+                    f"http://127.0.0.1:{port} and http://<this-machine-LAN-IP>:{port}"
+                    if lan
+                    else f"http://127.0.0.1:{port} (this machine only)"
+                )
             )
             print(
                 f"Backend listening on {where} (PID {process.pid}); startup log: .runtime/{log_name}."

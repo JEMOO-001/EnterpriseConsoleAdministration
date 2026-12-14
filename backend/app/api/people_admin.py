@@ -126,8 +126,21 @@ async def set_switch(request: Request, body: SwitchRequest) -> dict:
         local = host == "localhost"
     if not local:
         raise HTTPException(403, "This switch can only be changed from the machine running the Console.")
+    was = switch.enabled()
     switch.set_enabled(body.enabled)
-    return {"writes_enabled": switch.enabled()}
+    now = switch.enabled()
+    log = getattr(request.app.state, "audit_log", None)
+    if log is not None and now != was:
+        await log.record(
+            portal="",
+            actor="this machine",
+            area="settings",
+            action="people_writes_on" if now else "people_writes_off",
+            target="Changes to people",
+            outcome="done",
+            detail="Switched on from the machine running the Console." if now else "Switched off.",
+        )
+    return {"writes_enabled": now}
 
 
 @router.get("/switch")

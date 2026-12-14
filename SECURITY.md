@@ -31,11 +31,12 @@ and the report is credited unless you ask otherwise.
 The console is built for one trusted machine. These are known limits, not
 vulnerabilities, and are listed in the README's "Security model and limits" section:
 
-- It has no HTTPS or production server of its own. Both development servers listen on
-  `127.0.0.1` by default; `CONSOLE_LISTEN_LAN=true` (or `--lan` / `dev:lan`) opens them to
-  the local network so colleagues can share one console.
-- Anyone who can sign in to the console with a Portal account can use every console
-  feature that account's Portal privileges allow. There are no separate console roles yet.
+- The development servers speak plain HTTP and listen on `127.0.0.1` by default;
+  `CONSOLE_LISTEN_LAN=true` (or `--lan` / `dev:lan`) opens them to the local network so
+  colleagues can share one console. For a team, use production run mode over HTTPS
+  (`docs/PRODUCTION.md`).
+- Console roles are coarse: a person is *view only* or *can make changes*. Anyone who can
+  sign in and is not view-only can use every feature their Portal privileges allow.
 - Write actions are off by default and need explicit settings, a preview and a confirmation.
 
 Exposing the console beyond a trusted local network is unsupported.

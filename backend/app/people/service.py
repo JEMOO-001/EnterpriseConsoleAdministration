@@ -23,6 +23,8 @@ _SECRET = secrets.token_bytes(32)
 # One Portal member call: (label, path segments, path template, form) -> succeeded.
 RunStep = Callable[[str, tuple[str, ...], str, dict], Awaitable[bool]]
 MAX_OWNED = 1000
+# Refused before anything reached Portal: nothing changed, so nothing is recorded.
+_REFUSED_BEFORE_PORTAL = frozenset({"WRITES_OFF", "NOT_CONFIRMED", "PREVIEW_MISMATCH", "INVALID"})
 Op = Literal[
     "create_user",
     "import_users",
@@ -111,9 +113,12 @@ class PeopleAdmin:
         directory: "DirectoryService",
         confirm: Callable[[], None],
         writes_enabled: Callable[[], bool],
+        audit: "Callable[..., Awaitable[None]] | None" = None,
+        actor: tuple[str, str] = ("", ""),
     ) -> None:
         self._client, self._directory = client, directory
         self._confirm, self._writes_enabled = confirm, writes_enabled
+        self._audit, self._actor = audit, actor  # (portal, username) of the signed-in operator
 
     # ---- reads -------------------------------------------------------------------------
     async def roles(self) -> dict[str, str]:
@@ -368,6 +373,46 @@ class PeopleAdmin:
 
     # ---- applying ----------------------------------------------------------------------
     async def apply(self, change: Change, token: str, confirmed: bool) -> ApplyResult:
+        """Apply one previewed change and record how it ended in the Console activity log."""
+        try:
+            result = await self._apply(change, token, confirmed)
+        except SharingError as error:
+            if error.code not in _REFUSED_BEFORE_PORTAL:
+                await self._record(change, "failed", error.message)
+            raise
+        if result.failed:
+            await self._record(change, "partial" if result.done else "failed", "; ".join(result.failed))
+        else:
+            await self._record(change, "done", "; ".join(result.done))
+        return result
+
+    async def _record(self, change: Change, outcome: str, detail: str) -> None:
+        if self._audit is None:
+            return
+        op = change.op
+        await self._audit(
+            portal=self._actor[0],
+            actor=self._actor[1],
+            area="groups" if op.startswith("group_") else "roles" if op.startswith("role_") else "people",
+            action=op,
+            target=self._target(change),
+            outcome=outcome,
+            detail=detail,
+        )
+
+    @staticmethod
+    def _target(change: Change) -> str:
+        """Names only: never a password or the body of an imported file."""
+        if change.op == "import_users":
+            lines = [line for line in change.csv_text.splitlines() if line.strip()]
+            return f"{max(len(lines) - 1, 0)} users from CSV"
+        if change.op.startswith("group_"):
+            return change.title.strip() or change.group_id.strip() or change.username.strip()
+        if change.op.startswith("role_"):
+            return change.title.strip() or change.role_id.strip()
+        return change.username.strip()
+
+    async def _apply(self, change: Change, token: str, confirmed: bool) -> ApplyResult:
         if not self._writes_enabled():
             raise SharingError(
                 "WRITES_OFF", "Changes to people are switched off. Switch them on in Settings first.", 403
