@@ -1,24 +1,44 @@
-import { Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { JeanLayout } from './features/jean/JeanLayout'
-import { ConnectionsPage } from './features/jean/ConnectionsPage'
 import { ProblemsHistoryPage, ProblemsNowPage } from './features/jean/problems'
-import { PeoplePage } from './features/jean/PeoplePage'
-import { SharePage } from './features/jean/pages'
-import {
-  LogsPage,
-  MonitoringTabsPage,
-  ServersPage,
-  SettingsLayoutPage,
-} from './features/jean/pages'
-import { JeanHomePage } from './features/jean/HomePage'
 import { SetupWizardPage } from './features/jean/setup'
+import { JeanHomePage } from './features/jean/HomePage'
 import { JeanItemsPage } from './features/jean/ItemsPage'
-import { ItemShell } from './features/jean/ItemShell'
-import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { Needs } from './features/jean/Needs'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
+
+// Each big area loads when someone first opens it, so the first page stays small.
+const ConnectionsPage = lazy(() =>
+  import('./features/jean/ConnectionsPage').then((m) => ({ default: m.ConnectionsPage })),
+)
+const PeoplePage = lazy(() =>
+  import('./features/jean/PeoplePage').then((m) => ({ default: m.PeoplePage })),
+)
+const SharePage = lazy(() =>
+  import('./features/jean/pages').then((m) => ({ default: m.SharePage })),
+)
+const LogsPage = lazy(() => import('./features/jean/pages').then((m) => ({ default: m.LogsPage })))
+const MonitoringTabsPage = lazy(() =>
+  import('./features/jean/pages').then((m) => ({ default: m.MonitoringTabsPage })),
+)
+const ServersPage = lazy(() =>
+  import('./features/jean/pages').then((m) => ({ default: m.ServersPage })),
+)
+const SettingsLayoutPage = lazy(() =>
+  import('./features/jean/pages').then((m) => ({ default: m.SettingsLayoutPage })),
+)
+const ItemShell = lazy(() =>
+  import('./features/jean/ItemShell').then((m) => ({ default: m.ItemShell })),
+)
+const EasyInvestigatePage = lazy(() =>
+  import('./features/easy/EasyInvestigatePage').then((m) => ({ default: m.EasyInvestigatePage })),
+)
+
+function Later({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>
+}
 
 export default function App() {
   return (
@@ -34,36 +54,106 @@ export default function App() {
           <Route
             path="items/:itemId"
             element={
-              <Suspense fallback={null}>
+              <Later>
                 <ItemShell />
-              </Suspense>
+              </Later>
             }
           />
-          <Route path="items/:itemId/:tab" element={<ItemShell />} />
+          <Route
+            path="items/:itemId/:tab"
+            element={
+              <Later>
+                <ItemShell />
+              </Later>
+            }
+          />
           <Route path="problems" element={<ProblemsNowPage />} />
           <Route path="problems/history" element={<ProblemsHistoryPage />} />
           <Route element={<Needs capability="people" />}>
             <Route path="people" element={<Navigate to="/people/users" replace />} />
-            <Route path="people/:section" element={<PeoplePage />} />
+            <Route
+              path="people/:section"
+              element={
+                <Later>
+                  <PeoplePage />
+                </Later>
+              }
+            />
           </Route>
           <Route element={<Needs capability="admin" />}>
             <Route path="servers" element={<Navigate to="/servers/overview" replace />} />
-            <Route path="servers/:section" element={<ServersPage />} />
+            <Route
+              path="servers/:section"
+              element={
+                <Later>
+                  <ServersPage />
+                </Later>
+              }
+            />
             <Route path="logs" element={<Navigate to="/logs/portal" replace />} />
-            <Route path="logs/:section" element={<LogsPage />} />
+            <Route
+              path="logs/:section"
+              element={
+                <Later>
+                  <LogsPage />
+                </Later>
+              }
+            />
           </Route>
           <Route path="sharing" element={<Navigate to="/sharing/connections" replace />} />
-          <Route path="sharing/connections" element={<ConnectionsPage />} />
-          <Route path="sharing/share" element={<SharePage />} />
-          <Route path="investigate" element={<EasyInvestigatePage />} />
+          <Route
+            path="sharing/connections"
+            element={
+              <Later>
+                <ConnectionsPage />
+              </Later>
+            }
+          />
+          <Route
+            path="sharing/share"
+            element={
+              <Later>
+                <SharePage />
+              </Later>
+            }
+          />
+          <Route
+            path="investigate"
+            element={
+              <Later>
+                <EasyInvestigatePage />
+              </Later>
+            }
+          />
           <Route element={<Needs capability="admin" />}>
             <Route path="monitoring" element={<Navigate to="/monitoring/live" replace />} />
-            <Route path="monitoring/:section" element={<MonitoringTabsPage />} />
+            <Route
+              path="monitoring/:section"
+              element={
+                <Later>
+                  <MonitoringTabsPage />
+                </Later>
+              }
+            />
           </Route>
         </Route>
         <Route path="settings" element={<Navigate to="/settings/you" replace />} />
-        <Route path="settings/:section" element={<SettingsLayoutPage />} />
-        <Route path="setup" element={<SetupWizardPage />} />
+        <Route
+          path="settings/:section"
+          element={
+            <Later>
+              <SettingsLayoutPage />
+            </Later>
+          }
+        />
+        <Route
+          path="setup"
+          element={
+            <Later>
+              <SetupWizardPage />
+            </Later>
+          }
+        />
         <Route path="signin" element={<SignInPage />} />
       </Route>
       {/* The Easy UI used /content for the items list and /content/:itemId for
