@@ -84,10 +84,19 @@ class Settings(BaseSettings):
     )
 
     @classmethod
-    def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+    def settings_customise_sources(
+        cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings
+    ):
         # Order = priority: explicit arguments, environment, .env, then the in-app store, then defaults.
-        return (init_settings, env_settings, dotenv_settings, AppSettingsSource(settings_cls), file_secret_settings)
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            AppSettingsSource(settings_cls),
+            file_secret_settings,
+        )
 
+    # Placeholder until set in the setup guide (/setup) or CONSOLE_PORTAL_URL; there is no built-in Portal.
     portal_url: str = "https://portal.example.com/portal"
     expected_arcgis_version: str = "11.4"
     target_os: str = "Windows"
@@ -110,6 +119,10 @@ class Settings(BaseSettings):
     # Background execution of queued jobs and enabled schedules in this process.
     worker_enabled: bool = True
     trace_retention_days: int = Field(default=30, ge=1, le=365)
+    # Signed-in session length. Idle = minutes without content activity; max = hours from sign-in,
+    # also requested as the Portal token lifetime (Portal may grant less, which then wins).
+    session_idle_minutes: int = Field(default=15, ge=5, le=720)
+    session_max_hours: int = Field(default=1, ge=1, le=12)
     # JSON environment list, set by backend operators only. Discovery cannot modify it.
     inventory_targets: list[InventoryTarget] = Field(default_factory=list, max_length=MAX_INVENTORY_TARGETS)
     service_probes: list[ConfiguredServiceProbe] = Field(

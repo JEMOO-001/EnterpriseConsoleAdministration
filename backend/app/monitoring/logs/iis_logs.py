@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.agent.models import IisRecord
 from app.inventory.models import Observation
-from app.monitoring.hosts.host_models import HostMetricResult
+from app.monitoring.hosts.host_models import HOST_FAILURE_MESSAGES, HostMetricResult
 from app.monitoring.logs.log_codes import parse_log_codes
 from app.monitoring.logs.log_models import DiagnosticLog, LogLevel, LogQuery, LogSourceResult
 from app.monitoring.logs.log_projection import LEVELS
@@ -60,10 +60,11 @@ class IisLogProjector:
                     if report.availability == "setup_required"
                     else "unavailable",
                     failure=report.failure,
-                    # Keep the host read's own fixed message so the cause (timeout,
-                    # auth, invalid response, ...) is not replaced by a generic one.
-                    message=report.message
-                    or "The configured IIS agent snapshot is not available.",
+                    # Name the cause (timeout, auth, invalid response, ...) from the
+                    # failure code's fixed message, never the result's free text.
+                    message=HOST_FAILURE_MESSAGES[report.failure]
+                    if report.failure is not None
+                    else "The configured IIS agent snapshot is not available.",
                 )
             )
             return result

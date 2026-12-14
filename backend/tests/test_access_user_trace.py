@@ -258,9 +258,7 @@ def test_external_url_dependency_that_answers_is_reachable(
     fake = FakePortal()
     fake.application(item(SHARED, "shared"))
     fake.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
-    fake.overrides["/FeatureServer/0"] = lambda request: httpx.Response(
-        200, json={"currentVersion": 10.81}
-    )
+    fake.overrides["/FeatureServer/0"] = lambda request: httpx.Response(200, json={"currentVersion": 10.81})
     fake.shares[SHARED] = shares(other=[group(G1)])
     fake.profiles["bob"] = profile("bob", [group(G1)])
 

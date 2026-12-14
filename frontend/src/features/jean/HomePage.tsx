@@ -8,6 +8,7 @@ import { useConsoleSession } from '../auth/session-context'
 import { useHealthOverview } from '../easy/useHealthOverview'
 import { buildChanges, buildProblems, relativeTime } from '../easy/easy-builders'
 import { Card, Tag } from './kit'
+import { SetupBanner } from './setup'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -47,6 +48,7 @@ export function JeanHomePage() {
   const up = portal?.status === 'healthy'
   return (
     <>
+      <SetupBanner />
       <h1 className="j-title" style={{ fontSize: 40 }}>
         {greeting()}
         {name ? `, ${name}` : ''}.{' '}

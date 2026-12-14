@@ -117,6 +117,9 @@ def _wire_state(
         LoginRateLimiter(),
         configuration.portal_url,
     )
+    app.state.auth_service.configure_session(
+        configuration.session_idle_minutes, configuration.session_max_hours
+    )
     app.state.preview_limiter = PreviewRateLimiter()
     app.state.database_metrics = DatabaseMetricRuntime(configuration, gate=request_gate)
     app.state.host_metrics = HostMetricRuntime(

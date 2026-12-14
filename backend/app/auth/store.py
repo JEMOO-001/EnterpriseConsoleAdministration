@@ -62,12 +62,32 @@ class SessionStore:
     MAX_UNAUTHENTICATED = 256
 
     def __init__(
-        self, clock: Callable[[], float] = time.monotonic, wall_clock: Callable[[], float] = time.time
+        self,
+        clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], float] = time.time,
+        *,
+        idle_seconds: float | None = None,
+        absolute_seconds: float | None = None,
     ):
         self._clock = clock
         self._wall_clock = wall_clock
+        self.idle_seconds = self.IDLE_SECONDS
+        self.absolute_seconds = self.ABSOLUTE_SECONDS
+        self.configure(idle_seconds, absolute_seconds)
         self._records: dict[str, SessionRecord] = {}
         self._tokens: dict[str, SecretStr] = {}
+
+    def configure(self, idle_seconds: float | None = None, absolute_seconds: float | None = None) -> None:
+        """Change the session length. The idle limit applies to current sessions at once; the
+        absolute limit applies from the next sign-in (an existing deadline is never extended)."""
+        if idle_seconds is not None:
+            if not 60 <= idle_seconds <= 24 * 60 * 60:
+                raise ValueError("Idle timeout must be between 1 minute and 24 hours.")
+            self.idle_seconds = idle_seconds
+        if absolute_seconds is not None:
+            if not 60 <= absolute_seconds <= 24 * 60 * 60:
+                raise ValueError("Session limit must be between 1 minute and 24 hours.")
+            self.absolute_seconds = absolute_seconds
 
     @staticmethod
     def _key(session_id: str) -> str:
@@ -113,7 +133,7 @@ class SessionStore:
         self._discard(previous.key)
         session_id, record = self.issue("authenticated")
         record.identity = identity
-        record.deadline = record.last_seen + min(self.ABSOLUTE_SECONDS, portal_remaining)
+        record.deadline = record.last_seen + min(self.absolute_seconds, portal_remaining)
         self._tokens[record.key] = token
         return session_id, record
 
@@ -161,13 +181,13 @@ class SessionStore:
         idle deadline, whichever is earlier. Reading this never extends either deadline."""
         if record.state != "authenticated" or record.deadline is None:
             return None
-        ends = min(record.deadline, record.last_seen + self.IDLE_SECONDS)
+        ends = min(record.deadline, record.last_seen + self.idle_seconds)
         return datetime.fromtimestamp(self._wall_clock() + ends - self._clock(), UTC)
 
     def _expire_if_due(self, record: SessionRecord) -> None:
         now = self._clock()
         if record.state == "authenticated" and (
-            record.deadline is None or now >= record.deadline or now >= record.last_seen + self.IDLE_SECONDS
+            record.deadline is None or now >= record.deadline or now >= record.last_seen + self.idle_seconds
         ):
             self.expire(record.key)
 

@@ -64,6 +64,19 @@ HostFailure = Literal[
     "RESPONSE_TOO_LARGE",
     "SOURCES_DISABLED",
 ]
+# The one fixed, browser-safe message per host read failure. Projections reuse it
+# instead of a result's free-text message, so no upstream text can travel onwards.
+HOST_FAILURE_MESSAGES: dict[HostFailure, str] = {
+    "NOT_CONFIGURED": "No backend agent connection is configured for this source.",
+    "TLS_NOT_CONFIGURED": "A verified backend TLS context is required for this agent source.",
+    "AGENT_AUTH_FAILED": "The agent rejected its separate backend read credential.",
+    "AGENT_HTTP_FAILED": "The configured agent did not return a successful telemetry response.",
+    "TIMEOUT": "Host telemetry inspection stopped at its 10-second total time limit.",
+    "CONNECTION_FAILED": "The configured host telemetry agent could not be read.",
+    "INVALID_RESPONSE": "The agent response did not match the bounded telemetry contract.",
+    "RESPONSE_TOO_LARGE": "The agent response exceeded the telemetry byte limit.",
+    "SOURCES_DISABLED": "The agent has no enabled Windows or IIS source evidence.",
+}
 
 
 def with_restart_note(notes: tuple[str, ...]) -> tuple[str, ...]:

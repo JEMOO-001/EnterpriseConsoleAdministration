@@ -37,11 +37,11 @@ describe('mergeGroupLists', () => {
     const mine = [group({ id: '1'.repeat(32), title: 'Mine One' })]
     const extra = [
       group({ id: '1'.repeat(32), title: 'Mine One' }),
-      group({ id: '2'.repeat(32), title: 'Future of Egypt', member_type: null }),
+      group({ id: '2'.repeat(32), title: 'Future Cities', member_type: null }),
     ]
     assert.deepEqual(
       mergeGroupLists(mine, extra).map((entry) => entry.title),
-      ['Mine One', 'Future of Egypt'],
+      ['Mine One', 'Future Cities'],
     )
   })
 })

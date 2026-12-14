@@ -7,9 +7,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app.api.operations import Changer, Reader
+from app.auth.store import SessionLease
 from app.clients.sharing import SharingError
 from app.people import switch
-from app.people.service import ApplyResult, Change, Ownership, Preview
+from app.people.service import ApplyResult, Change, Ownership, PeopleAdmin, Preview
 
 router = APIRouter(prefix="/api/people-admin", tags=["people"])
 NO_STORE = {"Cache-Control": "no-store"}
@@ -25,7 +26,7 @@ class SwitchRequest(BaseModel):
     enabled: bool
 
 
-def _people(request: Request, lease):
+def _people(request: Request, lease: SessionLease) -> PeopleAdmin:
     return request.app.state.connections.people_admin(lease)
 
 
@@ -50,7 +51,9 @@ async def preview(request: Request, lease: Changer, change: Change) -> Preview:
 
 
 @router.get("/ownership", response_model=Ownership)
-async def ownership(request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]) -> Ownership:
+async def ownership(
+    request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]
+) -> Ownership:
     try:
         return await _people(request, lease).ownership(username)
     except SharingError as error:
@@ -58,7 +61,9 @@ async def ownership(request: Request, lease: Reader, username: Annotated[str, Qu
 
 
 @router.get("/member")
-async def member(request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]) -> dict:
+async def member(
+    request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]
+) -> dict:
     try:
         return await _people(request, lease).member(username)
     except SharingError as error:
@@ -66,16 +71,28 @@ async def member(request: Request, lease: Reader, username: Annotated[str, Query
 
 
 @router.get("/group")
-async def group(request: Request, lease: Reader, id: Annotated[str, Query(min_length=32, max_length=32, pattern="^[0-9a-fA-F]{32}$")]) -> dict:
+async def group(
+    request: Request,
+    lease: Reader,
+    id: Annotated[str, Query(min_length=32, max_length=32, pattern="^[0-9a-fA-F]{32}$")],
+) -> dict:
     try:
         service = _people(request, lease)
-        return {"group": await service.group_state(id.lower()), "people": await service.group_people(id.lower())}
+        return {
+            "group": await service.group_state(id.lower()),
+            "people": await service.group_people(id.lower()),
+        }
     except SharingError as error:
         raise _fail(error) from None
 
 
 @router.get("/role")
-async def role(request: Request, lease: Reader, id: Annotated[str, Query(min_length=1, max_length=64)], members: bool = True) -> dict:
+async def role(
+    request: Request,
+    lease: Reader,
+    id: Annotated[str, Query(min_length=1, max_length=64)],
+    members: bool = True,
+) -> dict:
     try:
         return await _people(request, lease).role_detail(id, members)
     except SharingError as error:

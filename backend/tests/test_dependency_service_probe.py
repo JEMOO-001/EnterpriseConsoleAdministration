@@ -1,11 +1,13 @@
 """Dependency inspection probes service addresses with no matching Portal item."""
 
 import asyncio
+from collections.abc import Callable
 
 import httpx
 
 from app.clients.sharing import SharingClient
 from app.content.extractor import ReferenceExtractor
+from app.content.models import DependencyNode, DependencyReport
 from app.content.service import ContentService
 from app.dependencies.probe_service import ServiceAddressProbe
 from app.dependencies.service import DependencyService
@@ -20,27 +22,27 @@ async def _public(_host: str) -> list[str] | None:
     return ["93.184.216.34"]
 
 
-def service(http, probe=True):
+def service(http: httpx.AsyncClient, probe: bool = True) -> DependencyService:
     return DependencyService(
         ContentService(SharingClient(http, PORTAL), ReferenceExtractor(PORTAL)),
         probe=ServiceAddressProbe(http, resolver=_public) if probe else None,
     )
 
 
-def run(peer, probe=True):
-    async def inner():
+def run(peer: Callable[[httpx.Request], httpx.Response], probe: bool = True) -> DependencyReport:
+    async def inner() -> DependencyReport:
         async with httpx.AsyncClient(transport=httpx.MockTransport(peer)) as http:
             return await service(http, probe).inspect(A)
 
     return asyncio.run(inner())
 
 
-def url_node(report):
+def url_node(report: DependencyReport) -> DependencyNode:
     return next(node for node in report.nodes if node.kind == "url")
 
 
-def test_probed_external_address_is_observed_and_counted_as_inspected():
-    def peer(request):
+def test_probed_external_address_is_observed_and_counted_as_inspected() -> None:
+    def peer(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith(f"/{A}/data"):
             return httpx.Response(
@@ -71,8 +73,8 @@ def test_probed_external_address_is_observed_and_counted_as_inspected():
     }
 
 
-def test_probed_external_address_that_does_not_answer_is_unavailable():
-    def peer(request):
+def test_probed_external_address_that_does_not_answer_is_unavailable() -> None:
+    def peer(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith(f"/{A}/data"):
             return httpx.Response(200, json={"operationalLayers": [{"url": EXTERNAL}]})
@@ -90,8 +92,8 @@ def test_probed_external_address_that_does_not_answer_is_unavailable():
     assert report.coverage.unavailable == 1
 
 
-def test_without_a_probe_url_nodes_stay_unverified():
-    def peer(request):
+def test_without_a_probe_url_nodes_stay_unverified() -> None:
+    def peer(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith(f"/{A}/data"):
             return httpx.Response(200, json={"operationalLayers": [{"url": EXTERNAL}]})

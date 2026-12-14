@@ -67,7 +67,8 @@ and their services, machines, data stores, gateways and certificates. A federate
 must have both its configured public and admin bases match the Portal's reported
 registration before the console will contact it, and discovered URLs never expand trust.
 Inspections are saved as private snapshots, and the snapshot is what the screen reopens
-later.
+later. The Services, Certificates and Gateways pages list what the latest
+saved snapshot found, read-only.
 
 **Logs and diagnostics.** Reads bounded Portal and Server log events, the console's own
 operation history, granted IIS agent snapshots, and saved warning collections. Log
@@ -118,8 +119,10 @@ browser (React SPA)  ──same origin──▶  FastAPI backend  ──fixed or
 - **Sessions stay on the backend.** Sign-in exchanges credentials with the Portal,
   verifies the returned identity, and keeps the Portal token server-side in an in-memory
   session. The browser gets an HttpOnly, `SameSite=Strict` cookie scoped to `/api`, plus a
-  CSRF token for mutations. Sessions end after 15 minutes without a content or directory
-  read, after at most one hour, or when the Portal rejects the token. Passwords are not
+  CSRF token for mutations. By default sessions end after 15 minutes without a content or
+  directory read, after at most one hour, or when the Portal rejects the token; **Settings,
+  Session** offers longer presets (the idle limit applies at once, the maximum from the next
+  sign-in, and the Portal token is requested for the same lifetime). Passwords are not
   retained, logged or renewed. A restart ends all sessions.
 - **Storage.** `.runtime/console.sqlite3` by default, PostgreSQL through
   `CONSOLE_DATABASE_URL` for a durable deployment. Operation records, collector runs,
@@ -272,9 +275,11 @@ python scripts/backend.py serve     # API on http://127.0.0.1:8000
 npm --prefix frontend run dev       # UI on  http://127.0.0.1:5173
 ```
 
-Open `http://127.0.0.1:5173`. The Portal address comes from `.env`, and you can also set
-it from **Settings, Connections**; that form only accepts saves from the machine running
-the console, so nobody can redirect your sign-in remotely. Then sign in with a Portal
+Open `http://127.0.0.1:5173`. On a first run the Home page links to the setup guide
+(`/setup`): Portal address, sign-in, Server and gateway addresses. The same values stay
+editable in **Settings, Connections**. A value in `.env` wins over the guide. Setup changes
+are only accepted from the machine running the console (loopback peer and local Origin),
+so nobody can redirect your sign-in remotely. Then sign in with a Portal
 account, or keep browsing anonymously to see only public content.
 
 `RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
@@ -286,7 +291,8 @@ root `.env` file, the console's own small settings store, and finally the defaul
 `backend/app/core/config.py`. Every setting is prefixed `CONSOLE_`.
 
 Two values are kept in `.runtime/` rather than in environment variables because they are
-per-machine choices: `app-settings.json` (the Portal address saved from the setup screen)
+per-machine choices: `app-settings.json` (the Portal address, Server and gateway addresses
+and session length saved from the setup guide or Settings)
 and `people-writes.json` (the member administration switch). Neither ever holds a secret.
 
 ### Core settings

@@ -407,10 +407,14 @@ def test_saved_gateway_exact_thresholds_and_partial_evidence_keep_other_positive
             assert response.status_code == 200, response.text
             page = response.json()
             assert page["verified_snapshot"] and page["limited"] and page["examined"] == 3
+            # An unreadable target stays visible as an unknown row (no dates) instead
+            # of being dropped; the readable targets keep their exact bands.
             assert [(row["target"], row["band"]) for row in page["records"]] == [
                 ("week", "warning"),
                 ("month", "normal"),
+                ("unreadable", "unknown"),
             ]
+            assert page["records"][2]["valid_until"] is None
             assert "Unknown" not in response.text  # Raw fact text is withheld, not echoed.
 
     asyncio.run(run())

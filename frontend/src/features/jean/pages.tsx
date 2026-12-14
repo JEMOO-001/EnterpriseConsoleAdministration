@@ -13,20 +13,9 @@ import { EasyMonitoringPage } from '../easy/EasyMonitoringPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
 import { AssistantCard } from './assistant'
-import { SetupCard } from './setup'
-import { Card, PageTitle, SubTabs, Tag } from './kit'
-
-function Planned({ phase, what }: { phase: number; what: string }) {
-  return (
-    <Card tone="lav">
-      <Tag tone="info">planned · phase {phase}</Tag>
-      <h2 style={{ fontSize: 24, margin: '12px 0 6px' }}>{what}</h2>
-      <p className="j-muted">
-        This page is designed and not built yet.
-      </p>
-    </Card>
-  )
-}
+import { SessionSettings, SetupCard, TargetsEditor } from './setup'
+import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
+import { Card, PageTitle, SubTabs } from './kit'
 
 const SERVER_TABS = ['overview', 'services', 'data-stores', 'machines', 'gateways', 'certificates', 'platform']
 const SERVER_LABEL: Record<string, string> = {
@@ -50,9 +39,9 @@ export function ServersPage() {
       {section === 'machines' ? <HostPage /> : null}
       {section === 'data-stores' ? <DatabasePage /> : null}
       {section === 'platform' ? <PerformancePage /> : null}
-      {['services', 'gateways', 'certificates'].includes(section) ? (
-        <Planned phase={6} what={`Servers > ${SERVER_LABEL[section]}`} />
-      ) : null}
+      {section === 'services' ? <ServicesSection /> : null}
+      {section === 'gateways' ? <GatewaysSection /> : null}
+      {section === 'certificates' ? <CertificatesSection /> : null}
     </>
   )
 }
@@ -107,11 +96,21 @@ export function SettingsLayoutPage() {
       ) : null}
       {section === 'connections' ? (
         <>
-          <SetupCard />
+          <p>
+            <Link className="j-btn2" to="/setup">
+              Open the setup guide
+            </Link>
+          </p>
+          <div className="j-grid">
+            <SetupCard />
+            <TargetsEditor kind="server" />
+            <TargetsEditor kind="gateway" />
+          </div>
+          <div style={{ height: 18 }} />
           <SettingsPage />
         </>
       ) : null}
-      {section === 'session' ? <Planned phase={8} what="Stay signed in while the browser is open" /> : null}
+      {section === 'session' ? <SessionSettings /> : null}
       {section === 'assistant' ? <AssistantCard /> : null}
     </>
   )

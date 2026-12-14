@@ -196,6 +196,7 @@ def test_step_metadata_comes_only_from_observed_item(native_sharing, monkeypatch
     portal.application(item(SHARED, native_sharing, item_type="Feature Service"))
     portal.data[APP]["missing"] = {"itemId": OWNED}
     portal.data[APP]["operationalLayers"] = [{"url": "https://external.test/FeatureServer/0"}]
+
     # The service probe runs for the external address: resolve its host to a
     # public address so the probe contacts the fake Portal, which answers
     # with an ArcGIS error for the unknown service.

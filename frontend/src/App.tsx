@@ -7,6 +7,7 @@ import { PeoplePage } from './features/jean/PeoplePage'
 import { SharePage } from './features/jean/pages'
 import { LogsPage, MonitoringTabsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
 import { JeanHomePage } from './features/jean/HomePage'
+import { SetupWizardPage } from './features/jean/setup'
 import { JeanItemsPage } from './features/jean/ItemsPage'
 import { ItemShell } from './features/jean/ItemShell'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
@@ -44,6 +45,7 @@ export default function App() {
         </Route>
         <Route path="settings" element={<Navigate to="/settings/you" replace />} />
         <Route path="settings/:section" element={<SettingsLayoutPage />} />
+        <Route path="setup" element={<SetupWizardPage />} />
         <Route path="signin" element={<SignInPage />} />
       </Route>
       {/* The Easy UI used /content for the items list and /content/:itemId for

@@ -29,7 +29,7 @@ HOST = "private-oracle-host.example"
 SERVICE = "PRIVATE_SERVICE_SENTINEL"
 USER = "C##PRIVATE_READER_SENTINEL"
 SECRET = "PRIVATE_ORACLE_CREDENTIAL_SENTINEL"
-SERVER_DN = "CN=private-oracle-host.example,O=Private Subject Sentinel,C=EG"
+SERVER_DN = "CN=private-oracle-host.example,O=Private Subject Sentinel,C=US"
 PRIVATE = (HOST, SERVICE, USER, SECRET, SERVER_DN, "Private Subject Sentinel")
 ACTOR = DatabaseMetricRuntime.actor(PORTAL, "alice")
 

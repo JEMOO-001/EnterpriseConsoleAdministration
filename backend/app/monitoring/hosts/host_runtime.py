@@ -18,6 +18,7 @@ from app.inventory.targets import TrustedTarget
 from app.monitoring.hosts.host_clock import ResponseClockBinding, new_clock_nonce
 from app.monitoring.hosts.host_clock_models import NO_VALIDATED_RESPONSE, HostClockObservation
 from app.monitoring.hosts.host_models import (
+    HOST_FAILURE_MESSAGES,
     ConfiguredHostReadGrant,
     ConfiguredHostSource,
     HostActor,
@@ -32,17 +33,7 @@ from app.monitoring.hosts.host_models import (
 
 log = logging.getLogger("portal_console.monitoring")
 
-_MESSAGES: dict[HostFailure, str] = {
-    "NOT_CONFIGURED": "No backend agent connection is configured for this source.",
-    "TLS_NOT_CONFIGURED": "A verified backend TLS context is required for this agent source.",
-    "AGENT_AUTH_FAILED": "The agent rejected its separate backend read credential.",
-    "AGENT_HTTP_FAILED": "The configured agent did not return a successful telemetry response.",
-    "TIMEOUT": "Host telemetry inspection stopped at its 10-second total time limit.",
-    "CONNECTION_FAILED": "The configured host telemetry agent could not be read.",
-    "INVALID_RESPONSE": "The agent response did not match the bounded telemetry contract.",
-    "RESPONSE_TOO_LARGE": "The agent response exceeded the telemetry byte limit.",
-    "SOURCES_DISABLED": "The agent has no enabled Windows or IIS source evidence.",
-}
+_MESSAGES: dict[HostFailure, str] = HOST_FAILURE_MESSAGES
 
 
 class HostReadDenied(Exception):
@@ -78,8 +69,8 @@ def _incomplete_sections(telemetry: AgentTelemetry) -> list[str]:
             *windows.disks,
             *windows.network,
             *windows.disk_latency,
-            *( (windows.handles,) if windows.handles is not None else ()),
-            *( (windows.restart_indicators,) if windows.restart_indicators is not None else ()),
+            *((windows.handles,) if windows.handles is not None else ()),
+            *((windows.restart_indicators,) if windows.restart_indicators is not None else ()),
         )
     ):
         sections.append("Windows partial")
@@ -263,9 +254,7 @@ class HostMetricRuntime:
         except (TimeoutError, httpx.TimeoutException):
             result.failure, result.message = "TIMEOUT", _MESSAGES["TIMEOUT"]
         except Exception as error:
-            log.warning(
-                "Host metric read failed for source %s: %s", source_ref, type(error).__name__
-            )
+            log.warning("Host metric read failed for source %s: %s", source_ref, type(error).__name__)
             # Session/auth errors must outrank source faults at the final confirmation.
             result.failure, result.message = "CONNECTION_FAILED", _MESSAGES["CONNECTION_FAILED"]
         try:

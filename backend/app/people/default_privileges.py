@@ -9,18 +9,40 @@ member is an administrator and is otherwise reported as unavailable.
 """
 
 USER = [
-    "portal:user:viewOrgUsers", "portal:user:createGroup", "portal:user:joinGroup", "portal:user:viewOrgGroups",
-    "portal:user:createItem", "portal:user:viewOrgItems", "portal:user:shareToGroup", "portal:user:shareToOrg",
-    "portal:user:shareToPublic", "portal:user:shareGroupToOrg", "portal:user:shareGroupToPublic",
-    "premium:user:geocode", "premium:user:networkanalysis", "premium:user:spatialanalysis",
-    "premium:user:geoenrichment", "features:user:edit",
+    "portal:user:viewOrgUsers",
+    "portal:user:createGroup",
+    "portal:user:joinGroup",
+    "portal:user:viewOrgGroups",
+    "portal:user:createItem",
+    "portal:user:viewOrgItems",
+    "portal:user:shareToGroup",
+    "portal:user:shareToOrg",
+    "portal:user:shareToPublic",
+    "portal:user:shareGroupToOrg",
+    "portal:user:shareGroupToPublic",
+    "premium:user:geocode",
+    "premium:user:networkanalysis",
+    "premium:user:spatialanalysis",
+    "premium:user:geoenrichment",
+    "features:user:edit",
 ]
-PUBLISHER = sorted(set(USER + [
-    "portal:publisher:publishFeatures", "portal:publisher:publishTiles", "portal:publisher:publishScenes",
-    "portal:publisher:publishDynamicImagery", "portal:publisher:publishServerServices",
-    "portal:publisher:publishKnowledgeGraph", "portal:publisher:registerDataStores",
-    "portal:publisher:bulkPublishFromDataStores", "portal:publisher:PublishVideo",
-    "portal:publisher:publishLivestreamVideo", "premium:publisher:rasteranalysis",
-]))
+PUBLISHER = sorted(
+    set(
+        USER
+        + [
+            "portal:publisher:publishFeatures",
+            "portal:publisher:publishTiles",
+            "portal:publisher:publishScenes",
+            "portal:publisher:publishDynamicImagery",
+            "portal:publisher:publishServerServices",
+            "portal:publisher:publishKnowledgeGraph",
+            "portal:publisher:registerDataStores",
+            "portal:publisher:bulkPublishFromDataStores",
+            "portal:publisher:PublishVideo",
+            "portal:publisher:publishLivestreamVideo",
+            "premium:publisher:rasteranalysis",
+        ]
+    )
+)
 
 DEFAULT_SETS: dict[str, list[str]] = {"org_user": sorted(USER), "org_publisher": PUBLISHER}

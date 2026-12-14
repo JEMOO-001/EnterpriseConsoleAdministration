@@ -20,7 +20,12 @@ USER_TYPES: dict[str, str] = {
     "Professional": "GISProfessionalStdUT",
     "Professional Plus": "GISProfessionalAdvUT",
 }
-USER_TYPE_ALIASES = {"dataeditor": None, "editor": "editorUT", "fieldworker": "fieldWorkerUT", "mobileworker": "fieldWorkerUT"}
+USER_TYPE_ALIASES = {
+    "dataeditor": None,
+    "editor": "editorUT",
+    "fieldworker": "fieldWorkerUT",
+    "mobileworker": "fieldWorkerUT",
+}
 
 DEFAULT_ROLES: dict[str, str] = {
     "org_admin": "Administrator",
@@ -84,21 +89,36 @@ def resolve_user_type(value: str) -> str | None:
 
 def validate_row(row: Row, roles: dict[str, str]) -> Row:
     row.errors = []
-    for label, value in (("First name", row.first_name), ("Last name", row.last_name), ("Email", row.email),
-                         ("Username", row.username), ("Password", row.password), ("Role", row.role), ("User type", row.user_type)):
+    for label, value in (
+        ("First name", row.first_name),
+        ("Last name", row.last_name),
+        ("Email", row.email),
+        ("Username", row.username),
+        ("Password", row.password),
+        ("Role", row.role),
+        ("User type", row.user_type),
+    ):
         if not str(value).strip():
             row.errors.append(f"{label} is required.")
     if row.email and not EMAIL.fullmatch(row.email.strip()):
         row.errors.append("Email is not valid.")
     if row.username and not USERNAME.fullmatch(row.username.strip()):
         row.errors.append("Username must be 6 to 24 characters: letters, digits, @ . _ -")
-    if row.password and (len(row.password) < 8 or not re.search(r"\d", row.password) or not re.search(r"[A-Za-z]", row.password)):
+    if row.password and (
+        len(row.password) < 8
+        or not re.search(r"\d", row.password)
+        or not re.search(r"[A-Za-z]", row.password)
+    ):
         row.errors.append("Password needs 8 or more characters with a letter and a digit.")
     if row.role and row.role not in roles:
         row.errors.append("Role is not one of this Portal's roles.")
     if row.user_type and row.user_type not in USER_TYPES.values():
         row.errors.append("User type is not available.")
-    if row.role in DEFAULT_ROLES and row.user_type in ALLOWED_DEFAULT_ROLES and row.role not in ALLOWED_DEFAULT_ROLES[row.user_type]:
+    if (
+        row.role in DEFAULT_ROLES
+        and row.user_type in ALLOWED_DEFAULT_ROLES
+        and row.role not in ALLOWED_DEFAULT_ROLES[row.user_type]
+    ):
         row.errors.append(f"{roles.get(row.role, row.role)} cannot be used with this user type.")
     return row
 
@@ -119,7 +139,9 @@ def parse_csv(text: str, roles: dict[str, str]) -> list[Row]:
     if [_norm(h) for h in header] != [_norm(h) for h in HEADER]:
         raise ValueError("The first line must be: " + ",".join(HEADER))
     if len(lines) - 1 > 200:
-        raise ValueError("Up to 200 members per file here. Split the file, or use Portal's CreateUsers utility.")
+        raise ValueError(
+            "Up to 200 members per file here. Split the file, or use Portal's CreateUsers utility."
+        )
     rows: list[Row] = []
     for line in lines[1:]:
         cells = [cell.strip() for cell in line] + [""] * (7 - len(line))
@@ -130,7 +152,9 @@ def parse_csv(text: str, roles: dict[str, str]) -> list[Row]:
         if (role_id is None or type_id is None) and swapped_role and swapped_type:
             # Esri: Creator/Viewer are user types, Data Editor/Publisher are roles. Columns look swapped.
             row.role, row.user_type = swapped_role, swapped_type
-            row.notes.append(f'"{role_text}" is a user type and "{type_text}" is a role, so the two columns were read swapped.')
+            row.notes.append(
+                f'"{role_text}" is a user type and "{type_text}" is a role, so the two columns were read swapped.'
+            )
         elif role_id is None and swapped_type is None and type_id is not None:
             row.user_type = type_id
             row.errors.append(f'Role "{role_text}" is not a role of this Portal.')

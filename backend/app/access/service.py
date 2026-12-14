@@ -77,7 +77,9 @@ class AccessService:
                 if node.state == "observed":
                     next_step = "No change is needed for this address: the service answered when checked."
                 elif node.state == "unavailable":
-                    next_step = "Check the service itself: it did not answer when checked. Sharing is not the cause."
+                    next_step = (
+                        "Check the service itself: it did not answer when checked. Sharing is not the cause."
+                    )
                 else:
                     next_step = "Check the referenced endpoint using the intended user's session."
             elif node.item:

@@ -1,5 +1,5 @@
 import { authApi } from './auth.ts'
-import { ConsoleReadError } from './session-read.ts'
+import { ConsoleReadError, safeConsoleFailure } from './session-read.ts'
 import {
   REQUEST_START_MAX,
   evaluationRequest,
@@ -88,7 +88,7 @@ export async function readRecordedAlert(
     return await ownedRead(context, path, signal)
   } catch (error) {
     signal.throwIfAborted()
-    if (error instanceof ConsoleReadError) throw error
+    if (error instanceof ConsoleReadError) throw safeConsoleFailure(error, fallback)
     if (error instanceof RecordedAccountChanged) throw new RecordedAccountChanged()
     throw new Error(fallback)
   }

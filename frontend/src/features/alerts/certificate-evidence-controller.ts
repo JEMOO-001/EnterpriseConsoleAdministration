@@ -1,3 +1,4 @@
+import { ConsoleReadError } from '../../api/session-read.ts'
 import { certificateEvidenceApi } from '../../api/certificate-evidence.ts'
 import type { CertificatePage } from '../../api/certificate-evidence.ts'
 interface State {
@@ -52,7 +53,7 @@ export class CertificateEvidenceController {
         this.update({
           busy: false,
           error:
-            error instanceof Error
+            error instanceof ConsoleReadError
               ? error.message
               : 'Saved certificate evidence is unavailable. Current state remains unknown.',
         })

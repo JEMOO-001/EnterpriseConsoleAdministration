@@ -23,6 +23,16 @@ class AuthService:
         self._limiter = limiter
         self._portal_url = portal_url
 
+    def configure_session(self, idle_minutes: int, max_hours: int) -> None:
+        """Apply a new session length without a restart; see SessionStore.configure."""
+        self._store.configure(idle_minutes * 60, max_hours * 60 * 60)
+        self._client.token_minutes = max_hours * 60
+
+    @property
+    def session_length(self) -> tuple[int, int]:
+        """(idle minutes, maximum hours) currently in force."""
+        return int(self._store.idle_seconds // 60), int(self._store.absolute_seconds // 3600)
+
     def status(self, session_id: str | None) -> tuple[SessionStatus, str | None]:
         """Report the session without extending its idle timeout; may issue a pre-auth context."""
         if not session_id:
@@ -125,5 +135,5 @@ class AuthService:
             if identity and record.state == "authenticated"
             else None,
             expires_at=self._store.expires_at(record),
-            idle_timeout_minutes=SessionStore.IDLE_SECONDS // 60,
+            idle_timeout_minutes=int(self._store.idle_seconds // 60),
         )
