@@ -282,6 +282,11 @@ are only accepted from the machine running the console (loopback peer and local 
 so nobody can redirect your sign-in remotely. Then sign in with a Portal
 account, or keep browsing anonymously to see only public content.
 
+Both servers listen on this machine only (`127.0.0.1`) by default. To share the console
+with colleagues on a trusted local network, set `CONSOLE_LISTEN_LAN=true` in `.env` (or
+start the servers with `--lan` and `dev:lan`). Each person signs in with their own Portal
+account; setup changes still only work on the machine running the console.
+
 `RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
 
 ## Configuration
@@ -307,6 +312,7 @@ and `people-writes.json` (the member administration switch). Neither ever holds 
 | `CONSOLE_SLOW_THRESHOLD_MS` | `2000` | Response time above which a check is reported Slow, 100 to 30000. |
 | `CONSOLE_CA_BUNDLE` | empty | Path to a CA bundle on the console host when your Portal uses a private certificate authority. TLS verification is always on. |
 | `CONSOLE_ORIGIN` | `http://127.0.0.1:5173` | The exact browser origin allowed to call the API, without a trailing slash. Local-network origins on the same scheme and port are accepted in addition. |
+| `CONSOLE_LISTEN_LAN` | `false` | `true` makes both development servers listen on the local network as well as this machine, so colleagues can use the console. |
 | `CONSOLE_PORTAL_TOKEN` | unset | Optional token used only by the CLI read helper. The browser API never falls back to it. |
 
 ### Storage and background work
@@ -317,6 +323,7 @@ and `people-writes.json` (the member administration switch). Neither ever holds 
 | `CONSOLE_DATABASE_MIGRATE_ON_START` | `true` | Apply versioned migrations at startup. Set `false` when the runtime account is least-privilege and migrations run separately with `python scripts/backend.py migrate`. |
 | `CONSOLE_WORKER_ENABLED` | `true` | Run queued jobs and enabled schedules inside this process. No network work starts until an operator queues or schedules it. |
 | `CONSOLE_TRACE_RETENTION_DAYS` | `30` | Delete finished operations and jobs older than this, 1 to 365. |
+| `CONSOLE_SESSION_IDLE_MINUTES`, `CONSOLE_SESSION_MAX_HOURS` | `15`, `1` | Console sign-in idle timeout (5 to 720 minutes) and absolute limit (1 to 12 hours). Also settable in **Settings, Session**; a value here wins. |
 | `CONSOLE_COLLECTOR_USERNAME`, `CONSOLE_COLLECTOR_TOKEN`, `CONSOLE_COLLECTOR_TOKEN_EXPIRES_AT` | unset | A separate Portal identity for unattended collectors. Set all three together or none. The expiry must carry a timezone. Browser sessions are never reused for scheduled work. |
 
 ### Inventory and monitoring targets
@@ -342,7 +349,7 @@ Nothing in this table is on by default. Each row is a separate, deliberate decis
 | --- | --- | --- |
 | `CONSOLE_GROUP_SHARING_ENABLED` | `false` | Enables the item sharing action (share and unshare). |
 | `CONSOLE_GROUP_SHARING_READ_ONLY` | `true` | Keeps the sharing action at preview only, even when enabled. |
-| `CONSOLE_GROUP_SHARING_GRANTS` | `[]` | Exact grants: Portal URL, case-sensitive verified username, and source. |
+| `CONSOLE_GROUP_SHARING_GRANTS` | `[]` | Exact grants: Portal URL, case-sensitive verified username, item id, group id and operation (`share` or `unshare`). |
 | `CONSOLE_DATA_VALIDATION_ENABLED` | `false` | Enables Data Store validation against a configured server. |
 | `CONSOLE_DATA_VALIDATION_GRANTS` | `[]` | Exact grants for the validation operation. |
 | `CONSOLE_DATA_VALIDATION_MACHINES` | `[]` | Named store and machine selectors the validation may target. |
@@ -390,8 +397,8 @@ generic "run this request" endpoint.
 - **One destination.** The console talks only to the configured Portal base URL and to
   explicitly configured inventory bases. Discovery never adds a trusted host, and foreign
   or external URLs in item data are recorded as evidence and never contacted.
-- **Local only by design.** Both development servers listen on local interfaces. Use this
-  on a trusted machine and a trusted local network, do not port-forward it, and do not
+- **Local only by design.** Both development servers listen on this machine only unless
+  `CONSOLE_LISTEN_LAN=true` (or `--lan` / `dev:lan`) is set. Use this on a trusted machine and a trusted local network, do not port-forward it, and do not
   expose it beyond the LAN. Remote administration needs authentication in front of it,
   HTTPS termination, authorization, durable audit storage and the applicable deployment
   checks.
@@ -477,7 +484,7 @@ docs/               Engineering notes, contracts, limits and per-increment evide
 `docs/` is the deep end: each capability has a page that states what it does, what it
 refuses to claim, and how it was verified. Start with
 [implementation status](docs/implementation-status.md), the [roadmap](docs/roadmap.md) and
-the [full specification](docs/spec/portal-console-full-spec.md).
+the [full specification](docs/spec/enterprise-console-full-spec.md).
 
 ## License
 
