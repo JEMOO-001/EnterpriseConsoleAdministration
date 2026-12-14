@@ -12,7 +12,7 @@ new checkout, complete the first-time setup below first.
 ### Terminal 1, backend
 
 ```bash
-cd /path/to/portal-console
+cd /path/to/enterprise-console
 python scripts/backend.py serve
 ```
 
@@ -22,7 +22,7 @@ The project helper uses the root `.venv` automatically; activating it is unneces
 ### Terminal 2, frontend
 
 ```bash
-cd /path/to/portal-console/frontend
+cd /path/to/enterprise-console/frontend
 npm run dev
 ```
 
@@ -32,6 +32,22 @@ WebSockets to the backend on port 8000.
 The backend's `CONSOLE_ORIGIN` setting must match the exact browser address, with no
 trailing slash. The default is `http://127.0.0.1:5173`. Use that address consistently;
 `localhost` and `127.0.0.1` are different browser origins.
+
+### Share it with colleagues (optional)
+
+By default both servers accept connections from this machine only. To let other people on
+a trusted local network use the console, add this line to `.env` and restart both servers:
+
+```dotenv
+CONSOLE_LISTEN_LAN=true
+```
+
+(For a one-off, `python scripts/backend.py serve --lan` and `npm run dev:lan` do the same.)
+Colleagues browse to `http://<this-machine-LAN-IP>:5173` and sign in with their own Portal
+account, so each person can do only what their Portal role allows. Setup and connection
+changes still only work on this machine. The console has no roles of its own yet, and
+the connection is plain HTTP. Do not do this on an untrusted
+network, and never port-forward the console to the internet.
 
 ### Stop or restart
 

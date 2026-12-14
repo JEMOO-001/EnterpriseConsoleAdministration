@@ -14,6 +14,26 @@ ROLLUP_FILES = (
     "app/monitoring/usage/usage_rollups.py",
     "tests/test_monitoring_rollup_domain.py",
 )
+TRUE_WORDS = {"1", "true", "yes", "on"}
+
+
+def listen_on_lan(flag: bool) -> bool:
+    """--lan, or CONSOLE_LISTEN_LAN=true in the environment or the root .env file.
+
+    The environment wins over .env, as it does for the backend's own settings.
+    """
+    if flag:
+        return True
+    value = os.environ.get("CONSOLE_LISTEN_LAN")
+    env_file = ROOT / ".env"
+    if value is None and env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            name, sep, raw = line.partition("=")
+            if sep and name.strip() == "CONSOLE_LISTEN_LAN":
+                value = raw.split("#", 1)[0].strip().strip("'\"")
+    return (value or "").strip().lower() in TRUE_WORDS
+
+
 ORACLE_FILES = (
     "app/monitoring/hosts/oracle_transport.py",
     "app/monitoring/hosts/oracle_worker.py",
@@ -915,6 +935,12 @@ def main() -> None:
     )
     parser.add_argument("--background", action="store_true")
     parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="Also listen on the local network (default: this machine only). "
+        "CONSOLE_LISTEN_LAN=true in .env does the same.",
+    )
+    parser.add_argument(
         "--port", type=int, help="Override the development server port."
     )
     parser.add_argument(
@@ -1659,14 +1685,16 @@ def main() -> None:
         log_name = "fixture-backend.log" if fixture else "backend.log"
         if arguments.port is not None:
             log_name = f"{'fixture-backend' if fixture else 'backend'}-{port}.log"
+        lan = listen_on_lan(arguments.lan)
+        host = "0.0.0.0" if lan else "127.0.0.1"
         command = [
             str(PYTHON),
             "-m",
             "uvicorn",
             module,
             "--host",
-            # Listen on all interfaces: localhost and this machine's local network.
-            "0.0.0.0",
+            # This machine only by default; --lan also listens on the local network.
+            host,
             "--port",
             str(port),
             "--no-server-header",
@@ -1687,10 +1715,13 @@ def main() -> None:
                     stderr=log,
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                 )
+            where = (
+                f"http://127.0.0.1:{port} and http://<this-machine-LAN-IP>:{port}"
+                if lan
+                else f"http://127.0.0.1:{port} (this machine only)"
+            )
             print(
-                f"Backend listening on all local interfaces: http://127.0.0.1:{port} "
-                f"and http://<this-machine-LAN-IP>:{port} (PID {process.pid}); "
-                f"startup log: .runtime/{log_name}."
+                f"Backend listening on {where} (PID {process.pid}); startup log: .runtime/{log_name}."
             )
         else:
             subprocess.run(command, cwd=BACKEND, check=True)

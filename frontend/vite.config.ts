@@ -1,13 +1,20 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-export default defineConfig({
+// CONSOLE_LISTEN_LAN=true in the project's root .env (or the environment) is the
+// same switch the backend reads, so one line opens both servers to the local network.
+const lanSetting = (mode: string): boolean => {
+  const value = loadEnv(mode, '..', 'CONSOLE_').CONSOLE_LISTEN_LAN ?? ''
+  return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase())
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
-    // Listen on all interfaces: localhost and this machine's local network.
-    // The browser opens http://127.0.0.1:5173 or http://<LAN-IP>:5173, and
-    // /api is proxied server-side to the backend, so the page and the API
-    // stay same-origin on both addresses.
-    host: true,
+    // This machine only by default. CONSOLE_LISTEN_LAN=true or `npm run dev:lan`
+    // also listens on the local network, so http://<LAN-IP>:5173 works too. /api
+    // is proxied server-side to the backend, so the page and the API stay
+    // same-origin on either address.
+    host: lanSetting(mode) ? '0.0.0.0' : '127.0.0.1',
     port: 5173,
     strictPort: true,
     proxy: {
@@ -24,4 +31,4 @@ export default defineConfig({
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     },
   },
-})
+}))
