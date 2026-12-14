@@ -20,6 +20,7 @@ From the project root:
 ```bash
 python scripts/backend.py check --slice <name>   # backend lint, types and tests
 python scripts/typecheck.py                      # mypy: fails on new type problems
+python scripts/test_shard.py 1 4               # one quarter of the backend tests (CI runs all four)
 python scripts/backend.py probe                  # two real read-only GET requests
 python scripts/backend.py content                # one real search, allowlisted summary only
 ```
