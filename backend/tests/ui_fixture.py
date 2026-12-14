@@ -236,7 +236,8 @@ def _inner(request: httpx.Request) -> httpx.Response:
             json={
                 "username": username,
                 "fullName": "Synthetic fixture account",
-                "role": "org_admin" if username == "fixture-owner" else "org_user",
+                # Both fixture accounts are administrators: these tests check that one operator's records stay private from another.
+                "role": "org_admin",
                 "orgId": "fixture-org",
                 "disabled": False,
             },
