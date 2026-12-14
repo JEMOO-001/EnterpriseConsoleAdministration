@@ -18,6 +18,7 @@ import { ActivityPanel } from './ActivityPage'
 import { SessionSettings, SetupCard, TargetsEditor } from './setup'
 import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
 import { Card, PageTitle, SubTabs } from './kit'
+import { MovePlanCard } from './MovePlan'
 
 const SERVER_TABS = ['overview', 'services', 'data-stores', 'machines', 'gateways', 'certificates']
 const SERVER_LABEL: Record<string, string> = {
@@ -42,9 +43,19 @@ export function ServersPage() {
       />
       {section === 'overview' ? <HealthPage mode="overview" /> : null}
       {section === 'machines' ? <HostPage /> : null}
-      {section === 'data-stores' ? <DatabasePage /> : null}
+      {section === 'data-stores' ? (
+        <>
+          <DatabasePage />
+          <MovePlanCard kind="data-store" />
+        </>
+      ) : null}
       {section === 'services' ? <ServicesSection /> : null}
-      {section === 'gateways' ? <GatewaysSection /> : null}
+      {section === 'gateways' ? (
+        <>
+          <GatewaysSection />
+          <MovePlanCard kind="gateway" />
+        </>
+      ) : null}
       {section === 'certificates' ? <CertificatesSection /> : null}
     </>
   )

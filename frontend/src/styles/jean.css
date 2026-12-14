@@ -33,7 +33,7 @@
   flex-wrap: wrap;
 }
 .j-nav a {
-  color: #6f685e;
+  color: #5f574d;
   text-decoration: none;
   padding: 6px 10px;
   border-radius: 99px;
@@ -385,7 +385,7 @@
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #6f685e;
+  color: #5f574d;
   margin: 0 0 5px 2px;
 }
 .j-two {
@@ -425,7 +425,7 @@
 .j-priv-only {
   margin-left: auto;
   font-size: 13px;
-  color: #6f685e;
+  color: #5f574d;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -533,7 +533,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   margin-bottom: 3px;
-  color: #6f685e;
+  color: #5f574d;
 }
 .j-ba-before {
   background: #f4f1ec;
@@ -1343,4 +1343,8 @@
 }
 .j-main a:not([class]) {
   color: #a8320b;
+}
+
+.j-plan {
+  margin-top: 18px;
 }
