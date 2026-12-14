@@ -130,7 +130,8 @@ def test_context_preview_uses_real_scoped_reads_and_owner_private_storage_and_co
             foreign_retained = await reader.get(
                 "/api/monitoring/latest", params={"source": SERVER["key"], "kind": "logs"}
             )
-            assert foreign_retained.status_code == 200 and foreign_retained.json() is None
+            # A non-administrator no longer reaches monitoring at all (see app.auth.access).
+            assert foreign_retained.status_code == 403 and foreign_retained.json()["code"] == "NOT_PERMITTED"
             # A native Server request hash is not a Console trace identifier.
             assert (await owner.get(f"/api/traces/{result['logs'][0]['request_ref']}")).status_code == 404
             calls.clear()

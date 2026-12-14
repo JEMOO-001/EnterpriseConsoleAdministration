@@ -70,7 +70,7 @@ class BrowserNativePeer(GovernedPeer):
                 json={
                     "username": "bob",
                     "fullName": "Bob",
-                    "role": "org_user",
+                    "role": "org_admin",
                     "disabled": False,
                     "orgId": self.organization,
                 },

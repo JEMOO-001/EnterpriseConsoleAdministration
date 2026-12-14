@@ -1702,7 +1702,7 @@ def main() -> None:
             "pytest",
             "-q",
             "--tb=short",
-            "--maxfail=3",
+            f"--maxfail={os.environ.get('CONSOLE_PYTEST_MAXFAIL', '3')}",
             "--basetemp",
             str(basetemp),
             *tests,

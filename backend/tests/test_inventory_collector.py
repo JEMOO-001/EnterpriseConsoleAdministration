@@ -101,7 +101,7 @@ def test_mismatched_backend_identity_fails_without_collecting_or_saving_a_snapsh
             if "synthetic-token" in request.headers.get("X-Esri-Authorization", "")
             else "intruder",
             "disabled": False,
-            "role": "org_user",
+            "role": "org_admin",
         }
     )
 

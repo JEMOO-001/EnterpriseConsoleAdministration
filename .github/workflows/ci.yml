@@ -39,6 +39,8 @@ jobs:
     timeout-minutes: 45
     env:
       NO_PROXY: localhost,127.0.0.1
+      # Show every failure in one run instead of stopping after three.
+      CONSOLE_PYTEST_MAXFAIL: "50"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
