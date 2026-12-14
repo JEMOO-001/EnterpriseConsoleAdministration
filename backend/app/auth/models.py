@@ -14,6 +14,8 @@ class SessionIdentity(BaseModel):
     full_name: str
     role: str
     org_id: str | None
+    # What this person's Portal role lets them use here: "admin", "people", "people:<change>".
+    capabilities: list[str] = []
 
 
 class SessionStatus(BaseModel):

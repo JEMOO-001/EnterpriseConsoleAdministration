@@ -1,6 +1,7 @@
 import hmac
 import logging
 
+from app.auth.access import Access
 from app.auth.errors import ConsoleAuthError, csrf_rejected, sign_in_required
 from app.auth.limiter import LoginRateLimiter
 from app.auth.models import LoginCredentials, SessionIdentity, SessionStatus
@@ -131,6 +132,7 @@ class AuthService:
                 full_name=identity.full_name,
                 role=identity.role,
                 org_id=identity.org_id,
+                capabilities=Access(identity.role, frozenset(identity.privileges)).capabilities(),
             )
             if identity and record.state == "authenticated"
             else None,

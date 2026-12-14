@@ -171,65 +171,58 @@ def test_signed_in_operators_read_the_same_record_and_anonymous_visitors_cannot(
     run(scenario())
 
 
-def test_view_only_people_cannot_start_a_change_and_operators_can(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.auth import roles
-    from tests.operations_support import FakePortal, browser, console, post, route_outbound, sign_in
+def test_a_publisher_cannot_use_people_or_the_admin_areas_and_an_administrator_can(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.operations_support import ROLE_FOR, FakePortal, browser, console, post, route_outbound, sign_in
 
     route_outbound(monkeypatch, FakePortal())
-    roles.write("operator", {"bob": "viewer"})
+    ROLE_FOR["pat"] = ("org_publisher", ["portal:publisher:publishFeatures", "portal:user:createItem"])
+    ROLE_FOR["hr"] = ("custom_hr", ["portal:admin:viewUsers", "portal:admin:disableUsers"])
+    try:
 
-    async def scenario() -> None:
-        async with console() as app:
-            async with browser(app) as viewer:
-                await sign_in(viewer, "bob")
-                refused = await post(viewer, "/api/people-admin/preview", {"op": "disable", "username": "x"})
-                assert refused.status_code == 403 and refused.json()["code"] == "VIEW_ONLY"
-                assert (await viewer.get("/api/activity")).status_code == 200  # reading stays open
-                assert (await viewer.get("/api/console-roles")).json()["mine"] == "viewer"
-            async with browser(app) as operator:
-                await sign_in(operator, "alice")
-                allowed = await post(
-                    operator, "/api/people-admin/preview", {"op": "disable", "username": "x"}
-                )
-                assert allowed.status_code != 403 or allowed.json().get("code") != "VIEW_ONLY"
-                assert (await operator.get("/api/console-roles")).json()["mine"] == "operator"
+        async def scenario() -> None:
+            async with console() as app:
+                async with browser(app) as publisher:
+                    await sign_in(publisher, "pat")
+                    status = (await publisher.get("/api/auth/session")).json()
+                    assert status["identity"]["capabilities"] == []
+                    for path in ("/api/people-admin/options", "/api/activity", "/api/inventory/latest"):
+                        refused = await publisher.get(path)
+                        assert refused.status_code == 403 and refused.json()["code"] == "NOT_PERMITTED", path
+                    change = {"op": "disable", "username": "x"}
+                    denied = await post(publisher, "/api/people-admin/preview", change)
+                    assert denied.status_code == 403 and denied.json()["code"] == "NOT_PERMITTED"
+                async with browser(app) as custom:
+                    await sign_in(custom, "hr")
+                    caps = (await custom.get("/api/auth/session")).json()["identity"]["capabilities"]
+                    assert caps == ["admin", "people", "people:disable", "people:enable"]
+                    assert (
+                        await post(custom, "/api/people-admin/preview", {"op": "disable", "username": "x"})
+                    ).status_code != 403
+                    denied = await post(
+                        custom, "/api/people-admin/preview", {"op": "delete_user", "username": "x"}
+                    )
+                    assert denied.status_code == 403 and denied.json()["code"] == "NOT_PERMITTED"
+                async with browser(app) as admin:
+                    await sign_in(admin, "alice")
+                    caps = (await admin.get("/api/auth/session")).json()["identity"]["capabilities"]
+                    assert caps[:2] == ["admin", "people"] and "people:delete_user" in caps
+                    assert (await admin.get("/api/activity")).status_code == 200
 
-    run(scenario())
+        run(scenario())
+    finally:
+        ROLE_FOR.clear()
 
 
-def test_the_default_role_and_a_damaged_file(tmp_path: Path) -> None:
-    from app.auth import roles
+def test_access_follows_portal_privileges_and_fails_closed() -> None:
+    from app.auth.access import Access
 
-    target = tmp_path / "roles.json"
-    assert roles.role_of("anyone", target) == "operator"  # no file: behaves as before
-    roles.write("viewer", {"alice": "operator", "": "viewer", "x" * 200: "viewer", "bob": "root"}, target)
-    assert roles.read(target) == ("viewer", {"alice": "operator"})
-    assert roles.role_of("alice", target) == "operator" and roles.role_of("carol", target) == "viewer"
-    target.write_text("not json", encoding="utf-8")
-    assert roles.role_of("alice", target) == "operator"
-
-
-def test_roles_change_only_from_a_browser_on_the_console_machine(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.auth import roles
-    from tests.operations_support import FakePortal, browser, console, route_outbound, sign_in
-
-    route_outbound(monkeypatch, FakePortal())
-
-    async def scenario() -> None:
-        async with console() as app, browser(app) as client:
-            await sign_in(client, "alice")
-            from tests.operations_support import ORIGIN, csrf, mutation
-
-            headers = mutation(await csrf(client), ORIGIN)
-            body = {"default": "viewer", "users": [{"username": "alice", "role": "operator"}]}
-            lan = mutation(await csrf(client), "http://192.168.1.20:5173")
-            refused = await client.put("/api/console-roles", json=body, headers=lan)
-            assert refused.status_code == 403
-            assert roles.read() == ("operator", {})
-            saved = await client.put("/api/console-roles", json=body, headers=headers)
-            assert saved.status_code == 200 and saved.json()["default"] == "viewer"
-            assert roles.read() == ("viewer", {"alice": "operator"})
-            events = (await client.get("/api/activity?area=settings")).json()["events"]
-            assert [e["action"] for e in events] == ["console_roles"]
-
-    run(scenario())
+    assert Access().capabilities() == []  # nothing reported: nothing offered
+    assert Access("org_publisher", frozenset({"portal:publisher:publishFeatures"})).capabilities() == []
+    admin = Access("org_admin")
+    assert admin.admin and admin.can_view_people() and admin.can_change_people("role_delete")
+    assert not admin.can_change_people("not_a_real_change")
+    viewer = Access("custom", frozenset({"portal:admin:viewUsers"}))
+    assert viewer.capabilities() == ["admin", "people"]
+    assert not viewer.can_change_people("create_user")

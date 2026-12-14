@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { SectionRecoveryBoundary } from '../../layout/SectionRecoveryBoundary'
 import { useConsoleSession } from '../auth/session-context'
 import { useHealthOverview } from '../easy/useHealthOverview'
+import { can, TAB_NEEDS } from './access-model'
 
 const TABS = [
   ['/home', 'Home'],
@@ -33,7 +34,10 @@ export function JeanLayout() {
           Enterprise Console<i>.</i>
         </span>
         <nav className="j-nav" aria-label="Console sections">
-          {TABS.map(([to, label]) => (
+          {TABS.filter(([to]) => {
+            const needs = TAB_NEEDS[to]
+            return needs === null || can(identity, needs)
+          }).map(([to, label]) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
               {label}
               {to === '/problems' && problems > 0 ? (

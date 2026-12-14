@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app.api.operations import Changer, Reader
+from app.auth.access import NOT_PERMITTED
+from app.auth.errors import ConsoleAuthError
 from app.auth.store import SessionLease
 from app.clients.sharing import SharingError
 from app.people import switch
@@ -26,6 +28,17 @@ class SwitchRequest(BaseModel):
     enabled: bool
 
 
+def _viewing(lease: SessionLease) -> None:
+    """Looking at people needs the Portal privilege to view members; Portal's own role is the ceiling."""
+    if not lease.access.can_view_people():
+        raise ConsoleAuthError(403, "NOT_PERMITTED", NOT_PERMITTED)
+
+
+def _changing(lease: SessionLease, change: Change) -> None:
+    if not lease.access.can_change_people(change.op):
+        raise ConsoleAuthError(403, "NOT_PERMITTED", NOT_PERMITTED)
+
+
 def _people(request: Request, lease: SessionLease) -> PeopleAdmin:
     return request.app.state.connections.people_admin(lease)
 
@@ -36,6 +49,7 @@ def _fail(error: SharingError) -> HTTPException:
 
 @router.get("/options")
 async def options(request: Request, lease: Reader) -> dict:
+    _viewing(lease)
     try:
         return await _people(request, lease).options()
     except SharingError as error:
@@ -44,6 +58,7 @@ async def options(request: Request, lease: Reader) -> dict:
 
 @router.post("/preview", response_model=Preview)
 async def preview(request: Request, lease: Changer, change: Change) -> Preview:
+    _changing(lease, change)
     try:
         return await _people(request, lease).preview(change)
     except SharingError as error:
@@ -54,6 +69,7 @@ async def preview(request: Request, lease: Changer, change: Change) -> Preview:
 async def ownership(
     request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]
 ) -> Ownership:
+    _viewing(lease)
     try:
         return await _people(request, lease).ownership(username)
     except SharingError as error:
@@ -64,6 +80,7 @@ async def ownership(
 async def member(
     request: Request, lease: Reader, username: Annotated[str, Query(min_length=1, max_length=128)]
 ) -> dict:
+    _viewing(lease)
     try:
         return await _people(request, lease).member(username)
     except SharingError as error:
@@ -76,6 +93,7 @@ async def group(
     lease: Reader,
     id: Annotated[str, Query(min_length=32, max_length=32, pattern="^[0-9a-fA-F]{32}$")],
 ) -> dict:
+    _viewing(lease)
     try:
         service = _people(request, lease)
         return {
@@ -93,6 +111,7 @@ async def role(
     id: Annotated[str, Query(min_length=1, max_length=64)],
     members: bool = True,
 ) -> dict:
+    _viewing(lease)
     try:
         return await _people(request, lease).role_detail(id, members)
     except SharingError as error:
@@ -101,6 +120,7 @@ async def role(
 
 @router.get("/privileges")
 async def privileges(request: Request, lease: Reader) -> list[dict]:
+    _viewing(lease)
     try:
         return await _people(request, lease).privilege_catalog()
     except SharingError as error:
@@ -109,6 +129,7 @@ async def privileges(request: Request, lease: Reader) -> list[dict]:
 
 @router.post("/apply", response_model=ApplyResult)
 async def apply(request: Request, lease: Changer, body: ApplyRequest) -> ApplyResult:
+    _changing(lease, body.change)
     try:
         return await _people(request, lease).apply(body.change, body.token, body.confirmed)
     except SharingError as error:

@@ -3,6 +3,8 @@ export interface AuthIdentity {
   full_name: string
   role: string
   org_id: string | null
+  /** What this person's Portal role lets them use here: 'admin', 'people', 'people:<change>'. */
+  capabilities?: string[]
 }
 
 export interface AuthStatus {

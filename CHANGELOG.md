@@ -20,10 +20,11 @@ All notable changes to this project are written down here. The format follows
 - Production run mode (`python scripts/backend.py serve --production`): HTTPS from one process
   with the built frontend, a public origin setting, and a Secure sign-in cookie. See
   `docs/PRODUCTION.md`.
-- Settings > Team: choose who may make changes (view only or can make changes). Set from the
-  Console machine only.
-- Settings > Activity: a shared record of every change to people, groups, roles and settings,
-  kept in the Console database (new table, migration 0034).
+- Access follows each person's own Portal role and privileges: People needs the view-members
+  privilege, each People change needs its own administrative privilege, and Servers, Logs,
+  Monitoring and Activity need an administrative role. The backend refuses what the pages hide.
+- Settings > Activity: a record of every change to people, groups, roles and settings,
+  kept in the Console database (new table, migration 0034), visible to administrators.
 
 ### Changed
 

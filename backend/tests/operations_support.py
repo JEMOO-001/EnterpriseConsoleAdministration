@@ -22,6 +22,8 @@ PORTAL = "https://example.test/portal"
 REST = "/portal/sharing/rest/"
 ORIGIN = "http://127.0.0.1:5173"
 PASSWORD = "synthetic-password-0123"
+# Test accounts are Portal administrators unless named here: username -> (role, privileges).
+ROLE_FOR: dict[str, tuple[str, list[str]]] = {}
 COOKIE = BrowserBoundary(ORIGIN).cookie_name
 ITEM = "a" * 32
 MAP = "b" * 32
@@ -98,7 +100,16 @@ class FakePortal:
         caller = request.headers.get("X-Esri-Authorization", "").removeprefix("Bearer synthetic-token-")
         if path == "community/self":
             # Portal reports the identity exactly as its identity store holds it.
-            return ok({"username": caller, "fullName": "Synthetic", "role": "org_user", "disabled": False})
+            role, privileges = ROLE_FOR.get(caller, ("org_admin", []))
+            return ok(
+                {
+                    "username": caller,
+                    "fullName": "Synthetic",
+                    "role": role,
+                    "privileges": privileges,
+                    "disabled": False,
+                }
+            )
         if path == "portaladmin/healthCheck":
             return ok({"status": "success"})
         if path == "info":

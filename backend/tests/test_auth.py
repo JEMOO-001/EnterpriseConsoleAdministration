@@ -199,6 +199,7 @@ def test_sign_in_handshake_keeps_credentials_server_side(caplog):
                 "full_name": "Synthetic User",
                 "role": "org_user",
                 "org_id": "org1",
+                "capabilities": [],
             }
             assert body["context_id"] != first.json()["context_id"]
             assert body["csrf_token"] != first.json()["csrf_token"]

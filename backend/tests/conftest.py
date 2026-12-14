@@ -39,14 +39,6 @@ def migrated_template(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def isolated_console_roles(tmp_path, monkeypatch) -> None:
-    """A developer's own .runtime/console-roles.json must never change what a test sees."""
-    from app.auth import roles
-
-    monkeypatch.setattr(roles, "ROLES_FILE", tmp_path / "console-roles.json")
-
-
-@pytest.fixture(autouse=True)
 def isolated_operation_storage(tmp_path, monkeypatch, migrated_template) -> Path:
     target = tmp_path / "console.sqlite3"
     for suffix in ("", "-wal", "-shm"):

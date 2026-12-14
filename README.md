@@ -288,8 +288,8 @@ start the servers with `--lan` and `dev:lan`). Each person signs in with their o
 account; setup changes still only work on the machine running the console.
 
 For a team, production run mode serves everything over HTTPS from one process; see
-[docs/PRODUCTION.md](docs/PRODUCTION.md). Under **Settings, Team** you choose who can make changes
-and under **Settings, Activity** everyone can see what was changed.
+[docs/PRODUCTION.md](docs/PRODUCTION.md). What each person sees and can do follows their own ArcGIS Enterprise role,
+and **Settings, Activity** shows administrators what was changed.
 
 `RUN-DEV.md` has the same steps with troubleshooting notes for a Windows workstation.
 

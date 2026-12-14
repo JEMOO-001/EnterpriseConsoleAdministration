@@ -35,8 +35,9 @@ vulnerabilities, and are listed in the README's "Security model and limits" sect
   `CONSOLE_LISTEN_LAN=true` (or `--lan` / `dev:lan`) opens them to the local network so
   colleagues can share one console. For a team, use production run mode over HTTPS
   (`docs/PRODUCTION.md`).
-- Console roles are coarse: a person is *view only* or *can make changes*. Anyone who can
-  sign in and is not view-only can use every feature their Portal privileges allow.
+- The Console has no roles of its own: what a person can see and do follows their ArcGIS
+  Enterprise role and privileges as Portal reports them at sign-in (administrative areas
+  need an administrative role). Portal still enforces its own rules on every call.
 - Write actions are off by default and need explicit settings, a preview and a confirmation.
 
 Exposing the console beyond a trusted local network is unsupported.

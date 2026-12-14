@@ -7,6 +7,7 @@ from hashlib import sha256
 
 from pydantic import SecretStr
 
+from app.auth.access import Access
 from app.auth.errors import ConsoleAuthError
 from app.auth.models import SessionState
 from app.clients.portal_auth import PortalIdentity
@@ -30,10 +31,11 @@ class SessionRecord:
 class SessionLease:
     """Per-request access to one session's live token; ends as soon as the session ends."""
 
-    def __init__(self, store: "SessionStore", key: str, username: str):
+    def __init__(self, store: "SessionStore", key: str, username: str, access: Access | None = None):
         self._store = store
         self._key = key
         self.username = username
+        self.access = access or Access()
 
     def token(self) -> SecretStr:
         return self._store.live_token(self._key)
@@ -165,7 +167,9 @@ class SessionStore:
             record.state, record.identity, record.deadline = "expired", None, None
 
     def lease(self, record: SessionRecord) -> SessionLease:
-        return SessionLease(self, record.key, record.identity.username if record.identity else "")
+        identity = record.identity
+        access = Access(identity.role, frozenset(identity.privileges)) if identity else None
+        return SessionLease(self, record.key, identity.username if identity else "", access)
 
     def live_token(self, key: str) -> SecretStr:
         record = self._records.get(key)

@@ -31,6 +31,8 @@ class PortalIdentity:
     full_name: str
     role: str
     org_id: str | None
+    # Portal's own list for this person (community/self), so Console access follows Portal.
+    privileges: tuple[str, ...] = ()
 
 
 class PortalAuthClient:
@@ -112,7 +114,13 @@ class PortalAuthClient:
             or (org_id is not None and (not isinstance(org_id, str) or len(org_id) > 64))
         ):
             raise unverified
-        return PortalIdentity(username, full_name[:256], role, org_id)
+        reported = body.get("privileges")
+        privileges = (
+            tuple(name for name in reported[:2000] if isinstance(name, str) and 0 < len(name) <= 128)
+            if isinstance(reported, list)
+            else ()
+        )
+        return PortalIdentity(username, full_name[:256], role, org_id, privileges)
 
     async def _exchange(self, method: str, path: str, **request) -> dict:
         headers = {"Accept": "application/json", "Referer": self._referer, **request.pop("headers", {})}

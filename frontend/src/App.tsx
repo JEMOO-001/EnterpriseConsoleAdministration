@@ -16,6 +16,7 @@ import { SetupWizardPage } from './features/jean/setup'
 import { JeanItemsPage } from './features/jean/ItemsPage'
 import { ItemShell } from './features/jean/ItemShell'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
+import { Needs } from './features/jean/Needs'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
 
@@ -41,18 +42,24 @@ export default function App() {
           <Route path="items/:itemId/:tab" element={<ItemShell />} />
           <Route path="problems" element={<ProblemsNowPage />} />
           <Route path="problems/history" element={<ProblemsHistoryPage />} />
-          <Route path="people" element={<Navigate to="/people/users" replace />} />
-          <Route path="people/:section" element={<PeoplePage />} />
-          <Route path="servers" element={<Navigate to="/servers/overview" replace />} />
-          <Route path="servers/:section" element={<ServersPage />} />
-          <Route path="logs" element={<Navigate to="/logs/portal" replace />} />
-          <Route path="logs/:section" element={<LogsPage />} />
+          <Route element={<Needs capability="people" />}>
+            <Route path="people" element={<Navigate to="/people/users" replace />} />
+            <Route path="people/:section" element={<PeoplePage />} />
+          </Route>
+          <Route element={<Needs capability="admin" />}>
+            <Route path="servers" element={<Navigate to="/servers/overview" replace />} />
+            <Route path="servers/:section" element={<ServersPage />} />
+            <Route path="logs" element={<Navigate to="/logs/portal" replace />} />
+            <Route path="logs/:section" element={<LogsPage />} />
+          </Route>
           <Route path="sharing" element={<Navigate to="/sharing/connections" replace />} />
           <Route path="sharing/connections" element={<ConnectionsPage />} />
           <Route path="sharing/share" element={<SharePage />} />
           <Route path="investigate" element={<EasyInvestigatePage />} />
-          <Route path="monitoring" element={<Navigate to="/monitoring/live" replace />} />
-          <Route path="monitoring/:section" element={<MonitoringTabsPage />} />
+          <Route element={<Needs capability="admin" />}>
+            <Route path="monitoring" element={<Navigate to="/monitoring/live" replace />} />
+            <Route path="monitoring/:section" element={<MonitoringTabsPage />} />
+          </Route>
         </Route>
         <Route path="settings" element={<Navigate to="/settings/you" replace />} />
         <Route path="settings/:section" element={<SettingsLayoutPage />} />

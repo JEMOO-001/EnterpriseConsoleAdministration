@@ -40,16 +40,34 @@ from app.api import (
     people_admin,
     performance,
     reverse_references,
-    roles,
     setup,
     usage_associations,
     usage_history,
 )
 
+# Areas that read or change the servers themselves, or data collected with the Console's own
+# identity: only people whose Portal role is administrative may use them (see app.auth.access).
+# Everything else is open to any signed-in person, and Portal itself still enforces its own rules.
+ADMIN_ONLY: tuple[APIRouter, ...] = (
+    activity.router,
+    administration.router,
+    cohort_probes.router,
+    data_validation.router,
+    database_metrics.router,
+    host_metrics.router,
+    inventory.router,
+    log_debug.router,
+    log_settings.router,
+    logging_changes.router,
+    metric_history.router,
+    monitoring.router,
+    usage_associations.router,
+    usage_history.router,
+)
+
 # (router, fixed validation message or None), in route-matching order.
 ROUTERS: tuple[tuple[APIRouter, str | None], ...] = (
     (activity.router, None),
-    (roles.router, None),
     (administration.router, administration.INPUT_ERROR),
     (alerts.router, alerts.INPUT_ERROR),
     (job_notices.router, job_notices.INPUT_ERROR),

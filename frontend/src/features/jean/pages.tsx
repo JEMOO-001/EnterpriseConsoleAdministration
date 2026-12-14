@@ -13,8 +13,8 @@ import { EasyMonitoringPage } from '../easy/EasyMonitoringPage'
 import { EasySharingPage } from '../easy/EasySharingPage'
 import { SHARING_TABS } from './sharing-tabs'
 import { AssistantCard } from './assistant'
+import { can } from './access-model'
 import { ActivityPanel } from './ActivityPage'
-import { RolesPanel } from './RolesPanel'
 import { SessionSettings, SetupCard, TargetsEditor } from './setup'
 import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
 import { Card, PageTitle, SubTabs } from './kit'
@@ -75,18 +75,19 @@ export function LogsPage() {
   )
 }
 
-const SETTINGS_TABS = ['you', 'connections', 'session', 'team', 'activity', 'assistant']
+const SETTINGS_TABS = ['you', 'connections', 'session', 'activity', 'assistant']
 
 export function SettingsLayoutPage() {
   const { section = 'you' } = useParams()
   const session = useConsoleSession()
-  if (!SETTINGS_TABS.includes(section)) return <Navigate to="/settings/you" replace />
   const identity = session.status?.identity
+  const tabs = SETTINGS_TABS.filter((id) => id !== 'activity' || can(identity, 'admin'))
+  if (!tabs.includes(section)) return <Navigate to="/settings/you" replace />
   return (
     <>
       <PageTitle>Settings</PageTitle>
       <SubTabs
-        tabs={SETTINGS_TABS.map((id) => ({
+        tabs={tabs.map((id) => ({
           to: `/settings/${id}`,
           label: id[0].toUpperCase() + id.slice(1),
         }))}
@@ -123,7 +124,6 @@ export function SettingsLayoutPage() {
         </>
       ) : null}
       {section === 'session' ? <SessionSettings /> : null}
-      {section === 'team' ? <RolesPanel /> : null}
       {section === 'activity' ? <ActivityPanel /> : null}
       {section === 'assistant' ? <AssistantCard /> : null}
     </>

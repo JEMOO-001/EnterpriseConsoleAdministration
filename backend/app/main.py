@@ -9,14 +9,14 @@ from traceback import extract_tb
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import ROUTERS
+from app.api import ADMIN_ONLY, ROUTERS
 from app.api.auth import register_auth_errors
 from app.api.errors import register_input_errors
-from app.api.operations import register_operations_errors
+from app.api.operations import admin_only, register_operations_errors
 from app.audit.log import AuditLog
 from app.auth.browser import BrowserBoundary
 from app.auth.connections import ConnectionFactory
@@ -278,7 +278,7 @@ def _register_routers(app: FastAPI) -> None:
     # router needs no further edit here.
     register_input_errors(app, *(pair for pair in ROUTERS if pair[1] is not None))
     for router, _message in ROUTERS:
-        app.include_router(router)
+        app.include_router(router, dependencies=[Depends(admin_only)] if router in ADMIN_ONLY else None)
     app.add_api_websocket_route("/api/logs/tail", serve_tail)
 
 

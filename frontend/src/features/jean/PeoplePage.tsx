@@ -25,6 +25,7 @@ import {
 } from './GroupDialogs'
 import { DeleteRoleDialog, EditRoleDialog, NewRoleDialog } from './RoleDialogs'
 import { Card, PageTitle, SubTabs, Tag, WriteTag } from './kit'
+import { Can } from './Needs'
 
 function when(ms: number | null) {
   return ms ? new Date(ms).toLocaleDateString() : 'never'
@@ -207,21 +208,31 @@ export function PeoplePage() {
               <Link className="j-btn" to="/sharing/connections">
                 Can they open an item?
               </Link>
-              <button type="button" className="j-btn2" onClick={() => setDialog('group')}>
-                Add to group…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('role')}>
-                Change role / type…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('password')}>
-                Reset password…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('toggle')}>
-                {isDisabled ? 'Enable…' : 'Disable…'}
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setDialog('delete')}>
-                Delete…
-              </button>
+              <Can change="add_to_group">
+                <button type="button" className="j-btn2" onClick={() => setDialog('group')}>
+                  Add to group…
+                </button>
+              </Can>
+              <Can change="change_role">
+                <button type="button" className="j-btn2" onClick={() => setDialog('role')}>
+                  Change role / type…
+                </button>
+              </Can>
+              <Can change="reset_password">
+                <button type="button" className="j-btn2" onClick={() => setDialog('password')}>
+                  Reset password…
+                </button>
+              </Can>
+              <Can change="disable">
+                <button type="button" className="j-btn2" onClick={() => setDialog('toggle')}>
+                  {isDisabled ? 'Enable…' : 'Disable…'}
+                </button>
+              </Can>
+              <Can change="delete_user">
+                <button type="button" className="j-btn2" onClick={() => setDialog('delete')}>
+                  Delete…
+                </button>
+              </Can>
             </div>
             <p style={{ marginTop: 12 }}>
               <WriteTag />
@@ -294,28 +305,40 @@ export function PeoplePage() {
             </div>
             {gChosen.length ? (
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button type="button" className="j-btn2" onClick={() => setGDialog('gaccess')}>
-                  Change access…
-                </button>
-                <button type="button" className="j-btn2" onClick={() => setGDialog('gremove')}>
-                  Remove…
-                </button>
+                <Can change="group_member_type">
+                  <button type="button" className="j-btn2" onClick={() => setGDialog('gaccess')}>
+                    Change access…
+                  </button>
+                </Can>
+                <Can change="group_remove">
+                  <button type="button" className="j-btn2" onClick={() => setGDialog('gremove')}>
+                    Remove…
+                  </button>
+                </Can>
               </div>
             ) : null}
             <h3>Actions</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button type="button" className="j-btn2" onClick={() => setGDialog('gadd')}>
-                Add people…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setGDialog('gedit')}>
-                Edit group…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setGDialog('gowner')}>
-                Change owner…
-              </button>
-              <button type="button" className="j-btn2" onClick={() => setGDialog('gdelete')}>
-                Delete group…
-              </button>
+              <Can change="add_to_group">
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gadd')}>
+                  Add people…
+                </button>
+              </Can>
+              <Can change="group_update">
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gedit')}>
+                  Edit group…
+                </button>
+              </Can>
+              <Can change="group_owner">
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gowner')}>
+                  Change owner…
+                </button>
+              </Can>
+              <Can change="group_delete">
+                <button type="button" className="j-btn2" onClick={() => setGDialog('gdelete')}>
+                  Delete group…
+                </button>
+              </Can>
             </div>
             <p style={{ marginTop: 12 }}>
               <WriteTag />
@@ -375,12 +398,16 @@ export function PeoplePage() {
               <>
                 <h3>Actions</h3>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" className="j-btn2" onClick={() => setRDialog('redit')}>
-                    Edit role…
-                  </button>
-                  <button type="button" className="j-btn2" onClick={() => setRDialog('rdelete')}>
-                    Delete role…
-                  </button>
+                  <Can change="role_update">
+                    <button type="button" className="j-btn2" onClick={() => setRDialog('redit')}>
+                      Edit role…
+                    </button>
+                  </Can>
+                  <Can change="role_delete">
+                    <button type="button" className="j-btn2" onClick={() => setRDialog('rdelete')}>
+                      Delete role…
+                    </button>
+                  </Can>
                 </div>
                 <p style={{ marginTop: 12 }}>
                   <WriteTag />
@@ -407,26 +434,34 @@ export function PeoplePage() {
         <SubTabs tabs={tabs} />
         {section === 'roles' && open ? (
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="j-btn" onClick={() => setRDialog('rnew')}>
-              + New role
-            </button>
+            <Can change="role_create">
+              <button type="button" className="j-btn" onClick={() => setRDialog('rnew')}>
+                + New role
+              </button>
+            </Can>
           </div>
         ) : null}
         {section === 'groups' && open ? (
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="j-btn" onClick={() => setGDialog('gnew')}>
-              + New group
-            </button>
+            <Can change="group_create">
+              <button type="button" className="j-btn" onClick={() => setGDialog('gnew')}>
+                + New group
+              </button>
+            </Can>
           </div>
         ) : null}
         {section === 'users' && open ? (
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="j-btn2" onClick={() => setDialog('import')}>
-              Add from CSV…
-            </button>
-            <button type="button" className="j-btn" onClick={() => setDialog('new')}>
-              + New user
-            </button>
+            <Can change="import_users">
+              <button type="button" className="j-btn2" onClick={() => setDialog('import')}>
+                Add from CSV…
+              </button>
+            </Can>
+            <Can change="create_user">
+              <button type="button" className="j-btn" onClick={() => setDialog('new')}>
+                + New user
+              </button>
+            </Can>
           </div>
         ) : null}
       </div>
@@ -593,9 +628,11 @@ export function PeoplePage() {
                 }}
               >
                 <b style={{ flex: 1 }}>{chosen.length} selected</b>
-                <button type="button" className="j-btn2" onClick={() => setDialog('group')}>
-                  Add to group…
-                </button>
+                <Can change="add_to_group">
+                  <button type="button" className="j-btn2" onClick={() => setDialog('group')}>
+                    Add to group…
+                  </button>
+                </Can>
               </div>
             ) : null}
             {active?.data ? (

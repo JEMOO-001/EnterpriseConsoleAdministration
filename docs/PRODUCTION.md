@@ -5,8 +5,8 @@ for one person on one machine. **Production run mode** is for a team: one proces
 address, the built pages served by the backend, no Vite.
 
 It does not add accounts of its own. Everyone still signs in with their own Portal account,
-and Portal decides what that account may do. What the Console adds is who may start a change
-at all ([Team](#who-can-make-changes)) and a record of every change ([Activity](#the-activity-record)).
+and Portal decides what that account may do. What the Console adds is pages and actions that follow
+each person's Portal role ([access](#who-can-use-what)) and a record of every change ([Activity](#the-activity-record)).
 
 ## What you need
 
@@ -58,29 +58,40 @@ Add `CONSOLE_LISTEN_LAN=true` only if the proxy is on a different machine.
   loopback address so setup can still be done here. The local-network ranges that the default mode
   accepts are not.
 - The sign-in cookie is marked `Secure`, `HttpOnly` and `SameSite=Strict`.
-- Setup, the writes switch and the team list can still only be changed from a browser on the Console
+- Setup and the writes switch can still only be changed from a browser on the Console
   machine itself (open `https://127.0.0.1:8443` there; the certificate name will not match, which
   is expected).
 - Portal writes stay off until you switch them on and each change still needs a preview and a confirmation.
 
-## Who can make changes
+## Who can use what
 
-**Settings > Team** lists who may make changes through the Console. A person is either *view only*
-(can look at everything, cannot start a change, not even a preview) or *can make changes*.
-Anyone not listed gets the default you pick. Out of the box the default is *can make changes*,
-exactly as before; for a shared Console, set it to *view only* and list the people who may change things.
-The list is saved on the Console machine and can only be edited from it, so nobody can promote themselves.
+Access follows each person's own **ArcGIS Enterprise role and privileges**, which Portal reports when they
+sign in. The Console has no list of its own: Portal is the ceiling, and the Console shows only what Portal
+would let that person do.
+
+| Area | Who sees it |
+| --- | --- |
+| Home, Items, Problems, Sharing | Everyone (what they may *change* is still Portal's decision) |
+| People | Roles with the *view members* privilege (`portal:admin:viewUsers`); the Administrator role has it |
+| One kind of People change (create, disable, delete, roles, groups...) | Roles with that change's own administrative privilege, for example `portal:admin:disableUsers` |
+| Servers, Logs, Monitoring, Settings > Activity | The built-in Administrator role, or any custom role with an administrative (`portal:admin:*`) privilege |
+
+So a Publisher never sees People or the server pages, and cannot start those changes even by calling the API
+directly: the backend checks the same rules. Pages and buttons a person cannot use are hidden.
+If Portal does not report a person's privileges, nothing beyond their role is offered; the Administrator
+role always works. Change what someone may do by changing their role in Portal; the Console picks it up the
+next time they sign in.
 
 ## The activity record
 
 **Settings > Activity** shows every change made through the Console, newest first: who, what, which
-person or group, and whether it worked. All signed-in people see the same record, so a colleague can
+person or group, and whether it worked. All signed-in admins see the same record, so a colleague can
 see what happened while they were away. It never holds passwords, tokens or imported files. It lives in
 the Console's own database (SQLite by default; use PostgreSQL for a team, see the README) and is not
 removed with old job records.
 
 ## Still true
 
-- Back up the database and `.runtime/` (it holds the saved settings, the team list and the writes switch).
+- Back up the database and `.runtime/` (it holds the saved settings and the writes switch).
 - Keep the Console off the public internet. A trusted network or a VPN in front is still the right place for it.
 - Update by pulling, rebuilding the pages (`npm run build`) and restarting.

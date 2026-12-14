@@ -176,6 +176,8 @@ async def serve_tail(socket: WebSocket) -> None:
         if socket.query_params or socket.scope.get("subprotocols"):
             raise TailClosed(4400)
         lease = socket.app.state.auth_service.operator(browser.session_id(socket), activity=False)
+        if not lease.access.admin:
+            raise TailClosed(4403)
         operations = socket.app.state.operations
         with socket.app.state.tail_admission.enter(operations.actor(lease)):
             await socket.accept()
