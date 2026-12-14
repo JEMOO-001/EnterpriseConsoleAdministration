@@ -1278,3 +1278,69 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* Older pages (Servers overview, Logs, Monitoring checks, Sharing, Connections)
+   still use their own components. These rules give them the same look as the
+   rest of the Console without rewriting each one. */
+.j-main .easy-button,
+.j-main .button {
+  border-radius: 99px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.j-main .easy-button-blue,
+.j-main .easy-button-navy,
+.j-main .button-primary {
+  background: #1d1b19;
+  border-color: #1d1b19;
+  color: #fff;
+}
+.j-main .easy-button-blue:hover,
+.j-main .easy-button-navy:hover,
+.j-main .button-primary:hover:not(:disabled) {
+  background: #3a3632;
+}
+.j-main .easy-button-secondary,
+.j-main .button-secondary {
+  background: #fff;
+  border: 1px solid #cfc8bc;
+  color: #1d1b19;
+}
+.j-main .easy-card,
+.j-main .sign-in-section,
+.j-main .probe-card {
+  border: 0;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow:
+    0 1px 2px rgba(29, 27, 25, 0.06),
+    0 8px 24px rgba(29, 27, 25, 0.06);
+}
+.j-main .easy-card h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.j-main .page-heading h1,
+.j-main .easy-page > h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.j-main .page-heading p,
+.j-main .easy-note,
+.j-main .easy-muted {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.j-main .probe-table th {
+  background: #f4f1ec;
+  color: #5f574d;
+}
+.j-main .probe-table,
+.j-main .probe-table td {
+  font-size: 14px;
+}
+.j-main a:not([class]) {
+  color: #a8320b;
+}
