@@ -17,7 +17,7 @@ from pydantic import AwareDatetime, Field, model_validator
 from app.operations.catalog import ErrorClass
 from app.performance.types import DurationMs, PerformanceModel
 
-log = logging.getLogger("portal_console.performance")
+log = logging.getLogger("enterprise_console.performance")
 
 MAX_EVENTS = 64
 MAX_CYCLES = 16

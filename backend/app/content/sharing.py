@@ -10,7 +10,7 @@ from app.clients.sharing import SharingError
 from app.content.models import ItemSharingReport, VisibleItemGroup
 from app.content.service import ContentService
 
-log = logging.getLogger("portal_console.content")
+log = logging.getLogger("enterprise_console.content")
 
 LIMITATIONS = (
     "Only groups visible to your signed-in account are reported; absent groups may be hidden. This is not a complete sharing ACL.",

@@ -28,7 +28,7 @@ from app.operations.records import Actor, RecordScope, StepRecord, TraceOutcome,
 from app.operations.trace_store import INTERRUPTED_SUMMARY, TraceRepository
 from app.storage.database import Database, StorageUnavailable, shielded
 
-log = logging.getLogger("portal_console.operations")
+log = logging.getLogger("enterprise_console.operations")
 OK_MESSAGE = "Portal returned the expected response."
 SUMMARY_CLASSES = 5
 

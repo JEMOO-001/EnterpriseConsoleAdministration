@@ -67,6 +67,6 @@ def connection_string(host: str, port: int, database: str, user: str, password: 
         ("HostnameInCertificate", host),
         ("Trusted_Connection", "no"),
         ("ConnectRetryCount", "0"),
-        ("APP", "portal-console-database-metrics"),
+        ("APP", "enterprise-console-database-metrics"),
     )
     return "".join(f"{key}={_braced(value)};" for key, value in fields)

@@ -9,7 +9,7 @@ from app.clients.portal_auth import PortalAuthClient, PortalSignInError
 from app.clients.sharing import PortalAuthenticationError
 
 # Security events only; usernames, passwords, tokens, and cookies are never logged.
-security_log = logging.getLogger("portal_console.auth")
+security_log = logging.getLogger("enterprise_console.auth")
 
 
 class AuthService:

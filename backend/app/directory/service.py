@@ -37,7 +37,7 @@ from app.directory.organization import project_organization
 from app.directory.query import literal_query
 from app.operations.policy import OperationsError
 
-log = logging.getLogger("portal_console.directory")
+log = logging.getLogger("enterprise_console.directory")
 
 
 def _group_sort_key(sort: GroupSort):

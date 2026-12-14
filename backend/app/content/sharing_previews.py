@@ -35,7 +35,7 @@ from app.operations.policy import OperationsError, not_found
 from app.operations.records import Actor
 from app.storage.database import Database, StorageUnavailable
 
-log = logging.getLogger("portal_console.content")
+log = logging.getLogger("enterprise_console.content")
 
 
 def changed() -> OperationsError:

@@ -17,7 +17,7 @@ from app.operations.policy import not_found
 from app.operations.records import Actor
 from app.storage.database import Database
 
-log = logging.getLogger("portal_console.alerts")
+log = logging.getLogger("enterprise_console.alerts")
 
 
 class CertificateEvidenceService:

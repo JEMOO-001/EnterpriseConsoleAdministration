@@ -31,7 +31,7 @@ from app.monitoring.hosts.host_models import (
     with_restart_note,
 )
 
-log = logging.getLogger("portal_console.monitoring")
+log = logging.getLogger("enterprise_console.monitoring")
 
 _MESSAGES: dict[HostFailure, str] = HOST_FAILURE_MESSAGES
 

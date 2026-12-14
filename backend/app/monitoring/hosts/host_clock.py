@@ -20,7 +20,7 @@ from app.monitoring.hosts.host_clock_models import (
     unknown_clock,
 )
 
-log = logging.getLogger("portal_console.monitoring")
+log = logging.getLogger("enterprise_console.monitoring")
 
 
 def new_clock_nonce() -> str:

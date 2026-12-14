@@ -25,7 +25,7 @@ from app.monitoring.logs.log_debug_store import LogDebugStore
 from app.operations.policy import OperationsError
 from app.storage.database import Database, StorageUnavailable
 
-log = logging.getLogger("portal_console.monitoring")
+log = logging.getLogger("enterprise_console.monitoring")
 
 WorkerState = Literal[
     "disabled",

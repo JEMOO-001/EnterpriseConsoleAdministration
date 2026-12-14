@@ -45,7 +45,7 @@ Console role controls, and the later deployment/administration increments.
 
 ## Capabilities and Constraints
 
-Full target scope is in docs/spec/portal-console-full-spec.md.
+Full target scope is in docs/spec/enterprise-console-full-spec.md.
 Implemented capabilities must be distinguished from planned ones. Unknown health
 must never be presented as Down or Healthy without evidence. Probe results describe
 the Console's network vantage point, not an individual user's access.

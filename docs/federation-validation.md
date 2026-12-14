@@ -3,7 +3,7 @@
 This bounded slice adds Portal's own federation validation result to Enterprise inventory,
 for registrations that match backend configuration. It does not complete platform
 monitoring, alerts, thresholds or administration. The
-[full specification](Data%20About%20Idea/portal-console-full-spec.md), the
+[full specification](Data%20About%20Idea/enterprise-console-full-spec.md), the
 [inventory acceptance contract](inventory-acceptance.md) and
 [inventory implementation evidence](inventory-increment.md) remain authoritative.
 

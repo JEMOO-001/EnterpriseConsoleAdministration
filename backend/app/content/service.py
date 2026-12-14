@@ -16,7 +16,7 @@ from app.content.models import ContentPage, ItemDetail, PortalItem, Reference
 BROWSE_QUERY = "created:[0 TO 4102444800000]"
 # Preserve exact browser integers; an unusable modification time remains unknown, never rounded.
 MAX_BROWSER_INTEGER = 2**53 - 1
-log = logging.getLogger("portal_console.content")
+log = logging.getLogger("enterprise_console.content")
 
 
 @dataclass(frozen=True)

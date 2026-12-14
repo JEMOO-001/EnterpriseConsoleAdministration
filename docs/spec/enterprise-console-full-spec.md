@@ -736,7 +736,7 @@ request ─▶ add token ─▶ send (timeout) ─▶ parse
 
 ### هيكل المشروع
 ```
-portal-console/
+enterprise-console/
 ├── docker-compose.yml
 ├── .env.example
 ├── backend/app/

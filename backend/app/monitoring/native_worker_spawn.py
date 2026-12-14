@@ -7,7 +7,7 @@ from contextlib import suppress
 
 STARTUP_UNCONFIRMED = "The native metric worker creation or exit could not be confirmed."
 EXIT_UNCONFIRMED = "The pending native metric worker exit could not be confirmed."
-cleanup_log = logging.getLogger("portal_console.database")
+cleanup_log = logging.getLogger("enterprise_console.database")
 WorkerSpawn = Callable[[], Awaitable[asyncio.subprocess.Process]]
 
 

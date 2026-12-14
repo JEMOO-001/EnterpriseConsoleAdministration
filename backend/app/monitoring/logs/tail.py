@@ -194,7 +194,7 @@ async def serve_tail(socket: WebSocket) -> None:
         return
     except Exception as error:
         code = 4500
-        logging.getLogger("portal_console").error("Log tail ended: %s", type(error).__name__)
+        logging.getLogger("enterprise_console").error("Log tail ended: %s", type(error).__name__)
     finally:
         # Slow/closed peers cannot hold admission through an unbounded close write.
         try:

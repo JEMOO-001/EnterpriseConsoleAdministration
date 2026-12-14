@@ -69,7 +69,7 @@ class PostgresMetricAdapter:
             ssl=ssl.create_default_context(),
             timeout=self.CONNECT_SECONDS,
             command_timeout=self.QUERY_SECONDS,
-            server_settings={"application_name": "portal-console-database-metrics"},
+            server_settings={"application_name": "enterprise-console-database-metrics"},
         )
         try:
             async with connection.transaction(readonly=True):

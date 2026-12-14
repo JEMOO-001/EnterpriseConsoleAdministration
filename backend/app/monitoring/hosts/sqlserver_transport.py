@@ -44,7 +44,7 @@ WORKER_ENVIRONMENT = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PATH", "TEMP", "TM
 WORKER_FLAGS = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 REPORTED = frozenset({"driver", "timeout", "invalid", "failed", "refused"})
 UNCONFIRMED_EXIT = "The SQL Server metric worker exit could not be confirmed."
-cleanup_log = logging.getLogger("portal_console.database")
+cleanup_log = logging.getLogger("enterprise_console.database")
 
 
 class SqlServerReadFailed(Exception):

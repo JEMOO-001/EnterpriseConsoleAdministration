@@ -251,7 +251,7 @@ def test_worker_uses_fixed_sql_auth_verified_tls_hints_pooling_and_exact_rows():
         "HostnameInCertificate": "sql.example",
         "Trusted_Connection": "no",
         "ConnectRetryCount": "0",
-        "APP": "portal-console-database-metrics",
+        "APP": "enterprise-console-database-metrics",
     }
     assert options == {"autocommit": False, "readonly": True, "timeout": 3}
     assert driver.events[0] == "drivers"

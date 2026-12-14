@@ -67,7 +67,7 @@ def item_sharing_groups(body: dict) -> tuple[dict[str, str], bool]:
     return groups, truncated
 
 
-log = logging.getLogger("portal_console.access")
+log = logging.getLogger("enterprise_console.access")
 
 
 @dataclass(frozen=True)

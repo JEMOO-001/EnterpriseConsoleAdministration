@@ -26,7 +26,7 @@ from app.operations.trace_store import TraceRepository
 from app.operations.traces import JobTrace
 from app.storage.database import Database, StorageUnavailable, shielded
 
-log = logging.getLogger("portal_console.worker")
+log = logging.getLogger("enterprise_console.worker")
 Checkpoint = Callable[[], Awaitable[None]]
 StopReason = Literal["cancel", "shutdown", "lease_lost"]
 

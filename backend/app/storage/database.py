@@ -21,7 +21,7 @@ from app.storage.migrations import SchemaMigrator
 # Console error, not an outage. SQLAlchemy messages can contain statements and bound values, so
 # only the exception class is ever logged.
 STORAGE_ERRORS = (DBAPIError, PoolTimeout, OSError, TimeoutError)
-log = logging.getLogger("portal_console.storage")
+log = logging.getLogger("enterprise_console.storage")
 T = TypeVar("T")
 
 

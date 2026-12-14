@@ -76,7 +76,7 @@ DECIMAL_TEXT = re.compile(r"-?[0-9]{1,130}(\.[0-9]{1,130})?(E[+-]?[0-9]{1,4})?")
 ORACLE_USER = re.compile(r"[A-Za-z][A-Za-z0-9_$#]{0,127}")
 SERVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.$#-]{0,127}")
 UNCONFIRMED_EXIT = "The Oracle metric worker exit could not be confirmed."
-cleanup_log = logging.getLogger("portal_console.database")
+cleanup_log = logging.getLogger("enterprise_console.database")
 
 
 def valid_oracle_identifiers(username: str, service_name: str) -> bool:

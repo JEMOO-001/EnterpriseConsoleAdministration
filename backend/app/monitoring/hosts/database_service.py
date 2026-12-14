@@ -24,7 +24,7 @@ from app.monitoring.hosts.database_models import (
 )
 from app.monitoring.hosts.database_projection import InvalidDatabaseResponse
 
-log = logging.getLogger("portal_console.monitoring")
+log = logging.getLogger("enterprise_console.monitoring")
 
 FAILURE_MESSAGES: Mapping[Failure, str] = {
     "NOT_CONFIGURED": "No backend database connection is configured for this source.",

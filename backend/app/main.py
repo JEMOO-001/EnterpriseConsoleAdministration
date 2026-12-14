@@ -238,7 +238,7 @@ def _register_error_handlers(app: FastAPI) -> None:
             f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
             for frame in extract_tb(exc.__traceback__)[-6:]
         ]
-        logging.getLogger("portal_console").error(
+        logging.getLogger("enterprise_console").error(
             "Unhandled Console error in %s [reference=%s]: %s; %s",
             route,
             trace_id or "untraced",

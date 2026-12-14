@@ -24,7 +24,7 @@ from app.clients.sharing import PortalAuthenticationError, SharingError, read_js
 from app.inventory.credentials import InventoryCredential
 from app.inventory.targets import TrustedTarget
 
-log = logging.getLogger("portal_console.inventory")
+log = logging.getLogger("enterprise_console.inventory")
 
 _TEMPLATE = re.compile(r"[A-Za-z0-9_.{}-]+(?:/[A-Za-z0-9_.{}-]+){0,15}")
 _SERVER_TOKEN = re.compile(r"[\x21-\x7e]{1,4096}")

@@ -16,7 +16,7 @@ from app.content.service import ContentService
 from app.dependencies.probe_service import ServiceAddressProbe
 from app.dependencies.sharing import review_sharing
 
-log = logging.getLogger("portal_console.dependencies")
+log = logging.getLogger("enterprise_console.dependencies")
 
 
 class DependencyService:

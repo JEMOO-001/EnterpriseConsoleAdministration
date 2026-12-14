@@ -28,7 +28,7 @@ from app.inventory.data_validation_store import DataValidationStore
 from app.operations.policy import OperationsError
 from app.storage.database import StorageUnavailable
 
-log = logging.getLogger("portal_console.inventory")
+log = logging.getLogger("enterprise_console.inventory")
 
 _UNKNOWN = {
     "TIMEOUT": "timeout",

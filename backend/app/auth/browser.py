@@ -30,7 +30,7 @@ class BrowserBoundary:
         self._origin_scheme = parsed.scheme
         self._origin_port = parsed.port or {"http": 80, "https": 443}[parsed.scheme]
         # Distinct origins (for example a fixture and the live Console) cannot share a cookie.
-        self.cookie_name = f"portal_console_session_{sha256(console_origin.encode()).hexdigest()[:12]}"
+        self.cookie_name = f"enterprise_console_session_{sha256(console_origin.encode()).hexdigest()[:12]}"
 
     def _accepts_origin(self, origin: str | None) -> bool:
         """The configured origin, or the same scheme and port on a local-network host."""

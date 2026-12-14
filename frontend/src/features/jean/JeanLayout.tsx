@@ -30,7 +30,7 @@ export function JeanLayout() {
       </a>
       <header className="j-top">
         <span className="j-brand">
-          Portal<i>.</i>
+          Enterprise Console<i>.</i>
         </span>
         <nav className="j-nav" aria-label="Console sections">
           {TABS.map(([to, label]) => (
