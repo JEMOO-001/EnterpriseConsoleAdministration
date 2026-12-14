@@ -61,6 +61,13 @@ def load_oracledb() -> OracleConnector:
     return connect
 
 
+def default_tls_context() -> ssl.SSLContext:
+    """The platform trust store with TLS 1.2 as the floor, whatever the OpenSSL build defaults to."""
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def verified_tls(context: object) -> ssl.SSLContext:
     # Proves a fresh default trust context. 26.0.0 then sets check_hostname=False on it, so
     # server identity rests on the configured subject DN match (see oracle_tls); chain checks remain.
@@ -158,7 +165,7 @@ class OracleWorker:
     def __init__(
         self,
         load_driver: Callable[[], OracleConnector],
-        tls_context: Callable[[], object] = ssl.create_default_context,
+        tls_context: Callable[[], object] = default_tls_context,
     ):
         self._load_driver, self._tls_context = load_driver, tls_context
         self._connection = None
