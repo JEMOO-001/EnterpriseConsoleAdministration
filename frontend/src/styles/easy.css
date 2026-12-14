@@ -79,7 +79,7 @@
 .easy-nav-sub {
   display: block;
   font-size: 10px;
-  color: #64748b;
+  color: #475569;
 }
 .easy-nav-active {
   background: #1e293b;
@@ -160,7 +160,7 @@
 .easy-gateway-eyebrow {
   font-size: 9px;
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
 }
 .easy-gateway strong {
   font-size: 12px;
@@ -240,7 +240,7 @@
 .easy-user-pill span span {
   display: block;
   font-size: 10px;
-  color: #64748b;
+  color: #475569;
 }
 .easy-avatar {
   width: 28px;
@@ -315,7 +315,7 @@
   font-size: 22px;
 }
 .easy-muted {
-  color: #64748b;
+  color: #475569;
   font-size: 12px;
 }
 /* Load-bearing caveats and limits are notes, not muted footnotes:
@@ -758,7 +758,7 @@
 }
 .easy-id-text {
   font-size: 12px;
-  color: #64748b;
+  color: #475569;
   /* IDs break only at spaces/slashes, never mid-token: a 32-char ID
      cut in half is unreadable, and Copy exists for the full value. */
   overflow-wrap: break-word;
@@ -1474,7 +1474,7 @@
 .easy-detail-grid dt {
   font-size: 12px;
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
 }
 .easy-detail-grid dd {
   margin: 6px 0 0;
@@ -1589,7 +1589,7 @@
 .easy-trace-table th {
   font-size: 12px;
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
 }
 .easy-trace-table th:nth-child(2),
 .easy-trace-table td:nth-child(2) {
@@ -1631,7 +1631,7 @@
   color: #dc2626;
 }
 .easy-trace-unknown {
-  color: #64748b;
+  color: #475569;
 }
 .easy-trace-cut {
   color: #dc2626;
@@ -1680,7 +1680,7 @@
   color: #dc2626;
 }
 .graph-legend-unknown {
-  color: #64748b;
+  color: #475569;
 }
 .graph-canvas {
   position: relative;
@@ -1807,7 +1807,7 @@
   border-color: #94a3b8;
 }
 .graph-node-subject {
-  border-color: #64748b;
+  border-color: #475569;
   background: #f8fafc;
 }
 .graph-node-dot {
@@ -1824,7 +1824,7 @@
   background: #dc2626;
 }
 .graph-node-dot-unknown {
-  background: #64748b;
+  background: #475569;
 }
 .graph-node-main {
   display: flex;
@@ -1872,7 +1872,7 @@
   color: #dc2626;
 }
 .graph-node-status-unknown {
-  color: #64748b;
+  color: #475569;
 }
 .graph-node .easy-type-badge {
   font-size: clamp(9px, 0.9cqw, 10px);
@@ -1890,7 +1890,7 @@
   color: #dc2626;
 }
 .graph-node-mark-unknown {
-  color: #64748b;
+  color: #475569;
 }
 .graph-list {
   display: none;
@@ -1987,7 +1987,7 @@
   background: #dbeafe;
 }
 .easy-combobox-note {
-  color: #64748b;
+  color: #475569;
 }
 
 /* Very wide screens: the two graphs sit side by side instead of
@@ -2038,4 +2038,7 @@
   .easy-skeleton {
     animation: none;
   }
+}
+.easy-note a {
+  text-decoration: underline;
 }

@@ -11,7 +11,9 @@ export function Needs({ capability }: { capability: Capability }) {
   if (can(identity, capability)) return <Outlet />
   return (
     <Card tone="sand">
-      <h2 style={{ marginTop: 0 }}>Not available for your Portal role</h2>
+      <h2 style={{ marginTop: 0 }}>
+        {identity ? 'Not available for your Portal role' : 'Sign in to see this page'}
+      </h2>
       {identity ? (
         <p>
           This page follows your ArcGIS Enterprise role, and yours does not include it. A Portal
@@ -19,7 +21,8 @@ export function Needs({ capability }: { capability: Capability }) {
         </p>
       ) : (
         <p>
-          <Link to="/signin">Sign in</Link> with an account whose Portal role includes this page.
+          <Link to="/signin">Sign in</Link> with your Portal account. This page appears if your
+          Portal role includes it.
         </p>
       )}
     </Card>

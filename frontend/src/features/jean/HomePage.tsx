@@ -74,7 +74,7 @@ export function JeanHomePage() {
           <p role="alert">The Console backend could not check Portal. Confirm it is running.</p>
         </Card>
       ) : null}
-      <div className="j-grid" style={{ gridTemplateColumns: '1.4fr 1fr 1fr' }}>
+      <div className="j-grid j-home-grid">
         <Card tone={problems.length ? 'rose' : 'mint'}>
           <div className="j-muted" style={{ fontWeight: 700 }}>
             ACTION NEEDED · {problems.length}

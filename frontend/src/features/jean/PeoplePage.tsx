@@ -526,11 +526,8 @@ export function PeoplePage() {
                   <div
                     className="j-row"
                     key={user.username}
-                    role="button"
-                    tabIndex={0}
                     style={{ cursor: 'pointer' }}
                     onClick={() => setPicked(user.username)}
-                    onKeyDown={(e) => (e.key === 'Enter' ? setPicked(user.username) : undefined)}
                   >
                     <input
                       type="checkbox"
@@ -543,7 +540,13 @@ export function PeoplePage() {
                       {(user.full_name || user.username).charAt(0).toUpperCase()}
                     </div>
                     <div className="grow">
-                      <b>{user.full_name || user.username}</b>
+                      <button
+                        type="button"
+                        className="j-name-btn"
+                        onClick={() => setPicked(user.username)}
+                      >
+                        {user.full_name || user.username}
+                      </button>
                       <div className="j-muted">
                         {user.username} · last login {when(user.last_login_ms)}
                       </div>
