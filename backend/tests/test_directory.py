@@ -1094,10 +1094,10 @@ def test_group_picker_mine_search_matches_snippet_and_owner_not_only_title(porta
                 groups=[
                     group(
                         G2,
-                        title="Future of Egypt",
+                        title="Future Cities",
                         owner="alice",
                         access="org",
-                        snippet="مستقبل مصر",
+                        snippet="مستقبل المدن",
                         memberCount=3,
                         userMembership={"username": "alice", "memberType": "owner"},
                     ),
@@ -1116,7 +1116,7 @@ def test_group_picker_mine_search_matches_snippet_and_owner_not_only_title(porta
         async with browser(app) as client:
             await sign_in(client)
             by_arabic = await client.get("/api/groups", params={"mine": "true", "q": "مستقبل"})
-            assert [row["title"] for row in by_arabic.json()["groups"]] == ["Future of Egypt"]
+            assert [row["title"] for row in by_arabic.json()["groups"]] == ["Future Cities"]
             by_owner = await client.get("/api/groups", params={"mine": "true", "q": "owner1"})
             assert [row["title"] for row in by_owner.json()["groups"]] == ["Water Team"]
 

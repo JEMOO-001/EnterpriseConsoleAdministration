@@ -99,9 +99,7 @@ class CollectionRun:
         token, _failure = await self.exchange_with_failure(target)
         return token
 
-    async def exchange_with_failure(
-        self, target: TrustedTarget
-    ) -> tuple[SecretStr | None, str | None]:
+    async def exchange_with_failure(self, target: TrustedTarget) -> tuple[SecretStr | None, str | None]:
         """Server token, plus the allowlisted failure code when Portal refused it.
 
         Callers that only need the token keep using exchange(); callers that

@@ -201,20 +201,11 @@ class ServiceLifecycleService:
             # an operator can tell a visibility refusal from a connection or
             # response failure without any raw upstream detail.
             if error.code == "NOT_VISIBLE":
-                detail = (
-                    "The service is not visible to this identity; "
-                    "lifecycle markers were withheld."
-                )
+                detail = "The service is not visible to this identity; lifecycle markers were withheld."
             elif error.code == "CONNECTION":
-                detail = (
-                    "The Portal connection could not be established; "
-                    "lifecycle markers were withheld."
-                )
+                detail = "The Portal connection could not be established; lifecycle markers were withheld."
             elif error.code in {"INVALID_RESPONSE", "ARCGIS_ERROR", "HTTP_RESPONSE"}:
-                detail = (
-                    "Portal returned an unusable lifecycle response; "
-                    "lifecycle markers were withheld."
-                )
+                detail = "Portal returned an unusable lifecycle response; lifecycle markers were withheld."
             else:
                 detail = (
                     "Current service lifecycle markers could not be read and verified; "

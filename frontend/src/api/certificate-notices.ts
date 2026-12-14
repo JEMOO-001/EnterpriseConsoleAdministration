@@ -1,7 +1,7 @@
 import { authApi } from './auth.ts'
 import { changePrivateAlert } from './alerts.ts'
 import { readRecordedAlert } from './alert-records.ts'
-import { ConsoleReadError } from './session-read.ts'
+import { ConsoleReadError, safeConsoleFailure } from './session-read.ts'
 import { id, integer, refused, instant } from './alert-contract-values.ts'
 import {
   certPolicy,
@@ -45,7 +45,7 @@ async function request(context: string, path: string, signal: AbortSignal, body?
   } catch (error) {
     signal.throwIfAborted()
     if (error instanceof AccountChanged) throw error
-    if (error instanceof ConsoleReadError) throw error
+    if (error instanceof ConsoleReadError) throw safeConsoleFailure(error, fallback)
     throw new Error(fallback)
   }
 }

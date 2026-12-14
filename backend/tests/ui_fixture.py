@@ -127,7 +127,22 @@ def _inner(request: httpx.Request) -> httpx.Response:
         username = "fixture-owner"
     if request.method == "POST" and any(
         path.endswith(tail)
-        for tail in ("/createUser", "/updateUserRole", "/updateUserLicenseType", "/removeUsers", "/updateUsers", "/createGroup", "/createRole", "/setPrivileges", "/addUsers", "/reassign", "/disable", "/enable", "/update", "/delete")
+        for tail in (
+            "/createUser",
+            "/updateUserRole",
+            "/updateUserLicenseType",
+            "/removeUsers",
+            "/updateUsers",
+            "/createGroup",
+            "/createRole",
+            "/setPrivileges",
+            "/addUsers",
+            "/reassign",
+            "/disable",
+            "/enable",
+            "/update",
+            "/delete",
+        )
     ):
         # Synthetic member administration: acknowledged, never stored anywhere real.
         form = parse_qs(request.content.decode())
@@ -137,10 +152,19 @@ def _inner(request: httpx.Request) -> httpx.Response:
         elif path.endswith("/updateUserRole"):
             STATE.setdefault(form.get("user", [""])[0], {})["roleId"] = form.get("role", [""])[0]
         elif path.endswith("/updateUserLicenseType"):
-            STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get("userLicenseType", [""])[0]
+            STATE.setdefault(form.get("users", [""])[0], {})["userLicenseTypeId"] = form.get(
+                "userLicenseType", [""]
+            )[0]
         if path.endswith("/createRole"):
             rid = f"fixtureNewRole{len(RSTATE['added'])}"
-            RSTATE["added"].append({"id": rid, "name": form.get("name", [""])[0], "description": form.get("description", [""])[0], "privileges": []})
+            RSTATE["added"].append(
+                {
+                    "id": rid,
+                    "name": form.get("name", [""])[0],
+                    "description": form.get("description", [""])[0],
+                    "privileges": [],
+                }
+            )
             return httpx.Response(200, json={"success": True, "id": rid})
         if "/portals/" in path and "/roles/" in path:
             rid = path.split("/roles/")[1].split("/")[0]
@@ -149,12 +173,16 @@ def _inner(request: httpx.Request) -> httpx.Response:
                 rec["name"] = form.get("name", [""])[0]
                 rec["description"] = form.get("description", [""])[0]
             elif path.endswith("/setPrivileges"):
-                rec["privileges"] = json.loads(form.get("privileges", ['{"privileges": []}'])[0])["privileges"]
+                rec["privileges"] = json.loads(form.get("privileges", ['{"privileges": []}'])[0])[
+                    "privileges"
+                ]
             elif path.endswith("/delete"):
                 RSTATE["deleted"].add(rid)
             return httpx.Response(200, json={"success": True, "roleId": rid})
         gparts = path.split("/")
-        if "groups" in gparts and path.endswith(("/update", "/removeUsers", "/updateUsers", "/reassign", "/delete")):
+        if "groups" in gparts and path.endswith(
+            ("/update", "/removeUsers", "/updateUsers", "/reassign", "/delete")
+        ):
             gid = gparts[gparts.index("groups") + 1]
             st = GSTATE.setdefault(gid, {"set": {}, "removed": set(), "admins": set(), "demoted": set()})
             if path.endswith("/update"):
@@ -178,7 +206,9 @@ def _inner(request: httpx.Request) -> httpx.Response:
                 st["deleted"] = True
             return httpx.Response(200, json={"success": True, "notRemoved": [], "notUpdated": []})
         if path.endswith("/updateUserLicenseType"):
-            return httpx.Response(200, json={"results": [{"username": form.get("users", [""])[0], "status": True}]})
+            return httpx.Response(
+                200, json={"results": [{"username": form.get("users", [""])[0], "status": True}]}
+            )
         return httpx.Response(200, json={"success": True, "status": "success", "notAdded": []})
     monitoring = (
         log_settings_response(request)
@@ -214,7 +244,9 @@ def _inner(request: httpx.Request) -> httpx.Response:
     if "/content/users/" in path and request.method == "GET":
         owner = path.rsplit("/", 1)[-1]
         items = [{"id": "e" * 32, "title": "Sample map"}, {"id": "f" * 32, "title": "Sample layer"}]
-        return httpx.Response(200, json={"items": items if owner == "fixture-user-01" else [], "folders": [], "nextStart": -1})
+        return httpx.Response(
+            200, json={"items": items if owner == "fixture-user-01" else [], "folders": [], "nextStart": -1}
+        )
     directory = directory_response(request, username)
     if directory is not None:
         return directory
@@ -581,10 +613,22 @@ RSTATE: dict = {"added": [], "upd": {}, "deleted": set()}
 def handler(request: httpx.Request) -> httpx.Response:
     """Synthetic Portal that remembers member changes so the Console's re-read can verify them."""
     response = _inner(request)
-    if request.method == "GET" and request.url.path.endswith("/portals/self/roles") and (RSTATE["added"] or RSTATE["upd"] or RSTATE["deleted"]):
+    if (
+        request.method == "GET"
+        and request.url.path.endswith("/portals/self/roles")
+        and (RSTATE["added"] or RSTATE["upd"] or RSTATE["deleted"])
+    ):
         body = json.loads(response.content)
-        rows = [dict(r, **RSTATE["upd"].get(r["id"], {})) for r in body.get("roles", []) if r["id"] not in RSTATE["deleted"]]
-        rows += [dict(r, **RSTATE["upd"].get(r["id"], {})) for r in RSTATE["added"] if r["id"] not in RSTATE["deleted"]]
+        rows = [
+            dict(r, **RSTATE["upd"].get(r["id"], {}))
+            for r in body.get("roles", [])
+            if r["id"] not in RSTATE["deleted"]
+        ]
+        rows += [
+            dict(r, **RSTATE["upd"].get(r["id"], {}))
+            for r in RSTATE["added"]
+            if r["id"] not in RSTATE["deleted"]
+        ]
         body["roles"] = rows
         body["total"] = len(rows)
         return httpx.Response(200, json=body)
@@ -593,7 +637,9 @@ def handler(request: httpx.Request) -> httpx.Response:
         st = GSTATE.get(gid)
         if st is not None:
             if st.get("deleted"):
-                return httpx.Response(200, json={"error": {"code": 404, "message": "Group does not exist or is inaccessible."}})
+                return httpx.Response(
+                    200, json={"error": {"code": 404, "message": "Group does not exist or is inaccessible."}}
+                )
             body = json.loads(response.content)
             if request.url.path.endswith("/userList"):
                 users = [dict(u) for u in body.get("users", []) if u.get("username") not in st["removed"]]

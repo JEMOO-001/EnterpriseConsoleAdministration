@@ -55,9 +55,7 @@ class CertificateEvidenceService:
                         # of dropping it silently; only the target key is named.
                         limited = True
                         target = resource.get("target") if isinstance(resource, dict) else None
-                        if isinstance(target, str) and re.fullmatch(
-                            r"[a-z][a-z0-9_-]{0,47}", target
-                        ):
+                        if isinstance(target, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", target):
                             records.append(
                                 CertificateEvidence(
                                     target=target,

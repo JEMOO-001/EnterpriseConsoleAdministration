@@ -48,7 +48,7 @@ HOST = "private-sqlserver-host.example"
 DATABASE = "PRIVATE_SQLSERVER_DATABASE_SENTINEL"
 USER = "PRIVATE_SQLSERVER_READER_SENTINEL"
 SECRET = "SYNTHETIC_PRIVATE_SQLSERVER_SECRET_0123456789"
-SERVER_DN = "CN=private-oracle-host.example,O=Private Subject Sentinel,C=EG"
+SERVER_DN = "CN=private-oracle-host.example,O=Private Subject Sentinel,C=US"
 PRIVATE = (HOST, DATABASE, USER, SECRET, SERVER_DN, "Private Subject Sentinel")
 ACTOR = DatabaseMetricRuntime.actor(PORTAL, "alice")
 

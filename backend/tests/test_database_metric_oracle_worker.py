@@ -35,7 +35,7 @@ from app.monitoring.hosts.oracle_worker import (
 )
 
 SENTINEL = "PRIVATE_ORACLE_PASSWORD_HOST_SQL_SENTINEL"
-SERVER_DN = "CN=oracle.example,O=Example Metrics,C=EG"
+SERVER_DN = "CN=oracle.example,O=Example Metrics,C=US"
 MAX_COUNTER = 2**63 - 1
 # Naive like a Thin TIMESTAMP WITH TIME ZONE value; the fixed plan normalizes it to UTC.
 AT = datetime(2026, 10, 8, 12)
@@ -374,7 +374,7 @@ AMBIGUOUS_DNS = [
     "CN=oracle.example, O=Example",
     "CN=oracle.example,EMAIL=a",
     "1.2.840.113549.1.9.1=a,CN=oracle.example",
-    "CN=oracle.example,C=Egypt",
+    "CN=oracle.example,C=USA",
     "CN=",
     "CN= oracle.example",
     "CN=oracle.example,,O=Example",
@@ -382,7 +382,7 @@ AMBIGUOUS_DNS = [
     "CN=oracle.example;O=Example",
     "CN=a=b",
     "CN=" + "a" * 300,
-    ",".join(f"{name}=x" for name in ("CN", "O", "OU", "L", "ST", "DC")) + ",C=EG" + ",OU=y" * 10,
+    ",".join(f"{name}=x" for name in ("CN", "O", "OU", "L", "ST", "DC")) + ",C=US" + ",OU=y" * 10,
 ]
 
 
@@ -400,7 +400,7 @@ def test_worker_refuses_missing_or_ambiguous_server_dn_before_driver_or_contact(
     [
         "CN=oracle.example",
         SERVER_DN,
-        "CN=oracle.example,OU=Data (GIS),O=Example & Co.,L=Cairo,ST=Cairo,C=EG,DC=example",
+        "CN=oracle.example,OU=Data (GIS),O=Example & Co.,L=Springfield,ST=Example,C=US,DC=example",
     ],
 )
 def test_plain_exact_server_dn_grammar_matches_the_native_attribute_parse(dn):

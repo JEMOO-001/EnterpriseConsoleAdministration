@@ -272,21 +272,21 @@ def test_aggregate_numeric_bound_is_unknown_without_rounding_or_clamping(metric)
 
 
 def test_timezone_offsets_normalize_to_utc_and_exact_bucket_end_belongs_to_previous_bucket():
-    cairo = timezone(timedelta(hours=3))
+    utc_plus_3 = timezone(timedelta(hours=3))
     item = native(0, 5, 7)
     offset_item = NativeUsageSlice.model_validate(
         {
             **item.model_dump(),
-            "start_at": item.start_at.astimezone(cairo),
-            "end_at": item.end_at.astimezone(cairo),
-            "observed_at": item.observed_at.astimezone(cairo),
+            "start_at": item.start_at.astimezone(utc_plus_3),
+            "end_at": item.end_at.astimezone(utc_plus_3),
+            "observed_at": item.observed_at.astimezone(utc_plus_3),
         }
     )
     result = UsageRollupBuilder().build(
         [offset_item],
         "five_minutes",
-        START.astimezone(cairo),
-        (START + timedelta(minutes=10)).astimezone(cairo),
+        START.astimezone(utc_plus_3),
+        (START + timedelta(minutes=10)).astimezone(utc_plus_3),
     )
     assert result.from_time == START and result.from_time.tzinfo is UTC
     assert [bucket.value for bucket in result.buckets] == [7, None]

@@ -51,6 +51,8 @@ class PortalAuthClient:
         self._portal_url = portal_url
         self._referer = referer
         self._wall_clock = wall_clock
+        # Requested Portal token lifetime; Portal may grant less and its expiry is what counts.
+        self.token_minutes = self.TOKEN_MINUTES
 
     async def generate_token(self, username: str, password: SecretStr) -> IssuedToken:
         body = await self._exchange(
@@ -62,7 +64,7 @@ class PortalAuthClient:
                 "password": password.get_secret_value(),
                 "client": "referer",
                 "referer": self._referer,
-                "expiration": str(self.TOKEN_MINUTES),
+                "expiration": str(self.token_minutes),
             },
         )
         if "error" in body:

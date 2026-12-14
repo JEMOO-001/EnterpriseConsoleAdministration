@@ -81,14 +81,17 @@ class ContentService:
         def quoted(value: str) -> str:
             return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-        clauses = [f"({query.strip()})"] if query.strip() else []
-        for field, value in (("owner", owner), ("access", sharing)):
-            if value:
-                clauses.append(f"{field}:{quoted(value)}")
         # One type, or several separated by commas (a category such as Feature Service + Map Service).
+        # A single type stays a plain clause; only several are grouped with OR. Clause
+        # order stays owner, type, access so a filter keeps its exact native expression.
         types = [t.strip() for t in item_type.split(",") if t.strip()][:8]
-        if types:
-            clauses.append("(" + " OR ".join(f"type:{quoted(t)}" for t in types) + ")")
+        type_clause = " OR ".join(f"type:{quoted(t)}" for t in types)
+        if len(types) > 1:
+            type_clause = f"({type_clause})"
+        clauses = [f"({query.strip()})"] if query.strip() else []
+        clauses += [f"owner:{quoted(owner)}"] if owner else []
+        clauses += [type_clause] if type_clause else []
+        clauses += [f"access:{quoted(sharing)}"] if sharing else []
         body = await self._client.search(" AND ".join(clauses) if clauses else BROWSE_QUERY, start, num)
         if (
             not isinstance(body.get("results"), list)
