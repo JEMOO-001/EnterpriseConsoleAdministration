@@ -19,6 +19,9 @@ order it is likely to be taken.
   adding a source is a deliberate change, not configuration.
 - **Retention and capacity.** Retention is fixed in code per data type. Making it
   configurable needs a storage budget first.
+- **Data source move and gateway switch.** Repointing a registered data store, and switching which
+  Web Adaptor or gateway fronts Portal, are not built. Both change live infrastructure, so they
+  wait for a test deployment where they can be run and recovered before they are offered.
 - **Further write actions.** Any new write keeps the same shape: off by default, an exact
   grant, a preview, a recheck and a supported recovery path.
 
