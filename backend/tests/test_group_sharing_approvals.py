@@ -306,7 +306,7 @@ def test_policy_approval_scope_is_exact_and_changes_the_fingerprint() -> None:
     )
 
 
-def test_migration_head_is_0033_and_approvals_table_exists(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_migration_head_includes_the_approvals_table(monkeypatch: pytest.MonkeyPatch) -> None:
     from sqlalchemy import inspect
 
     from tests.operations_support import FakePortal, route_outbound
@@ -316,7 +316,7 @@ def test_migration_head_is_0033_and_approvals_table_exists(monkeypatch: pytest.M
     async def run() -> None:
         async with console() as app:
             database = app.state.operations.database
-            assert (await database.status()).schema_version == "0033_group_sharing_approvals"
+            assert (await database.status()).schema_version == "0034_console_audit_events"
             async with database._engine.begin() as connection:
                 tables = await connection.run_sync(lambda sync: inspect(sync).get_table_names())
             assert "group_sharing_approvals" in tables

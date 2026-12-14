@@ -227,7 +227,7 @@ def test_licensing_reports_saved_inventory_facts_and_stays_private(portal):
     asyncio.run(run())
 
 
-def test_migration_head_is_0033_and_tables_exist(monkeypatch):
+def test_migration_head_includes_the_webhook_tables(monkeypatch):
     from tests.operations_support import FakePortal
 
     route_outbound(monkeypatch, FakePortal())

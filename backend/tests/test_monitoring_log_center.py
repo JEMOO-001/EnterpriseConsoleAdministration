@@ -474,10 +474,13 @@ def test_late_revocation_after_collection_insert_rolls_back_and_withholds_payloa
         {"user": "private-user"},
         {"request_id": "a" * 32},
         {"component": "REST"},
-        {"to_time": (datetime.now(UTC) + timedelta(minutes=10)).isoformat()},
+        {"to_time": "future"},  # resolved when the test runs, not when the file is collected
     ],
 )
 def test_iis_unsupported_or_future_input_fails_before_configuration_and_agent_contact(portal, filters):
+    if filters.get("to_time") == "future":
+        filters = {"to_time": (datetime.now(UTC) + timedelta(minutes=10)).isoformat()}
+
     async def run():
         async with host_console() as (app, runtime, agent, accesses), browser(app) as client:
             await sign_in(client)
