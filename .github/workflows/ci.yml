@@ -52,5 +52,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install -r backend/requirements-dev.lock
+      - name: Type check (no new problems)
+        run: .venv/bin/python scripts/typecheck.py
       - name: Lint and test
         run: .venv/bin/python scripts/backend.py check --slice all

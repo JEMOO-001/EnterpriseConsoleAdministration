@@ -19,6 +19,7 @@ From the project root:
 
 ```bash
 python scripts/backend.py check --slice <name>   # backend lint, types and tests
+python scripts/typecheck.py                      # mypy: fails on new type problems
 python scripts/backend.py probe                  # two real read-only GET requests
 python scripts/backend.py content                # one real search, allowlisted summary only
 ```
