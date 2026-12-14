@@ -36,19 +36,21 @@ export function RolesPanel() {
             You are{' '}
             <Tag tone={data.mine === 'operator' ? 'ok' : 'warn'}>{ROLE_WORDS[data.mine]}</Tag>
           </p>
-          <label>
-            Anyone not listed below{' '}
-            <select
-              value={data.default}
-              disabled={save.isPending}
-              onChange={(event) =>
-                update({ default: event.target.value as ConsoleRole, users: data.users })
-              }
-            >
-              <option value="operator">{ROLE_WORDS.operator}</option>
-              <option value="viewer">{ROLE_WORDS.viewer}</option>
-            </select>
-          </label>
+          <p>
+            <label>
+              Anyone not listed below{' '}
+              <select
+                value={data.default}
+                disabled={save.isPending}
+                onChange={(event) =>
+                  update({ default: event.target.value as ConsoleRole, users: data.users })
+                }
+              >
+                <option value="operator">{ROLE_WORDS.operator}</option>
+                <option value="viewer">{ROLE_WORDS.viewer}</option>
+              </select>
+            </label>
+          </p>
           {data.users.map((entry) => (
             <div className="j-row" key={entry.username}>
               <div className="grow">
@@ -97,6 +99,7 @@ export function RolesPanel() {
             }}
           >
             <input
+              className="j-input"
               aria-label="Portal username"
               placeholder="Portal username"
               value={name}
