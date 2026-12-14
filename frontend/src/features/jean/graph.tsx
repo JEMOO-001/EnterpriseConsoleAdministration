@@ -40,7 +40,12 @@ const fallback: Explained = {
 
 function serviceBase(url: string | null | undefined, kind: 'featureserver' | 'mapserver') {
   if (!url) return null
-  const clean = url.trim().toLowerCase().replace(/\?.*$/, '').replace(/\/+$/, '').replace(/\/\d+$/, '')
+  const clean = url
+    .trim()
+    .toLowerCase()
+    .replace(/\?.*$/, '')
+    .replace(/\/+$/, '')
+    .replace(/\/\d+$/, '')
   return clean.endsWith(`/${kind}`) ? clean.slice(0, -kind.length - 1) : null
 }
 
@@ -112,16 +117,33 @@ export function ConnectionGraph({
             const style = { left: shown.x, top: shown.y, height: shown.h }
             if (shown.kind === 'chip') {
               return (
-                <button key={shown.key} type="button" className="j-cgraph-chip" style={style} onClick={() => toggle(all, shown.label ?? '', setAll)}>
+                <button
+                  key={shown.key}
+                  type="button"
+                  className="j-cgraph-chip"
+                  style={style}
+                  onClick={() => toggle(all, shown.label ?? '', setAll)}
+                >
                   + {shown.inside} more
                 </button>
               )
             }
             if (shown.kind === 'unknown') {
               return (
-                <button key={shown.key} type="button" className="j-cgraph-node j-cgraph-unknown j-cgraph-click-soft" style={style} aria-expanded={unknownOpen} onClick={() => setUnknownOpen(!unknownOpen)}>
-                  <span className="j-cgraph-name"><b>Cannot tell ({shown.inside})</b></span>
-                  <span className="j-cgraph-sub">Portal did not give enough to decide. {unknownOpen ? 'Hide ▾' : 'Show ▸'}</span>
+                <button
+                  key={shown.key}
+                  type="button"
+                  className="j-cgraph-node j-cgraph-unknown j-cgraph-click-soft"
+                  style={style}
+                  aria-expanded={unknownOpen}
+                  onClick={() => setUnknownOpen(!unknownOpen)}
+                >
+                  <span className="j-cgraph-name">
+                    <b>Cannot tell ({shown.inside})</b>
+                  </span>
+                  <span className="j-cgraph-sub">
+                    Portal did not give enough to decide. {unknownOpen ? 'Hide ▾' : 'Show ▸'}
+                  </span>
                 </button>
               )
             }
@@ -140,22 +162,33 @@ export function ConnectionGraph({
                 role={red ? 'button' : undefined}
                 tabIndex={red ? 0 : undefined}
                 onClick={red ? () => onShare?.(node.key) : undefined}
-                onKeyDown={red ? (event) => { if (event.key === 'Enter') onShare?.(node.key) } : undefined}
+                onKeyDown={
+                  red
+                    ? (event) => {
+                        if (event.key === 'Enter') onShare?.(node.key)
+                      }
+                    : undefined
+                }
               >
-                <span className="j-cgraph-name"><bdi>{readable.name}</bdi></span>
+                <span className="j-cgraph-name">
+                  <bdi>{readable.name}</bdi>
+                </span>
                 <span className="j-cgraph-sub">
                   {readable.badgeType ? <TypeBadge type={readable.badgeType} /> : null}
                   {shown.detail ? <span className="j-cgraph-detail">{shown.detail}</span> : null}
                   {kids > 0 && !isRoot ? (
-                                    <button
-                                      type="button"
-                                      className="j-cgraph-fold"
-                                      aria-expanded={open.has(node.key)}
-                                      onClick={(event) => { event.stopPropagation(); toggle(open, node.key, setOpen) }}
-                                    >
-                                      {open.has(node.key) ? '▾ hide' : `▸ ${kids} inside`}
-                                    </button>
-                                  ) : null}
+                    <button
+                      type="button"
+                      className="j-cgraph-fold"
+                      aria-expanded={open.has(node.key)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        toggle(open, node.key, setOpen)
+                      }}
+                    >
+                      {open.has(node.key) ? '▾ hide' : `▸ ${kids} inside`}
+                    </button>
+                  ) : null}
                   <span className={`j-cgraph-word j-cgraph-word-${st.status}`}>
                     {isRoot ? 'This item' : red ? 'Share…' : st.word}
                   </span>
@@ -169,11 +202,16 @@ export function ConnectionGraph({
         <div className="j-cgraph-unknown-list">
           <b>Cannot tell ({model.unknown.length})</b>
           {model.unknown.map((entry) => {
-            const readable = readableName(entry.node.item?.title ?? entry.node.target, entry.node.item?.item_type)
+            const readable = readableName(
+              entry.node.item?.title ?? entry.node.target,
+              entry.node.item?.item_type,
+            )
             return (
               <div className="j-row" key={entry.node.key}>
                 <div className="grow">
-                  <bdi><b>{readable.name}</b></bdi>{' '}
+                  <bdi>
+                    <b>{readable.name}</b>
+                  </bdi>{' '}
                   {readable.badgeType ? <TypeBadge type={readable.badgeType} /> : null}{' '}
                   {entry.detail ? <span className="j-muted">{entry.detail}</span> : null}
                   <p className="j-reason">{entry.st.reason}</p>
@@ -184,10 +222,18 @@ export function ConnectionGraph({
         </div>
       ) : null}
       <div className="j-cgraph-legend">
-        <span><i className="j-dot j-dot-seen" /> green: can see</span>
-        <span><i className="j-dot j-dot-not" /> red: cannot see (click to fix)</span>
-        <span><i className="j-dot j-dot-unknown" /> brown: cannot tell (one grouped card)</span>
-        {report.truncated ? <span className="j-muted">The Console stopped reading at its limit.</span> : null}
+        <span>
+          <i className="j-dot j-dot-seen" /> green: can see
+        </span>
+        <span>
+          <i className="j-dot j-dot-not" /> red: cannot see (click to fix)
+        </span>
+        <span>
+          <i className="j-dot j-dot-unknown" /> brown: cannot tell (one grouped card)
+        </span>
+        {report.truncated ? (
+          <span className="j-muted">The Console stopped reading at its limit.</span>
+        ) : null}
       </div>
     </div>
   )
@@ -234,7 +280,13 @@ function buildModel(report: DependencyReport, statuses: Record<string, Explained
   for (const edge of report.edges) {
     const target = resolve(edge.target)
     const source = resolve(edge.source)
-    if (target === source || target === root?.key || parentOf.has(target) || absorbed.has(edge.target)) continue
+    if (
+      target === source ||
+      target === root?.key ||
+      parentOf.has(target) ||
+      absorbed.has(edge.target)
+    )
+      continue
     parentOf.set(target, source)
   }
 
@@ -251,7 +303,13 @@ function buildModel(report: DependencyReport, statuses: Record<string, Explained
     if (readable.detail) bits.push(readable.detail)
     else if ((nameCount.get(readable.name) ?? 0) > 1) {
       const service = serviceName(node.item?.url)
-      bits.push(service && service !== readable.name ? service : node.item?.owner ? `by ${node.item.owner}` : `id ${node.key.slice(0, 6)}`)
+      bits.push(
+        service && service !== readable.name
+          ? service
+          : node.item?.owner
+            ? `by ${node.item.owner}`
+            : `id ${node.key.slice(0, 6)}`,
+      )
     }
     if (paired.has(node.key)) bits.push('+ map layer')
     return bits.length ? bits.join(' · ') : null
@@ -271,17 +329,31 @@ function buildModel(report: DependencyReport, statuses: Record<string, Explained
     // Climb past anything grouped as "cannot tell" so a known child still hangs from a known parent.
     let parent = parentOf.get(node.key) ?? root.key
     let guard = 0
-    while (parent !== root.key && isUnknown(parent) && guard++ < 50) parent = parentOf.get(parent) ?? root.key
+    while (parent !== root.key && isUnknown(parent) && guard++ < 50)
+      parent = parentOf.get(parent) ?? root.key
     kids.set(parent, [...(kids.get(parent) ?? []), entry])
   }
   for (const list of kids.values()) list.sort((a, b) => RANK[b.st.status] - RANK[a.st.status])
   void byKey
-  return { root, kids, unknown, rootEntry: root ? { node: root, st: status(root.key), detail: null } : null }
+  return {
+    root,
+    kids,
+    unknown,
+    rootEntry: root ? { node: root, st: status(root.key), detail: null } : null,
+  }
 }
 
 function place(model: ReturnType<typeof buildModel>, open: Set<string>, all: Set<string>) {
   const shown: Shown[] = []
-  const links: { from: string; to: string; x1: number; y1: number; x2: number; y2: number; status: keyof typeof LINE }[] = []
+  const links: {
+    from: string
+    to: string
+    x1: number
+    y1: number
+    x2: number
+    y2: number
+    status: keyof typeof LINE
+  }[] = []
   const root = model.rootEntry
   if (!root) return { shown, links, w: W, h: H }
   let cursor = 0
@@ -295,7 +367,15 @@ function place(model: ReturnType<typeof buildModel>, open: Set<string>, all: Set
   }
   const link = (from: Shown | undefined, to: Shown, status: keyof typeof LINE) => {
     if (!from) return
-    links.push({ from: from.key, to: to.key, x1: from.x + W, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, status })
+    links.push({
+      from: from.key,
+      to: to.key,
+      x1: from.x + W,
+      y1: from.y + from.h / 2,
+      x2: to.x,
+      y2: to.y + to.h / 2,
+      status,
+    })
   }
 
   const walk = (entry: Entry, depth: number): number => {
@@ -318,14 +398,33 @@ function place(model: ReturnType<typeof buildModel>, open: Set<string>, all: Set
     if (hidden > 0) {
       const y = cursor
       cursor += CHIP_H + GAP_Y
-      ys.push(put({ key: `chip:${entry.node.key}`, kind: 'chip', inside: hidden, label: entry.node.key, h: CHIP_H }, depth + 1, y))
+      ys.push(
+        put(
+          {
+            key: `chip:${entry.node.key}`,
+            kind: 'chip',
+            inside: hidden,
+            label: entry.node.key,
+            h: CHIP_H,
+          },
+          depth + 1,
+          y,
+        ),
+      )
     }
     if (extraUnknown) {
       const y = cursor
       cursor += H + GAP_Y
-      ys.push(put({ key: UNKNOWN_KEY, kind: 'unknown', inside: model.unknown.length, h: H }, depth + 1, y))
+      ys.push(
+        put(
+          { key: UNKNOWN_KEY, kind: 'unknown', inside: model.unknown.length, h: H },
+          depth + 1,
+          y,
+        ),
+      )
     }
-    void childYs; void before
+    void childYs
+    void before
     let y: number
     if (ys.length === 0) {
       y = cursor
@@ -335,7 +434,17 @@ function place(model: ReturnType<typeof buildModel>, open: Set<string>, all: Set
       if (depth > 0) cursor += BRANCH_GAP
     }
     void start
-    const me: Shown = { key: entry.node.key, kind: 'card', node: entry.node, st: entry.st, detail: entry.detail, inside: list.length, x: 0, y: 0, h: H }
+    const me: Shown = {
+      key: entry.node.key,
+      kind: 'card',
+      node: entry.node,
+      st: entry.st,
+      detail: entry.detail,
+      inside: list.length,
+      x: 0,
+      y: 0,
+      h: H,
+    }
     const at = put(me, depth, y)
     const mine = shown[shown.length - 1]
     for (const child of added) link(mine, child, (child.st as Explained).status)

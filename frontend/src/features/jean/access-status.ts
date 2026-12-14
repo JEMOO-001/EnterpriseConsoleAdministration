@@ -14,7 +14,8 @@ export interface Explained {
 
 type Step = AccessReport['steps'][number]
 
-const isAddress = (step: Step) => step.node_key.startsWith('url:') || /^https?:\/\//i.test(step.title)
+const isAddress = (step: Step) =>
+  step.node_key.startsWith('url:') || /^https?:\/\//i.test(step.title)
 
 /**
  * Turn one access step into Seen / Not seen / Cannot tell, with the reason in plain words.
@@ -126,8 +127,7 @@ export function explainStep(step: Step): Explained {
     status: 'unknown',
     word: 'Cannot tell',
     reason:
-      step.evidence ||
-      'Portal did not report this item’s sharing, so this cannot be settled here.',
+      step.evidence || 'Portal did not report this item’s sharing, so this cannot be settled here.',
     short: 'sharing unread',
   }
 }

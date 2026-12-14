@@ -85,8 +85,18 @@ export function Popup({
 }) {
   const ref = useDialog(onClose)
   return (
-    <div className="j-overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={wide ? 'j-pop j-pop-wide' : 'j-pop'} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+    <div
+      className="j-overlay"
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <div
+        className={wide ? 'j-pop j-pop-wide' : 'j-pop'}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        ref={ref}
+      >
         <h2 style={{ margin: '0 0 12px', fontSize: 22 }}>{title}</h2>
         {children}
       </div>
@@ -105,7 +115,14 @@ export function SidePanel({
 }) {
   const ref = useDialog(onClose)
   return (
-    <aside className="j-side" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+    <aside
+      className="j-side"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      tabIndex={-1}
+      ref={ref}
+    >
       <h2 style={{ margin: '0 0 12px', fontSize: 22 }}>{title}</h2>
       {children}
       <div style={{ marginTop: 20 }}>

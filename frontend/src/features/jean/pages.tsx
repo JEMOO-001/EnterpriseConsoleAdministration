@@ -17,7 +17,15 @@ import { SessionSettings, SetupCard, TargetsEditor } from './setup'
 import { CertificatesSection, GatewaysSection, ServicesSection } from './ServersInventoryPages'
 import { Card, PageTitle, SubTabs } from './kit'
 
-const SERVER_TABS = ['overview', 'services', 'data-stores', 'machines', 'gateways', 'certificates', 'platform']
+const SERVER_TABS = [
+  'overview',
+  'services',
+  'data-stores',
+  'machines',
+  'gateways',
+  'certificates',
+  'platform',
+]
 const SERVER_LABEL: Record<string, string> = {
   overview: 'Overview',
   services: 'Services',
@@ -34,7 +42,9 @@ export function ServersPage() {
   return (
     <>
       <PageTitle>Servers</PageTitle>
-      <SubTabs tabs={SERVER_TABS.map((id) => ({ to: `/servers/${id}`, label: SERVER_LABEL[id] }))} />
+      <SubTabs
+        tabs={SERVER_TABS.map((id) => ({ to: `/servers/${id}`, label: SERVER_LABEL[id] }))}
+      />
       {section === 'overview' ? <HealthPage mode="overview" /> : null}
       {section === 'machines' ? <HostPage /> : null}
       {section === 'data-stores' ? <DatabasePage /> : null}
@@ -135,7 +145,8 @@ const MON = [
 
 export function MonitoringTabsPage() {
   const { section = 'live' } = useParams()
-  if (!MON.some((tab) => tab.to.endsWith(section))) return <Navigate to="/monitoring/live" replace />
+  if (!MON.some((tab) => tab.to.endsWith(section)))
+    return <Navigate to="/monitoring/live" replace />
   return (
     <>
       <PageTitle>Monitoring</PageTitle>

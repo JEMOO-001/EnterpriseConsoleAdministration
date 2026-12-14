@@ -135,9 +135,10 @@ export function EasySharingPage() {
   })
 
   const deepLinked = preselected.data?.item ?? null
-  const chosen = deepLinked && !picked.some((entry) => entry.id === deepLinked.id)
-    ? [deepLinked, ...picked]
-    : picked
+  const chosen =
+    deepLinked && !picked.some((entry) => entry.id === deepLinked.id)
+      ? [deepLinked, ...picked]
+      : picked
   const featureCount = chosen.filter((entry) => entry.item_type === 'Feature Service').length
   const working = busy !== null
 
@@ -276,7 +277,9 @@ export function EasySharingPage() {
     }
   }
 
-  const confirmable = Boolean(rows && rows.length > 0 && rows.every((row) => row.record.apply_available))
+  const confirmable = Boolean(
+    rows && rows.length > 0 && rows.every((row) => row.record.apply_available),
+  )
   const pairCount = rows?.filter((row) => row.pair).length ?? 0
 
   return (
@@ -325,8 +328,8 @@ export function EasySharingPage() {
         <Card tone="peach">
           <h2 className="j-share2-h">1. Who gets it?</h2>
           <p className="j-muted j-share2-hint">
-            One group. Portal gives people access through a group, so a single person needs a
-            group of their own.
+            One group. Portal gives people access through a group, so a single person needs a group
+            of their own.
           </p>
           <input
             className="j-input"
@@ -354,7 +357,11 @@ export function EasySharingPage() {
                   onClick={() => chooseGroup(entry)}
                 >
                   <span className="j-pick-name">{entry.title}</span>
-                  <span className={group?.id === entry.id ? 'j-pick-tick j-pick-tick-on' : 'j-pick-tick'}>
+                  <span
+                    className={
+                      group?.id === entry.id ? 'j-pick-tick j-pick-tick-on' : 'j-pick-tick'
+                    }
+                  >
                     {group?.id === entry.id ? '✓' : ''}
                   </span>
                 </button>
@@ -478,7 +485,8 @@ export function EasySharingPage() {
                         <strong>Before:</strong> {groupNames(row.pair.record.before_groups, group)}
                       </span>
                       <span className="j-after">
-                        <strong>After:</strong> {groupNames(row.pair.record.requested_groups, group)}
+                        <strong>After:</strong>{' '}
+                        {groupNames(row.pair.record.requested_groups, group)}
                       </span>
                     </div>
                   </>

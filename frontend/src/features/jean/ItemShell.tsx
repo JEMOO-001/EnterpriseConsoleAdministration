@@ -19,12 +19,15 @@ export function ItemShell() {
     retry: false,
     staleTime: 30_000,
   })
-  if (!validItemId(itemId) || !['overview', 'connections', 'access', 'technical'].includes(tab)) return <Navigate to="/items" replace />
+  if (!validItemId(itemId) || !['overview', 'connections', 'access', 'technical'].includes(tab))
+    return <Navigate to="/items" replace />
   const title = detail.data?.item.title ?? 'Item'
   const base = `/items/${itemId}`
   return (
     <>
-      <p><Link to="/items">All items</Link></p>
+      <p>
+        <Link to="/items">All items</Link>
+      </p>
       <PageTitle>{title}</PageTitle>
       <SubTabs
         tabs={[
@@ -39,7 +42,11 @@ export function ItemShell() {
       {tab === 'access' ? (
         <Card>
           <ItemSharingPanel itemId={itemId} />
-          <p><Link className="j-btn" to="/sharing/share">Change sharing</Link></p>
+          <p>
+            <Link className="j-btn" to="/sharing/share">
+              Change sharing
+            </Link>
+          </p>
         </Card>
       ) : null}
     </>

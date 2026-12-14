@@ -71,8 +71,8 @@ export function CertificateNoticePreview({
       {preview.state === 'applied' && <p>Confirmed saved. No request was resent.</p>}
       {uncertain && (
         <p role="alert" className="inspection-warning">
-          Outcome unknown. Do not resend. Read the same receipt or exact durable record. Missing
-          404 or expiry does not prove that no save occurred.
+          Outcome unknown. Do not resend. Read the same receipt or exact durable record. Missing 404
+          or expiry does not prove that no save occurred.
         </p>
       )}
       {!uncertain && preview.state === 'expired' && (

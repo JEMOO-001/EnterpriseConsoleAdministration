@@ -142,7 +142,11 @@ async function post<T>(path: string, body: unknown, method = 'POST'): Promise<T>
     await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf_token },
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': session.csrf_token,
+      },
       body: JSON.stringify(body),
     }),
   )
@@ -150,7 +154,12 @@ async function post<T>(path: string, body: unknown, method = 'POST'): Promise<T>
 
 export const peopleAdminApi = {
   options: async (): Promise<Options> =>
-    read<Options>(await fetch('/api/people-admin/options', { credentials: 'same-origin', headers: { Accept: 'application/json' } })),
+    read<Options>(
+      await fetch('/api/people-admin/options', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      }),
+    ),
   group: async (id: string): Promise<{ group: GroupState; people: GroupPeople }> =>
     read<{ group: GroupState; people: GroupPeople }>(
       await fetch(`/api/people-admin/group?${new URLSearchParams({ id })}`, {
@@ -160,14 +169,20 @@ export const peopleAdminApi = {
     ),
   role: async (id: string, members = true): Promise<RoleDetail> =>
     read<RoleDetail>(
-      await fetch(`/api/people-admin/role?${new URLSearchParams({ id, ...(members ? {} : { members: 'false' }) })}`, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-      }),
+      await fetch(
+        `/api/people-admin/role?${new URLSearchParams({ id, ...(members ? {} : { members: 'false' }) })}`,
+        {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        },
+      ),
     ),
   privileges: async (): Promise<PrivilegeInfo[]> =>
     read<PrivilegeInfo[]>(
-      await fetch('/api/people-admin/privileges', { credentials: 'same-origin', headers: { Accept: 'application/json' } }),
+      await fetch('/api/people-admin/privileges', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      }),
     ),
   member: async (username: string): Promise<Member> =>
     read<Member>(
@@ -186,5 +201,6 @@ export const peopleAdminApi = {
   preview: (change: Change) => post<Plan>('/api/people-admin/preview', change),
   apply: (change: Change, token: string) =>
     post<ApplyResult>('/api/people-admin/apply', { change, token, confirmed: true }),
-  setSwitch: (enabled: boolean) => post<{ writes_enabled: boolean }>('/api/people-admin/switch', { enabled }, 'PUT'),
+  setSwitch: (enabled: boolean) =>
+    post<{ writes_enabled: boolean }>('/api/people-admin/switch', { enabled }, 'PUT'),
 }

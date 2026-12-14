@@ -37,7 +37,10 @@ function pretty(segment: string): string {
   return text.replace(/[_+]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-export function readableName(title: string | null | undefined, itemType?: string | null): ReadableName {
+export function readableName(
+  title: string | null | undefined,
+  itemType?: string | null,
+): ReadableName {
   const raw = (title ?? '').trim()
   if (!/^https?:\/\//i.test(raw)) {
     return { name: raw || 'Unnamed link', badgeType: itemType ?? null, detail: null }

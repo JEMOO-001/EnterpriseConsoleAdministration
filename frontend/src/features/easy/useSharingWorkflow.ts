@@ -130,10 +130,14 @@ export function useSharingWorkflow({
       // The paired map image layer always travels with its feature layer: both are previewed first.
       if (pair) {
         try {
-          setPairRecord(await groupSharingApi.preview(pair.id, group.id, username, csrfToken, operation))
+          setPairRecord(
+            await groupSharingApi.preview(pair.id, group.id, username, csrfToken, operation),
+          )
         } catch (failure) {
           setRecord(null)
-          throw new Error(`The paired map image layer "${pair.title}" could not be previewed, so nothing is offered for either layer. ${message(failure)}`)
+          throw new Error(
+            `The paired map image layer "${pair.title}" could not be previewed, so nothing is offered for either layer. ${message(failure)}`,
+          )
         }
       }
       setRecord(main)
@@ -163,7 +167,9 @@ export function useSharingWorkflow({
           setPairOutcome(second)
           setPairRecord(second.request)
         } catch (failure) {
-          throw new Error(`The feature layer was changed but its paired map image layer "${pair.title}" was NOT. Preview and apply it again right away so both match. ${message(failure)}`)
+          throw new Error(
+            `The feature layer was changed but its paired map image layer "${pair.title}" was NOT. Preview and apply it again right away so both match. ${message(failure)}`,
+          )
         }
       }
       void itemSharing.refetch()

@@ -5,7 +5,12 @@ import { ConnectionsPage } from './features/jean/ConnectionsPage'
 import { ProblemsHistoryPage, ProblemsNowPage } from './features/jean/problems'
 import { PeoplePage } from './features/jean/PeoplePage'
 import { SharePage } from './features/jean/pages'
-import { LogsPage, MonitoringTabsPage, ServersPage, SettingsLayoutPage } from './features/jean/pages'
+import {
+  LogsPage,
+  MonitoringTabsPage,
+  ServersPage,
+  SettingsLayoutPage,
+} from './features/jean/pages'
 import { JeanHomePage } from './features/jean/HomePage'
 import { SetupWizardPage } from './features/jean/setup'
 import { JeanItemsPage } from './features/jean/ItemsPage'
@@ -13,7 +18,6 @@ import { ItemShell } from './features/jean/ItemShell'
 import { EasyInvestigatePage } from './features/easy/EasyInvestigatePage'
 import { SignInPage } from './features/auth/SignInPage'
 import { ReadSessionBoundary } from './features/auth/ReadSessionBoundary'
-
 
 export default function App() {
   return (
@@ -26,7 +30,14 @@ export default function App() {
           <Route index element={<Navigate to="/home" replace />} />
           <Route path="home" element={<JeanHomePage />} />
           <Route path="items" element={<JeanItemsPage />} />
-          <Route path="items/:itemId" element={<Suspense fallback={null}><ItemShell /></Suspense>} />
+          <Route
+            path="items/:itemId"
+            element={
+              <Suspense fallback={null}>
+                <ItemShell />
+              </Suspense>
+            }
+          />
           <Route path="items/:itemId/:tab" element={<ItemShell />} />
           <Route path="problems" element={<ProblemsNowPage />} />
           <Route path="problems/history" element={<ProblemsHistoryPage />} />

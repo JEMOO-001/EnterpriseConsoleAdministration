@@ -141,17 +141,13 @@ export function HostPage() {
                   {result.telemetry.windows ? null : (
                     <p className="monitoring-meta">
                       Windows metrics: not reported in this result —{' '}
-                      {result.failure
-                        ? result.failure.replaceAll('_', ' ')
-                        : result.message}
+                      {result.failure ? result.failure.replaceAll('_', ' ') : result.message}
                     </p>
                   )}
                   {result.telemetry.iis ? null : (
                     <p className="monitoring-meta">
                       IIS evidence: not reported in this result —{' '}
-                      {result.failure
-                        ? result.failure.replaceAll('_', ' ')
-                        : result.message}
+                      {result.failure ? result.failure.replaceAll('_', ' ') : result.message}
                     </p>
                   )}
                 </>

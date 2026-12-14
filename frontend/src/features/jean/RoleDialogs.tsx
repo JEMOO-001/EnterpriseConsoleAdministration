@@ -1,6 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { peopleAdminApi, type Change, type PrivilegeInfo, type RoleDetail } from '../../api/people-admin'
+import {
+  peopleAdminApi,
+  type Change,
+  type PrivilegeInfo,
+  type RoleDetail,
+} from '../../api/people-admin'
 import { ChangeDialog } from './PeopleDialogs'
 
 type Common = { writesOn: boolean; onClose: () => void; onDone: () => void }
@@ -30,7 +35,11 @@ function PrivilegeBox({ value, onChange }: { value: string[]; onChange: (v: stri
   const [q, setQ] = useState('')
   const [onlyTicked, setOnlyTicked] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
-  const catalog = useQuery({ queryKey: ['jean-privileges'], queryFn: () => peopleAdminApi.privileges(), staleTime: 300_000 })
+  const catalog = useQuery({
+    queryKey: ['jean-privileges'],
+    queryFn: () => peopleAdminApi.privileges(),
+    staleTime: 300_000,
+  })
   const groups = useMemo(() => {
     const out = new Map<string, PrivilegeInfo[]>()
     for (const p of catalog.data ?? []) out.set(p.group, [...(out.get(p.group) ?? []), p])
@@ -42,7 +51,9 @@ function PrivilegeBox({ value, onChange }: { value: string[]; onChange: (v: stri
       group,
       all: rows,
       rows: rows.filter(
-        (p) => (!needle || `${p.id} ${p.label} ${plainName(p.id)}`.toLowerCase().includes(needle)) && (!onlyTicked || value.includes(p.id)),
+        (p) =>
+          (!needle || `${p.id} ${p.label} ${plainName(p.id)}`.toLowerCase().includes(needle)) &&
+          (!onlyTicked || value.includes(p.id)),
       ),
     }))
     .filter((g) => g.rows.length)
@@ -55,32 +66,84 @@ function PrivilegeBox({ value, onChange }: { value: string[]; onChange: (v: stri
         <b>Privileges</b>
         <span className="j-tag j-info">{value.length} ticked</span>
         <label className="j-priv-only">
-          <input type="checkbox" checked={onlyTicked} onChange={(e) => setOnlyTicked(e.currentTarget.checked)} /> Only ticked
+          <input
+            type="checkbox"
+            checked={onlyTicked}
+            onChange={(e) => setOnlyTicked(e.currentTarget.checked)}
+          />{' '}
+          Only ticked
         </label>
       </div>
-      <input className="j-input" placeholder="Search privileges" aria-label="Search privileges" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
-      {catalog.isPending ? <p role="status" className="j-muted">Reading the privilege list from Portal…</p> : null}
-      {catalog.isError ? <p role="alert" style={{ color: '#a21b1b' }}>Could not read the privilege list.</p> : null}
+      <input
+        className="j-input"
+        placeholder="Search privileges"
+        aria-label="Search privileges"
+        value={q}
+        onChange={(e) => setQ(e.currentTarget.value)}
+      />
+      {catalog.isPending ? (
+        <p role="status" className="j-muted">
+          Reading the privilege list from Portal…
+        </p>
+      ) : null}
+      {catalog.isError ? (
+        <p role="alert" style={{ color: '#a21b1b' }}>
+          Could not read the privilege list.
+        </p>
+      ) : null}
       <div className="j-priv-list">
         {shown.map(({ group, all, rows }) => {
           const ticked = all.filter((p) => value.includes(p.id)).length
           const isOpen = searching || open === group
           return (
             <div key={group} className="j-priv-group">
-              <button type="button" className="j-priv-title" aria-expanded={isOpen} onClick={() => setOpen(open === group ? null : group)}>
+              <button
+                type="button"
+                className="j-priv-title"
+                aria-expanded={isOpen}
+                onClick={() => setOpen(open === group ? null : group)}
+              >
                 <span className="j-priv-arrow">{isOpen ? '▾' : '▸'}</span>
                 <span className="grow">{group}</span>
-                <span className={ticked ? 'j-tag j-ok' : 'j-muted'}>{ticked} of {all.length}</span>
+                <span className={ticked ? 'j-tag j-ok' : 'j-muted'}>
+                  {ticked} of {all.length}
+                </span>
               </button>
               {isOpen ? (
                 <div className="j-priv-rows">
                   <div className="j-priv-all">
-                    <button type="button" className="j-link" onClick={() => set(all.map((p) => p.id), true)}>Tick all</button>
-                    <button type="button" className="j-link" onClick={() => set(all.map((p) => p.id), false)}>Clear</button>
+                    <button
+                      type="button"
+                      className="j-link"
+                      onClick={() =>
+                        set(
+                          all.map((p) => p.id),
+                          true,
+                        )
+                      }
+                    >
+                      Tick all
+                    </button>
+                    <button
+                      type="button"
+                      className="j-link"
+                      onClick={() =>
+                        set(
+                          all.map((p) => p.id),
+                          false,
+                        )
+                      }
+                    >
+                      Clear
+                    </button>
                   </div>
                   {rows.map((p) => (
                     <label key={p.id} className="j-priv-row" title={p.label || p.id}>
-                      <input type="checkbox" checked={value.includes(p.id)} onChange={() => set([p.id], !value.includes(p.id))} />
+                      <input
+                        type="checkbox"
+                        checked={value.includes(p.id)}
+                        onChange={() => set([p.id], !value.includes(p.id))}
+                      />
                       <span>
                         <b>{plainName(p.id)}</b>
                         {p.label ? <span className="j-muted j-clamp">{p.label}</span> : null}
@@ -101,7 +164,11 @@ function PrivilegeBox({ value, onChange }: { value: string[]; onChange: (v: stri
 
 /** Pre-fills the privileges of a role Portal already has, so only the extras need ticking. */
 function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
-  const options = useQuery({ queryKey: ['jean-options'], queryFn: () => peopleAdminApi.options(), staleTime: 60_000 })
+  const options = useQuery({
+    queryKey: ['jean-options'],
+    queryFn: () => peopleAdminApi.options(),
+    staleTime: 60_000,
+  })
   const [id, setId] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle')
   const [why, setWhy] = useState('')
@@ -129,15 +196,41 @@ function CopyFromRole({ onPick }: { onPick: (r: RoleDetail) => void }) {
   return (
     <div className="j-copy">
       <Field label="Start from an existing role (optional)">
-        <select className="j-input" aria-label="Select from existing roles" value={id} onChange={(e) => void pick(e.currentTarget.value)}>
+        <select
+          className="j-input"
+          aria-label="Select from existing roles"
+          value={id}
+          onChange={(e) => void pick(e.currentTarget.value)}
+        >
           <option value="">Start empty</option>
-          {(options.data?.roles ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          {(options.data?.roles ?? []).map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
         </select>
       </Field>
-      {state === 'busy' ? <p role="status" className="j-muted">Reading that role from Portal…</p> : null}
-      {state === 'none' ? <p className="j-muted">Portal does not report this role's privileges and no documented default exists for it. Nothing was copied.</p> : null}
-      {state === 'error' ? <p role="alert" style={{ color: '#a21b1b' }}>Could not read that role{why ? `: ${why}` : ''}. Your ticked privileges were not changed.</p> : null}
-      {done ? <p role="status" className="j-copy-done">{done}</p> : null}
+      {state === 'busy' ? (
+        <p role="status" className="j-muted">
+          Reading that role from Portal…
+        </p>
+      ) : null}
+      {state === 'none' ? (
+        <p className="j-muted">
+          Portal does not report this role's privileges and no documented default exists for it.
+          Nothing was copied.
+        </p>
+      ) : null}
+      {state === 'error' ? (
+        <p role="alert" style={{ color: '#a21b1b' }}>
+          Could not read that role{why ? `: ${why}` : ''}. Your ticked privileges were not changed.
+        </p>
+      ) : null}
+      {done ? (
+        <p role="status" className="j-copy-done">
+          {done}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -146,12 +239,28 @@ export function NewRoleDialog(props: Common) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [privileges, setPrivileges] = useState<string[]>([])
-  const change: Change | null = name.trim() ? { op: 'role_create', title: name, description, privileges } : null
+  const change: Change | null = name.trim()
+    ? { op: 'role_create', title: name, description, privileges }
+    : null
   return (
     <ChangeDialog title="New role" change={change} {...props} confirmLabel="Create role" wide>
       <div className="j-two">
-        <Field label="Name"><input className="j-input" maxLength={128} value={name} onChange={(e) => setName(e.currentTarget.value)} /></Field>
-        <Field label="Description"><input className="j-input" maxLength={250} value={description} onChange={(e) => setDescription(e.currentTarget.value)} /></Field>
+        <Field label="Name">
+          <input
+            className="j-input"
+            maxLength={128}
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+        </Field>
+        <Field label="Description">
+          <input
+            className="j-input"
+            maxLength={250}
+            value={description}
+            onChange={(e) => setDescription(e.currentTarget.value)}
+          />
+        </Field>
       </div>
       <CopyFromRole onPick={(r) => setPrivileges([...r.privileges].sort())} />
       <PrivilegeBox value={privileges} onChange={setPrivileges} />
@@ -163,19 +272,44 @@ export function EditRoleDialog(props: Common & { role: RoleDetail }) {
   const [name, setName] = useState(props.role.name)
   const [description, setDescription] = useState(props.role.description)
   const [privileges, setPrivileges] = useState<string[]>(props.role.privileges)
-  const change: Change = { op: 'role_update', role_id: props.role.id, title: name, description, privileges }
+  const change: Change = {
+    op: 'role_update',
+    role_id: props.role.id,
+    title: name,
+    description,
+    privileges,
+  }
   return (
     <ChangeDialog title="Edit role" change={change} {...props} confirmLabel="Save changes" wide>
       <div className="j-two">
-        <Field label="Name"><input className="j-input" value={name} onChange={(e) => setName(e.currentTarget.value)} /></Field>
-        <Field label="Description"><input className="j-input" maxLength={250} value={description} onChange={(e) => setDescription(e.currentTarget.value)} /></Field>
+        <Field label="Name">
+          <input
+            className="j-input"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+        </Field>
+        <Field label="Description">
+          <input
+            className="j-input"
+            maxLength={250}
+            value={description}
+            onChange={(e) => setDescription(e.currentTarget.value)}
+          />
+        </Field>
       </div>
       {props.role.privileges_reported ? (
         <>
-          <CopyFromRole onPick={(r) => setPrivileges([...new Set([...privileges, ...r.privileges])].sort())} />
+          <CopyFromRole
+            onPick={(r) => setPrivileges([...new Set([...privileges, ...r.privileges])].sort())}
+          />
           <PrivilegeBox value={privileges} onChange={setPrivileges} />
         </>
-      ) : <p className="j-muted">Portal did not report this role's privileges, so they are not editable here.</p>}
+      ) : (
+        <p className="j-muted">
+          Portal did not report this role's privileges, so they are not editable here.
+        </p>
+      )}
     </ChangeDialog>
   )
 }
@@ -184,7 +318,12 @@ export function DeleteRoleDialog(props: Common & { role: RoleDetail }) {
   const change: Change = { op: 'role_delete', role_id: props.role.id }
   return (
     <ChangeDialog title="Delete role" change={change} {...props} confirmLabel="Delete role">
-      <p>Delete <b>{props.role.name}</b>?{props.role.members.length ? ` ${props.role.members.length} people still have it; change their role first.` : ' No one has this role.'}</p>
+      <p>
+        Delete <b>{props.role.name}</b>?
+        {props.role.members.length
+          ? ` ${props.role.members.length} people still have it; change their role first.`
+          : ' No one has this role.'}
+      </p>
     </ChangeDialog>
   )
 }
